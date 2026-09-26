@@ -20,6 +20,7 @@
 - Chat bottom sheet guards system-back/drag dismissal with the same keyboard-settle veto (`PopScope`), and model-URL preflight accepts trusted Hugging Face CDN redirect hosts instead of rejecting their signed URLs.
 - Re-entry guards on every model-dialog button (Close, Cancel, Download, URL installs) so double-taps during async gaps cannot stack duplicate routes/pops and corrupt the overlay; `android:allowBackup="false"` so multi-hundred-MB model files and pet state never auto-upload or stale-restore.
 - On-device Diagnostics screen (Settings > Diagnostics) with copyable report: build tag, model state, breadcrumb timeline of suspicious spots, and the recorded framework error.
+- Dialog/chat text controllers promoted to screen-State fields: disposing them in the popup `finally` ran during the exit animation (route still mounted) and corrupted teardown — State disposal is guaranteed post-unmount.
 - Case/whitespace-tolerant authored-clip lookup plus wider exporter joint-name aliases for the dog rig runtime.
 - UI polish: chat privacy/empty-state copy, status-HUD semantics, labeled pet stat values, onboarding name-field label with species-picker semantics and a privacy/terms entry point.
 

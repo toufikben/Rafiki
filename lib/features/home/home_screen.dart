@@ -39,6 +39,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Timer? _behaviorTimer;
   Offset _cursor = const Offset(200, 400);
 
+  /// Chat input lives as long as this screen, NOT the bottom sheet:
+  /// disposing it when the sheet future completes runs while the sheet
+  /// route is still mounted (exit animation), which corrupts teardown.
+  final TextEditingController _chatController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -93,6 +98,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _animController.dispose();
     _currentDogClip.dispose();
     _dogAudio.dispose();
+    _chatController.dispose();
     super.dispose();
   }
 
@@ -296,7 +302,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   Future<void> _openChat() async {
     DiagLog.event('chat: opened');
-    final controller = TextEditingController();
+    // Chat text is cleared on every open; the controller itself stays
+    // alive with this State (see field docs) and is never disposed here.
+    _chatController.clear();
     final messages = <Map<String, String>>[];
     var loading = false;
     var canClose = false;
@@ -308,10 +316,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         return StatefulBuilder(
           builder: (context, setSheetState) {
             Future<void> send() async {
-              final text = controller.text.trim();
+              final text = _chatController.text.trim();
               if (text.isEmpty || loading) return;
               DiagLog.event('chat: send');
-              controller.clear();
+              _chatController.clear();
               // Dismiss the keyboard with every send: the sheet must never
               // be dismissed (drag/back) with a focused field, which trips
               // InheritedElement.debugDeactivated and red-screens the app.
@@ -401,7 +409,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       children: [
                         Expanded(
                           child: TextField(
-                            controller: controller,
+                            controller: _chatController,
                             enabled: !loading,
                             onSubmitted: (_) => send(),
                             decoration: const InputDecoration(
@@ -437,7 +445,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       },
     );
     DiagLog.event('chat: closed');
-    controller.dispose();
   }
 
   Widget _stat(String emoji, double value) {

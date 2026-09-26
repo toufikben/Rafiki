@@ -64,10 +64,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _floatingEnabled = false;
   final LocalModelManager _modelManager = LocalModelManager();
 
+  /// Dialog text controllers live as long as this screen, NOT the dialog:
+  /// disposing them in the dialog's `finally` runs while the dialog route
+  /// is still mounted (exit animation), which corrupts teardown. State
+  /// disposal is guaranteed post-unmount.
+  final TextEditingController _pathController = TextEditingController();
+  final TextEditingController _urlController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
     _loadFloatingStatus();
+  }
+
+  @override
+  void dispose() {
+    _pathController.dispose();
+    _urlController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadFloatingStatus() async {
@@ -151,8 +165,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _showModelManager() async {
     DiagLog.event('model-dialog: opening');
-    final pathController = TextEditingController();
-    final urlController = TextEditingController();
+    // Dialog text is cleared on every open; controllers themselves stay
+    // alive with this State (see field docs) and are never disposed here.
+    _pathController.clear();
+    _urlController.clear();
     var installed = <String>[];
     PlatformFile? selectedFile;
     StorageStats? storage;
@@ -164,8 +180,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       storage = await _modelManager.storageInfo();
     } catch (_) {}
     if (!mounted) {
-      pathController.dispose();
-      urlController.dispose();
       return;
     }
     try {
@@ -441,7 +455,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   if (file?.path != null && context.mounted) {
                                     setDialogState(() {
                                       selectedFile = file;
-                                      pathController.text = file!.path!;
+                                      _pathController.text = file!.path!;
                                     });
                                   }
                                 },
@@ -453,13 +467,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ),
                         ),
                         ElevatedButton(
-                          onPressed: busy || pathController.text.trim().isEmpty
+                          onPressed: busy || _pathController.text.trim().isEmpty
                               ? null
                               : () {
                                   FocusScope.of(context).unfocus();
                                   install(
                                     () => _modelManager.installFromFile(
-                                      path: pathController.text.trim(),
+                                      path: _pathController.text.trim(),
                                       onProgress: (value) => setDialogState(
                                         () => progress = value,
                                       ),
@@ -469,7 +483,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           child: const Text('Install local file'),
                         ),
                         TextField(
-                          controller: urlController,
+                          controller: _urlController,
                           onChanged: (_) => setDialogState(() {}),
                           decoration: const InputDecoration(
                             labelText: 'Model URL',
@@ -477,7 +491,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           keyboardType: TextInputType.url,
                         ),
                         ElevatedButton(
-                          onPressed: busy || urlController.text.trim().isEmpty
+                          onPressed: busy || _urlController.text.trim().isEmpty
                               ? null
                               : () async {
                                   // Dismiss the keyboard before the async
@@ -488,11 +502,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   // own family type.
                                   FocusScope.of(context).unfocus();
                                   await runUrlInstall(
-                                      urlController.text.trim());
+                                      _urlController.text.trim());
                                 },
                           child: const Text('Download and install'),
                         ),
-                        if (urlController.text.trim().isNotEmpty)
+                        if (_urlController.text.trim().isNotEmpty)
                           const Text(
                             'Large models may use significant storage and mobile data. Wi-Fi is recommended.',
                           ),
@@ -558,9 +572,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         },
       );
     } finally {
+      // Controllers stay alive with this State (disposed in dispose(),
+      // guaranteed post-unmount); only the breadcrumb is logged here.
       DiagLog.event('model-dialog: closed');
-      pathController.dispose();
-      urlController.dispose();
     }
   }
 
