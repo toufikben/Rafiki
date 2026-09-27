@@ -36,9 +36,19 @@ class ModelInstallPreflight {
     'cdn-lfs.hf.co',
     'cas-bridge.xethub.huggingface.co',
     // Observed live on-device 2026-09-26: Hugging Face `/resolve/` links
-    // for the verified catalog builds bounce here.
+    // for the verified catalog builds bounce here (region varies).
     'us.aws.cdn.co',
+    'us.aws.cdn.hf.co',
   };
+
+  /// True for Hugging Face-owned hosts (or explicitly listed above).
+  /// The suffix rule covers regional CDN variants (us./eu.) without
+  /// allowlisting the open internet.
+  static bool isTrustedRedirectHost(String host) {
+    final h = host.toLowerCase();
+    if (trustedModelCdnHosts.contains(h)) return true;
+    return h.endsWith('.huggingface.co') || h.endsWith('.hf.co');
+  }
 
   static Future<ModelPreflightResult> localFile(
     String path, {
@@ -96,8 +106,7 @@ class ModelInstallPreflight {
       final finalIsHttps =
           finalUri.scheme == 'https' || finalUri.scheme == 'http';
       final finalOk = _isAllowedModelUri(finalUri) ||
-          (finalIsHttps &&
-              trustedModelCdnHosts.contains(finalUri.host.toLowerCase()));
+          (finalIsHttps && isTrustedRedirectHost(finalUri.host));
       if (!finalOk) {
         return ModelPreflightResult(
           valid: false,
