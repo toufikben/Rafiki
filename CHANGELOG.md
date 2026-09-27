@@ -22,6 +22,7 @@
 - On-device Diagnostics screen (Settings > Diagnostics) with copyable report: build tag, model state, breadcrumb timeline of suspicious spots, and the recorded framework error.
 - Dialog/chat text controllers promoted to screen-State fields: disposing them in the popup `finally` ran during the exit animation (route still mounted) and corrupted teardown — State disposal is guaranteed post-unmount.
 - Model-URL preflight trusts Hugging Face-owned redirect hosts (`*.huggingface.co`, `*.hf.co`) so regional signed CDN links verify instead of being rejected.
+- Chat engine self-heals (session retry with cooldown when no live session exists) and reports every init/send/fallback path with its cause to the diagnostics timeline.
 - Case/whitespace-tolerant authored-clip lookup plus wider exporter joint-name aliases for the dog rig runtime.
 - UI polish: chat privacy/empty-state copy, status-HUD semantics, labeled pet stat values, onboarding name-field label with species-picker semantics and a privacy/terms entry point.
 

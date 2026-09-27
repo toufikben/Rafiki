@@ -9,6 +9,7 @@ import 'package:flutter_gemma_litertlm/flutter_gemma_litertlm.dart';
 import 'app.dart';
 import 'core/models/behavior_type.dart';
 import 'core/models/pet_state.dart';
+import 'core/utils/diag_log.dart';
 import 'core/utils/error_log.dart';
 import 'data/database.dart';
 import 'render/pet_painter.dart';
@@ -25,9 +26,11 @@ Future<void> main() async {
     await FlutterGemma.initialize(
       inferenceEngines: [const LiteRtLmEngine()],
     );
-  } catch (_) {
+    DiagLog.event('engine-init: LiteRT-LM registered');
+  } catch (error) {
     // The conversational fallback remains available if native LLM loading
     // is unavailable on an older or low-memory Android device.
+    DiagLog.event('engine-init: failed ($error)');
   }
   await Database.init();
   AudioService.init();

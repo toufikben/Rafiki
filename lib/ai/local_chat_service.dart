@@ -1,6 +1,7 @@
 import 'package:flutter_gemma/flutter_gemma.dart';
 
 import '../core/models/pet_state.dart';
+import '../core/utils/diag_log.dart';
 import 'chat_language.dart';
 import 'chat_fallback_policy.dart';
 
@@ -19,13 +20,20 @@ class LocalChatService {
   bool _modelAvailable = false;
   int _turns = 0;
   bool _cancelRequested = false;
+  DateTime? _lastInitAttempt;
 
   bool get isInitialized => _initialized;
   bool get isModelAvailable => _modelAvailable;
 
+  static String _short(Object error) {
+    final text = '$error'.replaceAll(RegExp(r'\s+'), ' ');
+    return text.length <= 160 ? text : '${text.substring(0, 160)}…';
+  }
+
   Future<void> init() async {
     if (_initialized) return;
     _initialized = true;
+    _lastInitAttempt = DateTime.now();
     try {
       final model = await FlutterGemma.getActiveModel(maxTokens: 1024);
       _chat = await model.createChat(
@@ -37,21 +45,42 @@ class LocalChatService {
             'Use the pet status as context and keep replies under 2 short sentences.',
       );
       _modelAvailable = true;
-    } catch (_) {
+      DiagLog.event('chat-engine: model session ready');
+    } catch (error) {
       // No active model yet, or native engine unavailable on this device.
       // The local fallback is the supported first-run experience.
       _chat = null;
       _modelAvailable = false;
+      DiagLog.event('chat-engine: fallback (${_short(error)})');
     }
   }
 
+  /// Retries engine init when there is no live session (e.g. the model was
+  /// installed while the app was already running, or a transient native
+  /// failure cleared the session). Cooldown-guarded so a broken engine
+  /// cannot stall every message.
+  Future<void> ensureSession() async {
+    if (_initialized && _chat != null) return;
+    final now = DateTime.now();
+    final last = _lastInitAttempt;
+    if (last != null &&
+        now.difference(last) < const Duration(seconds: 30)) {
+      return;
+    }
+    _initialized = false;
+    await init();
+  }
+
   Future<String> send({required PetState pet, required String text}) async {
-    if (!_initialized) await init();
+    await ensureSession();
     if (_turns >= maxTurns && _chat != null) {
       await _resetChat();
     }
     final chat = _chat;
-    if (chat == null) return ChatFallbackPolicy.respond(pet: pet, text: text);
+    if (chat == null) {
+      DiagLog.event('chat: fallback (no session)');
+      return ChatFallbackPolicy.respond(pet: pet, text: text);
+    }
 
     try {
       _cancelRequested = false;
@@ -65,11 +94,15 @@ class LocalChatService {
         _ => '',
       };
       _turns++;
-      return value.isEmpty
-          ? ChatFallbackPolicy.respond(pet: pet, text: text)
-          : value;
-    } catch (_) {
+      if (value.isEmpty) {
+        DiagLog.event('chat: empty model reply, fallback used');
+        return ChatFallbackPolicy.respond(pet: pet, text: text);
+      }
+      DiagLog.event('chat: model reply sent');
+      return value;
+    } catch (error) {
       if (_cancelRequested) return '';
+      DiagLog.event('chat: fallback after error (${_short(error)})');
       return ChatFallbackPolicy.respond(pet: pet, text: text);
     }
   }
