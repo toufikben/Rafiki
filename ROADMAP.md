@@ -84,6 +84,10 @@ The same viewport now exposes a manual test-controls button. It can temporarily 
 
 **Priority: medium.** Create store assets, screenshots and listing text; run internal and closed testing; prepare staged rollout; add opt-in diagnostics that do not upload pet content; monitor crashes and performance; and tune reward curves based on anonymized product feedback only if the user explicitly consents.
 
+### Branding — App icon and splash screen (user-requested)
+
+**Status: pending.** The launcher icon and the launch splash are still Flutter stock (visible as the default Flutter logo on cold start). Planned: an adaptive icon (foreground pet mark + warm background, `anydpi-v26` + per-density `mipmap` PNGs, ideally generated via `flutter_launcher_icons` from one source asset) whose artwork matches the companion's function (pet + Arabic-friendly mark), plus a branded splash (`flutter_native_splash`: warm background, centered pet mark, no jarring cut to the first frame) consistent with the in-app warm theme and RTL layout. Needs one art-direction decision first: cat (like the current بسبس), dog (3D track), or neutral paw mark.
+
 **Acceptance criteria:** Play Console internal test passes, rollback path is documented, and production configuration is reproducible from a clean checkout.
 
 ## Known remaining gaps
@@ -101,6 +105,8 @@ The same viewport now exposes a manual test-controls button. It can temporarily 
 | Release signing and Play Console metadata | Required for publication | 11–12 |
 | Privacy, consent and terms review | Required for responsible distribution | 11 |
 | Broader automated test coverage | Needed for migration and regression safety | 10 |
+| Stock Flutter app icon | `mipmap-*` still carry the default icon; no `flutter_launcher_icons` wiring | 11–12 |
+| Stock Flutter splash screen | Debug builds show the default Flutter logo splash; no branded `flutter_native_splash` story | 11–12 |
 
 ## Latest verification
 
