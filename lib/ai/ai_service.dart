@@ -26,8 +26,12 @@ class AIService {
 
   bool get localModelAvailable => _localChat.isModelAvailable;
 
-  Future<String> chat({required PetState pet, required String text}) {
-    return _localChat.send(pet: pet, text: text);
+  Future<String> chat({
+    required PetState pet,
+    required String text,
+    bool preferGpu = false,
+  }) {
+    return _localChat.send(pet: pet, text: text, preferGpu: preferGpu);
   }
 
   Future<void> cancelChat() => _localChat.cancelGeneration();

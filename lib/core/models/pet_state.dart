@@ -44,4 +44,8 @@ class PetState {
 
   bool isPremium = false;
   DateTime? premiumSince;
+
+  /// Prefer the GPU inference backend for local chat. CPU (false) is stable
+  /// on every phone; GPU is faster but segfaults some Mali/Adreno drivers.
+  bool preferGpuChat = false;
 }

@@ -10,6 +10,7 @@ import '../../ai/recommended_models.dart';
 import '../../core/utils/diag_log.dart';
 import '../../core/utils/keyboard_settle.dart';
 import '../../data/database.dart';
+import '../../providers/pet_provider.dart';
 import '../../services/audio_service.dart';
 import '../../services/floating_service.dart';
 import '../../services/model_vault_service.dart';
@@ -114,6 +115,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               value: _floatingEnabled,
               onChanged: _toggleFloating,
             ),
+          _GpuChatTile(
+            onChanged: (value) =>
+                ref.read(petProvider.notifier).setPreferGpuChat(value),
+          ),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.smart_toy_outlined),
@@ -762,5 +767,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     );
     if (confirmed == true) await Database.deleteAll();
+  }
+}
+
+/// GPU preference row: isolates the pet watch to this tile so the rest of
+/// Settings never rebuilds when vitals tick every second.
+class _GpuChatTile extends ConsumerWidget {
+  const _GpuChatTile({required this.onChanged});
+
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pet = ref.watch(petProvider);
+    return SwitchListTile(
+      title: const Text('Fast GPU inference'),
+      subtitle: const Text(
+        'CPU is stable on every phone; GPU is faster but crashes some '
+        'graphics drivers. Takes effect on the next chat message.',
+      ),
+      value: pet?.preferGpuChat ?? false,
+      onChanged: pet == null ? null : onChanged,
+    );
   }
 }

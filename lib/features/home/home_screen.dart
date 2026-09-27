@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../ai/learning_profile.dart';
 import '../../core/constants/pet_species.dart';
@@ -157,6 +158,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   _actionButton('Feed', Icons.restaurant, () {
+                    HapticFeedback.mediumImpact();
                     _showReaction('fed');
                     _dogAudio.interaction('feed');
                     AudioService.playHappy();
@@ -164,23 +166,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     AdService.showIfReady();
                   }),
                   _actionButton('Play', Icons.sports_esports, () {
+                    HapticFeedback.heavyImpact();
                     _showReaction('play');
                     _dogAudio.interaction('play');
                     AudioService.playMeow();
                     ref.read(petProvider.notifier).play();
                   }),
                   _actionButton('Pet', Icons.favorite, () {
+                    HapticFeedback.lightImpact();
                     _showReaction('pet');
                     _dogAudio.interaction('pet');
                     AudioService.playPurr();
                     ref.read(petProvider.notifier).petPet();
                   }),
                   _actionButton('Clean', Icons.cleaning_services, () {
+                    HapticFeedback.mediumImpact();
                     _showReaction('clean');
                     _dogAudio.interaction('clean');
                     ref.read(petProvider.notifier).clean();
                   }),
                   _actionButton('Drink', Icons.water_drop, () {
+                    HapticFeedback.lightImpact();
                     _showReaction('drink');
                     ref.read(petProvider.notifier).drink();
                   }),
@@ -318,6 +324,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             Future<void> send() async {
               final text = _chatController.text.trim();
               if (text.isEmpty || loading) return;
+              HapticFeedback.lightImpact();
               DiagLog.event('chat: send');
               _chatController.clear();
               // Dismiss the keyboard with every send: the sheet must never
