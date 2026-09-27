@@ -296,6 +296,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 } catch (_) {
                   // Fall through to the system picker below.
                 }
+                if (!context.mounted) return;
                 FocusScope.of(context).unfocus();
                 final files = await FilePicker.pickFiles(
                   type: FileType.custom,
