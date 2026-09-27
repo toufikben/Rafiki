@@ -101,3 +101,21 @@ ModelRecommendation get defaultRecommendedModel => recommendedModels.firstWhere(
 String modelStorageGuidance() =>
     'Model files are large (often 100+ MB). Wi-Fi is recommended, and the '
     'download confirmation always shows the estimated size before installing.';
+
+/// Original verified download URL for an installed file name, matched
+/// against the one-tap catalog. Recorded as vault sidecar provenance so a
+/// re-linked file still shows where it came from. Null for unknown files.
+String? sourceUrlForFileName(String fileName) {
+  final lower = fileName.toLowerCase();
+  for (final model in recommendedModels) {
+    final url = model.installUrl;
+    if (url == null) continue;
+    final segments = Uri.tryParse(url)?.pathSegments;
+    if (segments != null &&
+        segments.isNotEmpty &&
+        segments.last.toLowerCase() == lower) {
+      return url;
+    }
+  }
+  return null;
+}

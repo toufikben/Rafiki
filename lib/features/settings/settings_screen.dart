@@ -1,4 +1,5 @@
-import 'dart:io' show Platform;
+import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
@@ -11,6 +12,7 @@ import '../../core/utils/keyboard_settle.dart';
 import '../../data/database.dart';
 import '../../services/audio_service.dart';
 import '../../services/floating_service.dart';
+import '../../services/model_vault_service.dart';
 import '../diagnostics/diagnostics_screen.dart';
 import 'legal_information_screen.dart';
 
@@ -172,6 +174,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     var installed = <String>[];
     PlatformFile? selectedFile;
     StorageStats? storage;
+    var vaultEntries = <VaultEntry>[];
     Future<void> Function()? retryAction;
     try {
       installed = await _modelManager.listInstalled();
@@ -179,6 +182,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     try {
       storage = await _modelManager.storageInfo();
     } catch (_) {}
+    // Shared vault survives uninstall; best effort (Android 10+ only).
+    vaultEntries = await ModelVaultService.listVault();
     if (!mounted) {
       return;
     }
@@ -229,6 +234,84 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   if (context.mounted) setDialogState(() => error = '$e');
                 } finally {
                   if (context.mounted) setDialogState(() => busy = false);
+                }
+              }
+
+              Future<void> refreshVault() async {
+                final entries = await ModelVaultService.listVault();
+                if (context.mounted) {
+                  setDialogState(() => vaultEntries = entries);
+                }
+              }
+
+              /// Copies an installed model into shared storage
+              /// (`Download/RafiqModels`) so it survives app uninstall.
+              /// Streams content natively; no multi-hundred-MB Dart buffer.
+              Future<void> exportToVault(String fileName) async {
+                if (busy) return;
+                setDialogState(() {
+                  busy = true;
+                  error = null;
+                });
+                try {
+                  final path =
+                      await _modelManager.installedFilePath(fileName);
+                  await ModelVaultService.exportInstalledModel(
+                    sourcePath: path,
+                    fileName: fileName,
+                    sourceUrl: sourceUrlForFileName(fileName),
+                  );
+                  DiagLog.event('model-vault: exported $fileName');
+                  await refreshVault();
+                } catch (e) {
+                  DiagLog.event('model-vault: export failed');
+                  if (context.mounted) setDialogState(() => error = '$e');
+                } finally {
+                  if (context.mounted) setDialogState(() => busy = false);
+                }
+              }
+
+              /// Links a vault file back into the app without downloading:
+              /// tries the shared path directly, falls back to the system
+              /// file picker (which grants read) when direct access fails.
+              Future<void> linkVaultFile(VaultEntry entry) async {
+                if (busy) return;
+                const base = '/storage/emulated/0/Download/RafiqModels';
+                final direct = File('$base/${entry.name}');
+                try {
+                  if (await direct.exists()) {
+                    final probe = await direct.open();
+                    await probe.close();
+                    DiagLog.event('model-vault: linking ${entry.name}');
+                    await install(
+                      () => _modelManager.installFromFile(
+                        path: direct.path,
+                        onProgress: (value) => setDialogState(
+                          () => progress = value,
+                        ),
+                      ),
+                    );
+                    return;
+                  }
+                } catch (_) {
+                  // Fall through to the system picker below.
+                }
+                FocusScope.of(context).unfocus();
+                final files = await FilePicker.pickFiles(
+                  type: FileType.custom,
+                  allowedExtensions: const ['litertlm'],
+                );
+                final file = files.isEmpty ? null : files.single;
+                if (file?.path != null && context.mounted) {
+                  DiagLog.event('model-vault: linking picked file');
+                  await install(
+                    () => _modelManager.installFromFile(
+                      path: file!.path!,
+                      onProgress: (value) => setDialogState(
+                        () => progress = value,
+                      ),
+                    ),
+                  );
                 }
               }
 
@@ -535,15 +618,75 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ListTile(
                             dense: true,
                             title: Text(model),
-                            trailing: IconButton(
-                              tooltip: 'Delete model',
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: busy
-                                  ? null
-                                  : () async {
-                                      await _modelManager.uninstall(model);
-                                      await refresh();
-                                    },
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip:
+                                      'Save a shared copy (survives reinstall)',
+                                  icon: const Icon(Icons.save_alt_outlined),
+                                  onPressed: busy
+                                      ? null
+                                      : () => exportToVault(model),
+                                ),
+                                IconButton(
+                                  tooltip: 'Delete model',
+                                  icon: const Icon(Icons.delete_outline),
+                                  onPressed: busy
+                                      ? null
+                                      : () async {
+                                          await _modelManager
+                                              .uninstall(model);
+                                          await refresh();
+                                        },
+                                ),
+                              ],
+                            ),
+                          ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Shared model vault (survives app reinstall)',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        const Text(
+                          'Exported copies stay in Download/RafiqModels. '
+                          'After reinstall, link one instead of downloading '
+                          'again. Android deletes nothing here on uninstall — '
+                          'remove copies explicitly if needed.',
+                        ),
+                        if (vaultEntries.isEmpty)
+                          const Text('Vault is empty.'),
+                        for (final entry in vaultEntries)
+                          ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              '${entry.name} (~${(entry.sizeBytes / (1024 * 1024)).toStringAsFixed(0)} MB)',
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                TextButton(
+                                  onPressed: busy
+                                      ? null
+                                      : () => linkVaultFile(entry),
+                                  child: const Text('Link'),
+                                ),
+                                IconButton(
+                                  tooltip: 'Delete vault copy',
+                                  icon:
+                                      const Icon(Icons.delete_outline),
+                                  onPressed: busy
+                                      ? null
+                                      : () async {
+                                          await ModelVaultService
+                                              .deleteVaultFile(entry.name);
+                                          DiagLog.event(
+                                              'model-vault: deleted ${entry.name}');
+                                          await refreshVault();
+                                        },
+                                ),
+                              ],
                             ),
                           ),
                       ],

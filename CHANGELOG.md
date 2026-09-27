@@ -23,6 +23,7 @@
 - Dialog/chat text controllers promoted to screen-State fields: disposing them in the popup `finally` ran during the exit animation (route still mounted) and corrupted teardown — State disposal is guaranteed post-unmount.
 - Model-URL preflight trusts Hugging Face-owned redirect hosts (`*.huggingface.co`, `*.hf.co`) so regional signed CDN links verify instead of being rejected.
 - Chat engine self-heals (session retry with cooldown when no live session exists) and reports every init/send/fallback path with its cause to the diagnostics timeline.
+- Shared model vault (`Download/RafiqModels` via MediaStore, Android 10+): export installed models with source sidecars, link them back after reinstall instead of downloading again, delete explicitly; uninstall never touches the vault (Android offers no uninstall hook — persistence is the safe default).
 - Chat engine loads lazily on first message (never at startup) with the CPU backend: the OpenCL GPU path segfaults during engine creation on several Mali/Adreno devices (tombstone-verified), killing the app from the home page.
 - Case/whitespace-tolerant authored-clip lookup plus wider exporter joint-name aliases for the dog rig runtime.
 - UI polish: chat privacy/empty-state copy, status-HUD semantics, labeled pet stat values, onboarding name-field label with species-picker semantics and a privacy/terms entry point.

@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter_gemma/flutter_gemma.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'model_install_preflight.dart';
 
@@ -55,6 +58,18 @@ class LocalModelManager {
 
   void cancelInstall([String reason = 'Cancelled by user']) {
     _cancelToken?.cancel(reason);
+  }
+
+  /// Absolute on-device path of an installed model file by registry name.
+  /// Throws when the bytes are absent (stale registry entry). Used by the
+  /// shared-storage vault export so users never download twice.
+  Future<String> installedFilePath(String fileName) async {
+    final dir = await getApplicationDocumentsDirectory();
+    final file = File('${dir.path}/$fileName');
+    if (!await file.exists()) {
+      throw StateError('Model file not found on device: $fileName');
+    }
+    return file.path;
   }
 
   Future<void> uninstall(String modelId) => FlutterGemma.uninstallModel(modelId);
