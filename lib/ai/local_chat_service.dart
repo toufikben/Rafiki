@@ -35,7 +35,14 @@ class LocalChatService {
     _initialized = true;
     _lastInitAttempt = DateTime.now();
     try {
-      final model = await FlutterGemma.getActiveModel(maxTokens: 1024);
+      // CPU backend on purpose: the OpenCL GPU accelerator segfaults
+      // (SIGSEGV in libLiteRtOpenClAccelerator.so) during engine creation
+      // on several Mali/Adreno devices — verified via on-device tombstone.
+      // CPU is slower but does not kill the process.
+      final model = await FlutterGemma.getActiveModel(
+        maxTokens: 1024,
+        preferredBackend: PreferredBackend.cpu,
+      );
       _chat = await model.createChat(
         temperature: 0.72,
         topK: 32,
