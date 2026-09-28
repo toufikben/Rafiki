@@ -58,11 +58,11 @@ void main() {
 
     testWidgets('repaints when the pose changes', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
+        const MaterialApp(
           home: Scaffold(
             body: CustomPaint(
-              painter: const FlatDogPainter(pose: DogPose.neutral),
-              size: const Size(300, 300),
+              painter: FlatDogPainter(pose: DogPose.neutral),
+              size: Size(300, 300),
             ),
           ),
         ),
@@ -70,13 +70,13 @@ void main() {
       final first = tester.widget<CustomPaint>(find.byType(CustomPaint));
 
       await tester.pumpWidget(
-        MaterialApp(
+        const MaterialApp(
           home: Scaffold(
             body: CustomPaint(
               painter: FlatDogPainter(
-                pose: const DogPose(tailAngle: 1.2, headTilt: 0.5),
+                pose: DogPose(tailAngle: 1.2, headTilt: 0.5),
               ),
-              size: const Size(300, 300),
+              size: Size(300, 300),
             ),
           ),
         ),
@@ -104,7 +104,7 @@ void main() {
       );
 
       final recording = _CountingCanvas();
-      FlatDogPainter(pose: extreme).paint(recording, const Size(400, 400));
+      const FlatDogPainter(pose: extreme).paint(recording, const Size(400, 400));
 
       expect(recording.operations, greaterThan(10));
     });
@@ -113,7 +113,8 @@ void main() {
       final recording = _CountingCanvas();
 
       expect(
-        () => FlatDogPainter(pose: DogPose.neutral).paint(recording, Size.zero),
+        () => const FlatDogPainter(pose: DogPose.neutral)
+            .paint(recording, Size.zero),
         returnsNormally,
       );
     });

@@ -183,7 +183,7 @@ void main() {
     test('a frantic user cannot flood the frame budget', () {
       for (var i = 0; i < 200; i++) {
         touch.beginTouch(const Offset(0, 0));
-        touch.updateTouch(const Offset(i.isEven ? 120 : -120, 0), 1 / 60);
+        touch.updateTouch(Offset(i.isEven ? 120 : -120, 0), 1 / 60);
         touch.endTouch();
       }
 
