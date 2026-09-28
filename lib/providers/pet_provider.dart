@@ -269,7 +269,7 @@ class PetNotifier extends StateNotifier<PetState?> {
     final pet = state;
     if (pet == null) return;
     pet.preferGpuChat = value;
-    state = pet;
+    state = pet.clone();
     await Database.savePet(pet);
   }
 
