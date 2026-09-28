@@ -45,6 +45,10 @@ class PetState {
   bool isPremium = false;
   DateTime? premiumSince;
 
+  /// Prefer the GPU inference backend for local chat. CPU (false) is stable
+  /// on every phone; GPU is faster but segfaults some Mali/Adreno drivers.
+  bool preferGpuChat = false;
+
   /// Snapshot copy used to publish state changes to watchers.
   ///
   /// Riverpod's StateNotifier suppresses notifications when the assigned
@@ -82,6 +86,7 @@ class PetState {
       ..learningProfileJson = learningProfileJson
       ..learningSamples = learningSamples
       ..isPremium = isPremium
-      ..premiumSince = premiumSince;
+      ..premiumSince = premiumSince
+      ..preferGpuChat = preferGpuChat;
   }
 }

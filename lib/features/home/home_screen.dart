@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../ai/learning_profile.dart';
 import '../../core/constants/pet_species.dart';
 import '../../core/models/pet_state.dart';
+import '../../core/utils/diag_log.dart';
+import '../../core/utils/keyboard_settle.dart';
 import '../../engine/behavior_engine.dart';
 import '../../providers/pet_provider.dart';
 import '../../render/pet_painter.dart';
@@ -37,6 +40,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   String _manualClip = 'Idle';
   Timer? _behaviorTimer;
   Offset _cursor = const Offset(200, 400);
+
+  /// Chat input lives as long as this screen, NOT the bottom sheet:
+  /// disposing it when the sheet future completes runs while the sheet
+  /// route is still mounted (exit animation), which corrupts teardown.
+  final TextEditingController _chatController = TextEditingController();
 
   @override
   void initState() {
@@ -92,6 +100,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _animController.dispose();
     _currentDogClip.dispose();
     _dogAudio.dispose();
+    _chatController.dispose();
     super.dispose();
   }
 
@@ -150,27 +159,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   _actionButton('Feed', Icons.restaurant, () {
+                    HapticFeedback.mediumImpact();
                     _showReaction('fed');
                     _playInteractionSound('feed');
                     ref.read(petProvider.notifier).feed();
                     AdService.showIfReady();
                   }),
                   _actionButton('Play', Icons.sports_esports, () {
+                    HapticFeedback.heavyImpact();
                     _showReaction('play');
                     _playInteractionSound('play');
                     ref.read(petProvider.notifier).play();
                   }),
                   _actionButton('Pet', Icons.favorite, () {
+                    HapticFeedback.lightImpact();
                     _showReaction('pet');
                     _playInteractionSound('pet');
                     ref.read(petProvider.notifier).petPet();
                   }),
                   _actionButton('Clean', Icons.cleaning_services, () {
+                    HapticFeedback.mediumImpact();
                     _showReaction('clean');
                     _playInteractionSound('clean');
                     ref.read(petProvider.notifier).clean();
                   }),
                   _actionButton('Drink', Icons.water_drop, () {
+                    HapticFeedback.lightImpact();
                     _showReaction('drink');
                     _playInteractionSound('drink');
                     ref.read(petProvider.notifier).drink();
@@ -306,9 +320,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   }
 
   Future<void> _openChat() async {
-    final controller = TextEditingController();
+    DiagLog.event('chat: opened');
+    // Chat text is cleared on every open; the controller itself stays
+    // alive with this State (see field docs) and is never disposed here.
+    _chatController.clear();
     final messages = <Map<String, String>>[];
     var loading = false;
+    var canClose = false;
+    var closing = false;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -316,9 +335,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         return StatefulBuilder(
           builder: (context, setSheetState) {
             Future<void> send() async {
-              final text = controller.text.trim();
+              final text = _chatController.text.trim();
               if (text.isEmpty || loading) return;
-              controller.clear();
+              HapticFeedback.lightImpact();
+              DiagLog.event('chat: send');
+              _chatController.clear();
+              // Dismiss the keyboard with every send: the sheet must never
+              // be dismissed (drag/back) with a focused field, which trips
+              // InheritedElement.debugDeactivated and red-screens the app.
+              FocusScope.of(context).unfocus();
               setSheetState(() {
                 messages.add({'role': 'user', 'text': text});
                 loading = true;
@@ -333,14 +358,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               });
             }
 
-            return SafeArea(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  left: 16,
-                  right: 16,
-                  top: 12,
-                  bottom: MediaQuery.viewInsetsOf(context).bottom + 12,
-                ),
+            // System back and drag-dismiss also tear down this route: veto
+            // the pop, settle the keyboard first (same red-screen guard as
+            // the model dialog), then close programmatically.
+            return PopScope(
+              canPop: canClose,
+              onPopInvokedWithResult: (didPop, _) async {
+                if (didPop || closing) return;
+                closing = true;
+                DiagLog.event('chat: dismiss requested');
+                final settled = await settleKeyboardForPop(context);
+                if (!settled || !context.mounted) return;
+                setSheetState(() => canClose = true);
+                DiagLog.event('chat: closing');
+                Navigator.pop(context);
+              },
+              child: SafeArea(
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    left: 16,
+                    right: 16,
+                    top: 12,
+                    bottom: MediaQuery.viewInsetsOf(context).bottom + 12,
+                  ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -348,7 +388,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       'Local pet chat',
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'On-device only. Works offline; replies improve when a local model is installed from Settings.',
+                      textAlign: TextAlign.center,
+                    ),
                     const SizedBox(height: 8),
+                    if (messages.isEmpty && !loading)
+                      const Text(
+                        'Say hello to your pet to begin.',
+                        textAlign: TextAlign.center,
+                      ),
+                    if (messages.isEmpty && !loading) const SizedBox(height: 8),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxHeight: 280),
                       child: ListView(
@@ -378,7 +429,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       children: [
                         Expanded(
                           child: TextField(
-                            controller: controller,
+                            controller: _chatController,
                             enabled: !loading,
                             onSubmitted: (_) => send(),
                             decoration: const InputDecoration(
@@ -407,32 +458,38 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   ],
                 ),
               ),
-            );
+            ),
+          );
           },
         );
       },
     );
-    controller.dispose();
+    DiagLog.event('chat: closed');
   }
 
   Widget _stat(String emoji, double value) {
-    return Column(
-      children: [
-        Text(emoji, style: const TextStyle(fontSize: 20)),
-        const SizedBox(height: 4),
-        SizedBox(
-          width: 40,
-          child: LinearProgressIndicator(
-            value: value,
-            backgroundColor: Colors.white12,
-            color: value > 0.5
-                ? Colors.green
-                : value > 0.2
-                    ? Colors.orange
-                    : Colors.red,
+    final percent = (value.clamp(0.0, 1.0) * 100).round();
+    return Semantics(
+      label: '$emoji $percent percent',
+      value: '$percent%',
+      child: Column(
+        children: [
+          Text(emoji, style: const TextStyle(fontSize: 20)),
+          const SizedBox(height: 4),
+          SizedBox(
+            width: 40,
+            child: LinearProgressIndicator(
+              value: value,
+              backgroundColor: Colors.white12,
+              color: value > 0.5
+                  ? Colors.green
+                  : value > 0.2
+                      ? Colors.orange
+                      : Colors.red,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

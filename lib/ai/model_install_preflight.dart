@@ -27,6 +27,29 @@ class ModelPreflightResult {
 class ModelInstallPreflight {
   static const int minimumModelBytes = 1024 * 1024;
 
+  /// CDN hosts whose signed redirect targets legitimately lose the
+  /// `.litertlm` suffix (e.g. Hugging Face `/resolve/` links bounce to
+  /// these). The original user-supplied link must still end in `.litertlm`;
+  /// only the final hop may land here, and only over HTTPS.
+  static const trustedModelCdnHosts = <String>{
+    'cdn-lfs.huggingface.co',
+    'cdn-lfs.hf.co',
+    'cas-bridge.xethub.huggingface.co',
+    // Observed live on-device 2026-09-26: Hugging Face `/resolve/` links
+    // for the verified catalog builds bounce here (region varies).
+    'us.aws.cdn.co',
+    'us.aws.cdn.hf.co',
+  };
+
+  /// True for Hugging Face-owned hosts (or explicitly listed above).
+  /// The suffix rule covers regional CDN variants (us./eu.) without
+  /// allowlisting the open internet.
+  static bool isTrustedRedirectHost(String host) {
+    final h = host.toLowerCase();
+    if (trustedModelCdnHosts.contains(h)) return true;
+    return h.endsWith('.huggingface.co') || h.endsWith('.hf.co');
+  }
+
   static Future<ModelPreflightResult> localFile(
     String path, {
     int minimumBytes = minimumModelBytes,
@@ -77,14 +100,16 @@ class ModelInstallPreflight {
       request.followRedirects = true;
       request.maxRedirects = 5;
       final response = await request.close().timeout(const Duration(seconds: 10));
-      final finalUri = response.redirects.isEmpty
-          ? uri
-          : response.redirects.last.location;
-      if (!_isAllowedModelUri(finalUri)) {
+      final finalUri =
+          response.redirects.isEmpty ? uri : response.redirects.last.location;
+      final finalOk = _isAllowedModelUri(finalUri) ||
+          (finalUri.scheme == 'https' && isTrustedRedirectHost(finalUri.host));
+      if (!finalOk) {
         return ModelPreflightResult(
           valid: false,
           source: value,
-          reason: 'The model URL redirected to a non-HTTPS .litertlm URL.',
+          reason: 'The model URL redirected to ${finalUri.host}, which is '
+              'neither an HTTPS .litertlm URL nor a trusted model CDN.',
         );
       }
       final size = response.contentLength > 0 ? response.contentLength : null;

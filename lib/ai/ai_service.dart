@@ -18,13 +18,20 @@ class AIService {
 
   Future<void> init() async {
     _ready = true;
-    await _localChat.init();
+    // The chat engine is intentionally NOT initialized here: native model
+    // loading can only fail by killing the process (uncatchable), so it
+    // must never run at startup. The first chat message triggers
+    // LocalChatService.ensureSession (with cooldown + diagnostics) instead.
   }
 
   bool get localModelAvailable => _localChat.isModelAvailable;
 
-  Future<String> chat({required PetState pet, required String text}) {
-    return _localChat.send(pet: pet, text: text);
+  Future<String> chat({
+    required PetState pet,
+    required String text,
+    bool preferGpu = false,
+  }) {
+    return _localChat.send(pet: pet, text: text, preferGpu: preferGpu);
   }
 
   Future<void> cancelChat() => _localChat.cancelGeneration();

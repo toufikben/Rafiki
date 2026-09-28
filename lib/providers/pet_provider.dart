@@ -256,7 +256,21 @@ class PetNotifier extends StateNotifier<PetState?> {
   Future<String?> chat(String text) async {
     final pet = state;
     if (pet == null || text.trim().isEmpty) return null;
-    return _ai.chat(pet: pet, text: text.trim());
+    return _ai.chat(
+      pet: pet,
+      text: text.trim(),
+      preferGpu: pet.preferGpuChat,
+    );
+  }
+
+  /// Persists the GPU-inference preference (CPU default is the stable
+  /// path; GPU is an explicit opt-in for drivers that cope with it).
+  Future<void> setPreferGpuChat(bool value) async {
+    final pet = state;
+    if (pet == null) return;
+    pet.preferGpuChat = value;
+    state = pet;
+    await Database.savePet(pet);
   }
 
   Future<void> cancelChat() => _ai.cancelChat();
