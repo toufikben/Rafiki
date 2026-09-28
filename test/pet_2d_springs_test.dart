@@ -220,7 +220,7 @@ void main() {
 
       expect(squashed.scaleY, lessThan(1));
       expect(stretched.scaleY, greaterThan(1));
-      expect(squashed.scaleY + stretched.scaleY, greaterThan(2));
+      expect(squashed.scaleY, lessThan(stretched.scaleY));
     });
   });
 

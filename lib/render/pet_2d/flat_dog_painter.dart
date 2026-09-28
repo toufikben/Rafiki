@@ -167,6 +167,8 @@ class FlatDogPainter extends CustomPainter {
 
     // --- Head --------------------------------------------------------------
     _drawHead(canvas, pose, bodyCenter, bodyWidth, bodyHeight, breathe);
+
+    canvas.restore();
   }
 
   void _drawHead(
