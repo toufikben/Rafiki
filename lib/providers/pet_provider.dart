@@ -40,6 +40,7 @@ class PetNotifier extends StateNotifier<PetState?> {
   late final Future<void> _initFuture;
   Timer? _tickTimer;
   DateTime _lastUpdate = DateTime.now();
+  Future<void> _persistedToDisk = Future.value();
 
   PetNotifier(this._ref, this._premiumGrants) : super(null) {
     _initFuture = _init();
@@ -50,6 +51,11 @@ class PetNotifier extends StateNotifier<PetState?> {
   /// first, then the optional LLM engine initializes. Exposed so tests can
   /// await deterministic startup.
   Future<void> get initialized => _initFuture;
+
+  /// Completes once the grant persist has reached storage. The listener must
+  /// not block, so a paid entitlement cannot be proven by a wall-clock sleep:
+  /// await this instead.
+  Future<void> get persistedToDisk => _persistedToDisk;
 
   Future<void> _init() async {
     // Subscribe before loading the pet so a restore event racing the DB read
@@ -99,7 +105,7 @@ class PetNotifier extends StateNotifier<PetState?> {
     pet.isPremium = true;
     pet.premiumSince ??= DateTime.now();
     state = pet.clone();
-    unawaited(_persist(pet));
+    _persistedToDisk = _persist(pet);
   }
 
   void _setStatus(PetLoadStatus status) {
