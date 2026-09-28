@@ -23,6 +23,7 @@ Widget _probe(
       AppLocalizations.delegate,
       GlobalMaterialLocalizations.delegate,
       GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
     ],
     supportedLocales: const [Locale('en'), Locale('ar')],
     locale: locale ?? const Locale('ar'),
