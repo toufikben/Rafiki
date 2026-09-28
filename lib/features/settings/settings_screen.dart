@@ -131,7 +131,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _chooseLanguage(AppLocalizations l10n) async {
     final labels = _languageLabels(l10n);
-    final mode = ref.read(appLanguageModeProvider);
     final picked = await showDialog<String>(
       context: context,
       builder: (dialogContext) => SimpleDialog(
