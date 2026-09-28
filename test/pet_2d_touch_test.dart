@@ -1,0 +1,217 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rafiq/core/models/behavior_type.dart';
+import 'package:rafiq/render/pet_2d/flat_dog_motion.dart';
+import 'package:rafiq/render/pet_2d/pet_touch_response.dart';
+
+void main() {
+  late DogMotion motion;
+  late PetTouchResponse touch;
+
+  setUp(() {
+    motion = DogMotion(seed: 1);
+    touch = PetTouchResponse(motion: motion);
+    for (var frame = 0; frame < 30; frame++) {
+      motion.step(1 / 60, behavior: BehaviorType.idle);
+    }
+  });
+
+  void settle({int frames = 30, BehaviorType behavior = BehaviorType.idle}) {
+    for (var i = 0; i < frames; i++) {
+      motion.step(1 / 60, behavior: behavior);
+      touch.step(1 / 60);
+    }
+  }
+
+  group('coordinate mapping', () {
+    test('maps the viewport into the pet local space', () {
+      const viewport = Size(400, 800);
+      final local = touch.viewportToLocal(const Offset(200, 400), viewport);
+
+      expect(local.dx, 0, reason: 'dead centre horizontally');
+      expect(local.dy, greaterThan(0),
+          reason: 'above the ground is positive y');
+    });
+
+    test('a point on the ground maps to y = 0', () {
+      const viewport = Size(400, 800);
+      final local = touch.viewportToLocal(const Offset(200, 774), viewport);
+
+      expect(local.dy, closeTo(0, 1));
+    });
+  });
+
+  group('hover', () {
+    test('makes the dog look at the hand', () {
+      touch.hover(const Offset(120, 60));
+      motion.step(1 / 60, behavior: BehaviorType.idle);
+
+      expect(motion.pose.gazeX, greaterThan(0));
+    });
+
+    test('a hand on the other side flips the gaze', () {
+      touch.hover(const Offset(-120, 60));
+      motion.step(1 / 60, behavior: BehaviorType.idle);
+
+      expect(motion.pose.gazeX, lessThan(0));
+    });
+
+    test('notices the hand without behaving like a full pat', () {
+      final before = motion.pose.earDroop;
+      touch.hover(const Offset(40, 20));
+      motion.step(1 / 60, behavior: BehaviorType.idle);
+
+      expect(
+        (motion.pose.earDroop - before).abs(),
+        lessThan(1.0),
+        reason: 'hovering must be a smaller reaction than a pat',
+      );
+    });
+  });
+
+  group('drag', () {
+    test('pushes the body in the drag direction', () {
+      touch.beginTouch(const Offset(0, 0));
+      touch.updateTouch(const Offset(40, 0), 1 / 60);
+      motion.step(1 / 60, behavior: BehaviorType.idle);
+
+      expect(motion.pose.bodyX, greaterThan(0));
+    });
+
+    test('the opposite direction pushes the other way', () {
+      touch.beginTouch(const Offset(0, 0));
+      touch.updateTouch(const Offset(-40, 0), 1 / 60);
+      motion.step(1 / 60, behavior: BehaviorType.idle);
+
+      expect(motion.pose.bodyX, lessThan(0));
+    });
+
+    test('returns to rest after the hand is gone', () {
+      touch.beginTouch(const Offset(0, 0));
+      touch.updateTouch(const Offset(40, 0), 1 / 60);
+      touch.endTouch();
+      settle(frames: 240);
+
+      expect(motion.pose.bodyX.abs(), lessThan(1.0));
+    });
+
+    test('a long slow drag does not read as a flick', () {
+      touch.beginTouch(const Offset(0, 0));
+      // 200 px over a third of a second is a drag, not a swipe.
+      touch.updateTouch(const Offset(200, 0), 0.33);
+
+      expect(touch.particles, hasLength(0), reason: 'a drag is not a spark');
+    });
+  });
+
+  group('flick', () {
+    test('a fast swipe pins the ears and tucks the tail', () {
+      touch.beginTouch(const Offset(0, 0));
+      touch.updateTouch(const Offset(120, 0), 1 / 60);
+      settle(frames: 3);
+
+      expect(motion.pose.earDroop, greaterThan(0),
+          reason: 'a flick should flatten the ears, not perk them');
+      expect(touch.particles, isNotEmpty, reason: 'a flick should spark');
+    });
+
+    test('the opposite flick flips the reaction', () {
+      touch.beginTouch(const Offset(0, 0));
+      touch.updateTouch(const Offset(-120, 0), 1 / 60);
+      settle(frames: 3);
+
+      expect(motion.pose.earDroop, lessThan(0));
+    });
+  });
+
+  group('stroke', () {
+    test('a completed stroke produces a pat and a heart burst', () {
+      touch.beginTouch(const Offset(0, 0));
+      touch.updateTouch(const Offset(6, 0), 1 / 30);
+      touch.endTouch();
+
+      expect(touch.particles, isNotEmpty);
+    });
+
+    test('a sleeping pet is woken rather than patted', () {
+      for (var i = 0; i < 60; i++) {
+        motion.step(1 / 60, behavior: BehaviorType.sleeping);
+      }
+      expect(touch.isAsleep, isTrue);
+
+      touch.beginTouch(const Offset(0, 0));
+      touch.endTouch();
+      motion.step(1 / 60, behavior: BehaviorType.sleeping);
+
+      expect(motion.pose.bodyY, lessThan(0),
+          reason: 'waking should lift the body off the floor');
+    });
+
+    test('a stroke with no contact does nothing', () {
+      touch.endTouch();
+
+      expect(touch.particles, isEmpty);
+    });
+  });
+
+  group('particles', () {
+    test('die off instead of accumulating forever', () {
+      touch.beginTouch(const Offset(0, 0));
+      touch.endTouch();
+      expect(touch.particles, isNotEmpty);
+
+      for (var i = 0; i < 300; i++) {
+        touch.step(1 / 60);
+      }
+
+      expect(touch.particles, isEmpty);
+    });
+
+    test('arc upward rather than falling straight down', () {
+      touch.beginTouch(const Offset(0, 0));
+      touch.endTouch();
+      final start = touch.particles.first.origin;
+
+      for (var i = 0; i < 12; i++) {
+        touch.step(1 / 60);
+      }
+
+      expect(touch.particles.first.origin.dy, lessThan(start.dy),
+          reason: 'a spark should rise first');
+    });
+
+    test('a frantic user cannot flood the frame budget', () {
+      for (var i = 0; i < 200; i++) {
+        touch.beginTouch(const Offset(0, 0));
+        touch.updateTouch(const Offset(i.isEven ? 120 : -120, 0), 1 / 60);
+        touch.endTouch();
+      }
+
+      expect(touch.particles.length, lessThanOrEqualTo(64));
+    });
+  });
+
+  group('robustness', () {
+    test('a move without a preceding touch does not throw', () {
+      touch.updateTouch(const Offset(10, 10), 1 / 60);
+      motion.step(1 / 60, behavior: BehaviorType.idle);
+
+      expect(motion.pose.isFinite, isTrue);
+    });
+
+    test('the pose stays finite through a hostile input storm', () {
+      touch.beginTouch(const Offset(0, 0));
+      for (var i = 0; i < 600; i++) {
+        touch.updateTouch(
+          Offset((i * 37 % 400).toDouble(), (i * 53 % 200).toDouble()),
+          1 / 60,
+        );
+        if (i % 30 == 0) touch.endTouch();
+        if (i % 30 == 0) touch.beginTouch(const Offset(0, 0));
+        motion.step(1 / 60, behavior: BehaviorType.idle);
+        touch.step(1 / 60);
+        expect(motion.pose.isFinite, isTrue, reason: 'blew up at frame $i');
+      }
+    });
+  });
+}

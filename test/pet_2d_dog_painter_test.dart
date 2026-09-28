@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rafiq/core/models/behavior_type.dart';
 import 'package:rafiq/render/pet_2d/flat_dog_motion.dart';
@@ -26,7 +25,7 @@ void main() {
           motion.step(1 / 60, behavior: behavior);
         }
         final painter = FlatDogPainter(pose: motion.pose);
-        final recording = _CountingCanvas();
+        const recording = _CountingCanvas();
         painter.paint(recording, const Size(400, 400));
         expect(
           recording.operations,
@@ -104,14 +103,14 @@ void main() {
         reaction: 1,
       );
 
-      final recording = _CountingCanvas();
+      const recording = _CountingCanvas();
       FlatDogPainter(pose: extreme).paint(recording, const Size(400, 400));
 
       expect(recording.operations, greaterThan(10));
     });
 
     test('a zero-sized canvas is handled', () {
-      final recording = _CountingCanvas();
+      const recording = _CountingCanvas();
 
       expect(
         () => FlatDogPainter(pose: DogPose.neutral).paint(recording, Size.zero),
@@ -127,7 +126,7 @@ void main() {
         Size(400, 400),
         Size(1200, 600)
       ]) {
-        final recording = _CountingCanvas();
+        const recording = _CountingCanvas();
         FlatDogPainter(pose: DogPose.neutral).paint(recording, size);
         expect(recording.operations, greaterThan(10),
             reason: 'failed at $size');

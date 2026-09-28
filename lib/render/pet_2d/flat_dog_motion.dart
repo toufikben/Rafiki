@@ -136,6 +136,10 @@ class DogMotion {
   late double _time = 0;
   BehaviorType _behavior = BehaviorType.idle;
 
+  /// The behaviour driving the current pose, so callers (the touch layer, the
+  /// HUD) can ask what the dog is doing without tracking it separately.
+  BehaviorType get currentBehavior => _behavior;
+
   // Continuous drivers: the parts that should never look frozen.
   late final Oscillator _breathIdle = Oscillator(
     frequencyHz: 0.45,
@@ -165,6 +169,10 @@ class DogMotion {
   final SpringDamper _sit = SpringDamper(target: 0, dampingRatio: 0.7);
   final SpringDamper _reaction = SpringDamper(target: 0, dampingRatio: 0.3);
 
+  /// Horizontal push from the user's hand, kept separate from [bodyY] so a
+  /// sideways shove does not fight the hop springs.
+  final SpringDamper _bodyNudge = SpringDamper(target: 0, dampingRatio: 0.42);
+
   /// Where the user is touching, in normalised -1..1 coordinates. Set by the
   /// gesture layer; the dog looks at it.
   double pointerX = 0;
@@ -185,6 +193,47 @@ class DogMotion {
   void hop() {
     _bodyLift.impulse(240);
     _reaction.impulse(4);
+  }
+
+  /// The hand is nearby but not touching: the dog notices and looks up. Kept
+  /// smaller than [pat] so a passing finger is not read as a full stroke.
+  void lookUp() {
+    _headTilt.impulse(2.4);
+    _earL.impulse(-2);
+    _earR.impulse(-2);
+  }
+
+  /// Points the gaze at normalised coordinates, so the eyes lead the head.
+  void gazeAt(double x, double y) {
+    pointerX = x.clamp(-1.0, 1.0);
+    pointerY = y.clamp(-1.0, 1.0);
+  }
+
+  /// The hand drags across the pet: the body leans into the direction and the
+  /// tail swings against it, which reads as being pushed rather than obeyed.
+  void drag(double direction, {double magnitude = 1}) {
+    if (direction == 0) return;
+    final force = direction * 60 * magnitude.clamp(0.0, 2.0);
+    _bodyNudge.impulse(force);
+    _tail.impulse(-direction * 4 * magnitude.clamp(0.0, 2.0));
+  }
+
+  /// A fast accidental swipe: the dog flinches, ears pin back, tail tucks.
+  void flick(double direction) {
+    final force = direction == 0 ? 1.0 : direction;
+    _bodyNudge.impulse(force * 120);
+    _earL.impulse(force * 14);
+    _earR.impulse(force * 14);
+    _tail.impulse(-force * 9);
+    _reaction.impulse(-8);
+  }
+
+  /// Waking is slower than responding: a sleeping dog surfaces rather than
+  /// snapping awake, so the springs do the waking.
+  void wake() {
+    _headTilt.target = -0.2;
+    _bodyLift.impulse(60);
+    _reaction.impulse(3);
   }
 
   void step(double dt, {required BehaviorType behavior}) {
@@ -266,6 +315,7 @@ class DogMotion {
       _bodyLift,
       _sit,
       _reaction,
+      _bodyNudge,
     ]) {
       spring.step(dt);
     }
@@ -311,7 +361,7 @@ class DogMotion {
     final legLift = (running || walking) ? strideWave * 6 : 0.0;
 
     _pose = DogPose(
-      bodyX: 0,
+      bodyX: _bodyNudge.value.clamp(-60.0, 60.0),
       bodyY: (-_bodyLift.value + rhythmicHop).clamp(-48.0, 48.0),
       bodyLean: lean,
       bodyDrop: drop,

@@ -11,6 +11,9 @@ import '../../engine/behavior_engine.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
 import '../../render/pet_painter.dart';
+import '../../render/pet_2d/flat_dog_motion.dart';
+import '../../render/pet_2d/flat_dog_painter.dart';
+import '../../render/pet_2d/pet_touch_response.dart';
 import '../../render/dog_animation_controller.dart';
 import '../../render/dog_scene_view.dart';
 import '../../services/ad_service.dart';
@@ -41,6 +44,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   String _manualClip = 'Idle';
   Timer? _behaviorTimer;
   Offset _cursor = const Offset(200, 400);
+
+  /// The flat 2D pet and the layer that answers the user's hand. Kept per
+  /// screen because the motion carries history: springs must not reset when a
+  /// widget rebuilds, or the pet visibly "snaps" back to neutral.
+  final DogMotion _flatMotion = DogMotion(seed: DateTime.now().millisecond);
+  late final PetTouchResponse _flatTouch =
+      PetTouchResponse(motion: _flatMotion);
+
+  /// Which renderer draws the dog. The user decides, by eye, which one stays.
+  bool _useFlatDog = true;
 
   /// Chat input lives as long as this screen, NOT the bottom sheet:
   /// disposing it when the sheet future completes runs while the sheet
@@ -246,28 +259,94 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
 
     if (pet.species == PetSpecies.dog) {
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          fallback,
-          DogSceneView(
-            onStatusChanged: _onDogSceneStatusChanged,
-            requestedAnimation: _currentDogClip,
-          ),
-          Positioned(
-            top: 16,
-            left: 16,
-            right: 16,
-            child: ValueListenableBuilder<String>(
-              valueListenable: _currentDogClip,
-              builder: (context, clip, _) => PetStatusHud(
-                pet: pet,
-                animationClip: clip,
-                sceneStatus: _dogSceneStatus,
-              ),
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final viewport = Size(constraints.maxWidth, constraints.maxHeight);
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onPanStart: (details) {
+              _cursor = details.localPosition;
+              _flatTouch.beginTouch(
+                _flatTouch.viewportToLocal(details.localPosition, viewport),
+              );
+            },
+            onPanUpdate: (details) {
+              _cursor = details.localPosition;
+              _flatTouch.updateTouch(
+                _flatTouch.viewportToLocal(details.localPosition, viewport),
+                1 / 60,
+              );
+            },
+            onPanEnd: (_) => _flatTouch.endTouch(),
+            onTapDown: (details) {
+              _cursor = details.localPosition;
+              _flatTouch.hover(
+                _flatTouch.viewportToLocal(details.localPosition, viewport),
+              );
+              _flatTouch.beginTouch(
+                _flatTouch.viewportToLocal(details.localPosition, viewport),
+              );
+            },
+            onTapUp: (_) => _flatTouch.endTouch(),
+            onTapCancel: _flatTouch.endTouch,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (_useFlatDog)
+                  AnimatedBuilder(
+                    animation: _animController,
+                    builder: (context, _) {
+                      // The flat dog integrates the behaviour and the user's
+                      // hand on every frame, so the pose is a pure function of
+                      // this tick.
+                      _flatMotion.step(
+                        1 / 60,
+                        behavior: _engine.currentBehavior,
+                      );
+                      _flatTouch.step(1 / 60);
+                      return CustomPaint(
+                        painter: _FlatPetLayer(
+                          pose: _flatMotion.pose,
+                          particles: _flatTouch.particles,
+                        ),
+                        child: const SizedBox.expand(),
+                      );
+                    },
+                  )
+                else
+                  fallback,
+                if (!_useFlatDog)
+                  DogSceneView(
+                    onStatusChanged: _onDogSceneStatusChanged,
+                    requestedAnimation: _currentDogClip,
+                  ),
+                Positioned(
+                  top: 16,
+                  left: 16,
+                  right: 16,
+                  child: ValueListenableBuilder<String>(
+                    valueListenable: _currentDogClip,
+                    builder: (context, clip, _) => PetStatusHud(
+                      pet: pet,
+                      animationClip: clip,
+                      sceneStatus: _useFlatDog
+                          ? DogSceneStatus.notApplicable
+                          : _dogSceneStatus,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 16,
+                  right: 16,
+                  child: _RendererToggle(
+                    isFlat: _useFlatDog,
+                    onChanged: (value) => setState(() => _useFlatDog = value),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
+          );
+        },
       );
     }
 
@@ -385,85 +464,87 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     top: 12,
                     bottom: MediaQuery.viewInsetsOf(context).bottom + 12,
                   ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      l10n.localPetChat,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      l10n.chatOfflineNote,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    if (messages.isEmpty && !loading)
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       Text(
-                        l10n.chatEmpty,
+                        l10n.localPetChat,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.chatOfflineNote,
                         textAlign: TextAlign.center,
                       ),
-                    if (messages.isEmpty && !loading) const SizedBox(height: 8),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 280),
-                      child: ListView(
-                        shrinkWrap: true,
-                        children: messages.map((message) {
-                          final isUser = message['role'] == 'user';
-                          return Align(
-                            alignment: isUser
-                                ? Alignment.centerRight
-                                : Alignment.centerLeft,
-                            child: Container(
-                              margin: const EdgeInsets.symmetric(vertical: 3),
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: isUser
-                                    ? Colors.orange.shade100
-                                    : Colors.brown.shade100,
-                                borderRadius: BorderRadius.circular(12),
+                      const SizedBox(height: 8),
+                      if (messages.isEmpty && !loading)
+                        Text(
+                          l10n.chatEmpty,
+                          textAlign: TextAlign.center,
+                        ),
+                      if (messages.isEmpty && !loading)
+                        const SizedBox(height: 8),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 280),
+                        child: ListView(
+                          shrinkWrap: true,
+                          children: messages.map((message) {
+                            final isUser = message['role'] == 'user';
+                            return Align(
+                              alignment: isUser
+                                  ? Alignment.centerRight
+                                  : Alignment.centerLeft,
+                              child: Container(
+                                margin: const EdgeInsets.symmetric(vertical: 3),
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: isUser
+                                      ? Colors.orange.shade100
+                                      : Colors.brown.shade100,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(message['text'] ?? ''),
                               ),
-                              child: Text(message['text'] ?? ''),
-                            ),
-                          );
-                        }).toList(),
+                            );
+                          }).toList(),
+                        ),
                       ),
-                    ),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _chatController,
-                            enabled: !loading,
-                            onSubmitted: (_) => send(),
-                            decoration: InputDecoration(
-                              hintText: l10n.chatHint,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _chatController,
+                              enabled: !loading,
+                              onSubmitted: (_) => send(),
+                              decoration: InputDecoration(
+                                hintText: l10n.chatHint,
+                              ),
                             ),
                           ),
-                        ),
-                        IconButton(
-                          tooltip: loading ? l10n.stopResponse : l10n.sendMessage,
-                          onPressed: loading
-                              ? () async {
-                                  await ref
-                                      .read(petProvider.notifier)
-                                      .cancelChat();
-                                  if (context.mounted) {
-                                    setSheetState(() => loading = false);
+                          IconButton(
+                            tooltip:
+                                loading ? l10n.stopResponse : l10n.sendMessage,
+                            onPressed: loading
+                                ? () async {
+                                    await ref
+                                        .read(petProvider.notifier)
+                                        .cancelChat();
+                                    if (context.mounted) {
+                                      setSheetState(() => loading = false);
+                                    }
                                   }
-                                }
-                              : send,
-                          icon: loading
-                              ? const Icon(Icons.stop_circle_outlined)
-                              : const Icon(Icons.send),
-                        ),
-                      ],
-                    ),
-                  ],
+                                : send,
+                            icon: loading
+                                ? const Icon(Icons.stop_circle_outlined)
+                                : const Icon(Icons.send),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          );
+            );
           },
         );
       },
@@ -473,7 +554,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   Widget _stat(String emoji, double value) {
     final percent = (value.clamp(0.0, 1.0) * 100).round();
-    final label = '$emoji ${AppLocalizations.of(context)!.statPercent(percent)}';
+    final label =
+        '$emoji ${AppLocalizations.of(context)!.statPercent(percent)}';
     return Semantics(
       label: label,
       value: '$percent%',
@@ -512,6 +594,68 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         ),
         Text(label, style: const TextStyle(fontSize: 12)),
       ],
+    );
+  }
+}
+
+/// Draws the flat dog and any live reaction particles in one pass.
+class _FlatPetLayer extends CustomPainter {
+  const _FlatPetLayer({required this.pose, required this.particles});
+
+  final DogPose pose;
+  final List<PetParticle> particles;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    FlatDogPainter(pose: pose).paint(canvas, size);
+
+    for (final particle in particles) {
+      // Fade and shrink as the spark dies, so it dissipates instead of popping.
+      final alpha = particle.life.clamp(0.0, 1.0);
+      canvas.drawCircle(
+        particle.origin,
+        particle.size * (0.4 + 0.6 * alpha),
+        Paint()..color = particle.color.withValues(alpha: alpha * 0.9),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FlatPetLayer oldDelegate) => true;
+}
+
+/// The 2D/3D switch. It exists so both renderers can be compared on one device
+/// before deciding which the app keeps; removing the 3D path is a separate,
+/// explicit decision.
+class _RendererToggle extends StatelessWidget {
+  const _RendererToggle({required this.isFlat, required this.onChanged});
+
+  final bool isFlat;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: isFlat ? '2D pet renderer' : '3D pet renderer',
+      button: true,
+      child: Material(
+        color: Colors.black.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => onChanged(!isFlat),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Text(
+              isFlat ? '2D' : '3D',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
