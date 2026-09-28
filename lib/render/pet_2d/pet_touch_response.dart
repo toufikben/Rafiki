@@ -52,7 +52,6 @@ class PetTouchResponse {
 
   /// The hand was last seen here, in the pet's local space.
   Offset? _lastPointer;
-  double _timeSinceLastMove = 0;
 
   /// A flick is defined by speed rather than distance, because a slow drag
   /// across the whole screen is not a flick.
@@ -84,14 +83,12 @@ class PetTouchResponse {
   /// Contact started on the pet.
   void beginTouch(Offset local) {
     _lastPointer = local;
-    _timeSinceLastMove = 0;
   }
 
   /// The contact moved. Speed decides whether this is a drag or a flick.
   void updateTouch(Offset local, double dt) {
     final previous = _lastPointer;
     _lastPointer = local;
-    _timeSinceLastMove += dt;
     if (previous == null) return;
 
     final delta = local - previous;

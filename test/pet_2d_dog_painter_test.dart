@@ -25,7 +25,7 @@ void main() {
           motion.step(1 / 60, behavior: behavior);
         }
         final painter = FlatDogPainter(pose: motion.pose);
-        const recording = _CountingCanvas();
+        final recording = _CountingCanvas();
         painter.paint(recording, const Size(400, 400));
         expect(
           recording.operations,
@@ -61,7 +61,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: CustomPaint(
-              painter: FlatDogPainter(pose: DogPose.neutral),
+              painter: const FlatDogPainter(pose: DogPose.neutral),
               size: const Size(300, 300),
             ),
           ),
@@ -103,14 +103,14 @@ void main() {
         reaction: 1,
       );
 
-      const recording = _CountingCanvas();
+      final recording = _CountingCanvas();
       FlatDogPainter(pose: extreme).paint(recording, const Size(400, 400));
 
       expect(recording.operations, greaterThan(10));
     });
 
     test('a zero-sized canvas is handled', () {
-      const recording = _CountingCanvas();
+      final recording = _CountingCanvas();
 
       expect(
         () => FlatDogPainter(pose: DogPose.neutral).paint(recording, Size.zero),
@@ -126,8 +126,8 @@ void main() {
         Size(400, 400),
         Size(1200, 600)
       ]) {
-        const recording = _CountingCanvas();
-        FlatDogPainter(pose: DogPose.neutral).paint(recording, size);
+        final recording = _CountingCanvas();
+        const FlatDogPainter(pose: DogPose.neutral).paint(recording, size);
         expect(recording.operations, greaterThan(10),
             reason: 'failed at $size');
       }
