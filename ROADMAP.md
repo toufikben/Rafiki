@@ -92,7 +92,7 @@ The same viewport now exposes a manual test-controls button. It can temporarily 
 
 ### Batch 13 — Arabic-first localization and RTL
 
-**Status: implemented, awaiting CI and on-device review.** Every surface a user reads now goes through `AppLocalizations`: onboarding, home (action row, vitals semantics, chat sheet), the status HUD, Settings including the model-management dialog, and the diagnostics screen. `AppSettings.languageMode` (`system` | `ar` | `en`) is resolved by `lib/core/utils/app_locale.dart` and held in `appLanguageModeProvider`, so `MaterialApp.locale` follows the device or the explicit choice in Settings > اللغة — and Arabic brings full RTL with it. Notification text is translated by the caller (`PetNotifier._onEvolution`) because the service holds no `BuildContext`. The generated `AppLocalizations*` classes are committed deliberately: CI generates Isar sources only, so any ARB change must ship with a `flutter gen-l10n` regeneration in the same commit.
+**Status: implemented and CI-verified (run `36428994867`, 66 tests green), awaiting on-device Arabic/RTL review.** Every surface a user reads now goes through `AppLocalizations`: onboarding, home (action row, vitals semantics, chat sheet), the status HUD, Settings including the model-management dialog, and the diagnostics screen. `AppSettings.languageMode` (`system` | `ar` | `en`) is resolved by `lib/core/utils/app_locale.dart` and held in `appLanguageModeProvider`, so `MaterialApp.locale` follows the device or the explicit choice in Settings > اللغة — and Arabic brings full RTL with it. Notification text is translated by the caller (`PetNotifier._onEvolution`) because the service holds no `BuildContext`. The generated `AppLocalizations*` classes are committed deliberately: CI generates Isar sources only, so any ARB change must ship with a `flutter gen-l10n` regeneration in the same commit.
 
 Deliberately still English: model catalog labels, licenses and notes plus `modelStorageGuidance()` (asset data rather than UI copy), the diagnostics report body (it is pasted to a developer), Android notification channel names (the platform caches them at first creation), file names, and the manual test controls sheet (QA-only surface).
 
@@ -117,7 +117,7 @@ Deliberately still English: model catalog labels, licenses and notes plus `model
 
 ## Latest verification
 
-The latest GitHub Actions verification for commit `7ab6aec` (run `36053146407`) passed Isar source generation, `flutter analyze`, the automated test suite, and `flutter build apk --debug`; the debug APK was uploaded as an artifact. The release APK job is intentionally allowed to fail until production identifiers and release signing are configured. A 2026-09-24 source review found 33 test declarations across seven test files. Physical-device visual, accessibility, audio, and performance verification is still required.
+The latest GitHub Actions verification is PR #9 (`ai/rafiq-l10n-rtl`, commit `0ac8ad3`, run `36428994867`): Isar source generation, `flutter analyze` with zero issues, the automated suite at 66 passing tests, and `flutter build apk --debug` all succeeded, with the debug APK uploaded as an artifact. The release APK job still fails on purpose until production identifiers and release signing are configured. Earlier, commit `7ab6aec` on the consolidation branch passed the same gates (run `36053146407`). Physical-device visual, accessibility, audio, and performance verification is still required, as is a native-speaker read of the Arabic copy.
 
 ## Release gates
 
