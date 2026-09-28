@@ -112,12 +112,13 @@ Deliberately still English: model catalog labels, licenses and notes plus `model
 | Privacy, consent and terms review | Required for responsible distribution | 11 |
 | Arabic copy is authored, not reviewed | A native speaker has not read the 114 strings, and legal text stays English only | 13 |
 | Broader automated test coverage | Needed for migration and regression safety | 10 |
+| Some tests still wait on wall-clock time | `pet_notifier_test` sleeps 1.6 s to observe the 1 Hz tick; the premium test had the same shape and was made deterministic via `PetNotifier.persistedToDisk`, but a fake clock would remove the class of flake | 10 |
 | Stock Flutter app icon | `mipmap-*` still carry the default icon; no `flutter_launcher_icons` wiring | 11–12 |
 | Stock Flutter splash screen | Debug builds show the default Flutter logo splash; no branded `flutter_native_splash` story | 11–12 |
 
 ## Latest verification
 
-The latest GitHub Actions verification is PR #9 (`ai/rafiq-l10n-rtl`, commit `0ac8ad3`, run `36428994867`): Isar source generation, `flutter analyze` with zero issues, the automated suite at 66 passing tests, and `flutter build apk --debug` all succeeded, with the debug APK uploaded as an artifact. The release APK job still fails on purpose until production identifiers and release signing are configured. Earlier, commit `7ab6aec` on the consolidation branch passed the same gates (run `36053146407`). Physical-device visual, accessibility, audio, and performance verification is still required, as is a native-speaker read of the Arabic copy.
+The latest GitHub Actions verification is PR #9 (`ai/rafiq-l10n-rtl`, commit `53c5715`, run `36431702988`): Isar source generation, `flutter analyze` with zero issues, the automated suite at 66 passing tests, and `flutter build apk --debug` all succeeded, with the debug APK uploaded as an artifact. The release APK job still fails on purpose until production identifiers and release signing are configured. That run was repeated twice more (attempts 2 and 3) to confirm the premium-entitlement test is no longer timing-dependent; all three attempts were green. The localization slice itself first went green on run `36428994867` after two CI-caught defects: an unused local plus a redundant `dart:ui` import, and a widget-test probe that omitted `GlobalCupertinoLocalizations` and so made Flutter treat Arabic as unsupported. Earlier, commit `7ab6aec` on the consolidation branch passed the same gates (run `36053146407`). Physical-device visual, accessibility, audio, and performance verification is still required, as is a native-speaker read of the Arabic copy.
 
 ## Release gates
 
