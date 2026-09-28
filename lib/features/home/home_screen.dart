@@ -12,7 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
 import '../../render/pet_painter.dart';
 import '../../render/pet_2d/flat_dog_motion.dart';
-import '../../render/pet_2d/flat_dog_painter.dart';
+import '../../render/pet_2d/flat_dog_stage.dart';
 import '../../render/pet_2d/pet_touch_response.dart';
 import '../../render/dog_animation_controller.dart';
 import '../../render/dog_scene_view.dart';
@@ -54,6 +54,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   /// Which renderer draws the dog. The user decides, by eye, which one stays.
   bool _useFlatDog = true;
+
+  /// The touch box the dog is allowed to claim, kept in a notifier so a
+  /// roaming pet does not rebuild the widget tree.
+  final ValueNotifier<Rect> _petHitRegion = ValueNotifier<Rect>(Rect.zero);
 
   /// Chat input lives as long as this screen, NOT the bottom sheet:
   /// disposing it when the sheet future completes runs while the sheet
@@ -113,6 +117,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _behaviorTimer?.cancel();
     _animController.dispose();
     _currentDogClip.dispose();
+    _petHitRegion.dispose();
     _dogAudio.dispose();
     _chatController.dispose();
     super.dispose();
@@ -259,94 +264,58 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
 
     if (pet.species == PetSpecies.dog) {
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          final viewport = Size(constraints.maxWidth, constraints.maxHeight);
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onPanStart: (details) {
-              _cursor = details.localPosition;
-              _flatTouch.beginTouch(
-                _flatTouch.viewportToLocal(details.localPosition, viewport),
-              );
-            },
-            onPanUpdate: (details) {
-              _cursor = details.localPosition;
-              _flatTouch.updateTouch(
-                _flatTouch.viewportToLocal(details.localPosition, viewport),
-                1 / 60,
-              );
-            },
-            onPanEnd: (_) => _flatTouch.endTouch(),
-            onTapDown: (details) {
-              _cursor = details.localPosition;
-              _flatTouch.hover(
-                _flatTouch.viewportToLocal(details.localPosition, viewport),
-              );
-              _flatTouch.beginTouch(
-                _flatTouch.viewportToLocal(details.localPosition, viewport),
-              );
-            },
-            onTapUp: (_) => _flatTouch.endTouch(),
-            onTapCancel: _flatTouch.endTouch,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (_useFlatDog)
-                  AnimatedBuilder(
-                    animation: _animController,
-                    builder: (context, _) {
-                      // The flat dog integrates the behaviour and the user's
-                      // hand on every frame, so the pose is a pure function of
-                      // this tick.
-                      _flatMotion.step(
-                        1 / 60,
-                        behavior: _engine.currentBehavior,
-                      );
-                      _flatTouch.step(1 / 60);
-                      return CustomPaint(
-                        painter: _FlatPetLayer(
-                          pose: _flatMotion.pose,
-                          particles: _flatTouch.particles,
-                        ),
-                        child: const SizedBox.expand(),
-                      );
-                    },
-                  )
-                else
-                  fallback,
-                if (!_useFlatDog)
-                  DogSceneView(
-                    onStatusChanged: _onDogSceneStatusChanged,
-                    requestedAnimation: _currentDogClip,
-                  ),
-                Positioned(
-                  top: 16,
-                  left: 16,
-                  right: 16,
-                  child: ValueListenableBuilder<String>(
-                    valueListenable: _currentDogClip,
-                    builder: (context, clip, _) => PetStatusHud(
-                      pet: pet,
-                      animationClip: clip,
-                      sceneStatus: _useFlatDog
-                          ? DogSceneStatus.notApplicable
-                          : _dogSceneStatus,
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 16,
-                  right: 16,
-                  child: _RendererToggle(
-                    isFlat: _useFlatDog,
-                    onChanged: (value) => setState(() => _useFlatDog = value),
-                  ),
-                ),
-              ],
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          if (_useFlatDog)
+            FlatDogStage(
+              motion: _flatMotion,
+              touch: _flatTouch,
+              animation: _animController,
+              behavior: () => _engine.currentBehavior,
+              velocityX: () => pet.velocityX,
+              world: () => Offset(
+                pet.posX / BehaviorEngine.worldWidth,
+                pet.posY / BehaviorEngine.worldHeight,
+              ),
+              onCursor: (position) => _cursor = position,
+              hitRegion: _petHitRegion,
+            )
+          else
+            GestureDetector(
+              onPanUpdate: (details) => _cursor = details.localPosition,
+              onTapDown: (details) => _cursor = details.localPosition,
+              child: fallback,
             ),
-          );
-        },
+          if (!_useFlatDog)
+            DogSceneView(
+              onStatusChanged: _onDogSceneStatusChanged,
+              requestedAnimation: _currentDogClip,
+            ),
+          Positioned(
+            top: 16,
+            left: 16,
+            right: 16,
+            child: ValueListenableBuilder<String>(
+              valueListenable: _currentDogClip,
+              builder: (context, clip, _) => PetStatusHud(
+                pet: pet,
+                animationClip: clip,
+                sceneStatus: _useFlatDog
+                    ? DogSceneStatus.notApplicable
+                    : _dogSceneStatus,
+              ),
+            ),
+          ),
+          Positioned(
+            top: 16,
+            right: 16,
+            child: _RendererToggle(
+              isFlat: _useFlatDog,
+              onChanged: (value) => setState(() => _useFlatDog = value),
+            ),
+          ),
+        ],
       );
     }
 
@@ -596,32 +565,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       ],
     );
   }
-}
-
-/// Draws the flat dog and any live reaction particles in one pass.
-class _FlatPetLayer extends CustomPainter {
-  const _FlatPetLayer({required this.pose, required this.particles});
-
-  final DogPose pose;
-  final List<PetParticle> particles;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    FlatDogPainter(pose: pose).paint(canvas, size);
-
-    for (final particle in particles) {
-      // Fade and shrink as the spark dies, so it dissipates instead of popping.
-      final alpha = particle.life.clamp(0.0, 1.0);
-      canvas.drawCircle(
-        particle.origin,
-        particle.size * (0.4 + 0.6 * alpha),
-        Paint()..color = particle.color.withValues(alpha: alpha * 0.9),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_FlatPetLayer oldDelegate) => true;
 }
 
 /// The 2D/3D switch. It exists so both renderers can be compared on one device

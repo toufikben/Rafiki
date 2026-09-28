@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rafiq/core/models/behavior_type.dart';
 import 'package:rafiq/render/pet_2d/flat_dog_motion.dart';
+import 'package:rafiq/render/pet_2d/flat_pet_layout.dart';
 import 'package:rafiq/render/pet_2d/pet_touch_response.dart';
 
 void main() {
@@ -24,20 +25,53 @@ void main() {
   }
 
   group('coordinate mapping', () {
-    test('maps the viewport into the pet local space', () {
-      const viewport = Size(400, 800);
-      final local = touch.viewportToLocal(const Offset(200, 400), viewport);
+    // A pet that roams cannot be mapped through a fixed viewport centre: the
+    // hand has to be described relative to where the pet actually stands.
+    FlatPetLayout layoutAt(double worldX) => FlatPetLayout(
+          viewport: const Size(400, 800),
+          world: Offset(worldX, 0.5),
+        );
 
-      expect(local.dx, 0, reason: 'dead centre horizontally');
-      expect(local.dy, greaterThan(0),
-          reason: 'above the ground is positive y');
+    test('maps a touch relative to the pet, not the viewport centre', () {
+      final layout = layoutAt(0.2);
+      final local = touch.viewportToLocal(layout.feet, layout);
+
+      expect(local.dx, closeTo(0, 1), reason: 'on the pet, horizontally centred');
+      expect(local.dy, closeTo(0, 1), reason: 'on the ground line');
     });
 
-    test('a point on the ground maps to y = 0', () {
-      const viewport = Size(400, 800);
-      final local = touch.viewportToLocal(const Offset(200, 774), viewport);
+    test('a hand above the pet is positive y', () {
+      final layout = layoutAt(0.5);
+      final local = touch.viewportToLocal(
+        Offset(layout.feet.dx, layout.feet.dy - 100),
+        layout,
+      );
 
-      expect(local.dy, closeTo(0, 1));
+      expect(local.dy, greaterThan(0));
+    });
+
+    test('the same screen point is a different place for a moving pet', () {
+      const point = Offset(200, 600);
+      final nearLeft = touch.viewportToLocal(point, layoutAt(0.1));
+      final nearRight = touch.viewportToLocal(point, layoutAt(0.9));
+
+      expect(
+        (nearLeft.dx - nearRight.dx).abs(),
+        greaterThan(100),
+        reason: 'the pet moved, so the hand moved relative to it',
+      );
+    });
+
+    test('a local point maps back to the viewport', () {
+      // Particles live in the pet's local space but must be drawn on screen,
+      // so the mapping has to survive a round trip.
+      final layout = layoutAt(0.3);
+      const local = Offset(20, 50);
+      final out = touch.localToViewport(local, layout);
+      final back = touch.viewportToLocal(out, layout);
+
+      expect(back.dx, closeTo(local.dx, 0.5));
+      expect(back.dy, closeTo(local.dy, 0.5));
     });
   });
 

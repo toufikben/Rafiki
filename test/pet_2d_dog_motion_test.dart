@@ -248,6 +248,38 @@ void main() {
     });
   });
 
+  group('facing follows travel', () {
+    test('walking right leaves the dog facing right', () {
+      final motion = DogMotion(seed: 1);
+      for (var frame = 0; frame < 30; frame++) {
+        motion.step(1 / 60, behavior: BehaviorType.walking, velocityX: 60);
+      }
+
+      expect(motion.pose.facing, 1);
+    });
+
+    test('walking left mirrors the dog', () {
+      final motion = DogMotion(seed: 1);
+      for (var frame = 0; frame < 30; frame++) {
+        motion.step(1 / 60, behavior: BehaviorType.walking, velocityX: -60);
+      }
+
+      expect(motion.pose.facing, -1);
+    });
+
+    test('standing still keeps the last direction', () {
+      final motion = DogMotion(seed: 1);
+      for (var frame = 0; frame < 30; frame++) {
+        motion.step(1 / 60, behavior: BehaviorType.walking, velocityX: -60);
+      }
+      for (var frame = 0; frame < 30; frame++) {
+        motion.step(1 / 60, behavior: BehaviorType.idle);
+      }
+
+      expect(motion.pose.facing, -1);
+    });
+  });
+
   test('the same seed and inputs produce the same pose', () {
     DogMotion build() => DogMotion(seed: 11);
 

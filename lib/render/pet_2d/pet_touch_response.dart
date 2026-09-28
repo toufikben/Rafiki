@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import '../../core/models/behavior_type.dart';
 import 'flat_dog_motion.dart';
+import 'flat_pet_layout.dart';
 
 /// What the user's hand is doing to the pet.
 enum TouchKind { stroke, drag, flick, hover }
@@ -62,12 +63,16 @@ class PetTouchResponse {
   bool get isAsleep => motion.currentBehavior == BehaviorType.sleeping;
 
   /// Maps a viewport position into the pet's local space, where the origin is
-  /// the ground contact point and +y points up.
-  Offset viewportToLocal(Offset position, Size viewport) {
-    final centerX = viewport.width / 2;
-    final groundY = viewport.height - 26;
-    return Offset(position.dx - centerX, groundY - position.dy);
-  }
+  /// the ground contact point and +y points up. The geometry itself belongs
+  /// to the layout, so a touch and a drawing can never disagree about where
+  /// the pet is.
+  Offset viewportToLocal(Offset position, FlatPetLayout layout) =>
+      layout.viewportToLocal(position);
+
+  /// The inverse of [viewportToLocal], so a particle spawned at the pet can be
+  /// drawn where the screen says it should be.
+  Offset localToViewport(Offset local, FlatPetLayout layout) =>
+      layout.localToViewport(local);
 
   /// The hand approached the pet. Noting the user is a small alert reaction,
   /// not a full pat.

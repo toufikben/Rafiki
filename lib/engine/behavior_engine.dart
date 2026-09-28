@@ -6,6 +6,12 @@ import '../core/models/behavior_decision.dart';
 import '../ai/learning_profile.dart';
 
 class BehaviorEngine {
+  /// Size of the world the pet roams, in logical pixels. The renderer
+  /// normalises a position against this to place the pet in any viewport, so
+  /// the number has exactly one owner.
+  static const double worldWidth = 350.0;
+  static const double worldHeight = 550.0;
+
   final Random _rng = Random();
   BehaviorType _current = BehaviorType.idle;
   Duration _stateElapsed = Duration.zero;

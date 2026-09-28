@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import 'flat_dog_motion.dart';
+import 'flat_pet_layout.dart';
 import 'flat_pet_parts.dart';
 import 'springs.dart';
 
@@ -13,31 +14,46 @@ import 'springs.dart';
 /// [DogMotion], which is why adding a behaviour never requires touching this
 /// file.
 class FlatDogPainter extends CustomPainter {
-  const FlatDogPainter({required this.pose});
+  const FlatDogPainter({required this.pose, this.layout});
 
   final DogPose pose;
 
+  /// Where the dog stands and how big it is. Null keeps the old behaviour:
+  /// one centred dog filling the canvas.
+  final FlatPetLayout? layout;
+
   static const PetPalette _palette = PetPalette.dog;
+  static const double _designWidth = FlatPetLayout.designWidth;
+  static const double _designHeight = FlatPetLayout.designHeight;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
 
-    // Work in a fixed design space and scale it to whatever the device gives
-    // us, so the dog looks identical on a cheap phone and a tablet.
-    const designWidth = 220.0;
-    const designHeight = 190.0;
-    final scale = math.min(
-      size.width / designWidth,
-      size.height / designHeight,
-    );
-    canvas.save();
-    canvas.translate(size.width / 2, size.height / 2);
-    canvas.scale(scale);
-    canvas.translate(-designWidth / 2, -designHeight / 2);
+    // Work in a fixed design space; the layout decides where that space is
+    // planted in the viewport and how small it is drawn.
+    const center = Offset(_designWidth / 2, _designHeight / 2);
+    final groundY = _designHeight - 26;
 
-    const center = Offset(designWidth / 2, designHeight / 2);
-    final groundY = designHeight - 26;
+    canvas.save();
+    if (layout != null) {
+      final petLayout = layout!;
+      final petScale = petLayout.bodyWidth / _designWidth;
+      canvas.translate(petLayout.feet.dx, petLayout.feet.dy);
+      canvas.scale(petScale * pose.facing, petScale);
+      // The feet anchor sits at the design centre horizontally and near the
+      // bottom vertically; aligning it to the pen keeps the translate calls
+      // inside the drawing code untouched.
+      canvas.translate(-center.dx, -groundY);
+    } else {
+      final scale = math.min(
+        size.width / _designWidth,
+        size.height / _designHeight,
+      );
+      canvas.translate(size.width / 2, size.height / 2);
+      canvas.scale(scale * pose.facing, scale);
+      canvas.translate(-_designWidth / 2, -_designHeight / 2);
+    }
 
     _drawGroundContact(canvas, center, pose, groundY);
 
@@ -291,5 +307,6 @@ class FlatDogPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(FlatDogPainter oldDelegate) => oldDelegate.pose != pose;
+  bool shouldRepaint(FlatDogPainter oldDelegate) =>
+      oldDelegate.pose != pose || oldDelegate.layout != layout;
 }

@@ -27,6 +27,7 @@ class DogPose {
     this.sitUp = 0,
     this.legLift = 0,
     this.reaction = 0,
+    this.facing = 1,
   });
 
   static const DogPose neutral = DogPose();
@@ -49,6 +50,10 @@ class DogPose {
   final double legLift;
   final double reaction;
 
+  /// 1 faces the design-space front (right), -1 mirrors the whole dog so it
+  /// walks the other way without a single drawing line changing.
+  final double facing;
+
   bool get isFinite =>
       bodyX.isFinite &&
       bodyY.isFinite &&
@@ -66,7 +71,8 @@ class DogPose {
       stride.isFinite &&
       sitUp.isFinite &&
       legLift.isFinite &&
-      reaction.isFinite;
+      reaction.isFinite &&
+      facing.isFinite;
 
   /// Rough magnitude of the difference between two poses, used by tests to
   /// prove two behaviours do not render identically.
@@ -89,6 +95,7 @@ class DogPose {
       sitUp - other.sitUp,
       legLift - other.legLift,
       reaction - other.reaction,
+      facing - other.facing,
     ];
     var total = 0.0;
     for (final delta in deltas) {
@@ -120,6 +127,7 @@ class DogPose {
         sitUp,
         legLift,
         reaction,
+        facing,
       ]);
 }
 
@@ -182,6 +190,11 @@ class DogMotion {
 
   DogPose get pose => _pose;
 
+  /// The direction the dog is looking along the ground. It only changes when
+  /// the dog actually travels, because a pet that spins on every footstep
+  /// reads as twitchy, not alive.
+  double _facing = 1;
+
   /// A tap on the dog: ears flick, the body reacts.
   void pat() {
     _earL.impulse(-9);
@@ -236,9 +249,15 @@ class DogMotion {
     _reaction.impulse(3);
   }
 
-  void step(double dt, {required BehaviorType behavior}) {
+  void step(double dt, {required BehaviorType behavior, double velocityX = 0}) {
     _behavior = behavior;
     _time += dt;
+
+    // A threshold, not a sign: walking one pixel per second should not turn
+    // the dog around mid-stride.
+    if (velocityX.abs() > 4) {
+      _facing = velocityX.sign;
+    }
 
     _breathIdle.step(dt);
     _breathSleep.step(dt);
@@ -378,6 +397,7 @@ class DogMotion {
       sitUp: _sit.value.clamp(0.0, 1.0),
       legLift: legLift,
       reaction: _reaction.value.clamp(-1.0, 1.0),
+      facing: _facing,
     );
   }
 }

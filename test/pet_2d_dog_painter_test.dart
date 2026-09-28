@@ -3,11 +3,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rafiq/core/models/behavior_type.dart';
 import 'package:rafiq/render/pet_2d/flat_dog_motion.dart';
 import 'package:rafiq/render/pet_2d/flat_dog_painter.dart';
+import 'package:rafiq/render/pet_2d/flat_pet_layout.dart';
 
 /// Counts the drawing operations a painter performs, so a test can prove the
-/// dog is actually painted rather than silently skipped.
+/// dog is actually painted rather than silently skipped. Also records the
+/// transform calls, which is how a test can prove *where* the dog was placed
+/// without running real rasterisation.
 class _CountingCanvas implements Canvas {
   int operations = 0;
+
+  final List<Offset> translates = [];
+  final List<Offset> scales = [];
+
+  @override
+  void translate(double dx, double dy) {
+    operations++;
+    translates.add(Offset(dx, dy));
+  }
+
+  @override
+  void scale(double sx, [double? sy]) {
+    operations++;
+    scales.add(Offset(sx, sy ?? sx));
+  }
 
   @override
   void noSuchMethod(Invocation invocation) {
@@ -138,6 +156,96 @@ void main() {
         expect(recording.operations, greaterThan(10),
             reason: 'failed at $size');
       }
+    });
+
+    test('draws the dog small, not filling the viewport', () {
+      const viewport = Size(360, 640);
+      const layout =
+          FlatPetLayout(viewport: viewport, world: Offset(0.5, 0.5));
+      final recording = _CountingCanvas();
+
+      const FlatDogPainter(pose: DogPose.neutral, layout: layout)
+          .paint(recording, viewport);
+
+      // The design space is 220 wide; a small pet scales it below half the
+      // viewport width.
+      final applied = recording.scales.first.dx;
+      expect(applied, lessThan(0.5),
+          reason: 'a 220-unit design space at ${layout.bodyWidth}px wide '
+              'must scale well below 0.5');
+    });
+
+    test('draws the dog where the layout says, not at the canvas centre', () {
+      const viewport = Size(360, 640);
+      final recording = _CountingCanvas();
+
+      const FlatDogPainter(pose: DogPose.neutral)
+          .paint(recording, viewport);
+
+      expect(
+        recording.translates.first,
+        offsetMoreOrLessEquals(const Offset(180, 320), epsilon: 0.5),
+        reason: 'without a layout the old centred behaviour is kept',
+      );
+    });
+
+    test('a dog facing left is drawn mirrored', () {
+      const viewport = Size(360, 640);
+      const layout =
+          FlatPetLayout(viewport: viewport, world: Offset(0.5, 0.5));
+
+      final right = _CountingCanvas();
+      const FlatDogPainter(pose: DogPose(facing: 1), layout: layout)
+          .paint(right, viewport);
+      final left = _CountingCanvas();
+      const FlatDogPainter(pose: DogPose(facing: -1), layout: layout)
+          .paint(left, viewport);
+
+      final rightFlip = right.scales.any((s) => s.dx > 0);
+      final leftFlip = left.scales.any((s) => s.dx < 0);
+      expect(rightFlip, isTrue);
+      expect(leftFlip, isTrue,
+          reason: 'facing -1 must mirror the dog horizontally');
+    });
+
+    test('an extreme pose in a real layout does not throw', () {
+      const extreme = DogPose(
+        bodyY: -48,
+        bodyDrop: 1,
+        squash: 0.5,
+        headTilt: 3,
+        earDroop: -1,
+        tailAngle: 1.55,
+        eyeOpenness: 0,
+        stride: 1,
+        sitUp: 1,
+        legLift: 6,
+        reaction: 1,
+        facing: -1,
+      );
+      const layout = FlatPetLayout(
+        viewport: Size(200, 300),
+        world: Offset(0.9, 0.5),
+      );
+
+      final recording = _CountingCanvas();
+      const painter = FlatDogPainter(pose: extreme, layout: layout);
+      expect(
+        () => painter.paint(recording, const Size(200, 300)),
+        returnsNormally,
+      );
+      expect(recording.operations, greaterThan(10));
+    });
+
+    test('a zero-sized viewport is handled', () {
+      final recording = _CountingCanvas();
+      const layout = FlatPetLayout(viewport: Size.zero, world: Offset.zero);
+
+      expect(
+        () => const FlatDogPainter(pose: DogPose.neutral, layout: layout)
+            .paint(recording, Size.zero),
+        returnsNormally,
+      );
     });
   });
 }
