@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../ai/local_model_manager.dart';
 import '../../core/utils/diag_log.dart';
 import '../../core/utils/error_log.dart';
+import '../../l10n/app_localizations.dart';
 
 /// CI build identifier, same source as Settings > Version.
 const _buildTag = String.fromEnvironment('RAFIQ_BUILD_TAG', defaultValue: 'dev');
@@ -84,8 +85,8 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
     await Clipboard.setData(ClipboardData(text: report));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Diagnostics report copied — paste it to the developer.'),
+      SnackBar(
+        content: Text(AppLocalizations.of(context)!.diagnosticsCopied),
       ),
     );
   }
@@ -98,24 +99,25 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       _errorReport = null;
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Diagnostics cleared.')),
+      SnackBar(content: Text(AppLocalizations.of(context)!.diagnosticsCleared)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final events = DiagLog.snapshot();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Diagnostics'),
+        title: Text(l10n.diagnostics),
         actions: [
           IconButton(
-            tooltip: 'Copy report',
+            tooltip: l10n.copyReport,
             icon: const Icon(Icons.copy),
             onPressed: _loading ? null : _copyReport,
           ),
           IconButton(
-            tooltip: 'Clear',
+            tooltip: l10n.clear,
             icon: const Icon(Icons.delete_outline),
             onPressed: _loading ? null : _clearAll,
           ),
@@ -126,20 +128,20 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const Text(
-                  'Copy this report after reproducing a bug and paste it to the developer.',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                Text(
+                  l10n.diagnosticsIntro,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 12),
-                const Text('Build',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
-                const SelectableText('Version 1.0.0 ($_buildTag)'),
+                Text(l10n.diagnosticsBuild,
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                SelectableText('${l10n.version} 1.0.0 ($_buildTag)'),
                 const SizedBox(height: 12),
-                const Text('Model',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                Text(l10n.diagnosticsModel,
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
                 SelectableText(_modelSummary),
                 const SizedBox(height: 12),
-                Text('Events (${events.length})',
+                Text(l10n.diagnosticsEvents(events.length),
                     style: const TextStyle(fontWeight: FontWeight.bold)),
                 if (events.isEmpty)
                   const SelectableText('(no events recorded this session)')
@@ -152,8 +154,8 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                     style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
                   ),
                 const SizedBox(height: 12),
-                const Text('Last framework error',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                Text(l10n.lastFrameworkError,
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
                 SelectableText(
                   _errorReport ?? '(none recorded)',
                   style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
@@ -162,7 +164,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                 FilledButton.icon(
                   onPressed: _copyReport,
                   icon: const Icon(Icons.copy),
-                  label: const Text('Copy full report'),
+                  label: Text(l10n.copyFullReport),
                 ),
               ],
             ),

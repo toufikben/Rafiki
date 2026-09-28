@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/models/pet_state.dart';
+import '../../l10n/app_localizations.dart';
 import '../../render/dog_scene_view.dart';
 
 class PetStatusHud extends StatelessWidget {
@@ -17,6 +18,11 @@ class PetStatusHud extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final moodLabel = _moodLabel(l10n, pet.mood);
+    // Animation clip names identify GLB assets, so they stay as-is.
+    final motionLabel = _titleCase(animationClip);
+    final sceneLabel = _sceneLabel(l10n, sceneStatus);
     return Card(
       margin: EdgeInsets.zero,
       color: Colors.black.withValues(alpha: 0.68),
@@ -30,26 +36,26 @@ class PetStatusHud extends StatelessWidget {
           alignment: WrapAlignment.center,
           children: [
             Semantics(
-              label: 'Pet mood ${_titleCase(pet.mood)}',
+              label: moodLabel,
               child: _StatusChip(
                 icon: _moodIcon(pet.mood),
-                label: 'Mood: ${_titleCase(pet.mood)}',
+                label: l10n.hudMood(moodLabel),
                 color: _moodColor(pet.mood),
               ),
             ),
             Semantics(
-              label: 'Current motion ${_titleCase(animationClip)}',
+              label: motionLabel,
               child: _StatusChip(
                 icon: Icons.directions_run,
-                label: 'Motion: ${_titleCase(animationClip)}',
+                label: l10n.hudMotion(motionLabel),
                 color: Colors.lightBlueAccent,
               ),
             ),
             Semantics(
-              label: '3D scene status ${_sceneLabel(sceneStatus)}',
+              label: sceneLabel,
               child: _StatusChip(
                 icon: _sceneIcon(sceneStatus),
-                label: '3D: ${_sceneLabel(sceneStatus)}',
+                label: l10n.hud3d(sceneLabel),
                 color: _sceneColor(sceneStatus),
               ),
             ),
@@ -63,6 +69,19 @@ class PetStatusHud extends StatelessWidget {
     if (value.isEmpty) return 'Unknown';
     return value[0].toUpperCase() + value.substring(1).toLowerCase();
   }
+
+  static String _moodLabel(AppLocalizations l10n, String mood) =>
+      switch (mood.toLowerCase()) {
+        'neutral' => l10n.moodNeutral,
+        'happy' || 'joyful' => l10n.moodHappy,
+        'excited' => l10n.moodExcited,
+        'sad' => l10n.moodSad,
+        'sleepy' || 'tired' => l10n.moodSleepy,
+        'hungry' => l10n.moodHungry,
+        'lonely' => l10n.moodLonely,
+        'stressed' => l10n.moodStressed,
+        _ => l10n.hudUnknown,
+      };
 
   static IconData _moodIcon(String mood) => switch (mood.toLowerCase()) {
         'happy' || 'joyful' || 'excited' => Icons.sentiment_very_satisfied,
@@ -92,11 +111,12 @@ class PetStatusHud extends StatelessWidget {
         DogSceneStatus.notApplicable => Colors.white70,
       };
 
-  static String _sceneLabel(DogSceneStatus status) => switch (status) {
-        DogSceneStatus.loading => 'Loading',
-        DogSceneStatus.ready => 'Prototype ready',
-        DogSceneStatus.error => 'Fallback active',
-        DogSceneStatus.notApplicable => '2D renderer',
+  static String _sceneLabel(AppLocalizations l10n, DogSceneStatus status) =>
+      switch (status) {
+        DogSceneStatus.loading => l10n.hudLoading,
+        DogSceneStatus.ready => l10n.hudPrototypeReady,
+        DogSceneStatus.error => l10n.hudFallbackActive,
+        DogSceneStatus.notApplicable => l10n.renderer2d,
       };
 }
 

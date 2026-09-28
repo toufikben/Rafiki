@@ -31,7 +31,16 @@ void main() {
       final settings = await Database.getSettings();
 
       expect(settings.soundEnabled, isTrue);
+      expect(settings.languageMode, 'system');
       expect(settings.id, 0);
+    });
+
+    test('the language mode survives delete-all pet data', () async {
+      await Database.saveSettings(AppSettings()..languageMode = 'ar');
+
+      await Database.deleteAll();
+
+      expect((await Database.getSettings()).languageMode, 'ar');
     });
 
     test('roundtrips a disabled sound setting across reads', () async {

@@ -1,16 +1,20 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/models/pet_state.dart';
 import '../core/models/behavior_decision.dart';
+import '../core/utils/app_locale.dart';
 import '../engine/needs_system.dart';
 import '../engine/evolution_system.dart';
 import '../ai/ai_service.dart';
 import '../data/database.dart';
+import '../l10n/app_localizations.dart';
 import '../services/ad_service.dart';
 import '../services/notification_service.dart';
 import '../services/purchase_service.dart';
+import 'app_language.dart';
 
 /// Distinguishes "still loading the saved pet" from "no pet exists yet" so
 /// the UI shows a splash on cold start instead of flashing onboarding.
@@ -132,8 +136,24 @@ class PetNotifier extends StateNotifier<PetState?> {
   }
 
   Future<void> _onEvolution() async {
-    if (state == null) return;
-    await NotificationService.showEvolution(state!.name);
+    final pet = state;
+    if (pet == null) return;
+    try {
+      // No BuildContext here (the tick fires from a timer), so the text goes
+      // through the same delegate MaterialApp uses, against the language the
+      // app is actually displaying.
+      final locale = resolveAppLocale(_ref.read(appLanguageModeProvider)) ??
+          PlatformDispatcher.instance.locale;
+      final l10n = await AppLocalizations.delegate.load(locale);
+      await NotificationService.showEvolution(
+        title: l10n.grewUp(pet.name),
+        body: l10n.lookHowBig,
+      );
+    } catch (error) {
+      // A missing notification permission must never surface as an
+      // unhandled error from the simulation loop.
+      debugPrint('Evolution notification failed: $error');
+    }
   }
 
   void movePet(BehaviorDecision decision, Duration delta) {

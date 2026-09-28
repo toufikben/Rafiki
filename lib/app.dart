@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/constants/app_colors.dart';
+import 'core/utils/app_locale.dart';
 import 'features/home/home_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'l10n/app_localizations.dart';
+import 'providers/app_language.dart';
 import 'providers/pet_provider.dart';
 import 'services/notification_service.dart';
 
@@ -28,9 +30,13 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
   Widget build(BuildContext context) {
     final pet = ref.watch(petProvider);
     final loadStatus = ref.watch(petLoadStatusProvider);
+    final languageMode = ref.watch(appLanguageModeProvider);
     return MaterialApp(
       title: 'Rafiq',
       debugShowCheckedModeBanner: false,
+      // A null locale means "follow the device"; Arabic brings RTL along with
+      // it through the localization delegates below.
+      locale: resolveAppLocale(languageMode),
       theme: ThemeData(
         brightness: Brightness.dark,
         scaffoldBackgroundColor: AppColors.background,

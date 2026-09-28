@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/pet_species.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
 import '../settings/legal_information_screen.dart';
 
@@ -23,6 +24,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -30,32 +32,32 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text(
-                'Choose your companion',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              Text(
+                l10n.chooseCompanion,
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 32),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: PetSpecies.all
-                    .map((s) => _speciesOption(s))
+                    .map((s) => _speciesOption(l10n, s))
                     .toList(),
               ),
               const SizedBox(height: 32),
               TextField(
                 controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Pet name',
-                  hintText: 'Give them a name...',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.petName,
+                  hintText: l10n.giveName,
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: _onStart,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 32, vertical: 12),
-                  child: Text('Start'),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                  child: Text(l10n.start),
                 ),
               ),
               const SizedBox(height: 16),
@@ -65,8 +67,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     builder: (_) => const LegalInformationScreen(),
                   ),
                 ),
-                child: const Text(
-                  'Privacy: all data stays on this device. Read the privacy policy and terms.',
+                child: Text(
+                  l10n.onboardingPrivacyNote,
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -81,19 +83,28 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please give them a name')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.nameRequired)),
       );
       return;
     }
     ref.read(petProvider.notifier).createPet(name, _selectedSpecies);
   }
 
-  Widget _speciesOption(String species) {
+  String _speciesName(AppLocalizations l10n, String species) =>
+      switch (species) {
+        PetSpecies.cat => l10n.speciesCat,
+        PetSpecies.dog => l10n.speciesDog,
+        PetSpecies.bunny => l10n.speciesBunny,
+        _ => species,
+      };
+
+  Widget _speciesOption(AppLocalizations l10n, String species) {
     final selected = _selectedSpecies == species;
+    final name = _speciesName(l10n, species);
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Choose ${PetSpecies.emoji(species)} $species',
+      label: l10n.chooseSpecies(name),
       child: GestureDetector(
         onTap: () => setState(() => _selectedSpecies = species),
         child: Container(

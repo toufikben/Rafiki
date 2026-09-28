@@ -90,13 +90,19 @@ The same viewport now exposes a manual test-controls button. It can temporarily 
 
 **Acceptance criteria:** Play Console internal test passes, rollback path is documented, and production configuration is reproducible from a clean checkout.
 
+### Batch 13 — Arabic-first localization and RTL
+
+**Status: implemented, awaiting CI and on-device review.** Every surface a user reads now goes through `AppLocalizations`: onboarding, home (action row, vitals semantics, chat sheet), the status HUD, Settings including the model-management dialog, and the diagnostics screen. `AppSettings.languageMode` (`system` | `ar` | `en`) is resolved by `lib/core/utils/app_locale.dart` and held in `appLanguageModeProvider`, so `MaterialApp.locale` follows the device or the explicit choice in Settings > اللغة — and Arabic brings full RTL with it. Notification text is translated by the caller (`PetNotifier._onEvolution`) because the service holds no `BuildContext`. The generated `AppLocalizations*` classes are committed deliberately: CI generates Isar sources only, so any ARB change must ship with a `flutter gen-l10n` regeneration in the same commit.
+
+Deliberately still English: model catalog labels, licenses and notes plus `modelStorageGuidance()` (asset data rather than UI copy), the diagnostics report body (it is pasted to a developer), Android notification channel names (the platform caches them at first creation), file names, and the manual test controls sheet (QA-only surface).
+
 ## Known remaining gaps
 
 | Gap | Why it matters | Planned batch |
 |---|---|---|
 | Production rigged `dog.glb` and authored clips absent | Current original GLB is a functional stylized prototype; final reference-quality animation is still needed | 8 |
 | No bundled LocalLLM binary | Models are large and license-specific; the deterministic offline fallback remains available | 9 |
-| No model download/import screen | Users cannot yet select a model in-app | 9 |
+| Model install UI exists but is unproven on devices | The dialog is wired end to end, yet no physical-device run has confirmed install, link or vault paths | 9 |
 | 3D visual QA on physical devices pending | Build success is not visual or performance proof | 8–10 |
 | Generated APK is a debug artifact | Suitable for development smoke tests only, not store distribution | 11 |
 | Real-device smoke test for touch/audio/3D pending | Build success does not prove visual, audio or GPU behavior on Android hardware | Beta / 8–10 |
@@ -104,6 +110,7 @@ The same viewport now exposes a manual test-controls button. It can temporarily 
 | Test ad and purchase identifiers | Must be replaced before release | 11 |
 | Release signing and Play Console metadata | Required for publication | 11–12 |
 | Privacy, consent and terms review | Required for responsible distribution | 11 |
+| Arabic copy is authored, not reviewed | A native speaker has not read the 114 strings, and legal text stays English only | 13 |
 | Broader automated test coverage | Needed for migration and regression safety | 10 |
 | Stock Flutter app icon | `mipmap-*` still carry the default icon; no `flutter_launcher_icons` wiring | 11–12 |
 | Stock Flutter splash screen | Debug builds show the default Flutter logo splash; no branded `flutter_native_splash` story | 11–12 |

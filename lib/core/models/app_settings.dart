@@ -10,4 +10,9 @@ part 'app_settings.g.dart';
 class AppSettings {
   Id id = 0;
   bool soundEnabled = true;
+
+  /// One of `kLanguageSystem`, `kLanguageArabic`, `kLanguageEnglish`. Stored
+  /// as a string so an older build reading a newer value falls back to the
+  /// platform language instead of crashing on an unknown enum index.
+  String languageMode = 'system';
 }

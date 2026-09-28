@@ -8,6 +8,7 @@ import '../../core/models/pet_state.dart';
 import '../../core/utils/diag_log.dart';
 import '../../core/utils/keyboard_settle.dart';
 import '../../engine/behavior_engine.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
 import '../../render/pet_painter.dart';
 import '../../render/dog_animation_controller.dart';
@@ -108,6 +109,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Widget build(BuildContext context) {
     final pet = ref.watch(petProvider);
     if (pet == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       appBar: AppBar(
@@ -115,16 +117,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         actions: [
           IconButton(
             icon: const Icon(Icons.chat_bubble_outline),
-            tooltip: 'Chat locally',
+            tooltip: l10n.chatLocally,
             onPressed: _openChat,
           ),
           IconButton(
             icon: const Icon(Icons.tune),
-            tooltip: 'Manual test controls',
+            tooltip: l10n.manualTestControls,
             onPressed: _showManualControls,
           ),
           IconButton(
             icon: const Icon(Icons.settings),
+            tooltip: l10n.settings,
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const SettingsScreen()),
@@ -158,32 +161,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _actionButton('Feed', Icons.restaurant, () {
+                  _actionButton(l10n.feed, Icons.restaurant, () {
                     HapticFeedback.mediumImpact();
                     _showReaction('fed');
                     _playInteractionSound('feed');
                     ref.read(petProvider.notifier).feed();
                     AdService.showIfReady();
                   }),
-                  _actionButton('Play', Icons.sports_esports, () {
+                  _actionButton(l10n.play, Icons.sports_esports, () {
                     HapticFeedback.heavyImpact();
                     _showReaction('play');
                     _playInteractionSound('play');
                     ref.read(petProvider.notifier).play();
                   }),
-                  _actionButton('Pet', Icons.favorite, () {
+                  _actionButton(l10n.pet, Icons.favorite, () {
                     HapticFeedback.lightImpact();
                     _showReaction('pet');
                     _playInteractionSound('pet');
                     ref.read(petProvider.notifier).petPet();
                   }),
-                  _actionButton('Clean', Icons.cleaning_services, () {
+                  _actionButton(l10n.clean, Icons.cleaning_services, () {
                     HapticFeedback.mediumImpact();
                     _showReaction('clean');
                     _playInteractionSound('clean');
                     ref.read(petProvider.notifier).clean();
                   }),
-                  _actionButton('Drink', Icons.water_drop, () {
+                  _actionButton(l10n.drink, Icons.water_drop, () {
                     HapticFeedback.lightImpact();
                     _showReaction('drink');
                     _playInteractionSound('drink');
@@ -334,6 +337,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
+            final l10n = AppLocalizations.of(context)!;
             Future<void> send() async {
               final text = _chatController.text.trim();
               if (text.isEmpty || loading) return;
@@ -384,19 +388,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      'Local pet chat',
-                      style: TextStyle(fontWeight: FontWeight.bold),
+                    Text(
+                      l10n.localPetChat,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'On-device only. Works offline; replies improve when a local model is installed from Settings.',
+                    Text(
+                      l10n.chatOfflineNote,
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
                     if (messages.isEmpty && !loading)
-                      const Text(
-                        'Say hello to your pet to begin.',
+                      Text(
+                        l10n.chatEmpty,
                         textAlign: TextAlign.center,
                       ),
                     if (messages.isEmpty && !loading) const SizedBox(height: 8),
@@ -432,13 +436,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             controller: _chatController,
                             enabled: !loading,
                             onSubmitted: (_) => send(),
-                            decoration: const InputDecoration(
-                              hintText: 'Talk to your pet...',
+                            decoration: InputDecoration(
+                              hintText: l10n.chatHint,
                             ),
                           ),
                         ),
                         IconButton(
-                          tooltip: loading ? 'Stop response' : 'Send message',
+                          tooltip: loading ? l10n.stopResponse : l10n.sendMessage,
                           onPressed: loading
                               ? () async {
                                   await ref
@@ -469,8 +473,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   Widget _stat(String emoji, double value) {
     final percent = (value.clamp(0.0, 1.0) * 100).round();
+    final label = '$emoji ${AppLocalizations.of(context)!.statPercent(percent)}';
     return Semantics(
-      label: '$emoji $percent percent',
+      label: label,
       value: '$percent%',
       child: Column(
         children: [

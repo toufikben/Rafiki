@@ -7,9 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../ai/local_model_manager.dart';
 import '../../ai/model_install_preflight.dart';
 import '../../ai/recommended_models.dart';
+import '../../core/utils/app_locale.dart';
 import '../../core/utils/diag_log.dart';
 import '../../core/utils/keyboard_settle.dart';
 import '../../data/database.dart';
+import '../../l10n/app_localizations.dart';
+import '../../providers/app_language.dart';
 import '../../providers/pet_provider.dart';
 import '../../services/audio_service.dart';
 import '../../services/floating_service.dart';
@@ -118,15 +121,57 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (mounted) setState(() => _floatingEnabled = active);
   }
 
+  /// The three choices are shown in the language they name, so switching to
+  /// a language the user cannot read in the current UI is still possible.
+  Map<String, String> _languageLabels(AppLocalizations l10n) => {
+        kLanguageSystem: l10n.languageSystem,
+        kLanguageArabic: 'العربية',
+        kLanguageEnglish: 'English',
+      };
+
+  Future<void> _chooseLanguage(AppLocalizations l10n) async {
+    final labels = _languageLabels(l10n);
+    final mode = ref.read(appLanguageModeProvider);
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(l10n.language),
+        children: [
+          for (final option in kLanguageModes)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(dialogContext).pop(option),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Text(labels[option]!),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (picked != null) {
+      await ref.read(appLanguageModeProvider.notifier).setMode(picked);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final languageMode = ref.watch(appLanguageModeProvider);
+    final languageLabels = _languageLabels(l10n);
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(l10n.settings)),
       body: ListView(
         children: [
+          ListTile(
+            leading: const Icon(Icons.translate),
+            title: Text(l10n.language),
+            subtitle: Text(languageLabels[languageMode]!),
+            onTap: () => _chooseLanguage(l10n),
+          ),
+          const Divider(),
           SwitchListTile(
-            title: const Text('Sound Effects'),
-            subtitle: const Text('Play pet sounds on interaction'),
+            title: Text(l10n.soundEffects),
+            subtitle: Text(l10n.soundEffectsDesc),
             value: _soundEnabled,
             onChanged: (v) {
               setState(() => _soundEnabled = v);
@@ -137,8 +182,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           if (Platform.isAndroid)
             SwitchListTile(
-              title: const Text('Floating Pet'),
-              subtitle: const Text('Show your pet on top of other apps'),
+              title: Text(l10n.floatingPet),
+              subtitle: Text(l10n.floatingPetDesc),
               value: _floatingEnabled,
               onChanged: _toggleFloating,
             ),
@@ -149,43 +194,40 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const Divider(),
           ListTile(
             leading: const Icon(Icons.smart_toy_outlined),
-            title: const Text('Local AI model'),
-            subtitle: const Text(
-              'Install a selected .litertlm model; nothing downloads automatically',
-            ),
+            title: Text(l10n.localAiModel),
+            subtitle: Text(l10n.localAiModelDesc),
             onTap: _showModelManager,
           ),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.delete_forever, color: Colors.red),
-            title: const Text('Delete All Data'),
-            subtitle: const Text('This cannot be undone'),
+            title: Text(l10n.deleteAllData),
+            subtitle: Text(l10n.deleteWarning),
             onTap: () => _confirmDelete(context),
           ),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.privacy_tip),
-            title: const Text('Privacy Policy'),
-            subtitle: const Text('All data stays on your device'),
+            title: Text(l10n.privacyPolicy),
+            subtitle: Text(l10n.privacyDescription),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => const LegalInformationScreen(),
               ),
             ),
           ),
-          const ListTile(
-            leading: Icon(Icons.info_outline),
-            title: Text('Version'),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: Text(l10n.version),
             // Build tag identifies the exact CI commit on-device so a
             // screenshot proves which build is installed. Injected via
             // --dart-define=RAFIQ_BUILD_TAG in CI; 'dev' for local builds.
-            subtitle: Text('1.0.0 ($_buildTag)'),
+            subtitle: const Text('1.0.0 ($_buildTag)'),
           ),
           ListTile(
             leading: const Icon(Icons.bug_report_outlined),
-            title: const Text('Diagnostics'),
-            subtitle:
-                const Text('Copyable on-device report for bug reports'),
+            title: Text(l10n.diagnostics),
+            subtitle: Text(l10n.diagnosticsDesc),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => const DiagnosticsScreen(),
@@ -223,6 +265,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       await showDialog<void>(
         context: context,
         builder: (dialogContext) {
+          final l10n = AppLocalizations.of(dialogContext)!;
           var busy = false;
           var progress = 0;
           String? error;
@@ -381,12 +424,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   context: context,
                   builder: (confirmationContext) {
                     final size = preflight.sizeBytes == null
-                        ? 'Unknown (server did not provide Content-Length)'
+                        ? l10n.unknownDownloadSize
                         : _formatBytes(preflight.sizeBytes!);
                     final fileName =
                         Uri.parse(url).pathSegments.last;
                     return AlertDialog(
-                      title: const Text('Confirm model download'),
+                      title: Text(l10n.confirmModelDownload),
                       content: SingleChildScrollView(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -399,7 +442,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             const SizedBox(height: 12),
                             Text(
                               fileName.isEmpty
-                                  ? 'LiteRT-LM model'
+                                  ? l10n.defaultModelFile
                                   : fileName,
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
@@ -408,25 +451,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             const SizedBox(height: 12),
                             _DownloadDetail(
                               icon: Icons.data_usage,
-                              label: 'Estimated download size',
+                              label: l10n.estimatedDownloadSize,
                               value: size,
                             ),
                             _DownloadDetail(
                               icon: Icons.storage_outlined,
-                              label: 'Model storage currently used',
+                              label: l10n.modelStorageUsed,
                               value: storage == null
-                                  ? 'Unavailable'
-                                  : '${storage!.totalSizeMB.toStringAsFixed(1)} MB in ${storage!.totalFiles} file(s)',
+                                  ? l10n.unavailable
+                                  : l10n.storageSummary(
+                                      storage!.totalFiles,
+                                      storage!.totalSizeMB.toStringAsFixed(1),
+                                    ),
                             ),
                             _DownloadDetail(
                               icon: Icons.smart_toy_outlined,
-                              label: 'Active model',
-                              value: _modelManager.activeModelName ?? 'None',
+                              label: l10n.activeModel,
+                              value: _modelManager.activeModelName ?? l10n.none,
                             ),
                             const SizedBox(height: 12),
-                            const Text(
-                              'This action downloads model data to this device. Wi-Fi is recommended; mobile data and additional storage may be used.',
-                            ),
+                            Text(l10n.confirmDownloadBody),
                             if (preflight.warning != null) ...[
                               const SizedBox(height: 8),
                               Text(
@@ -450,7 +494,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               Navigator.pop(confirmationContext, false);
                             }
                           },
-                          child: const Text('Cancel'),
+                          child: Text(l10n.cancel),
                         ),
                         FilledButton.icon(
                           onPressed: () async {
@@ -463,7 +507,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             }
                           },
                           icon: const Icon(Icons.download),
-                          label: const Text('Download'),
+                          label: Text(l10n.download),
                         ),
                       ],
                     );
@@ -487,7 +531,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               }
 
               return AlertDialog(
-                title: const Text('Local AI model'),
+                title: Text(l10n.localAiModel),
                 content: SizedBox(
                   width: 420,
                   child: SingleChildScrollView(
@@ -495,23 +539,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text(
-                          'Models stay on this device. Choose an explicit local file or URL to install.',
-                        ),
+                        Text(l10n.modelDialogIntro),
                         if (storage != null) ...[
                           const SizedBox(height: 8),
                           Text(
-                            'Storage: ${storage!.totalSizeMB.toStringAsFixed(1)} MB in ${storage!.totalFiles} file(s)',
+                            l10n.storageLine(
+                              l10n.storageSummary(
+                                storage!.totalFiles,
+                                storage!.totalSizeMB.toStringAsFixed(1),
+                              ),
+                            ),
                           ),
                         ],
                         Text(
-                          'Active model: ${_modelManager.activeModelName ?? 'none'}',
+                          l10n.activeModelLine(
+                            _modelManager.activeModelName ?? l10n.none,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Recommended default (best quality): ${defaultRecommendedModel.label} '
-                          '(~${defaultRecommendedModel.approxSizeMB} MB). '
-                          'No model is bundled or downloaded automatically; verify the license of any file you install.',
+                          l10n.recommendedDefault(
+                            defaultRecommendedModel.label,
+                            defaultRecommendedModel.approxSizeMB,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         for (final model in recommendedModels)
@@ -521,9 +571,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         const SizedBox(height: 4),
                         Text(modelStorageGuidance()),
                         const SizedBox(height: 12),
-                        const Text(
-                          'One-tap verified downloads (same confirmation and Wi-Fi warning apply):',
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                        Text(
+                          l10n.oneTapDownloadsNote,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         for (final model in recommendedModels)
                           if (model.installUrl != null)
@@ -544,7 +594,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                           modelType: model.modelType,
                                         );
                                       },
-                                child: const Text('Download'),
+                                child: Text(l10n.download),
                               ),
                             )
                           else
@@ -578,7 +628,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           icon: const Icon(Icons.folder_open),
                           label: Text(
                             selectedFile == null
-                                ? 'Choose local .litertlm file'
+                                ? l10n.chooseLocalModel
                                 : selectedFile!.name,
                           ),
                         ),
@@ -596,13 +646,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                     ),
                                   );
                                 },
-                          child: const Text('Install local file'),
+                          child: Text(l10n.installLocalFile),
                         ),
                         TextField(
                           controller: _urlController,
                           onChanged: (_) => setDialogState(() {}),
-                          decoration: const InputDecoration(
-                            labelText: 'Model URL',
+                          decoration: InputDecoration(
+                            labelText: l10n.modelUrl,
                           ),
                           keyboardType: TextInputType.url,
                         ),
@@ -620,18 +670,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   await runUrlInstall(
                                       _urlController.text.trim());
                                 },
-                          child: const Text('Download and install'),
+                          child: Text(l10n.downloadAndInstall),
                         ),
                         if (_urlController.text.trim().isNotEmpty)
-                          const Text(
-                            'Large models may use significant storage and mobile data. Wi-Fi is recommended.',
-                          ),
+                          Text(l10n.modelDiskWarning),
                         if (busy) ...[
                           LinearProgressIndicator(value: progress / 100),
-                          Text('Progress: $progress%'),
+                          Text(l10n.progressPercent(progress)),
                           TextButton(
                             onPressed: _modelManager.cancelInstall,
-                            child: const Text('Cancel installation'),
+                            child: Text(l10n.cancelInstallation),
                           ),
                         ],
                         if (error != null)
@@ -640,13 +688,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             if (retryAction != null)
                               TextButton(
                                 onPressed: busy ? null : () => install(retryAction!),
-                                child: const Text('Retry'),
+                                child: Text(l10n.retry),
                               ),
                           ],
                         const SizedBox(height: 8),
-                        const Text('Installed models'),
+                        Text(l10n.installedModels),
                         if (installed.isEmpty)
-                          const Text('No local model installed.'),
+                          Text(l10n.noModelInstalled),
                         for (final model in installed)
                           ListTile(
                             dense: true,
@@ -655,15 +703,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 IconButton(
-                                  tooltip:
-                                      'Save a shared copy (survives reinstall)',
+                                  tooltip: l10n.saveSharedCopy,
                                   icon: const Icon(Icons.save_alt_outlined),
                                   onPressed: busy
                                       ? null
                                       : () => exportToVault(model),
                                 ),
                                 IconButton(
-                                  tooltip: 'Delete model',
+                                  tooltip: l10n.deleteModel,
                                   icon: const Icon(Icons.delete_outline),
                                   onPressed: busy
                                       ? null
@@ -677,18 +724,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             ),
                           ),
                         const SizedBox(height: 8),
-                        const Text(
-                          'Shared model vault (survives app reinstall)',
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                        Text(
+                          l10n.sharedModelVault,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
-                        const Text(
-                          'Exported copies stay in Download/RafiqModels. '
-                          'After reinstall, link one instead of downloading '
-                          'again. Android deletes nothing here on uninstall — '
-                          'remove copies explicitly if needed.',
-                        ),
-                        if (vaultEntries.isEmpty)
-                          const Text('Vault is empty.'),
+                        Text('${l10n.vaultExportNote} ${l10n.vaultReinstallHint}'),
+                        if (vaultEntries.isEmpty) Text(l10n.vaultEmpty),
                         for (final entry in vaultEntries)
                           ListTile(
                             dense: true,
@@ -703,10 +744,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   onPressed: busy
                                       ? null
                                       : () => linkVaultFile(entry),
-                                  child: const Text('Link'),
+                                  child: Text(l10n.linkModel),
                                 ),
                                 IconButton(
-                                  tooltip: 'Delete vault copy',
+                                  tooltip: l10n.deleteVaultCopy,
                                   icon:
                                       const Icon(Icons.delete_outline),
                                   onPressed: busy
@@ -739,7 +780,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         Navigator.pop(dialogContext);
                       }
                     },
-                    child: const Text('Close'),
+                    child: Text(l10n.close),
                   ),
                 ],
               );
@@ -760,8 +801,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (!granted) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Permission required to show floating pet'),
+            SnackBar(
+              content: Text(
+                AppLocalizations.of(context)!.floatingPetPermission,
+              ),
             ),
           );
         }
@@ -776,19 +819,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _confirmDelete(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete all data?'),
-        content: const Text('This removes the local pet and cannot be undone.'),
+        title: Text(l10n.confirmDelete),
+        content: Text(l10n.deleteAllDataDesc),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -811,13 +855,11 @@ class _GpuChatTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
     final pet = ref.watch(petProvider);
     return SwitchListTile(
-      title: const Text('Fast GPU inference'),
-      subtitle: const Text(
-        'CPU is stable on every phone; GPU is faster but crashes some '
-        'graphics drivers. Takes effect on the next chat message.',
-      ),
+      title: Text(l10n.fastGpuInference),
+      subtitle: Text(l10n.fastGpuInferenceDesc),
       value: pet?.preferGpuChat ?? false,
       onChanged: pet == null ? null : onChanged,
     );
