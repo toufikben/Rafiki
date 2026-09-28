@@ -1,0 +1,293 @@
+import 'dart:math' as math;
+
+import 'package:flutter/painting.dart';
+
+import 'flat_dog_motion.dart';
+import 'flat_pet_parts.dart';
+import 'springs.dart';
+
+/// Draws the flat 2D dog from a [DogPose].
+///
+/// This painter is deliberately dumb: it consumes numbers and never computes
+/// animation. Every decision about *what* a number should be lives in
+/// [DogMotion], which is why adding a behaviour never requires touching this
+/// file.
+class FlatDogPainter extends CustomPainter {
+  const FlatDogPainter({required this.pose});
+
+  final DogPose pose;
+
+  static const PetPalette _palette = PetPalette.dog;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+
+    // Work in a fixed design space and scale it to whatever the device gives
+    // us, so the dog looks identical on a cheap phone and a tablet.
+    const designWidth = 220.0;
+    const designHeight = 190.0;
+    final scale = math.min(
+      size.width / designWidth,
+      size.height / designHeight,
+    );
+    canvas.save();
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.scale(scale);
+    canvas.translate(-designWidth / 2, -designHeight / 2);
+
+    final center = Offset(designWidth / 2, designHeight / 2);
+    final groundY = designHeight - 26;
+
+    _drawGroundContact(canvas, center, pose, groundY);
+
+    canvas.save();
+    canvas.translate(center.dx, groundY);
+    canvas.translate(pose.bodyX, pose.bodyY);
+    _drawDogBody(canvas, pose);
+    canvas.restore();
+
+    canvas.restore();
+  }
+
+  void _drawGroundContact(
+    Canvas canvas,
+    Offset center,
+    DogPose pose,
+    double groundY,
+  ) {
+    // A pet that crouches or hides should shrink its shadow, which is a cheap
+    // but very effective grounding cue.
+    final contactWidth =
+        150 * (1 - pose.bodyDrop * 0.45) * (1 - pose.sitUp * 0.15);
+    drawContactShadow(canvas, Offset(center.dx, groundY + 8), contactWidth);
+  }
+
+  void _drawDogBody(Canvas canvas, DogPose pose) {
+    // Everything below is expressed relative to the ground contact point, so
+    // a pose change only shifts what it is supposed to shift.
+    final breathe = pose.breath;
+    final bodyLift = -pose.sitUp * 26 - pose.bodyDrop * 30;
+    final squash = deform(pose.squash + pose.breath.abs() * 0.012);
+
+    canvas.save();
+    canvas.translate(0, bodyLift);
+    canvas.scale(squash.scaleX, squash.scaleY);
+    canvas.rotate(pose.bodyLean * 0.12);
+
+    final bodyCenter = Offset(0, -58);
+    final bodyWidth = 132 + breathe * 2.4;
+    final bodyHeight = 78 + breathe * 3.0;
+
+    // --- Tail (behind the body) -------------------------------------------
+    drawTail(
+      canvas,
+      root: Offset(-bodyWidth * 0.46, bodyCenter.dy - 6),
+      // The tail hangs down and to the back; positive angle lifts it.
+      angle: math.pi * 0.5 - pose.tailAngle,
+      length: 74,
+      thickness: 17,
+      palette: _palette,
+    );
+
+    // --- Far legs ----------------------------------------------------------
+    const legLength = 44;
+    final stride = pose.stride;
+    final legSwing = pose.legLift * 0.035;
+    final hindSwing = -legSwing * stride;
+    final foreSwing = legSwing * stride;
+
+    drawLimb(
+      canvas,
+      hip: Offset(-bodyWidth * 0.28, bodyCenter.dy + bodyHeight * 0.24),
+      length: legLength,
+      angle: hindSwing,
+      width: 21,
+      palette: _palette,
+    );
+    drawLimb(
+      canvas,
+      hip: Offset(bodyWidth * 0.26, bodyCenter.dy + bodyHeight * 0.24),
+      length: legLength,
+      angle: foreSwing,
+      width: 21,
+      palette: _palette,
+    );
+
+    // --- Body --------------------------------------------------------------
+    final bodyRect = Rect.fromCenter(
+      center: bodyCenter,
+      width: bodyWidth,
+      height: bodyHeight,
+    );
+    final bodyPath = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(bodyRect, Radius.circular(bodyHeight * 0.5)),
+      );
+    canvas.drawPath(bodyPath, bodyPaint(_palette));
+
+    // Chest highlight: the light source is above and slightly in front.
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: bodyCenter + Offset(bodyWidth * 0.06, -bodyHeight * 0.16),
+        width: bodyWidth * 0.5,
+        height: bodyHeight * 0.55,
+      ),
+      overlay(const Color(0xFFFFFFFF), 0.10),
+    );
+    // Belly shading.
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: bodyCenter + Offset(0, bodyHeight * 0.34),
+        width: bodyWidth * 0.86,
+        height: bodyHeight * 0.5,
+      ),
+      overlay(const Color(0xFF000000), 0.07),
+    );
+    drawRim(canvas, shape: bodyPath, bounds: bodyRect, palette: _palette);
+
+    // --- Near legs (in front of the body) ---------------------------------
+    final sitBlend = pose.sitUp.clamp(0.0, 1.0);
+    drawLimb(
+      canvas,
+      hip: Offset(-bodyWidth * 0.16, bodyCenter.dy + bodyHeight * 0.3),
+      length: legLength * (1 - sitBlend * 0.55),
+      angle: -hindSwing * 0.35 - sitBlend * 1.15,
+      width: 23,
+      palette: _palette,
+    );
+    drawLimb(
+      canvas,
+      hip: Offset(bodyWidth * 0.34, bodyCenter.dy + bodyHeight * 0.26),
+      length: legLength * (1 - sitBlend * 0.75),
+      angle: foreSwing * 0.35 - sitBlend * 1.32,
+      width: 23,
+      palette: _palette,
+    );
+
+    // --- Head --------------------------------------------------------------
+    _drawHead(canvas, pose, bodyCenter, bodyWidth, bodyHeight, breathe);
+  }
+
+  void _drawHead(
+    Canvas canvas,
+    DogPose pose,
+    Offset bodyCenter,
+    double bodyWidth,
+    double bodyHeight,
+    double breathe,
+  ) {
+    final sitBlend = pose.sitUp.clamp(0.0, 1.0);
+    final headSize = 52.0 - sitBlend * 6;
+
+    // The head sits forward and high, and turns toward whatever the dog is
+    // following.
+    final headCenter = Offset(
+      bodyWidth * 0.34 + pose.headTurn * 26,
+      bodyCenter.dy - bodyHeight * 0.52 - headSize * 0.28 + pose.headTilt * 16,
+    );
+
+    canvas.save();
+    canvas.translate(headCenter.dx, headCenter.dy);
+    canvas.rotate(pose.headTilt * 0.16);
+
+    // --- Ears (behind the skull) ------------------------------------------
+    final earLength = 54;
+    drawEar(
+      canvas,
+      base: Offset(-headSize * 0.42, -headSize * 0.18),
+      angle: -0.34,
+      droop: pose.earDroop,
+      length: earLength * (1 - sitBlend * 0.1),
+      palette: _palette,
+    );
+    drawEar(
+      canvas,
+      base: Offset(-headSize * 0.02, -headSize * 0.34),
+      angle: 0.16,
+      droop: pose.earDroop,
+      length: earLength * 0.92,
+      palette: _palette,
+    );
+
+    // --- Skull -------------------------------------------------------------
+    final headRect = Rect.fromCenter(
+      center: Offset.zero,
+      width: headSize * 1.16,
+      height: headSize * 1.08,
+    );
+    final headPath = Path()..addOval(headRect);
+    canvas.drawPath(headPath, bodyPaint(_palette));
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(headSize * 0.1, -headSize * 0.2),
+        width: headSize * 0.66,
+        height: headSize * 0.6,
+      ),
+      overlay(const Color(0xFFFFFFFF), 0.09),
+    );
+    drawRim(
+      canvas,
+      shape: headPath,
+      bounds: headRect.deflate(-2),
+      palette: _palette,
+    );
+
+    // --- Muzzle ------------------------------------------------------------
+    final muzzleWidth = headSize * 0.78;
+    drawMuzzle(
+      canvas,
+      center: Offset(headSize * 0.26, headSize * 0.22),
+      width: muzzleWidth,
+      height: muzzleWidth * 0.72,
+      palette: _palette,
+      happy: pose.eyeOpenness > 0.4,
+    );
+
+    // --- Eyes --------------------------------------------------------------
+    final eyeY = -headSize * 0.1;
+    final eyeDX = headSize * 0.3;
+    final eyeRadius = headSize * 0.17;
+    final gaze = Offset(pose.gazeX, pose.gazeY);
+    drawEye(
+      canvas,
+      center: Offset(-eyeDX * 0.42, eyeY),
+      radius: eyeRadius,
+      openness: pose.eyeOpenness,
+      gaze: gaze,
+      looking: true,
+    );
+    drawEye(
+      canvas,
+      center: Offset(eyeDX * 0.72, eyeY),
+      radius: eyeRadius,
+      openness: pose.eyeOpenness,
+      gaze: gaze,
+      looking: true,
+    );
+
+    // A brow line that lifts with the pose: it is what carries expression
+    // when the mouth is small.
+    final browLift = pose.earDroop < -0.05 ? -1.6 : 0.0;
+    final brow = Paint()
+      ..color = _palette.shade.withValues(alpha: 0.55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+      Offset(-eyeDX * 0.75, eyeY - eyeRadius * 1.5 + browLift),
+      Offset(-eyeDX * 0.1, eyeY - eyeRadius * 1.7 + browLift),
+      brow,
+    );
+    canvas.drawLine(
+      Offset(eyeDX * 0.4, eyeY - eyeRadius * 1.7 + browLift),
+      Offset(eyeDX * 1.02, eyeY - eyeRadius * 1.5 + browLift),
+      brow,
+    );
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(FlatDogPainter oldDelegate) => oldDelegate.pose != pose;
+}

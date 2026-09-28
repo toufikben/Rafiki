@@ -96,14 +96,39 @@ class DogPose {
     }
     return math.sqrt(total);
   }
+
+  @override
+  bool operator ==(Object other) =>
+      other is DogPose && distanceFrom(other) < 1e-9;
+
+  @override
+  int get hashCode => Object.hashAll(<double>[
+        bodyX,
+        bodyY,
+        bodyLean,
+        bodyDrop,
+        squash,
+        breath,
+        headTilt,
+        headTurn,
+        earDroop,
+        tailAngle,
+        eyeOpenness,
+        gazeX,
+        gazeY,
+        stride,
+        sitUp,
+        legLift,
+        reaction,
+      ]);
 }
 
 /// Turns the behaviour engine's output into a pose, using the spring helpers
 /// so parts lag, overshoot and settle instead of sweeping on a fixed curve.
 class DogMotion {
   DogMotion({required int seed})
-    : _drift = ValueNoise(seed: seed, amplitude: 1),
-      _blink = BlinkSchedule(period: 3.4 + (seed % 5) * 0.37, duration: 0.11);
+      : _drift = ValueNoise(seed: seed, amplitude: 1),
+        _blink = BlinkSchedule(period: 3.4 + (seed % 5) * 0.37, duration: 0.11);
 
   final ValueNoise _drift;
   final BlinkSchedule _blink;
@@ -206,20 +231,19 @@ class DogMotion {
       BehaviorType.hiding => 0.4,
       _ => 0.25,
     };
-    final sway =
-        math.sin(
+    final sway = math.sin(
           _time *
               (running
                   ? 7.5
                   : playing
-                  ? 6.0
-                  : 2.1),
+                      ? 6.0
+                      : 2.1),
         ) *
         (running
             ? 0.35
             : playing
-            ? 0.4
-            : 0.3);
+                ? 0.4
+                : 0.3);
     _tail.target = tailTarget + sway + _drift.at(_time) * 0.12;
 
     // Ears follow the body a beat later, which is what gives perceived mass.
@@ -249,8 +273,8 @@ class DogMotion {
     final strideWave = running
         ? _strideRun.value
         : (walking || playing || celebrating)
-        ? _strideWalk.value
-        : 0.0;
+            ? _strideWalk.value
+            : 0.0;
     final rhythmicHop = (playing || celebrating) ? strideWave * 9 : 0.0;
     final breathWave = asleep ? _breathSleep.value : _breathIdle.value;
 
@@ -269,21 +293,21 @@ class DogMotion {
     final lean = running
         ? 0.28
         : walking
-        ? 0.1
-        : eating
-        ? 0.16
-        : 0.0;
+            ? 0.1
+            : eating
+                ? 0.16
+                : 0.0;
     final drop = hiding
         ? 0.5
         : asleep
-        ? 0.22
-        : 0.0;
+            ? 0.22
+            : 0.0;
     final squash = asleep ? 0.16 : 0.0;
     final stride = running
         ? 1.0
         : walking
-        ? 0.62
-        : 0.0;
+            ? 0.62
+            : 0.0;
     final legLift = (running || walking) ? strideWave * 6 : 0.0;
 
     _pose = DogPose(

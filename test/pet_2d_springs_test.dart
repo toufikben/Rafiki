@@ -97,7 +97,10 @@ void main() {
     });
 
     test('is periodic at roughly the requested frequency', () {
-      final oscillator = Oscillator(frequencyHz: 1, phase: OscillatorPhase.sine);
+      final oscillator = Oscillator(
+        frequencyHz: 1,
+        phase: OscillatorPhase.sine,
+      );
 
       // One full period at 1 Hz.
       for (var i = 0; i < 60; i++) {
@@ -109,8 +112,10 @@ void main() {
 
     test('a different phase produces a different wave', () {
       final sine = Oscillator(frequencyHz: 1, phase: OscillatorPhase.sine);
-      final triangle =
-          Oscillator(frequencyHz: 1, phase: OscillatorPhase.triangle);
+      final triangle = Oscillator(
+        frequencyHz: 1,
+        phase: OscillatorPhase.triangle,
+      );
 
       for (var i = 0; i < 7; i++) {
         sine.step(1 / 60);
@@ -129,7 +134,10 @@ void main() {
       final first = oscillator.value;
       oscillator.restart();
 
-      expect(oscillator.value, Oscillator(frequencyHz: 1.5, amplitude: 0.4).value);
+      expect(
+        oscillator.value,
+        Oscillator(frequencyHz: 1.5, amplitude: 0.4).value,
+      );
       for (var i = 0; i < 23; i++) {
         oscillator.step(1 / 60);
       }
@@ -162,7 +170,11 @@ void main() {
         for (var t = start; t < start + 3; t += 1 / 60) {
           if (blink.opennessAt(t) < 0.2) closed = true;
         }
-        expect(closed, isTrue, reason: 'no blink happened in the $start..${start + 3}s window');
+        expect(
+          closed,
+          isTrue,
+          reason: 'no blink happened in the $start..${start + 3}s window',
+        );
       }
     });
 

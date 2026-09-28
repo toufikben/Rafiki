@@ -1,0 +1,340 @@
+import 'dart:math' as math;
+
+import 'package:flutter/painting.dart';
+
+/// Reusable drawing primitives shared by the flat pets.
+///
+/// Everything here is a pure `void` function over a `Canvas`: no state, no
+/// timers, no widget access. That is what lets the whole visual layer be
+/// exercised in a widget test without a device.
+
+/// A warm, cartoon-friendly fur palette. Colours are `Color` constants rather
+/// than parameters because every species shares one lighting scheme; only the
+/// base hue differs per animal.
+class PetPalette {
+  const PetPalette({
+    required this.base,
+    required this.shade,
+    required this.highlight,
+    required this.rim,
+    required this.nose,
+    required this.innerEar,
+  });
+
+  final Color base;
+  final Color shade;
+  final Color highlight;
+  final Color rim;
+  final Color nose;
+  final Color innerEar;
+
+  static const PetPalette dog = PetPalette(
+    base: Color(0xFFC98A46),
+    shade: Color(0xFF9A6430),
+    highlight: Color(0xFFE8B579),
+    rim: Color(0xFFFFE3B8),
+    nose: Color(0xFF3A2A22),
+    innerEar: Color(0xFFD79A7A),
+  );
+}
+
+/// A vertical gradient plus a chest highlight, which is what turns a flat
+/// silhouette into something that looks lit from above.
+Paint bodyPaint(PetPalette palette) {
+  return Paint()
+    ..shader = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [palette.highlight, palette.base, palette.shade],
+      stops: const [0.0, 0.55, 1.0],
+    ).createShader(const Rect.fromLTWH(-110, -70, 220, 150));
+}
+
+/// Translucent shading overlay: [Color] with an alpha, used to carve form out
+/// of a flat fill without any bitmap work.
+Paint overlay(Color color, double opacity) {
+  return Paint()..color = color.withValues(alpha: opacity);
+}
+
+/// A soft contact shadow on the floor. Keeping it blurred and light stops the
+/// pet from looking like a sticker pasted onto the scene.
+void drawContactShadow(Canvas canvas, Offset center, double width) {
+  final rect = Rect.fromCenter(
+    center: center,
+    width: width,
+    height: width * 0.32,
+  );
+  canvas.drawOval(
+    rect,
+    Paint()
+      ..color = const Color(0xFF000000).withValues(alpha: 0.16)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+  );
+}
+
+/// An eye: a filled iris, a dark pupil, and two specular dots. The specular
+/// highlight is the single detail that makes a flat eye read as alive.
+void drawEye(
+  Canvas canvas, {
+  required Offset center,
+  required double radius,
+  required double openness,
+  required Offset gaze,
+  required bool looking,
+}) {
+  final opennessClamped = openness.clamp(0.0, 1.0);
+  if (opennessClamped < 0.08) {
+    // Closed: a soft lash line, curved the way a real lid curves.
+    final lidWidth = radius * 2.1;
+    final path = Path()
+      ..moveTo(center.dx - lidWidth / 2, center.dy)
+      ..quadraticBezierTo(
+        center.dx,
+        center.dy + radius * 0.5,
+        center.dx + lidWidth / 2,
+        center.dy,
+      )
+      ..lineTo(center.dx + lidWidth / 2, center.dy - radius * 0.35)
+      ..quadraticBezierTo(
+        center.dx,
+        center.dy - radius * 0.05,
+        center.dx - lidWidth / 2,
+        center.dy - radius * 0.35,
+      )
+      ..close();
+    canvas.drawPath(path, overlay(const Color(0xFF2A1D16), 0.85));
+    return;
+  }
+
+  final verticalRadius = radius * (0.35 + 0.65 * opennessClamped);
+
+  // Sclera, so the eye is not a black hole in the fur.
+  canvas.drawOval(
+    Rect.fromCenter(
+      center: center,
+      width: radius * 2,
+      height: verticalRadius * 2,
+    ),
+    Paint()..color = const Color(0xFFFDFBF7),
+  );
+
+  final pupilShift =
+      looking ? Offset(gaze.dx, gaze.dy) * radius * 0.42 : Offset.zero;
+  final irisCenter = center + pupilShift;
+  canvas.drawOval(
+    Rect.fromCenter(
+      center: irisCenter,
+      width: radius * 1.42,
+      height: verticalRadius * 1.42,
+    ),
+    Paint()..color = const Color(0xFF4A2F20),
+  );
+  canvas.drawCircle(
+    irisCenter,
+    radius * 0.62,
+    Paint()..color = const Color(0xFF1C120C),
+  );
+  // Two highlights: a large one up-left, a small one down-right.
+  canvas.drawCircle(
+    irisCenter + Offset(-radius * 0.34, -radius * 0.4),
+    radius * 0.3,
+    Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: 0.92),
+  );
+  canvas.drawCircle(
+    irisCenter + Offset(radius * 0.3, radius * 0.36),
+    radius * 0.14,
+    Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: 0.6),
+  );
+}
+
+/// A rounded, tapered limb that can be rotated about its top, which is how
+/// legs swing without a skeleton.
+void drawLimb(
+  Canvas canvas, {
+  required Offset hip,
+  required double length,
+  required double angle,
+  required double width,
+  required PetPalette palette,
+}) {
+  canvas.save();
+  canvas.translate(hip.dx, hip.dy);
+  canvas.rotate(angle);
+  final leg = RRect.fromRectAndRadius(
+    Rect.fromLTWH(-width / 2, 0, width, length),
+    Radius.circular(width * 0.48),
+  );
+  canvas.drawRRect(leg, bodyPaint(palette));
+  // A paw reads as a paw because of the darker underside.
+  canvas.drawRRect(
+    RRect.fromRectAndRadius(
+      Rect.fromLTWH(-width / 2, length - width * 0.5, width, width * 0.5),
+      Radius.circular(width * 0.25),
+    ),
+    overlay(palette.shade, 0.55),
+  );
+  canvas.restore();
+}
+
+/// A floppy ear: a drooping teardrop that rotates about its base and can
+/// squash when the ear is down.
+void drawEar(
+  Canvas canvas, {
+  required Offset base,
+  required double angle,
+  required double droop,
+  required double length,
+  required PetPalette palette,
+}) {
+  final squash = (1 - droop * 0.35).clamp(0.4, 1.4);
+  final width = length * 0.62 * squash;
+  canvas.save();
+  canvas.translate(base.dx, base.dy);
+  canvas.rotate(angle + droop * 0.75);
+
+  final path = Path()
+    ..moveTo(-width / 2, 0)
+    ..quadraticBezierTo(-width * 0.72, length * 0.6, 0, length)
+    ..quadraticBezierTo(width * 0.72, length * 0.6, width / 2, 0)
+    ..close();
+  canvas.drawPath(path, bodyPaint(palette));
+  // Inner ear, offset so it sits inside the silhouette.
+  final inner = Path()
+    ..moveTo(-width * 0.24, length * 0.16)
+    ..quadraticBezierTo(-width * 0.34, length * 0.58, 0, length * 0.8)
+    ..quadraticBezierTo(
+      width * 0.34,
+      length * 0.58,
+      width * 0.24,
+      length * 0.16,
+    )
+    ..close();
+  canvas.drawPath(inner, overlay(palette.innerEar, 0.85));
+  canvas.restore();
+}
+
+/// A tail as a tapering chain of segments, so it can curve rather than rotate
+/// as one rigid stick.
+void drawTail(
+  Canvas canvas, {
+  required Offset root,
+  required double angle,
+  required double length,
+  required double thickness,
+  required PetPalette palette,
+}) {
+  const segments = 7;
+  final path = Path();
+  final points = <Offset>[];
+  var current = root;
+  var currentAngle = angle;
+  for (var i = 0; i < segments; i++) {
+    final step = length / segments;
+    currentAngle += 0.16; // A gentle upward curl toward the tip.
+    current =
+        current + Offset(math.cos(currentAngle), math.sin(currentAngle)) * step;
+    points.add(current);
+  }
+  path.moveTo(root.dx, root.dy);
+  for (final point in points) {
+    path.lineTo(point.dx, point.dy);
+  }
+  canvas.drawPath(
+    path,
+    Paint()
+      ..color = palette.base
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = thickness
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round,
+  );
+  // A lighter tip reads as fur catching the light.
+  canvas.drawPath(
+    Path()
+      ..moveTo(points[points.length - 3].dx, points[points.length - 3].dy)
+      ..lineTo(points.last.dx, points.last.dy),
+    Paint()
+      ..color = palette.highlight.withValues(alpha: 0.75)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = thickness * 0.72
+      ..strokeCap = StrokeCap.round,
+  );
+}
+
+/// A thin lit edge along the top of a shape. This is the rim light: it is the
+/// difference between a flat sticker and a lit form.
+void drawRim(
+  Canvas canvas, {
+  required Path shape,
+  required Rect bounds,
+  required PetPalette palette,
+  double width = 2.2,
+}) {
+  canvas.save();
+  canvas.clipPath(shape);
+  final rim = Paint()
+    ..color = palette.rim.withValues(alpha: 0.85)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2);
+  canvas.drawArc(bounds, -math.pi * 0.95, math.pi * 0.9, false, rim);
+  canvas.restore();
+}
+
+/// A muzzle: a lighter rounded patch with a nose and a mouth line, the small
+/// details that make an animal's face readable at phone size.
+void drawMuzzle(
+  Canvas canvas, {
+  required Offset center,
+  required double width,
+  required double height,
+  required PetPalette palette,
+  required bool happy,
+}) {
+  canvas.drawOval(
+    Rect.fromCenter(center: center, width: width, height: height),
+    Paint()..color = palette.highlight.withValues(alpha: 0.92),
+  );
+  final noseSize = width * 0.19;
+  final nose = Path()
+    ..moveTo(center.dx - noseSize, center.dy - noseSize * 0.5)
+    ..quadraticBezierTo(
+      center.dx,
+      center.dy - noseSize * 1.25,
+      center.dx + noseSize,
+      center.dy - noseSize * 0.5,
+    )
+    ..quadraticBezierTo(
+      center.dx,
+      center.dy + noseSize * 0.85,
+      center.dx - noseSize,
+      center.dy - noseSize * 0.5,
+    )
+    ..close();
+  canvas.drawPath(nose, Paint()..color = palette.nose);
+
+  final mouth = Path();
+  if (happy) {
+    mouth
+      ..moveTo(center.dx - width * 0.2, center.dy + height * 0.2)
+      ..quadraticBezierTo(
+        center.dx,
+        center.dy + height * 0.62,
+        center.dx + width * 0.2,
+        center.dy + height * 0.2,
+      );
+  } else {
+    mouth
+      ..moveTo(center.dx - width * 0.16, center.dy + height * 0.3)
+      ..lineTo(center.dx, center.dy + height * 0.16)
+      ..lineTo(center.dx + width * 0.16, center.dy + height * 0.3);
+  }
+  canvas.drawPath(
+    mouth,
+    Paint()
+      ..color = palette.nose.withValues(alpha: 0.8)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width * 0.055
+      ..strokeCap = StrokeCap.round,
+  );
+}
