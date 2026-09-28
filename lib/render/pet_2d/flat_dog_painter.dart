@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/painting.dart';
+import 'package:flutter/widgets.dart';
 
 import 'flat_dog_motion.dart';
 import 'flat_pet_parts.dart';
@@ -36,7 +36,7 @@ class FlatDogPainter extends CustomPainter {
     canvas.scale(scale);
     canvas.translate(-designWidth / 2, -designHeight / 2);
 
-    final center = Offset(designWidth / 2, designHeight / 2);
+    const center = Offset(designWidth / 2, designHeight / 2);
     final groundY = designHeight - 26;
 
     _drawGroundContact(canvas, center, pose, groundY);
@@ -75,7 +75,7 @@ class FlatDogPainter extends CustomPainter {
     canvas.scale(squash.scaleX, squash.scaleY);
     canvas.rotate(pose.bodyLean * 0.12);
 
-    final bodyCenter = Offset(0, -58);
+    const bodyCenter = Offset(0, -58.0);
     final bodyWidth = 132 + breathe * 2.4;
     final bodyHeight = 78 + breathe * 3.0;
 
@@ -91,7 +91,7 @@ class FlatDogPainter extends CustomPainter {
     );
 
     // --- Far legs ----------------------------------------------------------
-    const legLength = 44;
+    const legLength = 44.0;
     final stride = pose.stride;
     final legSwing = pose.legLift * 0.035;
     final hindSwing = -legSwing * stride;

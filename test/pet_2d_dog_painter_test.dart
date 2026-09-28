@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rafiq/core/models/behavior_type.dart';
 import 'package:rafiq/render/pet_2d/flat_dog_motion.dart';
@@ -84,7 +85,8 @@ void main() {
       final second = tester.widget<CustomPaint>(find.byType(CustomPaint));
 
       expect(identical(first.painter, second.painter), isFalse,
-          reason: 'a new pose must produce a new painter so the frame repaints');
+          reason:
+              'a new pose must produce a new painter so the frame repaints');
     });
 
     test('an extreme pose does not throw or produce NaN geometry', () {
@@ -112,8 +114,7 @@ void main() {
       final recording = _CountingCanvas();
 
       expect(
-        () => FlatDogPainter(pose: DogPose.neutral)
-            .paint(recording, Size.zero),
+        () => FlatDogPainter(pose: DogPose.neutral).paint(recording, Size.zero),
         returnsNormally,
       );
     });
@@ -121,10 +122,15 @@ void main() {
 
   group('painter geometry', () {
     test('scales to the canvas so the dog fills a small and a large box', () {
-      for (final size in const [Size(80, 80), Size(400, 400), Size(1200, 600)]) {
+      for (final size in const [
+        Size(80, 80),
+        Size(400, 400),
+        Size(1200, 600)
+      ]) {
         final recording = _CountingCanvas();
         FlatDogPainter(pose: DogPose.neutral).paint(recording, size);
-        expect(recording.operations, greaterThan(10), reason: 'failed at $size');
+        expect(recording.operations, greaterThan(10),
+            reason: 'failed at $size');
       }
     });
   });

@@ -167,7 +167,7 @@ void main() {
 
       for (var start = 0; start < 30; start += 3) {
         var closed = false;
-        for (var t = start; t < start + 3; t += 1 / 60) {
+        for (var t = start.toDouble(); t < start + 3; t += 1 / 60) {
           if (blink.opennessAt(t) < 0.2) closed = true;
         }
         expect(
