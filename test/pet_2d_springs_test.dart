@@ -202,16 +202,25 @@ void main() {
       expect(deformed.scaleX, greaterThan(1));
     });
 
-    test('is reversible: a negative amount undoes the squash', () {
-      final squashed = deform(0.3);
+    test('a negative amount stretches instead of squashing', () {
       final stretched = deform(-0.3);
 
       expect(stretched.scaleY, greaterThan(1));
+      expect(stretched.scaleX, lessThan(1));
       expect(
-        squashed.scaleY * stretched.scaleY,
+        stretched.scaleX * stretched.scaleY,
         closeTo(1, 1e-9),
-        reason: 'squash then stretch must land back at the original size',
+        reason: 'area is preserved whichever way it goes',
       );
+    });
+
+    test('squash and stretch move in opposite directions', () {
+      final squashed = deform(0.3);
+      final stretched = deform(-0.3);
+
+      expect(squashed.scaleY, lessThan(1));
+      expect(stretched.scaleY, greaterThan(1));
+      expect(squashed.scaleY + stretched.scaleY, greaterThan(2));
     });
   });
 

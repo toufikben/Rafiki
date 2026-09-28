@@ -171,13 +171,19 @@ void main() {
       touch.beginTouch(const Offset(0, 0));
       touch.endTouch();
       final start = touch.particles.first.origin;
+      final startY = start.dy;
 
       for (var i = 0; i < 12; i++) {
         touch.step(1 / 60);
       }
 
-      expect(touch.particles.first.origin.dy, lessThan(start.dy),
-          reason: 'a spark should rise first');
+      // +y is up in the pet's local space, and every spark is launched with an
+      // upward bias, so the first frames must gain height before gravity wins.
+      expect(
+        touch.particles.first.origin.dy,
+        greaterThan(startY),
+        reason: 'a spark should rise first',
+      );
     });
 
     test('a frantic user cannot flood the frame budget', () {

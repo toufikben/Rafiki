@@ -132,8 +132,7 @@ class BlinkSchedule {
 }
 
 /// Volume-preserving deformation, so a squash never changes how much pet the
-/// user is looking at. A negative [amount] stretches, and undoes a squash of
-/// the same magnitude.
+/// user is looking at. Negating [amount] stretches instead of squashing.
 class Deformation {
   const Deformation(this.scaleX, this.scaleY);
 

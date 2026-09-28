@@ -52,7 +52,10 @@ void main() {
         ),
       );
 
-      expect(find.byType(CustomPaint), findsOneWidget);
+      expect(
+          find.byWidgetPredicate(
+              (w) => w is CustomPaint && w.painter is FlatDogPainter),
+          findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -67,7 +70,8 @@ void main() {
           ),
         ),
       );
-      final first = tester.widget<CustomPaint>(find.byType(CustomPaint));
+      final first = tester.widget<CustomPaint>(find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is FlatDogPainter));
 
       await tester.pumpWidget(
         const MaterialApp(
@@ -81,7 +85,8 @@ void main() {
           ),
         ),
       );
-      final second = tester.widget<CustomPaint>(find.byType(CustomPaint));
+      final second = tester.widget<CustomPaint>(find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is FlatDogPainter));
 
       expect(identical(first.painter, second.painter), isFalse,
           reason:
@@ -104,7 +109,8 @@ void main() {
       );
 
       final recording = _CountingCanvas();
-      const FlatDogPainter(pose: extreme).paint(recording, const Size(400, 400));
+      const FlatDogPainter(pose: extreme)
+          .paint(recording, const Size(400, 400));
 
       expect(recording.operations, greaterThan(10));
     });
