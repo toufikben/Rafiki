@@ -54,4 +54,50 @@ void main() {
       contains('#C98A46'),
     );
   });
+
+  test('the stock Flutter launcher bitmaps are gone', () {
+    // minSdk is 26, so mipmap-anydpi-v26 always resolves. Leaving the template
+    // PNGs behind means the store listing and any density-specific loader still
+    // shows the Flutter bolt.
+    for (final density in ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
+      expect(
+        File('android/app/src/main/res/mipmap-$density/ic_launcher.png')
+            .existsSync(),
+        isFalse,
+        reason: 'mipmap-$density still carries the template icon',
+      );
+    }
+  });
+
+  test('the cold start paints the brand, not a bare system background', () {
+    const res = 'android/app/src/main/res';
+
+    // One launch background for every API level, in the app's own indigo with
+    // the companion's face centred in it.
+    expect(File('$res/drawable-v21/launch_background.xml').existsSync(), isFalse,
+        reason: 'the template still overrides the branded background');
+    final splash = File('$res/drawable/launch_background.xml').readAsStringSync();
+    expect(splash, contains('#1A1A2E'));
+    expect(splash, contains('@drawable/ic_launcher_foreground'));
+
+    // The themed window background is what the launcher shows before Flutter's
+    // first frame, in both light and dark.
+    for (final path in ['$res/values/styles.xml', '$res/values-night/styles.xml']) {
+      expect(File(path).readAsStringSync(),
+          contains('@drawable/launch_background'),
+          reason: '$path does not use the branded launch background');
+    }
+  });
+
+  test('Android 12 shows the same mark as the system splash', () {
+    // On API 31+ the platform draws its own splash over windowBackground, so
+    // without these theme entries the brand appears one frame and then jumps.
+    final v31 =
+        File('android/app/src/main/res/values-v31/styles.xml').readAsStringSync();
+
+    expect(v31, contains('windowSplashScreenBackground'));
+    expect(v31, contains('@color/brandIndigo'));
+    expect(v31, contains('windowSplashScreenAnimatedIcon'));
+    expect(v31, contains('@drawable/ic_launcher_foreground'));
+  });
 }
