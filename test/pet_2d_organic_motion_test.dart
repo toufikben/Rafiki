@@ -7,28 +7,111 @@ import 'package:rafiq/render/pet_2d/flat_dog_motion.dart';
 import 'package:rafiq/render/pet_2d/flat_dog_painter.dart';
 import 'package:rafiq/render/pet_2d/springs.dart';
 
-/// Records every path a painter draws and returns how much ground they cover,
-/// so a test can prove a pose channel reached the canvas without rasterising
-/// anything. Two poses that differ only in one channel must move ink.
+/// Records where every path a painter draws ends up on the canvas, so a test can
+/// prove a pose channel reached the drawing without rasterising anything.
+///
+/// It tracks the transform the painter pushes, because the dog is drawn by
+/// translating and rotating the canvas around each part: a probe that only asked
+/// the path for its own bounds would be blind to a head that moves without
+/// changing shape, which is exactly what a flinch does.
 class _PathAreaCanvas implements Canvas {
+  _PathAreaCanvas() : _m = _Matrix();
+
+  final _Matrix _m;
+  final List<_Matrix> _stack = [];
+
   double _area = 0;
   double _rightMost = -double.infinity;
 
   double get paintedArea => _area;
 
-  /// The front edge of everything drawn. The muzzle is the dog's rightmost part
-  /// in the design space, so this is where its nose ended up.
+  /// The front edge of everything drawn, in canvas space. The muzzle is the
+  /// dog's rightmost part, so this is where its nose ended up.
   double get frontEdge => _rightMost;
+
+  @override
+  void save() => _stack.add(_m.copy());
+
+  @override
+  void restore() {
+    final previous = _stack.removeLast();
+    _m..a = previous.a
+      ..b = previous.b
+      ..c = previous.c
+      ..d = previous.d
+      ..e = previous.e
+      ..f = previous.f;
+  }
+
+  @override
+  void translate(double dx, double dy) => _m.translate(dx, dy);
+
+  @override
+  void scale(double sx, [double? sy]) => _m.scale(sx, sy ?? sx);
+
+  @override
+  void rotate(double radians) => _m.rotate(radians);
 
   @override
   void drawPath(Path path, Paint paint) {
     final bounds = path.getBounds();
-    _area += bounds.width * bounds.height;
-    if (bounds.right > _rightMost) _rightMost = bounds.right;
+    final corners = [
+      _m.map(bounds.left, bounds.top),
+      _m.map(bounds.right, bounds.top),
+      _m.map(bounds.left, bounds.bottom),
+      _m.map(bounds.right, bounds.bottom),
+    ];
+    final width =
+        corners.map((p) => p.x).reduce(math.max) - corners.map((p) => p.x).reduce(math.min);
+    final height =
+        corners.map((p) => p.y).reduce(math.max) - corners.map((p) => p.y).reduce(math.min);
+    _area += width * height;
+    final right = corners.map((p) => p.x).reduce(math.max);
+    if (right > _rightMost) _rightMost = right;
   }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+/// The 2x3 affine matrix the probe needs: [a c e / b d f].
+class _Matrix {
+  double a = 1, b = 0, c = 0, d = 1, e = 0, f = 0;
+
+  _Matrix copy() => _Matrix()
+    ..a = a
+    ..b = b
+    ..c = c
+    ..d = d
+    ..e = e
+    ..f = f;
+
+  void translate(double dx, double dy) {
+    e += a * dx + c * dy;
+    f += b * dx + d * dy;
+  }
+
+  void scale(double sx, double sy) {
+    a *= sx;
+    b *= sx;
+    c *= sy;
+    d *= sy;
+  }
+
+  void rotate(double radians) {
+    final cos = math.cos(radians);
+    final sin = math.sin(radians);
+    final nextA = a * cos + c * sin;
+    final nextB = b * cos + d * sin;
+    final nextC = a * -sin + c * cos;
+    final nextD = b * -sin + d * cos;
+    a = nextA;
+    b = nextB;
+    c = nextC;
+    d = nextD;
+  }
+
+  Offset map(double x, double y) => Offset(a * x + c * y + e, b * x + d * y + f);
 }
 
 double _inkFor(DogPose pose) {
