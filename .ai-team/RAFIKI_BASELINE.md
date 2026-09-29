@@ -94,7 +94,7 @@ rafiki/
 
 | Setting | Value |
 |---|---|
-| Namespace | com.rafiq.app |
+| Namespace | com.animai.rafiq |
 | compileSdk | 36 |
 | minSdk | 26 (required for LiteRT-LM) |
 | targetSdk | 36 |

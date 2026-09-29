@@ -1,4 +1,4 @@
-package com.rafiq.app
+package com.animai.rafiq
 
 import android.content.ContentValues
 import android.os.Build

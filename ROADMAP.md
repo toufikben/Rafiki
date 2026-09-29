@@ -90,6 +90,8 @@ The same viewport now exposes a manual test-controls button. It can temporarily 
 
 Art direction settled on the dog, matching the flat 2D companion that ships. `flutter_launcher_icons`/`flutter_native_splash` were considered and dropped: both need a raster source asset and a generation step in CI, while two vectors checked into the repo are reviewable, scale to any density, and cost the build nothing.
 
+**Store identity: `com.animai.rafiq` (user-approved).** Google Play reserves a package name for good — once something is published under it the name never returns to the pool, and there is no transfer request to file. `com.rafiq.app` is already another developer's live listing ("Rafīq — Hajj & Umrah Companion"), so publishing under it was never an option. The id is now `com.animai.rafiq`: the brand plus the companion's own name, three segments as an App Bundle requires, and no listing under it. Only the build identity moved. The Dart package is still `rafiq`, and so are the `rafiq/model_vault` method channel and the `Download/RafiqModels` vault — renaming those two would orphan model files already exported on a phone, and neither is visible to the store. `test/brand_identity_test.dart` pins the namespace, the applicationId and the directory `MainActivity.kt` lives in, then scans `android/` and `lib/` for the taken id. The change landed while no signing key and no Play Console app exist yet, which is the only moment it is free: the store identity locks the day the Console app is created.
+
 **Acceptance criteria:** Play Console internal test passes, rollback path is documented, and production configuration is reproducible from a clean checkout.
 
 ### Batch 13 — Arabic-first localization and RTL
