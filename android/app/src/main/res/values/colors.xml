@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The one indigo the app paints its world with; the launcher icon field
+         and the cold-start screen both cut from this cloth. -->
+    <color name="brandIndigo">#1A1A2E</color>
+</resources>

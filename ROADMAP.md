@@ -84,9 +84,11 @@ The same viewport now exposes a manual test-controls button. It can temporarily 
 
 **Priority: medium.** Create store assets, screenshots and listing text; run internal and closed testing; prepare staged rollout; add opt-in diagnostics that do not upload pet content; monitor crashes and performance; and tune reward curves based on anonymized product feedback only if the user explicitly consents.
 
-### Branding — App icon and splash screen (user-requested)
+### Branding — App name, icon and splash screen (user-requested)
 
-**Status: pending.** The launcher icon and the launch splash are still Flutter stock (visible as the default Flutter logo on cold start). Planned: an adaptive icon (foreground pet mark + warm background, `anydpi-v26` + per-density `mipmap` PNGs, ideally generated via `flutter_launcher_icons` from one source asset) whose artwork matches the companion's function (pet + Arabic-friendly mark), plus a branded splash (`flutter_native_splash`: warm background, centered pet mark, no jarring cut to the first frame) consistent with the in-app warm theme and RTL layout. Needs one art-direction decision first: cat (like the current بسبس), dog (3D track), or neutral paw mark.
+**Status: implemented; the icon is verified on the phone, the splash awaits its own run.** The product is **AnimAi** everywhere a user can read a name — launcher label, `MaterialApp.title`, both ARB catalogues, the floating notification, the legal and diagnostics copy — and `test/brand_identity_test.dart` reads each of those files so the name cannot drift back apart. The launcher now ships an adaptive icon (`mipmap-anydpi-v26` over two hand-drawn vectors: the companion's face on the app's own indigo field) and the template's five Flutter PNGs are deleted, since `minSdk` 26 means the adaptive icon always resolves. Cold start is the same cloth: `launch_background.xml` paints `@color/brandIndigo` with the companion centred in it, and `values-v31/styles.xml` hands Android 12+ the same background and mark for its own system splash, so the brand does not appear once and then jump.
+
+Art direction settled on the dog, matching the flat 2D companion that ships. `flutter_launcher_icons`/`flutter_native_splash` were considered and dropped: both need a raster source asset and a generation step in CI, while two vectors checked into the repo are reviewable, scale to any density, and cost the build nothing.
 
 **Acceptance criteria:** Play Console internal test passes, rollback path is documented, and production configuration is reproducible from a clean checkout.
 
@@ -128,8 +130,7 @@ One known cost of the stamp: a bubble needs headroom, so the window is 60 points
 | Arabic copy is authored, not reviewed | A native speaker has not read the 114 strings, and legal text stays English only | 13 |
 | Broader automated test coverage | Needed for migration and regression safety | 10 |
 | Some tests still wait on wall-clock time | `pet_notifier_test` sleeps 1.6 s to observe the 1 Hz tick; the premium test had the same shape and was made deterministic via `PetNotifier.persistedToDisk`, but a fake clock would remove the class of flake | 10 |
-| Stock Flutter app icon | `mipmap-*` still carry the default icon; no `flutter_launcher_icons` wiring | 11–12 |
-| Stock Flutter splash screen | Debug builds show the default Flutter logo splash; no branded `flutter_native_splash` story | 11–12 |
+| No raster icon for the store listing | The launcher icon is vector-only, which is right on-device but leaves Play Console without the 512x512 PNG it asks for; it has to be rendered from `ic_launcher_foreground.xml` before the listing is filled | 11–12 |
 | The floating stamp still claims its whole 140x200 rectangle | `OverlayFlag.defaultFlag` is touch-modal, so the headroom a speech bubble needs is screen the user cannot tap; shrinking the bubble, or resizing the window only while the pet speaks, is the way out | 14 |
 | The overlay reads the pet once at startup | A stamp that lives for hours speaks about the needs it was created with; it needs a refresh, or a line of its own from the main isolate | 14 |
 | Flat 2D dog has never been reviewed on the phone | Tests prove geometry and timing, not that the animal looks alive | 14 |
