@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rafiq/core/models/behavior_type.dart';
 import 'package:rafiq/render/pet_2d/flat_dog_motion.dart';
+import 'package:rafiq/render/pet_2d/pet_emotion.dart';
 
 void main() {
   group('DogMotion produces a usable pose for every behaviour', () {
@@ -300,6 +301,112 @@ void main() {
     for (var i = 0; i < first.length; i++) {
       expect(first[i].distanceFrom(second[i]), lessThan(1e-12));
     }
+  });
+
+  group('emotions move the face', () {
+    DogPose settled(PetEmotion emotion, {int frames = 90}) {
+      final motion = DogMotion(seed: 7);
+      motion.feel(emotion);
+      for (var frame = 0; frame < frames; frame++) {
+        motion.step(1 / 60, behavior: BehaviorType.idle);
+      }
+      return motion.pose;
+    }
+
+    test('a dog nobody has feeling about is calm and has a still face', () {
+      final pose = settled(PetEmotion.calm);
+      expect(pose.brow, 0);
+      expect(pose.mouthCurve, 0);
+      expect(pose.eyeWide, 0);
+      expect(pose.tremble, 0);
+    });
+
+    test('anger pulls the brows down', () {
+      expect(settled(PetEmotion.anger).brow, lessThan(-0.4));
+    });
+
+    test('fear widens the eyes and shakes the body', () {
+      final pose = settled(PetEmotion.fear);
+      expect(pose.eyeWide, greaterThan(0.4));
+      expect(pose.tremble, greaterThan(0.2));
+    });
+
+    test('the face is sprung, not switched: one frame is still near neutral',
+        () {
+      final motion = DogMotion(seed: 7);
+      motion.feel(PetEmotion.anger);
+      motion.step(1 / 60, behavior: BehaviorType.idle);
+      expect(motion.pose.brow.abs(), lessThan(0.1),
+          reason: 'a face that snaps between emotions reads as a slideshow');
+    });
+
+    test('anger and calm are visibly different animals', () {
+      expect(
+        settled(PetEmotion.anger).distanceFrom(settled(PetEmotion.calm)),
+        greaterThan(0.3),
+      );
+    });
+
+    test('joy raises the tail above the calm baseline', () {
+      expect(
+        settled(PetEmotion.joy).tailAngle,
+        greaterThan(settled(PetEmotion.calm).tailAngle),
+      );
+    });
+
+    test('sadness tucks the tail below the calm baseline', () {
+      expect(
+        settled(PetEmotion.sadness).tailAngle,
+        lessThan(settled(PetEmotion.calm).tailAngle),
+      );
+    });
+
+    test('a flash overrides the sustained emotion and then hands back', () {
+      final motion = DogMotion(seed: 7);
+      motion.feel(PetEmotion.sadness);
+      for (var frame = 0; frame < 90; frame++) {
+        motion.step(1 / 60, behavior: BehaviorType.idle);
+      }
+      final sadWide = motion.pose.eyeWide;
+
+      motion.flash(PetEmotion.surprise);
+      for (var frame = 0; frame < 12; frame++) {
+        motion.step(1 / 60, behavior: BehaviorType.idle);
+      }
+      expect(motion.pose.eyeWide, greaterThan(sadWide + 0.3),
+          reason: 'a startle must read immediately');
+
+      for (var frame = 0; frame < 180; frame++) {
+        motion.step(1 / 60, behavior: BehaviorType.idle);
+      }
+      expect(motion.pose.eyeWide, closeTo(sadWide, 0.05),
+          reason: 'surprise is a moment, not a personality');
+    });
+
+    test('every emotion keeps the pose finite through a long run', () {
+      for (final emotion in PetEmotion.values) {
+        final motion = DogMotion(seed: 3);
+        motion.feel(emotion);
+        for (var frame = 0; frame < 240; frame++) {
+          motion.step(1 / 60, behavior: BehaviorType.idle);
+          expect(motion.pose.isFinite, isTrue, reason: '$emotion broke');
+        }
+      }
+    });
+
+    test('tremble stays an amount, whatever the emotion', () {
+      for (final emotion in PetEmotion.values) {
+        final motion = DogMotion(seed: 11);
+        motion.feel(emotion);
+        for (var frame = 0; frame < 180; frame++) {
+          motion.step(1 / 60, behavior: BehaviorType.walking);
+          final pose = motion.pose;
+          expect(pose.tremble, inInclusiveRange(0.0, 1.0));
+          expect(pose.eyeWide, inInclusiveRange(-1.0, 1.0));
+          expect(pose.brow, inInclusiveRange(-1.0, 1.0));
+        }
+      }
+    });
   });
 }
 

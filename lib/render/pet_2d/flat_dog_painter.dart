@@ -259,13 +259,15 @@ class FlatDogPainter extends CustomPainter {
       width: muzzleWidth,
       height: muzzleWidth * 0.72,
       palette: _palette,
-      happy: pose.eyeOpenness > 0.4,
+      curve: pose.mouthCurve,
+      open: pose.mouthOpen,
     );
 
     // --- Eyes --------------------------------------------------------------
     final eyeY = -headSize * 0.1;
     final eyeDX = headSize * 0.3;
-    final eyeRadius = headSize * 0.17;
+    final eyeRadius =
+        eyeRadiusFor(base: headSize * 0.17, wide: pose.eyeWide);
     final gaze = Offset(pose.gazeX, pose.gazeY);
     drawEye(
       canvas,
@@ -284,22 +286,23 @@ class FlatDogPainter extends CustomPainter {
       looking: true,
     );
 
-    // A brow line that lifts with the pose: it is what carries expression
-    // when the mouth is small.
-    final browLift = pose.earDroop < -0.05 ? -1.6 : 0.0;
+    // Brows carry the feeling when the muzzle is only a few pixels wide, so
+    // they move with the expression value and not with the ears.
+    final browBase = eyeY - eyeRadius * 1.6;
+    final browShift = browOffsets(brow: pose.brow, radius: eyeRadius);
     final brow = Paint()
       ..color = _palette.shade.withValues(alpha: 0.55)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.0
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(
-      Offset(-eyeDX * 0.75, eyeY - eyeRadius * 1.5 + browLift),
-      Offset(-eyeDX * 0.1, eyeY - eyeRadius * 1.7 + browLift),
+      Offset(-eyeDX * 0.75, browBase + browShift.outer),
+      Offset(-eyeDX * 0.1, browBase + browShift.inner),
       brow,
     );
     canvas.drawLine(
-      Offset(eyeDX * 0.4, eyeY - eyeRadius * 1.7 + browLift),
-      Offset(eyeDX * 1.02, eyeY - eyeRadius * 1.5 + browLift),
+      Offset(eyeDX * 0.4, browBase + browShift.inner),
+      Offset(eyeDX * 1.02, browBase + browShift.outer),
       brow,
     );
 

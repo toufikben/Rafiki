@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../pet_2d/springs.dart';
 import '../../core/models/behavior_type.dart';
+import 'pet_emotion.dart';
 
 /// Every number the dog painter needs for one frame.
 ///
@@ -28,6 +29,11 @@ class DogPose {
     this.legLift = 0,
     this.reaction = 0,
     this.facing = 1,
+    this.brow = 0,
+    this.mouthCurve = 0,
+    this.mouthOpen = 0,
+    this.eyeWide = 0,
+    this.tremble = 0,
   });
 
   static const DogPose neutral = DogPose();
@@ -54,6 +60,26 @@ class DogPose {
   /// walks the other way without a single drawing line changing.
   final double facing;
 
+  /// Expression channels. The behaviour decides the shape of the dog; these
+  /// decide what it looks like under that shape, and are driven by
+  /// [PetEmotion] rather than by any single behaviour.
+  /// Inner end of the brow: negative drives it down (anger), positive lifts it.
+  final double brow;
+
+  /// Sign and depth of the mouth curve: positive smiles, negative hangs.
+  final double mouthCurve;
+
+  /// How far the jaw is open, 0 closed to 1 gaping (pant, whine, yawn).
+  final double mouthOpen;
+
+  /// Eye aperture beyond its resting size: positive startles it wide,
+  /// negative droops it half shut.
+  final double eyeWide;
+
+  /// Amplitude of the fear or irritation shake, 0..1. The motion layer folds
+  /// the oscillation into [bodyX] so the painter only has to translate.
+  final double tremble;
+
   bool get isFinite =>
       bodyX.isFinite &&
       bodyY.isFinite &&
@@ -72,7 +98,12 @@ class DogPose {
       sitUp.isFinite &&
       legLift.isFinite &&
       reaction.isFinite &&
-      facing.isFinite;
+      facing.isFinite &&
+      brow.isFinite &&
+      mouthCurve.isFinite &&
+      mouthOpen.isFinite &&
+      eyeWide.isFinite &&
+      tremble.isFinite;
 
   /// Rough magnitude of the difference between two poses, used by tests to
   /// prove two behaviours do not render identically.
@@ -96,6 +127,11 @@ class DogPose {
       legLift - other.legLift,
       reaction - other.reaction,
       facing - other.facing,
+      brow - other.brow,
+      mouthCurve - other.mouthCurve,
+      mouthOpen - other.mouthOpen,
+      eyeWide - other.eyeWide,
+      tremble - other.tremble,
     ];
     var total = 0.0;
     for (final delta in deltas) {
@@ -128,6 +164,11 @@ class DogPose {
         legLift,
         reaction,
         facing,
+        brow,
+        mouthCurve,
+        mouthOpen,
+        eyeWide,
+        tremble,
       ]);
 }
 
@@ -181,6 +222,15 @@ class DogMotion {
   /// sideways shove does not fight the hop springs.
   final SpringDamper _bodyNudge = SpringDamper(target: 0, dampingRatio: 0.42);
 
+  // Expression springs. Deliberately stiffer than the limbs (0.55-0.9): a face
+  // that bounces like a tail looks cartoonish even in a cartoon, but a face
+  // that only interpolates over a few frames still reads as changing feeling.
+  final SpringDamper _brow = SpringDamper(target: 0, dampingRatio: 0.55);
+  final SpringDamper _mouthCurve = SpringDamper(target: 0, dampingRatio: 0.6);
+  final SpringDamper _mouthOpen = SpringDamper(target: 0, dampingRatio: 0.6);
+  final SpringDamper _eyeWide = SpringDamper(target: 0, dampingRatio: 0.5);
+  final SpringDamper _tremble = SpringDamper(target: 0, dampingRatio: 0.9);
+
   /// Where the user is touching, in normalised -1..1 coordinates. Set by the
   /// gesture layer; the dog looks at it.
   double pointerX = 0;
@@ -190,10 +240,31 @@ class DogMotion {
 
   DogPose get pose => _pose;
 
-  /// The direction the dog is looking along the ground. It only changes when
-  /// the dog actually travels, because a pet that spins on every footstep
-  /// reads as twitchy, not alive.
+  /// Where the dog is looking along the ground. It only changes when the dog
+  /// actually travels, because a pet that spins on every footstep reads as
+  /// twitchy, not alive.
   double _facing = 1;
+
+  /// The feeling the simulation holds for the pet, and the moment that briefly
+  /// overrides it. A dog can be sad all afternoon and still be startled now.
+  PetEmotion _sustained = PetEmotion.calm;
+  PetEmotion _flashed = PetEmotion.calm;
+  double _flashLeft = 0;
+
+  /// What the pet feels right now, as far as the face and carriage are
+  /// concerned. Callers (the HUD, the sound layer) read this, never the
+  /// private fields.
+  PetEmotion get emotion => _flashLeft > 0 ? _flashed : _sustained;
+
+  /// Sets the feeling the pet lives with until told otherwise.
+  void feel(PetEmotion value) => _sustained = value;
+
+  /// A brief, stronger feeling: a startle, a delight, a flash of temper. It
+  /// takes over for [seconds] and then hands back to the sustained emotion.
+  void flash(PetEmotion value, {double seconds = 2.5}) {
+    _flashed = value;
+    _flashLeft = seconds;
+  }
 
   /// A tap on the dog: ears flick, the body reacts.
   void pat() {
@@ -252,6 +323,7 @@ class DogMotion {
   void step(double dt, {required BehaviorType behavior, double velocityX = 0}) {
     _behavior = behavior;
     _time += dt;
+    _flashLeft = math.max(0, _flashLeft - dt);
 
     // A threshold, not a sign: walking one pixel per second should not turn
     // the dog around mid-stride.
@@ -275,6 +347,17 @@ class DogMotion {
     final playing = behavior == BehaviorType.playing;
     final celebrating = behavior == BehaviorType.celebrating;
     final following = behavior == BehaviorType.followingCursor;
+
+    // The feeling sets the face and colours the posture; the behaviour sets the
+    // posture underneath. Calm is all zeroes, so a pet nobody has felt anything
+    // about is drawn exactly as before emotions existed.
+    final face = emotion.face;
+    final carriage = emotion.carriage;
+    _brow.target = face.brow;
+    _mouthCurve.target = face.mouthCurve;
+    _mouthOpen.target = face.mouthOpen;
+    _eyeWide.target = face.eyeWide;
+    _tremble.target = face.tremble;
 
     _headTilt.target = switch (behavior) {
       BehaviorType.eating => 0.42,
@@ -305,14 +388,15 @@ class DogMotion {
                   ? 7.5
                   : playing
                       ? 6.0
-                      : 2.1),
+                      : 2.1 + carriage.wag),
         ) *
         (running
             ? 0.35
             : playing
                 ? 0.4
                 : 0.3);
-    _tail.target = tailTarget + sway + _drift.at(_time) * 0.12;
+    _tail.target =
+        tailTarget + carriage.tail + sway + _drift.at(_time) * 0.12;
 
     // Ears follow the body a beat later, which is what gives perceived mass.
     final earTarget = switch (behavior) {
@@ -323,8 +407,8 @@ class DogMotion {
       BehaviorType.playing => -0.3,
       _ => 0.0,
     };
-    _earL.target = earTarget;
-    _earR.target = earTarget;
+    _earL.target = earTarget + carriage.ear;
+    _earR.target = earTarget + carriage.ear;
 
     for (final spring in <SpringDamper>[
       _tail,
@@ -335,6 +419,11 @@ class DogMotion {
       _sit,
       _reaction,
       _bodyNudge,
+      _brow,
+      _mouthCurve,
+      _mouthOpen,
+      _eyeWide,
+      _tremble,
     ]) {
       spring.step(dt);
     }
@@ -359,18 +448,20 @@ class DogMotion {
     final gazeX = (pointerX * gazeAmount).clamp(-1.0, 1.0);
     final gazeY = (pointerY * gazeAmount * 0.6).clamp(-1.0, 1.0);
 
-    final lean = running
-        ? 0.28
-        : walking
-            ? 0.1
-            : eating
-                ? 0.16
-                : 0.0;
-    final drop = hiding
-        ? 0.5
-        : asleep
-            ? 0.22
-            : 0.0;
+    final lean = (running
+            ? 0.28
+            : walking
+                ? 0.1
+                : eating
+                    ? 0.16
+                    : 0.0) +
+        carriage.lean;
+    final drop = (hiding
+            ? 0.5
+            : asleep
+                ? 0.22
+                : 0.0) +
+        carriage.drop;
     final squash = asleep ? 0.16 : 0.0;
     final stride = running
         ? 1.0
@@ -379,11 +470,17 @@ class DogMotion {
             : 0.0;
     final legLift = (running || walking) ? strideWave * 6 : 0.0;
 
+    // A shake is a body movement, not a face shape, so the tremble amplitude is
+    // turned into real displacement here. The painter only ever sees one more
+    // push on bodyX.
+    final trembleAmp = _tremble.value.clamp(0.0, 1.0);
+
     _pose = DogPose(
-      bodyX: _bodyNudge.value.clamp(-60.0, 60.0),
+      bodyX: (_bodyNudge.value + trembleAmp * math.sin(_time * 34) * 7.0)
+          .clamp(-60.0, 60.0),
       bodyY: (-_bodyLift.value + rhythmicHop).clamp(-48.0, 48.0),
-      bodyLean: lean,
-      bodyDrop: drop,
+      bodyLean: lean.clamp(-0.4, 0.4),
+      bodyDrop: drop.clamp(0.0, 0.7),
       squash: squash,
       breath: breath,
       headTilt: _headTilt.value.clamp(-0.6, 0.6),
@@ -398,6 +495,11 @@ class DogMotion {
       legLift: legLift,
       reaction: _reaction.value.clamp(-1.0, 1.0),
       facing: _facing,
+      brow: _brow.value.clamp(-1.0, 1.0),
+      mouthCurve: _mouthCurve.value.clamp(-1.0, 1.0),
+      mouthOpen: _mouthOpen.value.clamp(0.0, 1.0),
+      eyeWide: _eyeWide.value.clamp(-1.0, 1.0),
+      tremble: trembleAmp,
     );
   }
 }

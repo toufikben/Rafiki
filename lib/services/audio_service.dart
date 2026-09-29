@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 
 import '../core/models/behavior_type.dart';
+import '../render/pet_2d/pet_emotion.dart';
 import 'audio_cooldown_policy.dart';
 
 /// Central audio mixer for the virtual pet.
@@ -162,6 +163,9 @@ class AudioService {
   }
 
   static Future<void> stopAll() async {
+    // Nothing has been played, so there is nothing to stop. Touching the
+    // players before init() would build them just to silence them.
+    if (!_initialized) return;
     await Future.wait<void>([
       _oneshot.stop(),
       _body.stop(),
@@ -172,6 +176,7 @@ class AudioService {
   }
 
   static Future<void> dispose() async {
+    if (!_initialized) return;
     await stopAll();
     await _oneshot.dispose();
     await _body.dispose();
@@ -184,6 +189,7 @@ class AudioService {
 /// renderer so the same timing policy works for both the 2D fallback and GLB.
 class DogAudioController {
   BehaviorType? _lastBehavior;
+  PetEmotion? _lastEmotion;
   bool _isDog = false;
 
   void setSpecies(String species) {
@@ -205,8 +211,29 @@ class DogAudioController {
     }
   }
 
-  void interaction(String action) {
-    if (!_isDog) return;
+  /// Voices a feeling the dog just had, and returns what it let out so callers
+  /// can react too. Only the change is sounded: an emotion that lasts an
+  /// afternoon must not bark for the whole of it.
+  PetVocalization? feel(PetEmotion emotion) {
+    if (!_isDog) return null;
+    final isNew = _lastEmotion != emotion;
+    _lastEmotion = emotion;
+    if (!isNew || emotion.voice == PetVocalization.none) return null;
+
+    switch (emotion.voice) {
+      case PetVocalization.bark:
+        unawaited(AudioService.playDogBark());
+      case PetVocalization.whine:
+        unawaited(AudioService.playDogWhine());
+      case PetVocalization.happy:
+        unawaited(AudioService.playHappy());
+      case PetVocalization.none:
+        break;
+    }
+    return emotion.voice;
+  }
+
+  void interaction(String action) {    if (!_isDog) return;
     switch (action) {
       case 'feed':
         unawaited(AudioService.playDogBark());
@@ -221,6 +248,7 @@ class DogAudioController {
 
   void dispose() {
     _lastBehavior = null;
+    _lastEmotion = null;
     _isDog = false;
     unawaited(AudioService.stopAll());
   }

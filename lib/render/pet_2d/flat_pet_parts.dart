@@ -281,15 +281,20 @@ void drawRim(
   canvas.restore();
 }
 
-/// A muzzle: a lighter rounded patch with a nose and a mouth line, the small
+/// A muzzle: a lighter rounded patch with a nose and a mouth, the small
 /// details that make an animal's face readable at phone size.
+///
+/// [curve] bends the lip line (-1 hangs, +1 smiles) and [open] drops the jaw
+/// (0 shut, 1 gaping). Both are expression amounts the motion layer owns; this
+/// function only turns them into geometry.
 void drawMuzzle(
   Canvas canvas, {
   required Offset center,
   required double width,
   required double height,
   required PetPalette palette,
-  required bool happy,
+  required double curve,
+  required double open,
 }) {
   canvas.drawOval(
     Rect.fromCenter(center: center, width: width, height: height),
@@ -313,28 +318,86 @@ void drawMuzzle(
     ..close();
   canvas.drawPath(nose, Paint()..color = palette.nose);
 
-  final mouth = Path();
-  if (happy) {
-    mouth
-      ..moveTo(center.dx - width * 0.2, center.dy + height * 0.2)
-      ..quadraticBezierTo(
-        center.dx,
-        center.dy + height * 0.62,
-        center.dx + width * 0.2,
-        center.dy + height * 0.2,
-      );
-  } else {
-    mouth
-      ..moveTo(center.dx - width * 0.16, center.dy + height * 0.3)
-      ..lineTo(center.dx, center.dy + height * 0.16)
-      ..lineTo(center.dx + width * 0.16, center.dy + height * 0.3);
+  final mouth = mouthShape(
+    center: center,
+    width: width,
+    height: height,
+    curve: curve,
+    open: open,
+  );
+  if (open.clamp(0.0, 1.0) > 0.02) {
+    // An open jaw is a dark shape, not a thicker line: panting, whining and
+    // yawning are all read from the hole, and a stroke alone looks like a grin.
+    canvas.drawPath(mouth, Paint()..color = const Color(0xFF3A1F18));
+    final tongue = mouth.getBounds();
+    canvas.drawOval(
+      Rect.fromLTWH(
+        tongue.center.dx - tongue.width * 0.3,
+        tongue.bottom - tongue.height * 0.55,
+        tongue.width * 0.6,
+        tongue.height * 0.45,
+      ),
+      Paint()..color = const Color(0xFFD9726B),
+    );
   }
   canvas.drawPath(
     mouth,
     Paint()
-      ..color = palette.nose.withValues(alpha: 0.8)
+      ..color = palette.nose.withValues(alpha: 0.85)
       ..style = PaintingStyle.stroke
       ..strokeWidth = width * 0.055
       ..strokeCap = StrokeCap.round,
   );
+}
+
+/// Where the inner and outer ends of a brow sit, relative to the brow's
+/// baseline. Canvas y grows downward, so a positive offset drops that end.
+///
+/// Anger is a negative brow: the inner corner comes down over the eye into a
+/// V. Sadness and surprise are positive: the inner corner lifts, which is the
+/// single most readable "poor me" mark a flat face can carry.
+({double inner, double outer}) browOffsets({
+  required double brow,
+  required double radius,
+}) {
+  final lean = brow.clamp(-1.0, 1.0);
+  return (inner: -lean * radius * 1.15, outer: lean * radius * 0.35);
+}
+
+/// The eye radius an expression asks for. A startle widens it, heavy lids
+/// narrow it, and a calm face is exactly the base size.
+double eyeRadiusFor({required double base, required double wide}) {
+  final lean = wide.clamp(-1.0, 1.0);
+  return base * (1.0 + 0.3 * lean);
+}
+
+/// The mouth as a path: a lip line curved by [curve] and, when [open] is above
+/// zero, closed into a jaw by a second curve below it.
+Path mouthShape({
+  required Offset center,
+  required double width,
+  required double height,
+  required double curve,
+  required double open,
+}) {
+  final lean = curve.clamp(-1.0, 1.0);
+  final gap = open.clamp(0.0, 1.0);
+  final half = width * 0.2;
+  final baselineY = center.dy + height * 0.24;
+  final apexY = baselineY + lean * height * 0.34 + gap * height * 0.3;
+
+  final path = Path()
+    ..moveTo(center.dx - half, baselineY)
+    ..quadraticBezierTo(center.dx, apexY, center.dx + half, baselineY);
+  if (gap > 0.02) {
+    path
+      ..quadraticBezierTo(
+        center.dx,
+        apexY + gap * height * 0.5,
+        center.dx - half,
+        baselineY,
+      )
+      ..close();
+  }
+  return path;
 }

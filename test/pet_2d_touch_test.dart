@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rafiq/core/models/behavior_type.dart';
 import 'package:rafiq/render/pet_2d/flat_dog_motion.dart';
 import 'package:rafiq/render/pet_2d/flat_pet_layout.dart';
+import 'package:rafiq/render/pet_2d/pet_emotion.dart';
 import 'package:rafiq/render/pet_2d/pet_touch_response.dart';
 
 void main() {
@@ -252,6 +253,53 @@ void main() {
         touch.step(1 / 60);
         expect(motion.pose.isFinite, isTrue, reason: 'blew up at frame $i');
       }
+    });
+  });
+
+  group('touch has feelings', () {
+    test('a pet nobody is touching feels nothing in particular', () {
+      settle();
+      expect(motion.emotion, PetEmotion.calm);
+    });
+
+    test('a finished stroke is delightful', () {
+      touch.beginTouch(const Offset(10, 20));
+      touch.updateTouch(const Offset(14, 22), 1 / 60);
+      touch.endTouch();
+      expect(motion.emotion, PetEmotion.joy);
+    });
+
+    test('patting and patting and patting turns delight into temper', () {
+      for (var i = 0; i < 4; i++) {
+        touch.beginTouch(const Offset(10, 20));
+        touch.endTouch();
+        settle(frames: 2);
+      }
+      expect(motion.emotion, PetEmotion.anger,
+          reason: 'the fourth pat is not being received as a kindness');
+    });
+
+    test('a fast swipe startles rather than pleases', () {
+      touch.beginTouch(const Offset(0, 10));
+      touch.updateTouch(const Offset(60, 10), 1 / 60);
+      expect(motion.emotion, PetEmotion.surprise);
+    });
+
+    test('waking a sleeping dog is not welcome', () {
+      for (var i = 0; i < 30; i++) {
+        motion.step(1 / 60, behavior: BehaviorType.sleeping);
+      }
+      touch.beginTouch(const Offset(5, 5));
+      touch.endTouch();
+      expect(motion.emotion, PetEmotion.anger);
+    });
+
+    test('the feeling from a touch fades back to whatever the pet lives with',
+        () {
+      touch.beginTouch(const Offset(10, 20));
+      touch.endTouch();
+      settle(frames: 240);
+      expect(motion.emotion, PetEmotion.calm);
     });
   });
 }

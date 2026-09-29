@@ -4,6 +4,7 @@ import 'dart:ui';
 import '../../core/models/behavior_type.dart';
 import 'flat_dog_motion.dart';
 import 'flat_pet_layout.dart';
+import 'pet_emotion.dart';
 
 /// What the user's hand is doing to the pet.
 enum TouchKind { stroke, drag, flick, hover }
@@ -58,6 +59,12 @@ class PetTouchResponse {
   /// across the whole screen is not a flick.
   static const double _flickSpeedThreshold = 900;
 
+  /// How many strokes have just been answered, and how long the count stays
+  /// alive. A user patting the same spot over and over is no longer being
+  /// gentle, and a pet that never minds it reads as a toy.
+  int _patStreak = 0;
+  double _patWindow = 0;
+
   /// Whether the pet is asleep, which decides how eagerly a touch is
   /// answered.
   bool get isAsleep => motion.currentBehavior == BehaviorType.sleeping;
@@ -103,6 +110,7 @@ class PetTouchResponse {
 
     if (speed >= _flickSpeedThreshold) {
       motion.flick(direction);
+      motion.flash(PetEmotion.surprise, seconds: 1.4);
       _burst(local, count: 3, tint: _sparkColor);
     } else {
       motion.drag(direction, magnitude: (delta.distance / 40).clamp(0.0, 1.5));
@@ -116,8 +124,15 @@ class PetTouchResponse {
     if (pointer != null) {
       if (isAsleep) {
         motion.wake();
+        motion.flash(PetEmotion.anger, seconds: 2.0);
       } else {
         motion.pat();
+        _patStreak = _patWindow > 0 ? _patStreak + 1 : 1;
+        _patWindow = 4;
+        motion.flash(
+          _patStreak >= 4 ? PetEmotion.anger : PetEmotion.joy,
+          seconds: 2.5,
+        );
       }
       _burst(pointer, count: 5, tint: _heartColor);
     }
@@ -125,6 +140,8 @@ class PetTouchResponse {
   }
 
   void step(double dt) {
+    _patWindow = math.max(0, _patWindow - dt);
+    if (_patWindow == 0) _patStreak = 0;
     for (final particle in _particles) {
       particle.step(dt);
     }

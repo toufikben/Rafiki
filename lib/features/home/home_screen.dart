@@ -13,6 +13,7 @@ import '../../providers/pet_provider.dart';
 import '../../render/pet_painter.dart';
 import '../../render/pet_2d/flat_dog_motion.dart';
 import '../../render/pet_2d/flat_dog_stage.dart';
+import '../../render/pet_2d/pet_emotion.dart';
 import '../../render/pet_2d/pet_touch_response.dart';
 import '../../render/dog_animation_controller.dart';
 import '../../render/dog_scene_view.dart';
@@ -104,6 +105,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       }
     }
     _dogAudio.tick(behavior: decision.type, speed: decision.speed);
+    // The mood the simulation holds becomes a feeling the pet can be seen and
+    // heard to have. The face is sprung toward it, so changing mood reads as
+    // the dog coming round rather than a different dog appearing.
+    final emotion = emotionFor(mood: pet.mood, stress: pet.stress);
+    _flatMotion.feel(emotion);
+    _dogAudio.feel(emotion);
     if (decision.speed > 0) {
       ref.read(petProvider.notifier).movePet(
             decision,
