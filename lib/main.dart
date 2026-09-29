@@ -7,12 +7,11 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
 import 'package:flutter_gemma_litertlm/flutter_gemma_litertlm.dart';
 import 'app.dart';
-import 'core/models/behavior_type.dart';
 import 'core/models/pet_state.dart';
 import 'core/utils/diag_log.dart';
 import 'core/utils/error_log.dart';
 import 'data/database.dart';
-import 'render/pet_painter.dart';
+import 'render/pet_2d/floating_pet_view.dart';
 import 'services/audio_service.dart';
 import 'services/purchase_service.dart';
 
@@ -85,19 +84,13 @@ class _FloatingPetApp extends StatefulWidget {
   State<_FloatingPetApp> createState() => _FloatingPetAppState();
 }
 
-class _FloatingPetAppState extends State<_FloatingPetApp>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _animController;
+class _FloatingPetAppState extends State<_FloatingPetApp> {
   PetState? _pet;
   static const MethodChannel _channel = MethodChannel('rafiq/overlay');
 
   @override
   void initState() {
     super.initState();
-    _animController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 60),
-    )..repeat();
     _loadPet();
     _channel.setMethodCallHandler((call) async => null);
   }
@@ -112,32 +105,14 @@ class _FloatingPetAppState extends State<_FloatingPetApp>
   }
 
   @override
-  void dispose() {
-    _animController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    if (_pet == null) return const SizedBox.shrink();
+    final pet = _pet;
+    if (pet == null) return const SizedBox.shrink();
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       home: Scaffold(
         backgroundColor: Colors.transparent,
-        body: AnimatedBuilder(
-          animation: _animController,
-          builder: (context, _) {
-            return CustomPaint(
-              painter: PetPainter(
-                pet: _pet!,
-                behavior: BehaviorType.idle,
-                animationTime: _animController.value * 60,
-                scale: 0.8,
-              ),
-              child: const SizedBox.expand(),
-            );
-          },
-        ),
+        body: FloatingPetView(pet: pet),
       ),
     );
   }
