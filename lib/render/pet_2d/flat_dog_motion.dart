@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../pet_2d/springs.dart';
 import '../../core/models/behavior_type.dart';
 import 'pet_emotion.dart';
+import 'pet_gesture.dart';
 
 /// Every number the dog painter needs for one frame.
 ///
@@ -34,6 +35,9 @@ class DogPose {
     this.mouthOpen = 0,
     this.eyeWide = 0,
     this.tremble = 0,
+    this.scratch = 0,
+    this.stretch = 0,
+    this.shake = 0,
   });
 
   static const DogPose neutral = DogPose();
@@ -80,6 +84,18 @@ class DogPose {
   /// the oscillation into [bodyX] so the painter only has to translate.
   final double tremble;
 
+  /// Gesture channels, each 0 when the dog is not doing that thing and rising
+  /// through the movement. They are amounts, not angles: the painter decides
+  /// what a scratch looks like, this only says how deep into it the dog is.
+  /// A hind leg working at the ear.
+  final double scratch;
+
+  /// Front legs reached forward, chest low, rear up.
+  final double stretch;
+
+  /// The whole body swung side to side, as after a shake.
+  final double shake;
+
   bool get isFinite =>
       bodyX.isFinite &&
       bodyY.isFinite &&
@@ -103,7 +119,10 @@ class DogPose {
       mouthCurve.isFinite &&
       mouthOpen.isFinite &&
       eyeWide.isFinite &&
-      tremble.isFinite;
+      tremble.isFinite &&
+      scratch.isFinite &&
+      stretch.isFinite &&
+      shake.isFinite;
 
   /// Rough magnitude of the difference between two poses, used by tests to
   /// prove two behaviours do not render identically.
@@ -132,6 +151,9 @@ class DogPose {
       mouthOpen - other.mouthOpen,
       eyeWide - other.eyeWide,
       tremble - other.tremble,
+      scratch - other.scratch,
+      stretch - other.stretch,
+      shake - other.shake,
     ];
     var total = 0.0;
     for (final delta in deltas) {
@@ -169,6 +191,9 @@ class DogPose {
         mouthOpen,
         eyeWide,
         tremble,
+        scratch,
+        stretch,
+        shake,
       ]);
 }
 
@@ -176,11 +201,19 @@ class DogPose {
 /// so parts lag, overshoot and settle instead of sweeping on a fixed curve.
 class DogMotion {
   DogMotion({required int seed})
-      : _drift = ValueNoise(seed: seed, amplitude: 1),
-        _blink = BlinkSchedule(period: 3.4 + (seed % 5) * 0.37, duration: 0.11);
+      : _seed = seed,
+        _drift = ValueNoise(seed: seed, amplitude: 1),
+        _blink = BlinkSchedule(period: 3.4 + (seed % 5) * 0.37, duration: 0.11) {
+    _nextIdleGesture = _idleGap();
+  }
 
+  final int _seed;
   final ValueNoise _drift;
   final BlinkSchedule _blink;
+
+  /// Drives when the dog fidgets and which gesture it picks. Seeded, so a
+  /// given pet is the same creature every run rather than a different one.
+  late final math.Random _rng = math.Random(_seed);
 
   late double _time = 0;
   BehaviorType _behavior = BehaviorType.idle;
@@ -266,6 +299,61 @@ class DogMotion {
     _flashLeft = seconds;
   }
 
+  /// The body gesture in progress, if any. Yawning does not change the
+  /// behaviour the engine reports; it is something the dog does inside it.
+  PetGesture _gesture = PetGesture.none;
+  double _gestureTime = 0;
+  double _nextIdleGesture = 0;
+
+  PetGesture get currentGesture => _gesture;
+
+  /// Starts a gesture, unless the dog is already in the middle of one. A dog
+  /// cannot scratch and yawn in the same second, and queueing them would show
+  /// a pet working through a list.
+  bool _begin(PetGesture value) {
+    if (value == PetGesture.none || _gesture != PetGesture.none) return false;
+    _gesture = value;
+    _gestureTime = 0;
+    _nextIdleGesture = _idleGap();
+    return true;
+  }
+
+  void yawn() => _begin(PetGesture.yawn);
+  void scratch() => _begin(PetGesture.scratch);
+  void stretch() => _begin(PetGesture.stretch);
+  void shakeOff() => _begin(PetGesture.shakeOff);
+
+  double _idleGap() => 5 + _rng.nextDouble() * 9;
+
+  PetGesture _pickIdleGesture() {
+    final roll = _rng.nextDouble();
+    if (emotion == PetEmotion.boredom) {
+      return roll < 0.5 ? PetGesture.scratch : PetGesture.yawn;
+    }
+    if (emotion == PetEmotion.joy) {
+      return roll < 0.5 ? PetGesture.shakeOff : PetGesture.stretch;
+    }
+    return switch (roll) {
+      < 0.35 => PetGesture.yawn,
+      < 0.6 => PetGesture.stretch,
+      < 0.85 => PetGesture.scratch,
+      _ => PetGesture.shakeOff,
+    };
+  }
+
+  /// How deep into the current gesture the dog is, 0 at the ends and 1 at the
+  /// peak. Scratching is pulsed: a real dog works the same spot several times
+  /// instead of drawing one slow arc with a leg.
+  double _gestureAmount(PetGesture kind) {
+    if (_gesture != kind) return 0;
+    final progress = (_gestureTime / _gesture.duration).clamp(0.0, 1.0);
+    final swell = math.sin(math.pi * progress);
+    if (kind == PetGesture.scratch) {
+      return swell * (0.35 + 0.65 * (0.5 + 0.5 * math.sin(progress * math.pi * 7)));
+    }
+    return swell;
+  }
+
   /// A tap on the dog: ears flick, the body reacts.
   void pat() {
     _earL.impulse(-9);
@@ -320,10 +408,31 @@ class DogMotion {
     _reaction.impulse(3);
   }
 
+  /// Runs the current gesture to its end, and starts the next one when the dog
+  /// has been left alone long enough. Only an idle dog fidgets by itself: a
+  /// sleeping dog stays asleep and a walking dog has somewhere to be.
+  void _advanceGesture(double dt, BehaviorType behavior) {
+    if (_gesture != PetGesture.none) {
+      _gestureTime += dt;
+      if (_gestureTime >= _gesture.duration) {
+        _gesture = PetGesture.none;
+        _gestureTime = 0;
+      }
+      return;
+    }
+    if (behavior != BehaviorType.idle) {
+      _nextIdleGesture = _idleGap();
+      return;
+    }
+    _nextIdleGesture -= dt;
+    if (_nextIdleGesture <= 0) _begin(_pickIdleGesture());
+  }
+
   void step(double dt, {required BehaviorType behavior, double velocityX = 0}) {
     _behavior = behavior;
     _time += dt;
     _flashLeft = math.max(0, _flashLeft - dt);
+    _advanceGesture(dt, behavior);
 
     // A threshold, not a sign: walking one pixel per second should not turn
     // the dog around mid-stride.
@@ -441,7 +550,12 @@ class DogMotion {
     final breath = breathWave;
 
     final eyesShut = asleep || hiding;
-    final eyeOpenness = eyesShut ? 0.0 : _blink.opennessAt(_time);
+    final yawnAmount = _gestureAmount(PetGesture.yawn);
+    final scratchAmount = _gestureAmount(PetGesture.scratch);
+    final stretchAmount = _gestureAmount(PetGesture.stretch);
+    final shakeAmount = _gestureAmount(PetGesture.shakeOff);
+    final eyeOpenness =
+        (eyesShut ? 0.0 : _blink.opennessAt(_time)) * (1 - yawnAmount);
 
     // Gaze: the head follows the pointer, the eyes lead it slightly.
     final gazeAmount = following ? 1.0 : 0.35;
@@ -474,16 +588,24 @@ class DogMotion {
     // turned into real displacement here. The painter only ever sees one more
     // push on bodyX.
     final trembleAmp = _tremble.value.clamp(0.0, 1.0);
+    final shakeOffset = shakeAmount * math.sin(_time * 28) * 9.0;
+    final scratchTilt = scratchAmount * 0.35;
+    // The head leads a shake-off and overshoots the body, which is what makes
+    // the whole animal look wet rather than merely sliding sideways.
+    final shakeTilt = shakeAmount * 0.32 * math.sin(_time * 28);
 
     _pose = DogPose(
-      bodyX: (_bodyNudge.value + trembleAmp * math.sin(_time * 34) * 7.0)
-          .clamp(-60.0, 60.0),
+      bodyX:
+          (_bodyNudge.value +
+                  trembleAmp * math.sin(_time * 34) * 7.0 +
+                  shakeOffset)
+              .clamp(-60.0, 60.0),
       bodyY: (-_bodyLift.value + rhythmicHop).clamp(-48.0, 48.0),
       bodyLean: lean.clamp(-0.4, 0.4),
-      bodyDrop: drop.clamp(0.0, 0.7),
+      bodyDrop: (drop + stretchAmount * 0.18).clamp(0.0, 0.7),
       squash: squash,
       breath: breath,
-      headTilt: _headTilt.value.clamp(-0.6, 0.6),
+      headTilt: (_headTilt.value + scratchTilt + shakeTilt).clamp(-0.6, 0.6),
       headTurn: gazeX * 0.3,
       earDroop: ((_earL.value + _earR.value) / 2).clamp(-1.0, 1.0),
       tailAngle: _tail.value.clamp(-1.55, 1.55),
@@ -497,9 +619,12 @@ class DogMotion {
       facing: _facing,
       brow: _brow.value.clamp(-1.0, 1.0),
       mouthCurve: _mouthCurve.value.clamp(-1.0, 1.0),
-      mouthOpen: _mouthOpen.value.clamp(0.0, 1.0),
+      mouthOpen: math.max(_mouthOpen.value.clamp(0.0, 1.0), yawnAmount),
       eyeWide: _eyeWide.value.clamp(-1.0, 1.0),
       tremble: trembleAmp,
+      scratch: scratchAmount,
+      stretch: stretchAmount,
+      shake: shakeAmount,
     );
   }
 }

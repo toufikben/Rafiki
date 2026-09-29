@@ -164,19 +164,29 @@ class FlatDogPainter extends CustomPainter {
 
     // --- Near legs (in front of the body) ---------------------------------
     final sitBlend = pose.sitUp.clamp(0.0, 1.0);
+    final scratch = pose.scratch.clamp(0.0, 1.0);
+    final stretch = pose.stretch.clamp(0.0, 1.0);
+    // Scratching is the hind leg answering the ear: it comes up under the head
+    // and kicks. pose.scratch already pulses, so this reads as several quick
+    // strokes rather than one slow wave of a leg.
     drawLimb(
       canvas,
       hip: Offset(-bodyWidth * 0.16, bodyCenter.dy + bodyHeight * 0.3),
-      length: legLength * (1 - sitBlend * 0.55),
-      angle: -hindSwing * 0.35 - sitBlend * 1.15,
+      length: legLength * (1 - sitBlend * 0.55 - scratch * 0.25),
+      angle: -hindSwing * 0.35 - sitBlend * 1.15 - scratch * 1.9,
       width: 23,
       palette: _palette,
     );
+    // Stretching sends the front legs forward and keeps the paws on the ground
+    // while the chest drops, which is why bodyDrop rises with the same channel.
     drawLimb(
       canvas,
-      hip: Offset(bodyWidth * 0.34, bodyCenter.dy + bodyHeight * 0.26),
-      length: legLength * (1 - sitBlend * 0.75),
-      angle: foreSwing * 0.35 - sitBlend * 1.32,
+      hip: Offset(
+        bodyWidth * (0.34 + stretch * 0.3),
+        bodyCenter.dy + bodyHeight * (0.26 - stretch * 0.1),
+      ),
+      length: legLength * (1 - sitBlend * 0.75 + stretch * 0.3),
+      angle: foreSwing * 0.35 - sitBlend * 1.32 - stretch * 0.75,
       width: 23,
       palette: _palette,
     );
@@ -211,11 +221,14 @@ class FlatDogPainter extends CustomPainter {
 
     // --- Ears (behind the skull) ------------------------------------------
     final earLength = 54;
+    // Ears are the loosest thing on the dog, so they are the last to follow a
+    // shake and the first to fly when one ends.
+    final earLag = pose.earDroop + pose.shake.clamp(0.0, 1.0) * 0.45;
     drawEar(
       canvas,
       base: Offset(-headSize * 0.42, -headSize * 0.18),
       angle: -0.34,
-      droop: pose.earDroop,
+      droop: earLag,
       length: earLength * (1 - sitBlend * 0.1),
       palette: _palette,
     );
@@ -223,7 +236,7 @@ class FlatDogPainter extends CustomPainter {
       canvas,
       base: Offset(-headSize * 0.02, -headSize * 0.34),
       angle: 0.16,
-      droop: pose.earDroop,
+      droop: earLag,
       length: earLength * 0.92,
       palette: _palette,
     );

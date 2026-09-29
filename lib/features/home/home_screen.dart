@@ -235,6 +235,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (pet == null) return;
     if (pet.species == PetSpecies.dog) {
       _dogAudio.interaction(action);
+      // Being washed is answered with the one move every wet dog makes, so the
+      // interaction is visible as well as audible.
+      if (action == 'clean') _flatMotion.shakeOff();
       return;
     }
     playInteractionSound(pet.species, action);
