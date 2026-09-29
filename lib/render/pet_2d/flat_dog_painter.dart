@@ -211,17 +211,27 @@ class FlatDogPainter extends CustomPainter {
   ) {
     final sitBlend = pose.sitUp.clamp(0.0, 1.0);
     final headSize = 52.0 - sitBlend * 6;
+    // The reaction channel is what a hand on the head does to it: positive is a
+    // pat, so the head draws back and down off the neck and the ears pin
+    // against the skull; negative is a pull, so it leans into the hand and the
+    // ears come up. It is the loudest thing the dog can say about being touched
+    // without changing its mind, which is why it must not sit unread.
+    final flinch = pose.reaction.clamp(-1.0, 1.0);
 
     // The head sits forward and high, and turns toward whatever the dog is
     // following.
     final headCenter = Offset(
-      bodyWidth * 0.34 + pose.headTurn * 26,
-      bodyCenter.dy - bodyHeight * 0.52 - headSize * 0.28 + pose.headTilt * 16,
+      bodyWidth * 0.34 + pose.headTurn * 26 - flinch * 9,
+      bodyCenter.dy -
+          bodyHeight * 0.52 -
+          headSize * 0.28 +
+          pose.headTilt * 16 +
+          flinch.abs() * 3,
     );
 
     canvas.save();
     canvas.translate(headCenter.dx, headCenter.dy);
-    canvas.rotate(pose.headTilt * 0.16);
+    canvas.rotate(pose.headTilt * 0.16 - flinch * 0.12);
 
     // --- Ears (behind the skull) ------------------------------------------
     final earLength = 54;
@@ -232,7 +242,7 @@ class FlatDogPainter extends CustomPainter {
       canvas,
       base: Offset(-headSize * 0.42, -headSize * 0.18),
       angle: -0.34,
-      droop: pose.earLeftDroop + shakeLag,
+      droop: pose.earLeftDroop + shakeLag + flinch * 0.3,
       length: earLength * (1 - sitBlend * 0.1),
       palette: _palette,
     );
@@ -240,7 +250,7 @@ class FlatDogPainter extends CustomPainter {
       canvas,
       base: Offset(-headSize * 0.02, -headSize * 0.34),
       angle: 0.16,
-      droop: pose.earRightDroop + shakeLag,
+      droop: pose.earRightDroop + shakeLag + flinch * 0.24,
       length: earLength * 0.92,
       palette: _palette,
     );
