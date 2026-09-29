@@ -106,6 +106,69 @@ void main() {
     });
   });
 
+  group('a line that mixes scripts', () {
+    // The pet's name is typed in Latin letters even by the Arabic reader, so
+    // almost every Arabic line the companion says is a mixed-direction string.
+    // The device showed the name sitting at the left end of an Arabic sentence,
+    // which is where a Latin name belongs only if the sentence itself is being
+    // read left to right.
+    Future<({Rect nameBox, double width})> layOut(
+      WidgetTester tester, {
+      required String line,
+      required TextDirection direction,
+    }) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: direction,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 300,
+              child: PetSpeechBubble(text: line),
+            ),
+          ),
+        ),
+      );
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byType(PetSpeechBubble),
+          matching: find.byType(RichText),
+        ),
+      );
+      final end = line.indexOf(' ');
+      final boxes = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: 0, extentOffset: end),
+      );
+      return (nameBox: boxes.first.toRect(), width: paragraph.size.width);
+    }
+
+    testWidgets('a Latin name leads an Arabic line from the right',
+        (tester) async {
+      final result = await layOut(
+        tester,
+        line: 'pss يقفز في مكانه: لنلعب معاً!',
+        direction: TextDirection.rtl,
+      );
+
+      expect(
+        result.nameBox.center.dx,
+        greaterThan(result.width / 2),
+        reason: 'the first word of an RTL line belongs on its right edge',
+      );
+    });
+
+    testWidgets('the same name leads an English line from the left',
+        (tester) async {
+      final result = await layOut(
+        tester,
+        line: 'pss is jumping up and down',
+        direction: TextDirection.ltr,
+      );
+
+      expect(result.nameBox.center.dx, lessThan(result.width / 2));
+    });
+  });
+
   group('the layer that hosts the line', () {
     Widget host(SpeechBubble speech) => Directionality(
           textDirection: TextDirection.rtl,
