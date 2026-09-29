@@ -210,7 +210,16 @@ class _BubblePainter extends CustomPainter {
     path.lineTo(tip.dx + tailWidth / 2, body.bottom - radius / 2);
     path.close();
 
-    canvas.drawShadow(path, const Color(0xFF1C120C), 3, false);
+    // A shadow the raster thread can afford: drawShadow is a save-layer and a
+    // blur in one call, so the same silhouette a few pixels lower in a
+    // translucent dark does the grounding instead.
+    canvas.save();
+    canvas.translate(0, 2.5);
+    canvas.drawPath(
+      path,
+      Paint()..color = const Color(0xFF1C120C).withValues(alpha: 0.28),
+    );
+    canvas.restore();
     canvas.drawPath(path, Paint()..color = fill);
     canvas.drawPath(
       path,

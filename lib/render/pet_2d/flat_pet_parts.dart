@@ -38,16 +38,26 @@ class PetPalette {
   );
 }
 
+/// The lit gradient covers a fixed rectangle in design space, so it is
+/// compiled once per palette and shared by every part drawn from it. Eight
+/// parts each built their own shader for that rectangle, every frame. The
+/// returned Paint must be treated as read-only by callers.
+final Map<PetPalette, Paint> _litPaints = {};
+
 /// A vertical gradient plus a chest highlight, which is what turns a flat
 /// silhouette into something that looks lit from above.
 Paint bodyPaint(PetPalette palette) {
-  return Paint()
+  final cached = _litPaints[palette];
+  if (cached != null) return cached;
+  final paint = Paint()
     ..shader = LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: [palette.highlight, palette.base, palette.shade],
       stops: const [0.0, 0.55, 1.0],
     ).createShader(const Rect.fromLTWH(-110, -70, 220, 150));
+  _litPaints[palette] = paint;
+  return paint;
 }
 
 /// Translucent shading overlay: [Color] with an alpha, used to carve form out
@@ -56,20 +66,26 @@ Paint overlay(Color color, double opacity) {
   return Paint()..color = color.withValues(alpha: opacity);
 }
 
-/// A soft contact shadow on the floor. Keeping it blurred and light stops the
-/// pet from looking like a sticker pasted onto the scene.
+/// The floor shadow, fading out toward its edge. The softness is in the
+/// gradient itself: a `MaskFilter` would make the raster thread build an
+/// offscreen mask for this shape sixty times a second.
+final Paint _contactShadowPaint = Paint()
+  ..shader = const RadialGradient(
+    colors: [Color(0x29000000), Color(0x1C000000), Color(0x00000000)],
+    stops: [0.0, 0.62, 1.0],
+  ).createShader(Rect.fromCircle(center: Offset.zero, radius: 0.5));
+
+/// A soft contact shadow on the floor. Keeping it light stops the pet from
+/// looking like a sticker pasted onto the scene.
+///
+/// The unit-circle gradient is stretched to the requested width by the canvas
+/// transform, so one Paint serves every shadow size the pose asks for.
 void drawContactShadow(Canvas canvas, Offset center, double width) {
-  final rect = Rect.fromCenter(
-    center: center,
-    width: width,
-    height: width * 0.32,
-  );
-  canvas.drawOval(
-    rect,
-    Paint()
-      ..color = const Color(0xFF000000).withValues(alpha: 0.16)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
-  );
+  canvas.save();
+  canvas.translate(center.dx, center.dy);
+  canvas.scale(width, width * 0.32);
+  canvas.drawCircle(Offset.zero, 0.5, _contactShadowPaint);
+  canvas.restore();
 }
 
 /// An eye: a filled iris, a dark pupil, and two specular dots. The specular
@@ -272,6 +288,10 @@ void drawTail(
 
 /// A thin lit edge along the top of a shape. This is the rim light: it is the
 /// difference between a flat sticker and a lit form.
+///
+/// It is a plain arc, not a blurred one. Blurring it made the raster thread
+/// build an offscreen mask twice a frame, and at the size the pet is drawn the
+/// difference between the two is a few pixels of edge.
 void drawRim(
   Canvas canvas, {
   required Path shape,
@@ -282,10 +302,9 @@ void drawRim(
   canvas.save();
   canvas.clipPath(shape);
   final rim = Paint()
-    ..color = palette.rim.withValues(alpha: 0.85)
+    ..color = palette.rim.withValues(alpha: 0.55)
     ..style = PaintingStyle.stroke
-    ..strokeWidth = width
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2);
+    ..strokeWidth = width * 1.4;
   canvas.drawArc(bounds, -math.pi * 0.95, math.pi * 0.9, false, rim);
   canvas.restore();
 }

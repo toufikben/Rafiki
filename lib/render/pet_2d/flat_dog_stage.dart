@@ -98,13 +98,18 @@ class FlatDogStage extends StatelessWidget {
                 );
                 touch.step(1 / 60);
 
-                return CustomPaint(
-                  painter: _FlatPetLayer(
-                    pose: motion.pose,
-                    particles: touch.particles,
-                    layout: layout,
+                return RepaintBoundary(
+                  // The pet is the only thing moving at frame rate here. Left
+                  // in the same layer as the cards above it, every one of its
+                  // sixty frames blended them again for no reason.
+                  child: CustomPaint(
+                    painter: _FlatPetLayer(
+                      pose: motion.pose,
+                      particles: touch.particles,
+                      layout: layout,
+                    ),
+                    child: const SizedBox.expand(),
                   ),
-                  child: const SizedBox.expand(),
                 );
               },
             ),
