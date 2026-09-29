@@ -102,7 +102,7 @@ Deliberately still English: model catalog labels, licenses and notes plus `model
 
 ### Batch 14 — Flat 2D companion: room to roam, feelings, and a voice (user-requested)
 
-**Status: implemented and locally verified (`flutter analyze` clean, 269 tests green); awaiting the on-device review that decides whether the look stays.** The user asked for a companion that is much smaller and free to move, that does not sit on top of the phone's own work, that shows more feelings with matching sounds, and that talks back through a bubble above its head — "بالخصوص في وضع عائم".
+**Status: implemented; the motion slice is CI-verified (run `36614316934`, 298 tests, analyze clean) and the dog has been seen roaming on a real phone, but the irregular motion and the Arabic surfaces still await a human watching the screen.** The user asked for a companion that is much smaller and free to move, that does not sit on top of the phone's own work, that shows more feelings with matching sounds, and that talks back through a bubble above its head — "بالخصوص في وضع عائم".
 
 - **Layout is one source of truth.** `FlatPetLayout` scales the 220x190 design through a single knob (`FloatingPetView.petScale`), stands the animal on ground at 0.88 of the viewport, and publishes `bodyRect` — the padded box the pet is allowed to be touched in. `FlatDogStage` writes that box to a notifier every frame, so a roaming pet keeps its hit test honest without rebuilding the widget tree.
 - **The screen belongs to the user again.** Touches outside `bodyRect` are refused, so empty air above and around the dog reaches whatever is behind. The floating window is a 140x200 stamp (`FloatingService.windowWidth/windowHeight`) rather than a stage.
@@ -114,6 +114,8 @@ Deliberately still English: model catalog labels, licenses and notes plus `model
 - **The 3D track is gone, not hidden.** `lib/render/dog_{scene_view,animation_controller,animation_runtime,environment,interaction_motion,secondary_motion}.dart`, `assets/models/dog/`, `hook/build.dart`, `flutter_scene_generated/`, the `flutter_scene`/`vector_math`/`hooks` dependencies and the 2D/3D toggle are deleted. The status HUD lost its "3D: …" chip and now names what the pet is *doing* — `BehaviorType` through ten new ARB keys — which also means the manual test sheet overrides the behaviour the flat stage actually draws, instead of a GLB clip name nothing reads.
 
 - **A gait belongs to travel, and a landing is felt.** Chasing a finger now lays down real steps (the stride wave and paw lift switch on above 8 px/s of actual velocity, so the dog stops marching once it arrives), and the body catches itself compressing when the lift spring falls back through the ground line — impulse scaled to how fast it was falling. Both are asserted on `DogPose`, not on pixels.
+
+- **The dog no longer keeps a metronome.** Blink spacing jitters around its mean and sometimes lands in a pair (`BlinkSchedule(seed:)`), the two ears run on different springs with their own drift so they never trace one curve, and the tail is a three-segment chain whose middle and tip are each dragged by the segment in front of them (`tailMid`, `tailTip`). The `reaction` channel, computed for weeks but read by nothing, now reaches the canvas: a pat pulls the muzzle back off the neck and pins the ears, a pull leans the dog into the hand. `test/pet_2d_organic_motion_test.dart` proves each of those on the pose and on where the painter lays ink, not on screenshots.
 
 One known cost of the stamp: a bubble needs headroom, so the window is 60 points taller than the pet. See *Known remaining gaps*.
 
@@ -135,10 +137,8 @@ One known cost of the stamp: a bubble needs headroom, so the window is 60 points
 | No raster icon for the store listing | The launcher icon is vector-only, which is right on-device but leaves Play Console without the 512x512 PNG it asks for; it has to be rendered from `ic_launcher_foreground.xml` before the listing is filled | 11–12 |
 | The floating stamp still claims its whole 140x200 rectangle | `OverlayFlag.defaultFlag` is touch-modal, so the headroom a speech bubble needs is screen the user cannot tap; shrinking the bubble, or resizing the window only while the pet speaks, is the way out | 14 |
 | The overlay reads the pet once at startup | A stamp that lives for hours speaks about the needs it was created with; it needs a refresh, or a line of its own from the main isolate | 14 |
-| Flat 2D dog has never been reviewed on the phone | Tests prove geometry and timing, not that the animal looks alive | 14 |
+| Flat 2D dog has been seen on the phone, but its irregularity has not | The animal roams, changes pose and answers touches on a real screen, and that is what the stills prove; a ~120 ms blink and two ears on different springs cannot be judged from photographs, so the organic motion still needs a human watching the screen rather than a capture of it | 14 |
 | Feet still slide | One hip rotation drives a whole leg, so a paw can move sideways against its own step even though the gait and the landing now read correctly | 14 |
-| Landing and tail are stiff | The landing now compresses the body, but the tail is still one rigid curl instead of a wave along its segments | 14 |
-| The face keeps a metronome | Blinks arrive at an exact interval and both ears always droop together, so the pet reads as a machine rather than an animal; the `reaction` pose channel is dead code | 14 |
 
 ## Latest verification
 
