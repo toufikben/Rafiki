@@ -22,6 +22,7 @@ import '../../services/audio_service.dart';
 import '../../services/interaction_sounds.dart';
 import '../settings/settings_screen.dart';
 import 'manual_test_controls.dart';
+import 'pet_speech_bubble.dart';
 import 'pet_status_hud.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -59,6 +60,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// The touch box the dog is allowed to claim, kept in a notifier so a
   /// roaming pet does not rebuild the widget tree.
   final ValueNotifier<Rect> _petHitRegion = ValueNotifier<Rect>(Rect.zero);
+
+  /// What the pet is saying right now, shown above its head rather than in a
+  /// banner at the bottom of the screen: the user is already looking there.
+  final SpeechBubble _speech = SpeechBubble();
 
   /// Chat input lives as long as this screen, NOT the bottom sheet:
   /// disposing it when the sheet future completes runs while the sheet
@@ -125,6 +130,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _animController.dispose();
     _currentDogClip.dispose();
     _petHitRegion.dispose();
+    _speech.dispose();
     _dogAudio.dispose();
     _chatController.dispose();
     super.dispose();
@@ -246,15 +252,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Future<void> _showReaction(String context) async {
     final reaction = await ref.read(petProvider.notifier).react(context);
     if (!mounted || reaction == null) return;
-    ScaffoldMessenger.of(this.context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(reaction),
-          duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    _speech.say(reaction, seconds: 5);
   }
 
   Widget _buildPetViewport(PetState pet) {
@@ -325,14 +323,51 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               onChanged: (value) => setState(() => _useFlatDog = value),
             ),
           ),
+          _speechLayer(),
         ],
       );
     }
 
-    return GestureDetector(
-      onPanUpdate: (details) => _cursor = details.localPosition,
-      onTapDown: (details) => _cursor = details.localPosition,
-      child: fallback,
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        GestureDetector(
+          onPanUpdate: (details) => _cursor = details.localPosition,
+          onTapDown: (details) => _cursor = details.localPosition,
+          child: fallback,
+        ),
+        _speechLayer(),
+      ],
+    );
+  }
+
+  /// The bubble floats over the animal, so it follows the hit box the stage
+  /// publishes every frame. Species without a flat layout get the position the
+  /// simulation holds for them.
+  Widget _speechLayer() {
+    final pet = ref.read(petProvider);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final viewport =
+            Size(constraints.maxWidth, constraints.maxHeight);
+        return ValueListenableBuilder<Rect>(
+          valueListenable: _petHitRegion,
+          builder: (context, region, _) => SpeechBubbleLayer(
+            speech: _speech,
+            target: region == Rect.zero
+                // The legacy renderer centres the animal on its own position
+                // and draws the head roughly this far above it.
+                ? Rect.fromLTWH(
+                    (pet?.posX ?? viewport.width / 2) - 55,
+                    (pet?.posY ?? viewport.height * 0.6) - 45,
+                    110,
+                    80,
+                  )
+                : region,
+            viewport: viewport,
+          ),
+        );
+      },
     );
   }
 
