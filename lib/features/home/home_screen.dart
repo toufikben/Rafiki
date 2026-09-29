@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,15 +15,16 @@ import '../../render/pet_painter.dart';
 import '../../render/pet_2d/flat_dog_motion.dart';
 import '../../render/pet_2d/flat_dog_stage.dart';
 import '../../render/pet_2d/pet_emotion.dart';
+import '../../render/pet_2d/pet_speech_bubble.dart';
 import '../../render/pet_2d/pet_touch_response.dart';
 import '../../render/dog_animation_controller.dart';
 import '../../render/dog_scene_view.dart';
 import '../../services/ad_service.dart';
 import '../../services/audio_service.dart';
 import '../../services/interaction_sounds.dart';
+import '../../services/remark_ticker.dart';
 import '../settings/settings_screen.dart';
 import 'manual_test_controls.dart';
-import 'pet_speech_bubble.dart';
 import 'pet_status_hud.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -47,8 +47,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   String _manualMood = 'neutral';
   String _manualClip = 'Idle';
   Timer? _behaviorTimer;
-  Timer? _remarkTimer;
-  final math.Random _random = math.Random();
   Offset _cursor = const Offset(200, 400);
 
   /// The flat 2D pet and the layer that answers the user's hand. Kept per
@@ -69,6 +67,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// banner at the bottom of the screen: the user is already looking there.
   final SpeechBubble _speech = SpeechBubble();
 
+  /// The pet's own speaking schedule: the same one the floating stamp runs, so
+  /// the companion keeps its habits wherever it is drawn.
+  late final RemarkTicker _remarks = RemarkTicker(
+    speech: _speech,
+    nextLine: _lineForTheMoment,
+  );
+
   /// Chat input lives as long as this screen, NOT the bottom sheet:
   /// disposing it when the sheet future completes runs while the sheet
   /// route is still mounted (exit animation), which corrupts teardown.
@@ -86,28 +91,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       const Duration(milliseconds: 100),
       (_) => _behaviorTick(),
     );
-    _remarkTimer = Timer.periodic(
-      const Duration(seconds: 20),
-      (_) => _offerRemark(),
-    );
+    _remarks.start();
   }
 
   /// The pet speaks when it feels like it, not when it is asked to. A need that
   /// hurts comes first, a joke comes when nothing does, and most ticks are
   /// silent so the companion never becomes a clock that talks.
-  void _offerRemark() {
-    if (!mounted || _speech.value != null) return;
+  String? _lineForTheMoment(double roll) {
+    if (!mounted) return null;
     final pet = ref.read(petProvider);
     final l10n = AppLocalizations.of(context);
-    if (pet == null || l10n == null) return;
-    final line = spontaneousRemark(
+    if (pet == null || l10n == null) return null;
+    return spontaneousRemark(
       pet: pet,
       l10n: l10n,
       now: DateTime.now(),
-      roll: _random.nextDouble(),
+      roll: roll,
     );
-    if (line == null) return;
-    _speech.say(line, seconds: 6);
   }
 
   void _behaviorTick() {
@@ -153,7 +153,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   void dispose() {
     _behaviorTimer?.cancel();
-    _remarkTimer?.cancel();
+    _remarks.stop();
     _animController.dispose();
     _currentDogClip.dispose();
     _petHitRegion.dispose();
@@ -376,22 +376,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     return LayoutBuilder(
       builder: (context, constraints) {
         final viewport = Size(constraints.maxWidth, constraints.maxHeight);
-        return ValueListenableBuilder<Rect>(
-          valueListenable: _petHitRegion,
-          builder: (context, region, _) => SpeechBubbleLayer(
-            speech: _speech,
-            target: region == Rect.zero
-                // The legacy renderer centres the animal on its own position
-                // and draws the head roughly this far above it.
-                ? Rect.fromLTWH(
-                    (pet?.posX ?? viewport.width / 2) - 55,
-                    (pet?.posY ?? viewport.height * 0.6) - 45,
-                    110,
-                    80,
-                  )
-                : region,
-            viewport: viewport,
-          ),
+        // The stage publishes the pet's box while it is building, and this
+        // layer is its sibling: listening to the box itself would mark this
+        // subtree dirty in the middle of that build. Ticking with the same
+        // clock the stage ticks reads a box that is never more than a frame old.
+        return AnimatedBuilder(
+          animation: _animController,
+          builder: (context, _) {
+            final region = _petHitRegion.value;
+            return SpeechBubbleLayer(
+              speech: _speech,
+              target: region == Rect.zero
+                  // The legacy renderer centres the animal on its own position
+                  // and draws the head roughly this far above it.
+                  ? Rect.fromLTWH(
+                      (pet?.posX ?? viewport.width / 2) - 55,
+                      (pet?.posY ?? viewport.height * 0.6) - 45,
+                      110,
+                      80,
+                    )
+                  : region,
+              viewport: viewport,
+            );
+          },
         );
       },
     );

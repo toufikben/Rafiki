@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rafiq/features/home/pet_speech_bubble.dart';
+import 'package:rafiq/render/pet_2d/pet_speech_bubble.dart';
 
 /// The pet speaks to the user where the user is already looking: at the animal,
 /// not at the bottom of the screen. A bubble therefore has to stay above the
@@ -130,8 +130,7 @@ void main() {
       speech.dispose();
     });
 
-    testWidgets('the line the pet thought of reaches the user',
-        (tester) async {
+    testWidgets('the line the pet thought of reaches the user', (tester) async {
       final speech = SpeechBubble();
       speech.say('مرحبا', seconds: 4);
       await tester.pumpWidget(host(speech));

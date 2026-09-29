@@ -2,9 +2,11 @@ import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 
 class FloatingService {
   /// The overlay window is opaque to touches: every point inside it is a point
-  /// the user cannot reach on the app behind. It is therefore sized to the pet
-  /// plus room to shuffle and speak, not to a stage.
-  static const double windowSide = 140;
+  /// the user cannot reach on the app behind. It is therefore sized to the pet,
+  /// the room it shuffles in, and the line it says above its own head — and to
+  /// nothing else.
+  static const double windowWidth = 140;
+  static const double windowHeight = 200;
 
   static Future<bool> hasPermission() async {
     return await FlutterOverlayWindow.isPermissionGranted();
@@ -19,8 +21,8 @@ class FloatingService {
   static Future<void> showPet() async {
     if (await FlutterOverlayWindow.isActive()) return;
     await FlutterOverlayWindow.showOverlay(
-      height: windowSide.toInt(),
-      width: windowSide.toInt(),
+      height: windowHeight.toInt(),
+      width: windowWidth.toInt(),
       alignment: OverlayAlignment.center,
       visibility: NotificationVisibility.visibilityPublic,
       flag: OverlayFlag.defaultFlag,
