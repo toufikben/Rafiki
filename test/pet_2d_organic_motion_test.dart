@@ -104,8 +104,8 @@ void main() {
       for (var frame = 0; frame < 600; frame++) {
         if (frame == 120) motion.pat();
         motion.step(1 / 60, behavior: BehaviorType.idle);
-        apart = motion.pose.earSeparation.abs() > apart
-            ? motion.pose.earSeparation.abs()
+        apart = motion.pose.earFlick.abs() > apart
+            ? motion.pose.earFlick.abs()
             : apart;
       }
 
@@ -161,12 +161,14 @@ void main() {
     });
 
     test('the painter bends the tail where the pose says', () {
-      const straight = DogPose(
-          tailAngle: 0.8, tailMid: 0.8, tailTip: 0.8, headTilt: 0.2);
-      const curled = DogPose(
-          tailAngle: 0.8, tailMid: -0.3, tailTip: -0.9, headTilt: 0.2);
+      // tailMid and tailTip are bends against the segment before them, so a
+      // pose without them lies along the resting curl and a pose with them
+      // has to put ink somewhere else.
+      const relaxed = DogPose(tailAngle: 0.8, headTilt: 0.2);
+      const lashed = DogPose(
+          tailAngle: 0.8, tailMid: -0.6, tailTip: -0.9, headTilt: 0.2);
 
-      expect(_inkFor(curled), isNot(closeTo(_inkFor(straight), 1.0)),
+      expect(_inkFor(lashed), isNot(closeTo(_inkFor(relaxed), 1.0)),
           reason: 'tailMid and tailTip never reach the canvas');
     });
   });

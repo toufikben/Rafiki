@@ -162,18 +162,20 @@ void main() {
       );
     });
 
-    test('eyes do close inside every period', () {
+    test('eyes do close inside any two periods', () {
       final blink = BlinkSchedule(period: 3, duration: 0.12);
 
-      for (var start = 0; start < 30; start += 3) {
+      // The spacing jitters, so a blink is no longer guaranteed inside one
+      // period; what has to hold is that the dog never stops blinking for long.
+      for (var start = 0.0; start < 30; start += 3) {
         var closed = false;
-        for (var t = start.toDouble(); t < start + 3; t += 1 / 60) {
+        for (var t = start; t < start + 6; t += 1 / 60) {
           if (blink.opennessAt(t) < 0.2) closed = true;
         }
         expect(
           closed,
           isTrue,
-          reason: 'no blink happened in the $start..${start + 3}s window',
+          reason: 'no blink happened in the $start..${start + 6}s window',
         );
       }
     });

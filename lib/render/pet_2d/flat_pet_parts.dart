@@ -219,18 +219,27 @@ void drawTail(
   Canvas canvas, {
   required Offset root,
   required double angle,
+  double midBend = 0,
+  double tipBend = 0,
   required double length,
   required double thickness,
   required PetPalette palette,
 }) {
   const segments = 7;
+  // The curl a resting tail holds, spread over the whole length. The bend
+  // channels ride on top of it, so a tail at rest still looks like a tail and
+  // not a stick.
+  const restCurl = 1.12;
   final path = Path();
   final points = <Offset>[];
   var current = root;
-  var currentAngle = angle;
   for (var i = 0; i < segments; i++) {
     final step = length / segments;
-    currentAngle += 0.16; // A gentle upward curl toward the tip.
+    final along = (i + 1) / segments;
+    final bend = along <= 0.5
+        ? midBend * (along / 0.5)
+        : midBend + tipBend * ((along - 0.5) / 0.5);
+    final currentAngle = angle + restCurl * along + bend;
     current =
         current + Offset(math.cos(currentAngle), math.sin(currentAngle)) * step;
     points.add(current);

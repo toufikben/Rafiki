@@ -101,6 +101,10 @@ class FlatDogPainter extends CustomPainter {
       root: Offset(-bodyWidth * 0.46, bodyCenter.dy - 6),
       // The tail hangs down and to the back; positive angle lifts it.
       angle: math.pi * 0.5 - pose.tailAngle,
+      // The painter's angle grows clockwise, the pose's lifts, so the bend
+      // channels arrive negated.
+      midBend: -pose.tailMid,
+      tipBend: -pose.tailTip,
       length: 74,
       thickness: 17,
       palette: _palette,
@@ -223,12 +227,12 @@ class FlatDogPainter extends CustomPainter {
     final earLength = 54;
     // Ears are the loosest thing on the dog, so they are the last to follow a
     // shake and the first to fly when one ends.
-    final earLag = pose.earDroop + pose.shake.clamp(0.0, 1.0) * 0.45;
+    final shakeLag = pose.shake.clamp(0.0, 1.0) * 0.45;
     drawEar(
       canvas,
       base: Offset(-headSize * 0.42, -headSize * 0.18),
       angle: -0.34,
-      droop: earLag,
+      droop: pose.earLeftDroop + shakeLag,
       length: earLength * (1 - sitBlend * 0.1),
       palette: _palette,
     );
@@ -236,7 +240,7 @@ class FlatDogPainter extends CustomPainter {
       canvas,
       base: Offset(-headSize * 0.02, -headSize * 0.34),
       angle: 0.16,
-      droop: earLag,
+      droop: pose.earRightDroop + shakeLag,
       length: earLength * 0.92,
       palette: _palette,
     );

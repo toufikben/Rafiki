@@ -103,27 +103,70 @@ class Oscillator {
   }
 }
 
-/// Closes the eyes on a predictable schedule.
+/// Closes the eyes on a schedule an animal could plausibly be on.
 ///
 /// Blinking is punctuation, not the default: the eyes stay open most of the
 /// time and the lids close for a short beat, so the pet reads as watching
-/// rather than as a static image with an occasional glitch.
+/// rather than as a static image with an occasional glitch. A fixed interval
+/// would not read as either. Real lids vary their spacing and blink in pairs,
+/// so [period] is the mean spacing and the actual gaps are jittered around it,
+/// with a second blink following some first ones. The sequence comes from a
+/// seeded generator, so a given pet keeps its own blinking rhythm.
 class BlinkSchedule {
-  BlinkSchedule({required this.period, required this.duration});
+  BlinkSchedule({
+    required this.period,
+    required this.duration,
+    this.seed = 0,
+  }) : _rng = math.Random(seed);
 
-  /// Seconds between blinks.
+  /// Mean seconds between blinks; individual gaps land between 0.62 and 1.4
+  /// times this.
   final double period;
 
-  /// How long the lids stay shut, as a fraction of [period].
+  /// How long the lids stay shut.
   final double duration;
+
+  final int seed;
+  final math.Random _rng;
+
+  /// Start times of the blinks generated so far, oldest first.
+  final List<double> _onsets = [];
+
+  /// The time the generated blinks cover up to.
+  double _generatedTo = 0;
+
+  /// Set when the blink just generated has a partner waiting behind it.
+  bool _pairPending = false;
+
+  /// Blinks a fourth time in a row without pairing would look like a twitch,
+  /// so a pair is forced before the run gets that long.
+  int _sincePair = 0;
+
+  void _generateUpTo(double t) {
+    while (_generatedTo <= t) {
+      if (_pairPending) {
+        _pairPending = false;
+        _sincePair = 0;
+        _generatedTo += period * 0.11;
+        _onsets.add(_generatedTo);
+        continue;
+      }
+      _generatedTo += period * (0.62 + _rng.nextDouble() * 0.78);
+      _onsets.add(_generatedTo);
+      _sincePair++;
+      if (_rng.nextDouble() < 0.3 || _sincePair >= 4) _pairPending = true;
+    }
+  }
 
   double opennessAt(double t) {
     if (period <= 0) return 1;
-    final phase = (t % period) / period;
-    const half = 0.5;
-    if (phase >= half - duration / 2 && phase <= half + duration / 2) {
+    _generateUpTo(t);
+
+    for (final onset in _onsets.reversed) {
+      if (onset > t) continue;
+      final local = (t - onset) / duration;
+      if (local >= 1) return 1;
       // A fast close, a brief hold, a slower reopen: real lids are not linear.
-      final local = (phase - (half - duration / 2)) / duration;
       final eased = local < 0.3 ? local / 0.3 : (1 - (local - 0.3) / 0.7);
       return (1 - eased).clamp(0.0, 1.0);
     }

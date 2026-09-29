@@ -21,7 +21,10 @@ class DogPose {
     this.headTilt = 0,
     this.headTurn = 0,
     this.earDroop = 0,
+    this.earFlick = 0,
     this.tailAngle = 0,
+    this.tailMid = 0,
+    this.tailTip = 0,
     this.eyeOpenness = 1,
     this.gazeX = 0,
     this.gazeY = 0,
@@ -52,6 +55,22 @@ class DogPose {
   final double headTurn;
   final double earDroop;
   final double tailAngle;
+
+  /// How much the middle of the tail is bent against the base, and the tip
+  /// against the middle. Both are zero when the tail lies straight, and a
+  /// moving animal never has them at zero: each segment is dragged by the one
+  /// before it, so the bend travels outward as a wave.
+  final double tailMid;
+  final double tailTip;
+
+  /// The difference between the two ears. Nothing on a live head moves in
+  /// perfect lockstep with its twin, and the painter needs both numbers to stop
+  /// pretending they are one.
+  final double earFlick;
+
+  double get earLeftDroop => earDroop + earFlick / 2;
+  double get earRightDroop => earDroop - earFlick / 2;
+
   final double eyeOpenness;
   final double gazeX;
   final double gazeY;
@@ -106,7 +125,10 @@ class DogPose {
       headTilt.isFinite &&
       headTurn.isFinite &&
       earDroop.isFinite &&
+      earFlick.isFinite &&
       tailAngle.isFinite &&
+      tailMid.isFinite &&
+      tailTip.isFinite &&
       eyeOpenness.isFinite &&
       gazeX.isFinite &&
       gazeY.isFinite &&
@@ -137,7 +159,10 @@ class DogPose {
       headTilt - other.headTilt,
       headTurn - other.headTurn,
       earDroop - other.earDroop,
+      earFlick - other.earFlick,
       tailAngle - other.tailAngle,
+      tailMid - other.tailMid,
+      tailTip - other.tailTip,
       eyeOpenness - other.eyeOpenness,
       gazeX - other.gazeX,
       gazeY - other.gazeY,
@@ -177,7 +202,10 @@ class DogPose {
         headTilt,
         headTurn,
         earDroop,
+        earFlick,
         tailAngle,
+        tailMid,
+        tailTip,
         eyeOpenness,
         gazeX,
         gazeY,
@@ -203,8 +231,8 @@ class DogMotion {
   DogMotion({required int seed})
       : _seed = seed,
         _drift = ValueNoise(seed: seed, amplitude: 1),
-        _blink =
-            BlinkSchedule(period: 3.4 + (seed % 5) * 0.37, duration: 0.11) {
+        _blink = BlinkSchedule(
+            period: 3.4 + (seed % 5) * 0.37, duration: 0.11, seed: seed) {
     _nextIdleGesture = _idleGap();
   }
 
@@ -245,8 +273,27 @@ class DogMotion {
 
   // Springs: everything that reacts to something, so it can overshoot.
   final SpringDamper _tail = SpringDamper(target: 0, dampingRatio: 0.35);
+
+  /// The tail is a chain, not a hinge. Each segment is dragged by the one
+  /// before it and is looser than it, so a flick at the root arrives at the
+  /// tip late and overshoots — which is what a real tail does.
+  final SpringDamper _tailMid = SpringDamper(
+    target: 0,
+    stiffness: 120,
+    dampingRatio: 0.5,
+  );
+  final SpringDamper _tailTip = SpringDamper(
+    target: 0,
+    stiffness: 80,
+    dampingRatio: 0.55,
+  );
+
+  // The two ears are the same part on the same head, and must never trace the
+  // same curve: one is a shade looser than the other and each drifts on its
+  // own noise, so the head reads as fur and cartilage rather than a mechanism.
   final SpringDamper _earL = SpringDamper(target: 0, dampingRatio: 0.4);
-  final SpringDamper _earR = SpringDamper(target: 0, dampingRatio: 0.4);
+  final SpringDamper _earR =
+      SpringDamper(target: 0, stiffness: 148, dampingRatio: 0.43);
   final SpringDamper _headTilt = SpringDamper(target: 0, dampingRatio: 0.5);
   final SpringDamper _bodyLift = SpringDamper(target: 0, dampingRatio: 0.45);
 
@@ -366,7 +413,7 @@ class DogMotion {
   /// A tap on the dog: ears flick, the body reacts.
   void pat() {
     _earL.impulse(-9);
-    _earR.impulse(-9);
+    _earR.impulse(-7.2);
     _reaction.impulse(6);
   }
 
@@ -381,7 +428,7 @@ class DogMotion {
   void lookUp() {
     _headTilt.impulse(2.4);
     _earL.impulse(-2);
-    _earR.impulse(-2);
+    _earR.impulse(-1.6);
   }
 
   /// Points the gaze at normalised coordinates, so the eyes lead the head.
@@ -404,7 +451,7 @@ class DogMotion {
     final force = direction == 0 ? 1.0 : direction;
     _bodyNudge.impulse(force * 120);
     _earL.impulse(force * 14);
-    _earR.impulse(force * 14);
+    _earR.impulse(force * 11.5);
     _tail.impulse(-force * 9);
     _reaction.impulse(-8);
   }
@@ -514,6 +561,11 @@ class DogMotion {
                 ? 0.4
                 : 0.3);
     _tail.target = tailTarget + carriage.tail + sway + _drift.at(_time) * 0.12;
+    // Each segment chases the one in front of it. Its own stiffness is lower,
+    // so it arrives later and further behind: the bend travels outward instead
+    // of the whole tail hinging at the root.
+    _tailMid.target = _tail.value;
+    _tailTip.target = _tailMid.value;
 
     // Ears follow the body a beat later, which is what gives perceived mass.
     final earTarget = switch (behavior) {
@@ -524,11 +576,15 @@ class DogMotion {
       BehaviorType.playing => -0.3,
       _ => 0.0,
     };
-    _earL.target = earTarget + carriage.ear;
-    _earR.target = earTarget + carriage.ear;
+    _earL.target =
+        earTarget + carriage.ear + _drift.at(_time + 0.31) * 0.07;
+    _earR.target =
+        earTarget + carriage.ear + _drift.at(_time + 4.77) * 0.07;
 
     for (final spring in <SpringDamper>[
       _tail,
+      _tailMid,
+      _tailTip,
       _earL,
       _earR,
       _headTilt,
@@ -629,7 +685,10 @@ class DogMotion {
       headTilt: (_headTilt.value + scratchTilt + shakeTilt).clamp(-0.6, 0.6),
       headTurn: gazeX * 0.3,
       earDroop: ((_earL.value + _earR.value) / 2).clamp(-1.0, 1.0),
+      earFlick: (_earL.value - _earR.value).clamp(-1.0, 1.0),
       tailAngle: _tail.value.clamp(-1.55, 1.55),
+      tailMid: (_tailMid.value - _tail.value).clamp(-1.55, 1.55),
+      tailTip: (_tailTip.value - _tailMid.value).clamp(-1.55, 1.55),
       eyeOpenness: eyeOpenness,
       gazeX: gazeX,
       gazeY: gazeY,
