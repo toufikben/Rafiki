@@ -54,7 +54,11 @@ jobs:
       - name: Build debug APK
         # Stamp the short commit SHA into Settings > Version so a device
         # screenshot proves exactly which commit an installed APK came from.
-        run: flutter build apk --debug --dart-define=RAFIQ_BUILD_TAG=${GITHUB_SHA::7}
+        # On a pull_request event GITHUB_SHA is the merge commit, which exists
+        # only in the PR ref and cannot be checked out; the head SHA can.
+        env:
+          RAFIQ_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: flutter build apk --debug --dart-define=RAFIQ_BUILD_TAG=${RAFIQ_SOURCE_SHA::7}
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
