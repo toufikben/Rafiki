@@ -119,6 +119,39 @@ Deliberately still English: model catalog labels, licenses and notes plus `model
 
 One known cost of the stamp: a bubble needs headroom, so the window is 60 points taller than the pet. See *Known remaining gaps*.
 
+### Batch 15 — A frame that costs what it should (user-requested: "lagging and freezing")
+
+**Status: the price of a frame is now measured by tests; the fixes are landing behind those tests.** There is no local profiling on this machine (the dev PC cannot build an APK, let alone run a timeline), so the work is driven by counting what a frame *builds* rather than by measured frame times, and the numbers have to be confirmed on the phone with the next artifact.
+
+What the audit found, with the file to blame named:
+
+- `lib/` contains **zero `RepaintBoundary`**, so the sixty-per-second repaint of the dog drags the translucent HUD and the speech layer through the same blend pass.
+- `FlatDogStage`'s paint delegate answers `shouldRepaint => true` unconditionally, and the home screen runs a 60-second `AnimationController..repeat()` that never stops — not on an idle dog, not when the app is backgrounded.
+- Three `MaskFilter.blur` calls (the contact shadow, the body rim, the head rim) and a `canvas.drawShadow` in the bubble are paid every frame. A blur makes the raster thread build an offscreen mask; on the low-end Mali/Adreno parts this app has to survive, that is the single most expensive thing on the canvas.
+- `bodyPaint` compiles the *same* `LinearGradient` over the *same* fixed rectangle once per body part — eight shaders per frame, thrown away at the end of it.
+- The 10 Hz behaviour tick runs `jsonDecode` on the learning profile every time, and the audio controller pushes a volume command down the platform channel ten times a second while the dog moves.
+- `main.dart` awaits the native LLM engine's `initialize` **before `runApp`**, which is the freeze people feel when opening the app rather than lag while using it.
+
+**Plan:** wrap the pet layer in its own repaint scope and make `shouldRepaint` compare poses; hoist the gradient and the flat overlays into paints built once per painter; ground the pet with a soft-edged radial oval instead of a blurred mask and give the bubble a filled silhouette instead of a shadow pass; parse the learning profile once and reuse it until it is written; start the UI first and let the engine arrive when it is ready; stop the animation clock and the behaviour timer on lifecycle pause (the needs tick keeps running on purpose — a companion that stops being hungry in a pocket is not a companion). The user approved trading the soft blur for speed and asked to keep 60 fps while visible.
+
+### Batch 16 — More companions (user-requested)
+
+The cat and the bunny are still drawn by the legacy `PetPainter`, while the dog owns the flat pipeline (`floating_pet_view.dart` says so out loud). Adding an animal must stop meaning "write another renderer".
+
+**Plan, following the route the dog took:** a written design note first (parts, physics, what the animal does that the dog does not), then a species description that carries the numbers the current painter hard-codes — palette, ear shape and length, tail segment count and curl, leg length and gait cadence, body proportions — feeding the *same* pose channels (`earDroop`, `earFlick`, `tailAngle`/`tailMid`/`tailTip`, `stride`, `eyeOpenness`, the expression set). Each species then gets its own motion module only where its behaviour genuinely differs (a cat lands on its feet and its tail counterbalances; a bunny thumps and its ears swivel independently), and its own silhouette parts. One `FlatCompanionPainter` driven by a spec, so a new animal is a palette, a shape and a gait, not a second drawing codebase. Tests pin each species the way the dog is pinned: pose channels, and where the ink lands.
+
+### Batch 17 — A voice for every feeling, for every animal (user-requested)
+
+The dog ships eight sounds and `AudioService.feel` maps one vocalization per emotion for it; the cat has `meow.mp3`, `purr.mp3` and `happy.mp3` with no emotion map at all, and the bunny has none. Every animal needs its own set for the feelings the app already draws: joy, sadness, anger, playfulness, hunger, tiredness, loneliness, plus the movement sounds (steps, breathing, panting) that make the body read as weighted.
+
+**Plan:** a registry keyed by `(species, emotion)` with a silent-but-documented fallback when a species has no file yet, so a missing sound is a known gap and never a crash; asset names and loudness normalised the way `dog_bark.mp3` is now; and a license row in `assets/sounds/SOURCES.md` for every file added — that table is not decoration, `meow.mp3` is CC-BY-SA and has to ship with attribution in the store listing. A test asserts every species resolves an emotion voice (or names the fallback) so a new animal cannot quietly arrive mute.
+
+### Can the pet tell jokes on its own, in Arabic or English, when the AI is connected? (user question, 2026-09-29)
+
+**Yes, and the hole it plugs into is already shaped for it.** `RemarkTicker` takes a `nextLine(double roll)` function, and `pickRemark` already answers in the language the app is showing — including four canned jokes in both ARB catalogues — while `AIService.generateReaction` receives the `AppLocalizations` it should speak in. Replacing that one function with an AI-backed source is the whole integration; nothing about the bubble, the schedule or the locale has to change.
+
+Three guards are part of the feature, not follow-ups: a length cap (a model that writes a paragraph does not fit over a dog), a language check (`reaction_localization_test.dart` already rejects a Latin letter inside an Arabic line, and the same rule applies to generated text), and a rate limit. The honest cost: local generation runs on the CPU and starves the frame loop — that is exactly the "it freezes while it answers" complaint — so AI-initiated jokes have to be gated to the screen being on, and if they still hurt on low-end devices, to charging or to premium. The canned set stays as the fallback for every case where no model is ready.
+
 ## Known remaining gaps
 
 | Gap | Why it matters | Planned batch |
@@ -139,6 +172,9 @@ One known cost of the stamp: a bubble needs headroom, so the window is 60 points
 | The overlay reads the pet once at startup | A stamp that lives for hours speaks about the needs it was created with; it needs a refresh, or a line of its own from the main isolate | 14 |
 | Flat 2D dog has been seen on the phone, but its irregularity has not | The animal roams, changes pose and answers touches on a real screen, and that is what the stills prove; a ~120 ms blink and two ears on different springs cannot be judged from photographs, so the organic motion still needs a human watching the screen rather than a capture of it | 14 |
 | Feet still slide | One hip rotation drives a whole leg, so a paw can move sideways against its own step even though the gait and the landing now read correctly | 14 |
+| The floating stamp runs a second Flutter engine at 60 fps | `flutter_overlay_window` hosts its own isolate and `FloatingPetView` repeats its own clock, so with the overlay on the phone rasterises two blurred gradient animals at once; the stamp could drop to a slower cadence or pause while off-screen | 15 |
+| A local answer starves the frame loop | Generation is native but CPU-backend by design, so it competes with the UI and raster threads while it writes; capping tokens helps, and a real fix means lowering the model's thread priority or suspending animation while a reply is in flight | 15 |
+| The cost of a frame has never been measured | Everything about performance here is counted from tests and code, because the dev machine cannot build or profile an APK; the next debug artifact needs a real frame-time read on the phone before any of it is called solved | 15 |
 
 ## Latest verification
 
