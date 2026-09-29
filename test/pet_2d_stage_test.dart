@@ -66,6 +66,21 @@ void main() {
     expect(hitRegion.value.right, lessThanOrEqualTo(360));
   });
 
+  testWidgets('the dog is painted inside its own repaint scope', (tester) async {
+    await pumpStage(tester);
+
+    expect(
+      find.descendant(
+        of: find.byType(FlatDogStage),
+        matching: find.byType(RepaintBoundary),
+      ),
+      isNot(findNothing),
+      reason:
+          'without a boundary the sixty-frame repaint of the dog drags every '
+          'translucent card stacked over it through the same blend pass',
+    );
+  });
+
   testWidgets('a tap on the dog is answered', (tester) async {
     await pumpStage(tester);
 
