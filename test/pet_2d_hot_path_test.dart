@@ -15,7 +15,7 @@ void main() {
 
   for (final path in hotPath) {
     test('$path builds no offscreen mask', () {
-      final source = File(path).readAsStringSync();
+      final source = _codeOnly(File(path).readAsStringSync());
 
       expect(source, isNot(contains('MaskFilter')),
           reason: 'a blur turns the shape it paints into an offscreen mask');
@@ -24,3 +24,10 @@ void main() {
     });
   }
 }
+
+final RegExp _comment = RegExp(r'//.*|/\*[\s\S]*?\*/');
+
+/// The file with its commentary taken out, so this guards what the code calls
+/// rather than what a comment is willing to name. Run 36637750671 read two
+/// failures here from prose explaining why the blur is gone.
+String _codeOnly(String source) => source.replaceAll(_comment, '');
