@@ -23,9 +23,18 @@ class FlatPetLayout {
   static const double designWidth = 220.0;
   static const double designHeight = 190.0;
 
-  /// Fraction of the viewport height below the ground line. The pet walks on
-  /// the lower part of the scene, clear of the status row above it.
-  static const double _groundFraction = 0.88;
+  /// Where the ground line sits for a pet standing at the front of the scene.
+  /// The pet walks on the lower part of the screen, clear of the status row
+  /// above it.
+  static const double _frontGround = 0.92;
+
+  /// Where the ground line moves for a pet standing at the back of the scene.
+  static const double _backGround = 0.58;
+
+  /// The same animal at the back of the scene is this fraction of the size it
+  /// has at the front. A wider ratio and the pet never reads as farther away;
+  /// a narrower one and it becomes a speck the finger cannot catch.
+  static const double _farSize = 0.66;
 
   /// The visible area the pet lives in.
   final Size viewport;
@@ -37,7 +46,13 @@ class FlatPetLayout {
   /// How large the pet is relative to the viewport width.
   final double scale;
 
-  double get bodyWidth => math.min(viewport.width * scale, designWidth);
+  /// How far back the pet stands: 0 at the front of the scene, 1 at the back.
+  double get depth => world.dy.clamp(0.0, 1.0);
+
+  double get _sizeForDepth => 1.0 - (1.0 - _farSize) * depth;
+
+  double get bodyWidth =>
+      math.min(viewport.width * scale * _sizeForDepth, designWidth);
 
   double get bodyHeight => bodyWidth * (designHeight / designWidth);
 
@@ -47,11 +62,13 @@ class FlatPetLayout {
 
   /// The ground contact point of the pet, in viewport coordinates.
   ///
-  /// The feet always stand on the ground line: a side-view pet that floats at
-  /// an arbitrary height reads as a bug, not as roaming. Height comes from
-  /// the pose (hops, crouches), not from the layout.
+  /// The feet always stand on a ground line, never float in mid-air: a side-view
+  /// pet at an arbitrary height reads as a bug. Walking away moves that line up
+  /// the scene and shrinks the body with it, which is what makes the same ground
+  /// read as depth instead of a vertical offset.
   Offset get feet {
-    final groundY = viewport.height * _groundFraction;
+    final groundY = viewport.height *
+        (_frontGround + (_backGround - _frontGround) * depth);
     final half = bodyWidth / 2;
     return Offset(
       (world.dx * viewport.width).clamp(half, math.max(half, viewport.width - half)),

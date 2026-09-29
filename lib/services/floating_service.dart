@@ -4,9 +4,10 @@ class FloatingService {
   /// The overlay window is opaque to touches: every point inside it is a point
   /// the user cannot reach on the app behind. It is therefore sized to the pet,
   /// the room it shuffles in, and the line it says above its own head — and to
-  /// nothing else.
-  static const double windowWidth = 140;
-  static const double windowHeight = 200;
+  /// nothing else. At the old 140 points the companion was a speck nobody could
+  /// see, so the stamp grows until the animal is readable and stops there.
+  static const double windowWidth = 240;
+  static const double windowHeight = 320;
 
   static Future<bool> hasPermission() async {
     return await FlutterOverlayWindow.isPermissionGranted();

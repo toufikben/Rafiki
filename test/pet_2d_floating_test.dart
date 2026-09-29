@@ -103,11 +103,16 @@ void main() {
     ]) {
       final layout = FlatPetLayout(
         viewport: window,
-        world: Offset(worldX, 0.5),
+        world: Offset(worldX, FloatingPetView.frontDepth),
         scale: FloatingPetView.petScale,
       );
       expect(layout.bodyWidth, lessThanOrEqualTo(window.width * 0.75),
           reason: 'a companion that fills the window is a widget in the way');
+      expect(
+        layout.bodyWidth,
+        greaterThanOrEqualTo(window.width * FloatingPetView.petScale * 0.95),
+        reason: 'the stamp shows the pet at the front of its scene, not far away',
+      );
       final half = layout.bodyWidth / 2;
       expect(layout.feet.dx - half, greaterThanOrEqualTo(0));
       expect(layout.feet.dx + half, lessThanOrEqualTo(window.width));

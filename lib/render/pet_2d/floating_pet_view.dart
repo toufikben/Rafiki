@@ -30,10 +30,15 @@ class FloatingPetView extends StatefulWidget {
   /// fit the window are words the phone simply cannot show.
   final ValueListenable<String?>? speech;
 
-  /// The pet fills about half of the stamp. Scaling it against the window
+  /// The pet fills most of the stamp. Scaling it against the window
   /// rather than the screen is what keeps a roaming pet inside a window the
   /// user can still see past.
-  static const double petScale = 0.45;
+  static const double petScale = 0.7;
+
+  /// The stamp shows the companion at the front of its scene. The window is a
+  /// sticker, not a yard: shrinking the pet for distance would only make the
+  /// thing the user could not read even smaller.
+  static const double frontDepth = 0.0;
 
   /// Seconds for one there-and-back shuffle.
   static const double wanderPeriod = 14.0;
@@ -62,9 +67,9 @@ class FloatingPetViewState extends State<FloatingPetView>
   /// the species changes, and a pet's springs must survive that.
   final ValueNotifier<Rect> _hitRegion = ValueNotifier<Rect>(Rect.zero);
 
-  /// The window is square and tiny, so the roam is measured in points per
-  /// second against its width; the layout is what reports that width.
-  double _viewportWidth = 140;
+  /// The window is barely wider than the pet, so the roam is measured in points
+  /// per second against its width; the layout is what reports that width.
+  double _viewportWidth = 240;
 
   double get _phase => _clock.value * 2 * math.pi;
 
@@ -147,7 +152,7 @@ class FloatingPetViewState extends State<FloatingPetView>
           velocityX: () => _speed,
           world: () => Offset(
             0.5 + FloatingPetView.wanderSpan * math.sin(_phase),
-            0.5,
+            FloatingPetView.frontDepth,
           ),
           hitRegion: _hitRegion,
           scale: FloatingPetView.petScale,
