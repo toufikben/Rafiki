@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The companion's own face, drawn from the same flat palette the in-app dog
+     uses (flat_pet_parts.dart): golden fur, darker floppy ear, cream muzzle and
+     a warm rim light. Everything sits inside the 66dp safe zone of an adaptive
+     icon, so no launcher mask can cut the ear or the nose off. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- skull, cheek and muzzle: three soft blobs that read as one head -->
+    <path
+        android:pathData="M25,52 a21,21 0 1,0 42,0 a21,21 0 1,0 -42,0 Z"
+        android:fillColor="#C98A46" />
+    <path
+        android:pathData="M36,64 a16,16 0 1,0 32,0 a16,16 0 1,0 -32,0 Z"
+        android:fillColor="#C98A46" />
+    <path
+        android:pathData="M47,66 a16,13 0 1,0 32,0 a16,13 0 1,0 -32,0 Z"
+        android:fillColor="#E8B579" />
+
+    <!-- the floppy ear, hanging in front of the skull -->
+    <path
+        android:pathData="M35,33 C26,36 22,46 24,56 C25,64 31,68 35,63 C31,54 31,42 38,35 Z"
+        android:fillColor="#9A6430" />
+
+    <!-- warm rim light along the top of the head -->
+    <path
+        android:pathData="M31,44 C35,31 49,26 60,33"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FFE3B8"
+        android:strokeLineCap="round" />
+
+    <!-- eye, nose and the hint of a smile -->
+    <path
+        android:pathData="M53,50 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 Z"
+        android:fillColor="#2A1D16" />
+    <path
+        android:pathData="M57.2,48.2 a1.4,1.4 0 1,0 2.8,0 a1.4,1.4 0 1,0 -2.8,0 Z"
+        android:fillColor="#FDFBF7" />
+    <path
+        android:pathData="M69,62 a5,4 0 1,0 10,0 a5,4 0 1,0 -10,0 Z"
+        android:fillColor="#3A2A22" />
+    <path
+        android:pathData="M71,70 C69,74 65,74 63,71"
+        android:strokeWidth="2"
+        android:strokeColor="#3A1F18"
+        android:strokeLineCap="round" />
+
+    <!-- the thing the pet is known for: a line it says out loud -->
+    <path
+        android:pathData="M72,22 h10 a4,4 0 0,1 4,4 v6 a4,4 0 0,1 -4,4 h-4 l-5,4 v-4 h-1 a4,4 0 0,1 -4,-4 v-6 a4,4 0 0,1 4,-4 z"
+        android:fillColor="#FFB870" />
+</vector>

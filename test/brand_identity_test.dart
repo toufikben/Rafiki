@@ -39,4 +39,19 @@ void main() {
           reason: '$path still names the old app');
     }
   });
+
+  test('the launcher ships an adaptive icon, not the framework default', () {
+    const icon = 'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml';
+    final xml = File(icon).readAsStringSync();
+
+    expect(xml, contains('@drawable/ic_launcher_background'));
+    expect(xml, contains('@drawable/ic_launcher_foreground'));
+    // The mark is the companion's own fur colour, so the icon cannot silently
+    // fall back to a placeholder that happens to compile.
+    expect(
+      File('android/app/src/main/res/drawable/ic_launcher_foreground.xml')
+          .readAsStringSync(),
+      contains('#C98A46'),
+    );
+  });
 }
