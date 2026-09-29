@@ -203,6 +203,37 @@ void main() {
     });
   });
 
+  group('a landing is felt', () {
+    test('the body compresses when the dog comes down from a hop', () {
+      final motion = DogMotion(seed: 1);
+      for (var frame = 0; frame < 60; frame++) {
+        motion.step(1 / 60, behavior: BehaviorType.idle);
+        expect(motion.pose.squash, 0, reason: 'standing should be relaxed');
+      }
+
+      motion.hop();
+      var leftTheGround = false;
+      var compressedOnLanding = false;
+      var deepest = 0.0;
+      for (var frame = 0; frame < 240; frame++) {
+        motion.step(1 / 60, behavior: BehaviorType.idle);
+        if (motion.pose.bodyY < -6) leftTheGround = true;
+        deepest = max(deepest, motion.pose.squash);
+        if (leftTheGround && motion.pose.squash > 0.02) {
+          compressedOnLanding = true;
+        }
+      }
+
+      expect(leftTheGround, isTrue, reason: 'the hop never left the ground');
+      expect(
+        compressedOnLanding,
+        isTrue,
+        reason: 'nothing compressed when the dog came down',
+      );
+      expect(deepest, inInclusiveRange(0.02, 0.4));
+    });
+  });
+
   group('posture per behaviour', () {
     test('sleeping is lower and more compressed than idle', () {
       double dropFor(BehaviorType behavior) {
@@ -278,6 +309,35 @@ void main() {
       }
 
       expect(motion.pose.facing, -1);
+    });
+  });
+
+  group('a gait belongs to travel', () {
+    test('chasing a finger lays down steps instead of gliding', () {
+      final motion = DogMotion(seed: 1);
+      var lowest = double.infinity;
+      var highest = -double.infinity;
+      for (var frame = 0; frame < 240; frame++) {
+        motion.step(
+          1 / 60,
+          behavior: BehaviorType.followingCursor,
+          velocityX: 120,
+        );
+        lowest = min(lowest, motion.pose.legLift);
+        highest = max(highest, motion.pose.legLift);
+      }
+
+      expect(motion.pose.stride, greaterThan(0));
+      expect(highest - lowest, greaterThan(2));
+    });
+
+    test('a dog that reached the finger stands instead of marching', () {
+      final motion = DogMotion(seed: 1);
+      for (var frame = 0; frame < 240; frame++) {
+        motion.step(1 / 60, behavior: BehaviorType.followingCursor);
+        expect(motion.pose.stride, 0);
+        expect(motion.pose.legLift, 0);
+      }
     });
   });
 

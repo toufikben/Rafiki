@@ -109,6 +109,8 @@ Deliberately still English: model catalog labels, licenses and notes plus `model
 - **The answers are in the user's language too.** `AIService.generateReaction` takes the `AppLocalizations` it should speak in, and `PetNotifier` loads that catalogue through the same delegate `MaterialApp` uses, because a timer-driven reaction has no `BuildContext`. Every greeting, feeding, play, petting, cleaning, drinking and evolution line now exists in both ARB files, and a test draws each context eight times in Arabic and rejects any Latin letter.
 - **The 3D track is gone, not hidden.** `lib/render/dog_{scene_view,animation_controller,animation_runtime,environment,interaction_motion,secondary_motion}.dart`, `assets/models/dog/`, `hook/build.dart`, `flutter_scene_generated/`, the `flutter_scene`/`vector_math`/`hooks` dependencies and the 2D/3D toggle are deleted. The status HUD lost its "3D: …" chip and now names what the pet is *doing* — `BehaviorType` through ten new ARB keys — which also means the manual test sheet overrides the behaviour the flat stage actually draws, instead of a GLB clip name nothing reads.
 
+- **A gait belongs to travel, and a landing is felt.** Chasing a finger now lays down real steps (the stride wave and paw lift switch on above 8 px/s of actual velocity, so the dog stops marching once it arrives), and the body catches itself compressing when the lift spring falls back through the ground line — impulse scaled to how fast it was falling. Both are asserted on `DogPose`, not on pixels.
+
 One known cost of the stamp: a bubble needs headroom, so the window is 60 points taller than the pet. See *Known remaining gaps*.
 
 ## Known remaining gaps
@@ -131,8 +133,8 @@ One known cost of the stamp: a bubble needs headroom, so the window is 60 points
 | The floating stamp still claims its whole 140x200 rectangle | `OverlayFlag.defaultFlag` is touch-modal, so the headroom a speech bubble needs is screen the user cannot tap; shrinking the bubble, or resizing the window only while the pet speaks, is the way out | 14 |
 | The overlay reads the pet once at startup | A stamp that lives for hours speaks about the needs it was created with; it needs a refresh, or a line of its own from the main isolate | 14 |
 | Flat 2D dog has never been reviewed on the phone | Tests prove geometry and timing, not that the animal looks alive | 14 |
-| The flat dog glides instead of walking | `followingCursor` moves the body but leaves the stride at zero, so the paws never step; feet also slide because one hip rotation drives a whole leg | 14 |
-| Landing and tail are stiff | No squash or stretch on a hop or a landing, and the tail is one rigid curl instead of a wave along its segments | 14 |
+| Feet still slide | One hip rotation drives a whole leg, so a paw can move sideways against its own step even though the gait and the landing now read correctly | 14 |
+| Landing and tail are stiff | The landing now compresses the body, but the tail is still one rigid curl instead of a wave along its segments | 14 |
 | The face keeps a metronome | Blinks arrive at an exact interval and both ears always droop together, so the pet reads as a machine rather than an animal; the `reaction` pose channel is dead code | 14 |
 
 ## Latest verification

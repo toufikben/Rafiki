@@ -203,7 +203,8 @@ class DogMotion {
   DogMotion({required int seed})
       : _seed = seed,
         _drift = ValueNoise(seed: seed, amplitude: 1),
-        _blink = BlinkSchedule(period: 3.4 + (seed % 5) * 0.37, duration: 0.11) {
+        _blink =
+            BlinkSchedule(period: 3.4 + (seed % 5) * 0.37, duration: 0.11) {
     _nextIdleGesture = _idleGap();
   }
 
@@ -248,6 +249,13 @@ class DogMotion {
   final SpringDamper _earR = SpringDamper(target: 0, dampingRatio: 0.4);
   final SpringDamper _headTilt = SpringDamper(target: 0, dampingRatio: 0.5);
   final SpringDamper _bodyLift = SpringDamper(target: 0, dampingRatio: 0.45);
+
+  /// How flat the body is right after a landing. Stiff and nearly critically
+  /// damped: flesh catches a falling dog in a fraction of a second, it does not
+  /// bounce it.
+  final SpringDamper _landSquash =
+      SpringDamper(target: 0, stiffness: 320, dampingRatio: 0.9);
+  double _liftPrevious = 0;
   final SpringDamper _sit = SpringDamper(target: 0, dampingRatio: 0.7);
   final SpringDamper _reaction = SpringDamper(target: 0, dampingRatio: 0.3);
 
@@ -349,7 +357,8 @@ class DogMotion {
     final progress = (_gestureTime / _gesture.duration).clamp(0.0, 1.0);
     final swell = math.sin(math.pi * progress);
     if (kind == PetGesture.scratch) {
-      return swell * (0.35 + 0.65 * (0.5 + 0.5 * math.sin(progress * math.pi * 7)));
+      return swell *
+          (0.35 + 0.65 * (0.5 + 0.5 * math.sin(progress * math.pi * 7)));
     }
     return swell;
   }
@@ -504,8 +513,7 @@ class DogMotion {
             : playing
                 ? 0.4
                 : 0.3);
-    _tail.target =
-        tailTarget + carriage.tail + sway + _drift.at(_time) * 0.12;
+    _tail.target = tailTarget + carriage.tail + sway + _drift.at(_time) * 0.12;
 
     // Ears follow the body a beat later, which is what gives perceived mass.
     final earTarget = switch (behavior) {
@@ -533,13 +541,27 @@ class DogMotion {
       _mouthOpen,
       _eyeWide,
       _tremble,
+      _landSquash,
     ]) {
       spring.step(dt);
     }
 
+    // The landing, not the leap, is what sells weight: the moment the body
+    // falls back through the ground line it has to be caught compressing, and
+    // how fast it was dropping decides how flat it goes. Four units is that
+    // ground line — a tap-hop only ever lifts the body to about nine.
+    if (_liftPrevious > 4 && _bodyLift.value <= 4) {
+      _landSquash.impulse(_bodyLift.velocity.abs() * 0.12);
+    }
+    _liftPrevious = _bodyLift.value;
+
+    // A gait belongs to travel, not to a label. The cursor-following dog moves
+    // at walking speed and has to step like it, and once it arrives at the
+    // finger it stands still instead of marching in place.
+    final trotting = following && velocityX.abs() > 8;
     final strideWave = running
         ? _strideRun.value
-        : (walking || playing || celebrating)
+        : (walking || playing || celebrating || trotting)
             ? _strideWalk.value
             : 0.0;
     final rhythmicHop = (playing || celebrating) ? strideWave * 9 : 0.0;
@@ -576,13 +598,13 @@ class DogMotion {
                 ? 0.22
                 : 0.0) +
         carriage.drop;
-    final squash = asleep ? 0.16 : 0.0;
+    final squash = (asleep ? 0.16 : 0.0) + _landSquash.value.clamp(0.0, 0.3);
     final stride = running
         ? 1.0
-        : walking
+        : (walking || trotting)
             ? 0.62
             : 0.0;
-    final legLift = (running || walking) ? strideWave * 6 : 0.0;
+    final legLift = (running || walking || trotting) ? strideWave * 6 : 0.0;
 
     // A shake is a body movement, not a face shape, so the tremble amplitude is
     // turned into real displacement here. The painter only ever sees one more
@@ -595,11 +617,10 @@ class DogMotion {
     final shakeTilt = shakeAmount * 0.32 * math.sin(_time * 28);
 
     _pose = DogPose(
-      bodyX:
-          (_bodyNudge.value +
-                  trembleAmp * math.sin(_time * 34) * 7.0 +
-                  shakeOffset)
-              .clamp(-60.0, 60.0),
+      bodyX: (_bodyNudge.value +
+              trembleAmp * math.sin(_time * 34) * 7.0 +
+              shakeOffset)
+          .clamp(-60.0, 60.0),
       bodyY: (-_bodyLift.value + rhythmicHop).clamp(-48.0, 48.0),
       bodyLean: lean.clamp(-0.4, 0.4),
       bodyDrop: (drop + stretchAmount * 0.18).clamp(0.0, 0.7),
