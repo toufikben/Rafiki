@@ -16,8 +16,7 @@ class _PaintProbe implements Canvas {
 
   /// The distinct shader-carrying paints seen so far. Paint does not override
   /// equality, so a Set compares the very objects, which is what reuse means.
-  Set<Paint> get shaded =>
-      paints.where((p) => p.shader != null).toSet();
+  Set<Paint> get shaded => paints.where((p) => p.shader != null).toSet();
 
   @override
   void drawPath(Path path, Paint paint) => paints.add(paint);
@@ -26,7 +25,8 @@ class _PaintProbe implements Canvas {
   void drawOval(Rect rect, Paint paint) => paints.add(paint);
 
   @override
-  void drawCircle(Offset center, double radius, Paint paint) => paints.add(paint);
+  void drawCircle(Offset center, double radius, Paint paint) =>
+      paints.add(paint);
 
   @override
   void drawRRect(RRect rrect, Paint paint) => paints.add(paint);
@@ -40,8 +40,7 @@ class _PaintProbe implements Canvas {
   void drawLine(Offset start, Offset end, Paint paint) => paints.add(paint);
 
   @override
-  void drawShadow(Path path, Color color, double elevation,
-          bool drawBehind) =>
+  void drawShadow(Path path, Color color, double elevation, bool drawBehind) =>
       dropShadowed = true;
 
   @override
@@ -62,8 +61,7 @@ void main() {
       final probe = _probe(resting);
 
       expect(probe.blurred, 0,
-          reason:
-              'a MaskFilter turns every shape it touches into an offscreen '
+          reason: 'a MaskFilter turns every shape it touches into an offscreen '
               'mask, and this runs sixty times a second on the weakest GPU '
               'the app has to survive');
     });
@@ -77,14 +75,13 @@ void main() {
       final frame = _probe(resting);
 
       expect(frame.shaded.length, lessThanOrEqualTo(2),
-          reason:
-              'eight parts each compiled their own linear gradient for the '
+          reason: 'eight parts each compiled their own linear gradient for the '
               'same fixed rectangle, so the shader was built eight times a '
               'frame and thrown away');
     });
 
     test('the next frame reuses the gradient the first one built', () {
-      final painter = FlatDogPainter(pose: resting);
+      final painter = const FlatDogPainter(pose: resting);
       final first = _PaintProbe();
       final second = _PaintProbe();
 
@@ -98,20 +95,21 @@ void main() {
 
   group('a frame that changed nothing is not painted', () {
     test('the same pose asks for no new frame', () {
-      final painted = FlatDogPainter(pose: resting);
+      const painted = FlatDogPainter(pose: resting);
 
       expect(
-        FlatDogPainter(pose: resting).shouldRepaint(painted),
+        const FlatDogPainter(pose: resting).shouldRepaint(painted),
         isFalse,
         reason: 'every tick of the clock repainted the dog even standing still',
       );
     });
 
     test('a pose that moved asks for one', () {
-      final painted = FlatDogPainter(pose: resting);
+      const painted = FlatDogPainter(pose: resting);
 
       expect(
-        FlatDogPainter(pose: const DogPose(bodyX: 9, tailAngle: 0.4, headTilt: 0.1))
+        const FlatDogPainter(
+                pose: DogPose(bodyX: 9, tailAngle: 0.4, headTilt: 0.1))
             .shouldRepaint(painted),
         isTrue,
       );

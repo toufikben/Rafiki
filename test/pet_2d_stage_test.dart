@@ -66,7 +66,8 @@ void main() {
     expect(hitRegion.value.right, lessThanOrEqualTo(360));
   });
 
-  testWidgets('the dog is painted inside its own repaint scope', (tester) async {
+  testWidgets('the dog is painted inside its own repaint scope',
+      (tester) async {
     await pumpStage(tester);
 
     expect(
@@ -74,7 +75,7 @@ void main() {
         of: find.byType(FlatDogStage),
         matching: find.byType(RepaintBoundary),
       ),
-      isNot(findNothing),
+      findsOneWidget,
       reason:
           'without a boundary the sixty-frame repaint of the dog drags every '
           'translucent card stacked over it through the same blend pass',
