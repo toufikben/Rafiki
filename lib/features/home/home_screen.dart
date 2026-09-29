@@ -221,7 +221,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 children: [
                   _actionButton(l10n.feed, Icons.restaurant, () {
                     HapticFeedback.mediumImpact();
-                    _showReaction('fed');
+                    _showReaction('feed');
                     _playInteractionSound('feed');
                     ref.read(petProvider.notifier).feed();
                     AdService.showIfReady();

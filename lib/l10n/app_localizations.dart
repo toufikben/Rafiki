@@ -841,6 +841,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} says: what walks without any legs? The rain... and I hate getting wet!'**
   String remarkJokeFour(Object name);
+
+  /// No description provided for @reactionGreetWarmOne.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} runs over and rubs against you.'**
+  String reactionGreetWarmOne(Object name);
+
+  /// No description provided for @reactionGreetWarmTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} chirps happily: I missed you!'**
+  String reactionGreetWarmTwo(Object name);
+
+  /// No description provided for @reactionGreetWarmThree.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} looks up at you with bright eyes.'**
+  String reactionGreetWarmThree(Object name);
+
+  /// No description provided for @reactionGreetShyOne.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} watches you carefully from nearby.'**
+  String reactionGreetShyOne(Object name);
+
+  /// No description provided for @reactionGreetShyTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} gives a tiny welcoming sound.'**
+  String reactionGreetShyTwo(Object name);
+
+  /// No description provided for @reactionGreetShyThree.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} slowly comes closer to say hello.'**
+  String reactionGreetShyThree(Object name);
+
+  /// No description provided for @reactionIgnoredHungry.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} looks at the food bowl and then at you.'**
+  String reactionIgnoredHungry(Object name);
+
+  /// No description provided for @reactionIgnoredWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} waits patiently for your attention.'**
+  String reactionIgnoredWaiting(Object name);
+
+  /// No description provided for @reactionIgnoredTired.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} curls up while waiting for you.'**
+  String reactionIgnoredTired(Object name);
+
+  /// No description provided for @reactionIgnoredNudge.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} gently nudges your hand.'**
+  String reactionIgnoredNudge(Object name);
+
+  /// No description provided for @reactionFeedOne.
+  ///
+  /// In en, this message translates to:
+  /// **'That was delicious! {name} licks their little nose.'**
+  String reactionFeedOne(Object name);
+
+  /// No description provided for @reactionFeedTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is quiet and content after the tasty meal.'**
+  String reactionFeedTwo(Object name);
+
+  /// No description provided for @reactionFeedThree.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} looks satisfied and gives you a grateful nudge.'**
+  String reactionFeedThree(Object name);
+
+  /// No description provided for @reactionPlayOne.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} bounces forward, ready to play!'**
+  String reactionPlayOne(Object name);
+
+  /// No description provided for @reactionPlayTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} makes a playful little leap.'**
+  String reactionPlayTwo(Object name);
+
+  /// No description provided for @reactionPlayThree.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} watches the moving target with focused eyes.'**
+  String reactionPlayThree(Object name);
+
+  /// No description provided for @reactionPetOne.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} relaxes into your hand.'**
+  String reactionPetOne(Object name);
+
+  /// No description provided for @reactionPetTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} closes their eyes and enjoys the gentle touch.'**
+  String reactionPetTwo(Object name);
+
+  /// No description provided for @reactionPetThree.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} leans closer: that feels nice.'**
+  String reactionPetThree(Object name);
+
+  /// No description provided for @reactionCleanOne.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} feels fresh and proud.'**
+  String reactionCleanOne(Object name);
+
+  /// No description provided for @reactionCleanTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} shakes off and looks sparkling clean.'**
+  String reactionCleanTwo(Object name);
+
+  /// No description provided for @reactionDrinkOne.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} takes a refreshing drink and looks more comfortable.'**
+  String reactionDrinkOne(Object name);
+
+  /// No description provided for @reactionDrinkTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} laps the water happily.'**
+  String reactionDrinkTwo(Object name);
+
+  /// No description provided for @reactionEvolvedOne.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} grew up! Look how strong they are now.'**
+  String reactionEvolvedOne(Object name);
+
+  /// No description provided for @reactionEvolvedTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} celebrates the next step of their journey.'**
+  String reactionEvolvedTwo(Object name);
+
+  /// No description provided for @reactionIdleCheerful.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} seems cheerful and full of energy.'**
+  String reactionIdleCheerful(Object name);
+
+  /// No description provided for @reactionIdleClose.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} stays close to you.'**
+  String reactionIdleClose(Object name);
+
+  /// No description provided for @reactionLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} seems especially engaged when you pick {action}.'**
+  String reactionLearned(Object name, Object action);
 }
 
 class _AppLocalizationsDelegate

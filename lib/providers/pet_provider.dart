@@ -144,12 +144,7 @@ class PetNotifier extends StateNotifier<PetState?> {
     final pet = state;
     if (pet == null) return;
     try {
-      // No BuildContext here (the tick fires from a timer), so the text goes
-      // through the same delegate MaterialApp uses, against the language the
-      // app is actually displaying.
-      final locale = resolveAppLocale(_ref.read(appLanguageModeProvider)) ??
-          PlatformDispatcher.instance.locale;
-      final l10n = await AppLocalizations.delegate.load(locale);
+      final l10n = await _localizations();
       await NotificationService.showEvolution(
         title: l10n.grewUp(pet.name),
         body: l10n.lookHowBig,
@@ -159,6 +154,15 @@ class PetNotifier extends StateNotifier<PetState?> {
       // unhandled error from the simulation loop.
       debugPrint('Evolution notification failed: $error');
     }
+  }
+
+  /// Neither the notification loop nor a reaction has a BuildContext, so the
+  /// words are loaded through the same delegate MaterialApp uses, against the
+  /// language the app is actually displaying.
+  Future<AppLocalizations> _localizations() async {
+    final locale = resolveAppLocale(_ref.read(appLanguageModeProvider)) ??
+        PlatformDispatcher.instance.locale;
+    return AppLocalizations.delegate.load(locale);
   }
 
   void movePet(BehaviorDecision decision, Duration delta) {
@@ -275,7 +279,11 @@ class PetNotifier extends StateNotifier<PetState?> {
   Future<String?> react(String context) async {
     final pet = state;
     if (pet == null) return null;
-    return _ai.generateReaction(pet: pet, context: context);
+    return _ai.generateReaction(
+      pet: pet,
+      context: context,
+      l10n: await _localizations(),
+    );
   }
 
   Future<String?> chat(String text) async {

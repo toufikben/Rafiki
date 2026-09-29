@@ -439,4 +439,144 @@ class AppLocalizationsAr extends AppLocalizations {
   String remarkJokeFour(Object name) {
     return '$name يقول: ما الذي يمشي بلا أرجل؟ المطر... وأنا أكره أن ابتلله!';
   }
+
+  @override
+  String reactionGreetWarmOne(Object name) {
+    return 'يجري $name نحوك ويدلّك بنفسه.';
+  }
+
+  @override
+  String reactionGreetWarmTwo(Object name) {
+    return 'يصدر $name صوتًا فرحًا: لقد اشتقت إليك!';
+  }
+
+  @override
+  String reactionGreetWarmThree(Object name) {
+    return 'ينظر $name إليك بعينين تلمعان.';
+  }
+
+  @override
+  String reactionGreetShyOne(Object name) {
+    return 'يراقبك $name من قريب بحذر.';
+  }
+
+  @override
+  String reactionGreetShyTwo(Object name) {
+    return 'يحيّيك $name بصوت خافت.';
+  }
+
+  @override
+  String reactionGreetShyThree(Object name) {
+    return 'يقترب $name ببطء ليقول مرحبًا.';
+  }
+
+  @override
+  String reactionIgnoredHungry(Object name) {
+    return 'ينظر $name إلى وعاء الطعام ثم إليك.';
+  }
+
+  @override
+  String reactionIgnoredWaiting(Object name) {
+    return 'ينتظرك $name بهدوء.';
+  }
+
+  @override
+  String reactionIgnoredTired(Object name) {
+    return 'يتكور $name على نفسه وهو ينتظرك.';
+  }
+
+  @override
+  String reactionIgnoredNudge(Object name) {
+    return 'يدفع $name يدك برفق.';
+  }
+
+  @override
+  String reactionFeedOne(Object name) {
+    return 'لقد كان شهيًّا! يلحس $name أنفه.';
+  }
+
+  @override
+  String reactionFeedTwo(Object name) {
+    return 'يهدأ $name ويرتاح بعد الوجبة اللذيذة.';
+  }
+
+  @override
+  String reactionFeedThree(Object name) {
+    return 'يبدو على $name الرضا ويدفعك شكرًا.';
+  }
+
+  @override
+  String reactionPlayOne(Object name) {
+    return 'يقفز $name إلى الأمام مستعدًا للعب!';
+  }
+
+  @override
+  String reactionPlayTwo(Object name) {
+    return 'يقوم $name بقفزة صغيرة مرحة.';
+  }
+
+  @override
+  String reactionPlayThree(Object name) {
+    return 'يحدق $name في الهدف المتحرك بعين مركّزة.';
+  }
+
+  @override
+  String reactionPetOne(Object name) {
+    return 'يسترخي $name تحت يدك.';
+  }
+
+  @override
+  String reactionPetTwo(Object name) {
+    return 'يغلق $name عينيه ويستمتع باللمسة الناعمة.';
+  }
+
+  @override
+  String reactionPetThree(Object name) {
+    return 'يدنو $name أكثر: هذا ممتع.';
+  }
+
+  @override
+  String reactionCleanOne(Object name) {
+    return 'يشعر $name بالنظافة والفخر.';
+  }
+
+  @override
+  String reactionCleanTwo(Object name) {
+    return 'يهزّ $name جسده ويبدو نظيفًا لامعًا.';
+  }
+
+  @override
+  String reactionDrinkOne(Object name) {
+    return 'يشرب $name رشفة منعشة ويبدو أريح بال.';
+  }
+
+  @override
+  String reactionDrinkTwo(Object name) {
+    return 'يشرب $name الماء بسعادة.';
+  }
+
+  @override
+  String reactionEvolvedOne(Object name) {
+    return 'لقد كبر $name! انظر كم صار قويًّا.';
+  }
+
+  @override
+  String reactionEvolvedTwo(Object name) {
+    return 'يحتفل $name بخطوته الجديدة.';
+  }
+
+  @override
+  String reactionIdleCheerful(Object name) {
+    return 'يبدو $name مبتهجًا ومليئًا بالطاقة.';
+  }
+
+  @override
+  String reactionIdleClose(Object name) {
+    return 'يبقى $name قريبًا منك.';
+  }
+
+  @override
+  String reactionLearned(Object name, Object action) {
+    return 'يبدو $name أكثر حماسًا عندما تختار «$action».';
+  }
 }

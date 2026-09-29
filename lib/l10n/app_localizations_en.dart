@@ -440,4 +440,144 @@ class AppLocalizationsEn extends AppLocalizations {
   String remarkJokeFour(Object name) {
     return '$name says: what walks without any legs? The rain... and I hate getting wet!';
   }
+
+  @override
+  String reactionGreetWarmOne(Object name) {
+    return '$name runs over and rubs against you.';
+  }
+
+  @override
+  String reactionGreetWarmTwo(Object name) {
+    return '$name chirps happily: I missed you!';
+  }
+
+  @override
+  String reactionGreetWarmThree(Object name) {
+    return '$name looks up at you with bright eyes.';
+  }
+
+  @override
+  String reactionGreetShyOne(Object name) {
+    return '$name watches you carefully from nearby.';
+  }
+
+  @override
+  String reactionGreetShyTwo(Object name) {
+    return '$name gives a tiny welcoming sound.';
+  }
+
+  @override
+  String reactionGreetShyThree(Object name) {
+    return '$name slowly comes closer to say hello.';
+  }
+
+  @override
+  String reactionIgnoredHungry(Object name) {
+    return '$name looks at the food bowl and then at you.';
+  }
+
+  @override
+  String reactionIgnoredWaiting(Object name) {
+    return '$name waits patiently for your attention.';
+  }
+
+  @override
+  String reactionIgnoredTired(Object name) {
+    return '$name curls up while waiting for you.';
+  }
+
+  @override
+  String reactionIgnoredNudge(Object name) {
+    return '$name gently nudges your hand.';
+  }
+
+  @override
+  String reactionFeedOne(Object name) {
+    return 'That was delicious! $name licks their little nose.';
+  }
+
+  @override
+  String reactionFeedTwo(Object name) {
+    return '$name is quiet and content after the tasty meal.';
+  }
+
+  @override
+  String reactionFeedThree(Object name) {
+    return '$name looks satisfied and gives you a grateful nudge.';
+  }
+
+  @override
+  String reactionPlayOne(Object name) {
+    return '$name bounces forward, ready to play!';
+  }
+
+  @override
+  String reactionPlayTwo(Object name) {
+    return '$name makes a playful little leap.';
+  }
+
+  @override
+  String reactionPlayThree(Object name) {
+    return '$name watches the moving target with focused eyes.';
+  }
+
+  @override
+  String reactionPetOne(Object name) {
+    return '$name relaxes into your hand.';
+  }
+
+  @override
+  String reactionPetTwo(Object name) {
+    return '$name closes their eyes and enjoys the gentle touch.';
+  }
+
+  @override
+  String reactionPetThree(Object name) {
+    return '$name leans closer: that feels nice.';
+  }
+
+  @override
+  String reactionCleanOne(Object name) {
+    return '$name feels fresh and proud.';
+  }
+
+  @override
+  String reactionCleanTwo(Object name) {
+    return '$name shakes off and looks sparkling clean.';
+  }
+
+  @override
+  String reactionDrinkOne(Object name) {
+    return '$name takes a refreshing drink and looks more comfortable.';
+  }
+
+  @override
+  String reactionDrinkTwo(Object name) {
+    return '$name laps the water happily.';
+  }
+
+  @override
+  String reactionEvolvedOne(Object name) {
+    return '$name grew up! Look how strong they are now.';
+  }
+
+  @override
+  String reactionEvolvedTwo(Object name) {
+    return '$name celebrates the next step of their journey.';
+  }
+
+  @override
+  String reactionIdleCheerful(Object name) {
+    return '$name seems cheerful and full of energy.';
+  }
+
+  @override
+  String reactionIdleClose(Object name) {
+    return '$name stays close to you.';
+  }
+
+  @override
+  String reactionLearned(Object name, Object action) {
+    return '$name seems especially engaged when you pick $action.';
+  }
 }
