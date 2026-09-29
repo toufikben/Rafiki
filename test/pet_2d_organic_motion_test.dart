@@ -12,13 +12,19 @@ import 'package:rafiq/render/pet_2d/springs.dart';
 /// anything. Two poses that differ only in one channel must move ink.
 class _PathAreaCanvas implements Canvas {
   double _area = 0;
+  double _rightMost = -double.infinity;
 
   double get paintedArea => _area;
+
+  /// The front edge of everything drawn. The muzzle is the dog's rightmost part
+  /// in the design space, so this is where its nose ended up.
+  double get frontEdge => _rightMost;
 
   @override
   void drawPath(Path path, Paint paint) {
     final bounds = path.getBounds();
     _area += bounds.width * bounds.height;
+    if (bounds.right > _rightMost) _rightMost = bounds.right;
   }
 
   @override
@@ -29,6 +35,14 @@ double _inkFor(DogPose pose) {
   final canvas = _PathAreaCanvas();
   FlatDogPainter(pose: pose).paint(canvas, const Size(400, 400));
   return canvas.paintedArea;
+}
+
+/// How far forward the dog's ink reaches, in the 400x400 canvas the tests paint
+/// into. Bigger means the nose is further forward.
+double _frontFor(DogPose pose) {
+  final canvas = _PathAreaCanvas();
+  FlatDogPainter(pose: pose).paint(canvas, const Size(400, 400));
+  return canvas.frontEdge;
 }
 
 /// The moments a blink starts, sampled at 60 fps.
@@ -170,6 +184,31 @@ void main() {
 
       expect(_inkFor(lashed), isNot(closeTo(_inkFor(relaxed), 1.0)),
           reason: 'tailMid and tailTip never reach the canvas');
+    });
+  });
+
+  group('a pat leaves a mark', () {
+    test('the reaction channel reaches the canvas', () {
+      const resting = DogPose();
+      const startled = DogPose(reaction: 0.7);
+
+      expect(
+        _inkFor(startled),
+        isNot(closeTo(_inkFor(resting), 1.0)),
+        reason: 'nothing draws pose.reaction, so a pat is invisible',
+      );
+    });
+
+    test('a flinch draws the nose back and a shove sends it forward', () {
+      // The sign is the whole meaning of the channel: pat() impulses it
+      // positive and drag() negative, so positive has to read as the head
+      // pulling away from the hand and negative as leaning into the pull.
+      final resting = _frontFor(const DogPose());
+
+      expect(_frontFor(const DogPose(reaction: 0.7)), lessThan(resting),
+          reason: 'a flinch should take the muzzle away from the hand');
+      expect(_frontFor(const DogPose(reaction: -0.7)), greaterThan(resting),
+          reason: 'being dragged should lean the dog into the pull');
     });
   });
 }
