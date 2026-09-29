@@ -1,36 +1,33 @@
 import 'package:flutter/material.dart';
 
+import '../../core/models/behavior_type.dart';
+
 class ManualTestControls extends StatelessWidget {
   const ManualTestControls({
     super.key,
     required this.enabled,
     required this.selectedMood,
-    required this.selectedClip,
+    required this.selectedBehavior,
     required this.onToggle,
     required this.onMoodSelected,
-    required this.onClipSelected,
+    required this.onBehaviorSelected,
     required this.onReset,
   });
 
   final bool enabled;
   final String selectedMood;
-  final String selectedClip;
+  final BehaviorType selectedBehavior;
   final ValueChanged<bool> onToggle;
   final ValueChanged<String> onMoodSelected;
-  final ValueChanged<String> onClipSelected;
+  final ValueChanged<BehaviorType> onBehaviorSelected;
   final VoidCallback onReset;
 
-  static const moods = <String>['neutral', 'happy', 'sad', 'sleepy', 'stressed'];
-  static const clips = <String>[
-    'Idle',
-    'Walk',
-    'Run',
-    'Play',
-    'Sleep',
-    'Eat',
-    'Drink',
-    'Happy',
-    'Sad',
+  static const moods = <String>[
+    'neutral',
+    'happy',
+    'sad',
+    'sleepy',
+    'stressed'
   ];
 
   @override
@@ -80,19 +77,22 @@ class ManualTestControls extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             const Text(
-              'Movement / clip',
+              'Behavior',
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: clips
+              children: BehaviorType.values
                   .map(
-                    (clip) => ChoiceChip(
-                      label: Text(clip),
-                      selected: selectedClip == clip,
-                      onSelected: enabled ? (_) => onClipSelected(clip) : null,
+                    (behavior) => ChoiceChip(
+                      // The raw enum name, so what a tester taps is what the
+                      // engine and the diagnostics log call it.
+                      label: Text(behavior.name),
+                      selected: selectedBehavior == behavior,
+                      onSelected:
+                          enabled ? (_) => onBehaviorSelected(behavior) : null,
                     ),
                   )
                   .toList(),

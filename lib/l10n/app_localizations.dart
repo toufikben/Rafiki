@@ -362,24 +362,6 @@ abstract class AppLocalizations {
   /// **'Stop response'**
   String get stopResponse;
 
-  /// No description provided for @hudLoading.
-  ///
-  /// In en, this message translates to:
-  /// **'Loading'**
-  String get hudLoading;
-
-  /// No description provided for @hudFallbackActive.
-  ///
-  /// In en, this message translates to:
-  /// **'Fallback active'**
-  String get hudFallbackActive;
-
-  /// No description provided for @hudPrototypeReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Prototype ready'**
-  String get hudPrototypeReady;
-
   /// No description provided for @hudUnknown.
   ///
   /// In en, this message translates to:
@@ -722,17 +704,65 @@ abstract class AppLocalizations {
   /// **'Motion: {motion}'**
   String hudMotion(Object motion);
 
-  /// No description provided for @hud3d.
+  /// No description provided for @behaviorIdle.
   ///
   /// In en, this message translates to:
-  /// **'3D: {status}'**
-  String hud3d(Object status);
+  /// **'Resting'**
+  String get behaviorIdle;
 
-  /// No description provided for @renderer2d.
+  /// No description provided for @behaviorWalking.
   ///
   /// In en, this message translates to:
-  /// **'2D renderer'**
-  String get renderer2d;
+  /// **'Walking'**
+  String get behaviorWalking;
+
+  /// No description provided for @behaviorRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get behaviorRunning;
+
+  /// No description provided for @behaviorSleeping.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleeping'**
+  String get behaviorSleeping;
+
+  /// No description provided for @behaviorEating.
+  ///
+  /// In en, this message translates to:
+  /// **'Eating'**
+  String get behaviorEating;
+
+  /// No description provided for @behaviorPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing'**
+  String get behaviorPlaying;
+
+  /// No description provided for @behaviorFollowingCursor.
+  ///
+  /// In en, this message translates to:
+  /// **'Following your finger'**
+  String get behaviorFollowingCursor;
+
+  /// No description provided for @behaviorHiding.
+  ///
+  /// In en, this message translates to:
+  /// **'Hiding'**
+  String get behaviorHiding;
+
+  /// No description provided for @behaviorBegging.
+  ///
+  /// In en, this message translates to:
+  /// **'Begging'**
+  String get behaviorBegging;
+
+  /// No description provided for @behaviorCelebrating.
+  ///
+  /// In en, this message translates to:
+  /// **'Celebrating'**
+  String get behaviorCelebrating;
 
   /// No description provided for @moodNeutral.
   ///

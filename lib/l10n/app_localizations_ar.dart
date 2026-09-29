@@ -146,15 +146,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get stopResponse => 'إيقاف الرد';
 
   @override
-  String get hudLoading => 'جارٍ التحميل';
-
-  @override
-  String get hudFallbackActive => 'النسخة الاحتياطية مفعّلة';
-
-  @override
-  String get hudPrototypeReady => 'النموذج الأولي جاهز';
-
-  @override
   String get hudUnknown => 'غير معروف';
 
   @override
@@ -359,12 +350,34 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String hud3d(Object status) {
-    return 'ثلاثي الأبعاد: $status';
-  }
+  String get behaviorIdle => 'يرتاح';
 
   @override
-  String get renderer2d => 'راسم ثنائي الأبعاد';
+  String get behaviorWalking => 'يمشي';
+
+  @override
+  String get behaviorRunning => 'يجري';
+
+  @override
+  String get behaviorSleeping => 'نائم';
+
+  @override
+  String get behaviorEating => 'يأكل';
+
+  @override
+  String get behaviorPlaying => 'يلعب';
+
+  @override
+  String get behaviorFollowingCursor => 'يتبع إصبعك';
+
+  @override
+  String get behaviorHiding => 'يختبئ';
+
+  @override
+  String get behaviorBegging => 'يطلب طعامًا';
+
+  @override
+  String get behaviorCelebrating => 'يحتفل';
 
   @override
   String get moodNeutral => 'محايد';

@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rafiq/ai/recommended_models.dart';
-import 'package:rafiq/render/dog_animation_controller.dart';
 
 void main() {
   group('Recommended local models', () {
@@ -26,29 +25,6 @@ void main() {
         );
       }
       expect(modelStorageGuidance(), contains('Wi-Fi'));
-    });
-  });
-
-  group('Dog clip name tolerance', () {
-    test('normalizes exporter case differences to contract names', () {
-      expect(normalizeDogClipName('idle'), 'Idle');
-      expect(normalizeDogClipName('  WALK '), 'Walk');
-      expect(normalizeDogClipName('Sleep'), 'Sleep');
-      expect(normalizeDogClipName('unknownClip'), 'unknownClip');
-    });
-
-    test('resolves against available GLB clips case-insensitively', () {
-      const available = <String>['idle', 'walk', 'Run'];
-      expect(resolveDogClipName(available, 'Idle'), 'idle');
-      expect(resolveDogClipName(available, 'WALK'), 'walk');
-      expect(resolveDogClipName(available, 'run'), 'Run');
-      expect(resolveDogClipName(available, 'Play'), isNull);
-      expect(resolveDogClipName(available, '  '), isNull);
-    });
-
-    test('prefers exact matches when several casings exist', () {
-      const available = <String>['idle', 'Idle'];
-      expect(resolveDogClipName(available, 'Idle'), 'Idle');
     });
   });
 }

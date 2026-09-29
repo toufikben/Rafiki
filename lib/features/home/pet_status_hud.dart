@@ -1,28 +1,24 @@
 import 'package:flutter/material.dart';
 
+import '../../core/models/behavior_type.dart';
 import '../../core/models/pet_state.dart';
 import '../../l10n/app_localizations.dart';
-import '../../render/dog_scene_view.dart';
 
 class PetStatusHud extends StatelessWidget {
   const PetStatusHud({
     super.key,
     required this.pet,
-    required this.animationClip,
-    required this.sceneStatus,
+    required this.behavior,
   });
 
   final PetState pet;
-  final String animationClip;
-  final DogSceneStatus sceneStatus;
+  final BehaviorType behavior;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final moodLabel = _moodLabel(l10n, pet.mood);
-    // Animation clip names identify GLB assets, so they stay as-is.
-    final motionLabel = _titleCase(animationClip);
-    final sceneLabel = _sceneLabel(l10n, sceneStatus);
+    final motionLabel = _behaviorLabel(l10n, behavior);
     return Card(
       margin: EdgeInsets.zero,
       color: Colors.black.withValues(alpha: 0.68),
@@ -46,28 +42,15 @@ class PetStatusHud extends StatelessWidget {
             Semantics(
               label: motionLabel,
               child: _StatusChip(
-                icon: Icons.directions_run,
+                icon: _behaviorIcon(behavior),
                 label: l10n.hudMotion(motionLabel),
-                color: Colors.lightBlueAccent,
-              ),
-            ),
-            Semantics(
-              label: sceneLabel,
-              child: _StatusChip(
-                icon: _sceneIcon(sceneStatus),
-                label: l10n.hud3d(sceneLabel),
-                color: _sceneColor(sceneStatus),
+                color: _behaviorColor(behavior),
               ),
             ),
           ],
         ),
       ),
     );
-  }
-
-  static String _titleCase(String value) {
-    if (value.isEmpty) return 'Unknown';
-    return value[0].toUpperCase() + value.substring(1).toLowerCase();
   }
 
   static String _moodLabel(AppLocalizations l10n, String mood) =>
@@ -97,26 +80,38 @@ class PetStatusHud extends StatelessWidget {
         _ => Colors.white70,
       };
 
-  static IconData _sceneIcon(DogSceneStatus status) => switch (status) {
-        DogSceneStatus.loading => Icons.hourglass_top,
-        DogSceneStatus.ready => Icons.view_in_ar,
-        DogSceneStatus.error => Icons.warning_amber,
-        DogSceneStatus.notApplicable => Icons.auto_awesome,
+  static String _behaviorLabel(AppLocalizations l10n, BehaviorType type) =>
+      switch (type) {
+        BehaviorType.idle => l10n.behaviorIdle,
+        BehaviorType.walking => l10n.behaviorWalking,
+        BehaviorType.running => l10n.behaviorRunning,
+        BehaviorType.sleeping => l10n.behaviorSleeping,
+        BehaviorType.eating => l10n.behaviorEating,
+        BehaviorType.playing => l10n.behaviorPlaying,
+        BehaviorType.followingCursor => l10n.behaviorFollowingCursor,
+        BehaviorType.hiding => l10n.behaviorHiding,
+        BehaviorType.begging => l10n.behaviorBegging,
+        BehaviorType.celebrating => l10n.behaviorCelebrating,
       };
 
-  static Color _sceneColor(DogSceneStatus status) => switch (status) {
-        DogSceneStatus.loading => Colors.orangeAccent,
-        DogSceneStatus.ready => Colors.greenAccent,
-        DogSceneStatus.error => Colors.redAccent,
-        DogSceneStatus.notApplicable => Colors.white70,
+  static IconData _behaviorIcon(BehaviorType type) => switch (type) {
+        BehaviorType.sleeping => Icons.bedtime,
+        BehaviorType.eating || BehaviorType.begging => Icons.restaurant,
+        BehaviorType.playing ||
+        BehaviorType.celebrating =>
+          Icons.sports_esports,
+        BehaviorType.running => Icons.directions_run,
+        BehaviorType.followingCursor => Icons.touch_app,
+        BehaviorType.hiding => Icons.visibility_off,
+        _ => Icons.wb_sunny,
       };
 
-  static String _sceneLabel(AppLocalizations l10n, DogSceneStatus status) =>
-      switch (status) {
-        DogSceneStatus.loading => l10n.hudLoading,
-        DogSceneStatus.ready => l10n.hudPrototypeReady,
-        DogSceneStatus.error => l10n.hudFallbackActive,
-        DogSceneStatus.notApplicable => l10n.renderer2d,
+  static Color _behaviorColor(BehaviorType type) => switch (type) {
+        BehaviorType.sleeping => Colors.deepPurpleAccent,
+        BehaviorType.eating || BehaviorType.begging => Colors.orangeAccent,
+        BehaviorType.playing || BehaviorType.celebrating => Colors.amberAccent,
+        BehaviorType.hiding => Colors.blueGrey,
+        _ => Colors.lightBlueAccent,
       };
 }
 

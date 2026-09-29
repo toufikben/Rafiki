@@ -148,15 +148,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stopResponse => 'Stop response';
 
   @override
-  String get hudLoading => 'Loading';
-
-  @override
-  String get hudFallbackActive => 'Fallback active';
-
-  @override
-  String get hudPrototypeReady => 'Prototype ready';
-
-  @override
   String get hudUnknown => 'Unknown';
 
   @override
@@ -360,12 +351,34 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String hud3d(Object status) {
-    return '3D: $status';
-  }
+  String get behaviorIdle => 'Resting';
 
   @override
-  String get renderer2d => '2D renderer';
+  String get behaviorWalking => 'Walking';
+
+  @override
+  String get behaviorRunning => 'Running';
+
+  @override
+  String get behaviorSleeping => 'Sleeping';
+
+  @override
+  String get behaviorEating => 'Eating';
+
+  @override
+  String get behaviorPlaying => 'Playing';
+
+  @override
+  String get behaviorFollowingCursor => 'Following your finger';
+
+  @override
+  String get behaviorHiding => 'Hiding';
+
+  @override
+  String get behaviorBegging => 'Begging';
+
+  @override
+  String get behaviorCelebrating => 'Celebrating';
 
   @override
   String get moodNeutral => 'Neutral';

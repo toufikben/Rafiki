@@ -10,7 +10,7 @@ This document records the implementation state at the time of the GitHub upload.
 
 ### Batch 2 — 3D scene foundation
 
-**Status: complete for the current vertical slice.** `flutter_scene` is active on the Android 3D path. `DogSceneView` loads `assets/models/dog/dog.glb`, adds the environment and keeps the 2D renderer as a safe fallback if the asset fails to load. The current asset is an original stylized prototype, not the final production rig.
+**Status: complete, then removed.** This batch shipped `flutter_scene`, `DogSceneView` and `assets/models/dog/dog.glb` as a working Android 3D path, with the 2D renderer kept as a fallback if the asset failed to load. Batch 14 retired the whole path: the user chose the flat 2D companion, so the scene renderer, its GLB asset and its dependency are no longer in the tree. The history of what was built stays here and in Batches 3, 5 and 8.
 
 ### Batch 3 — Secondary animal motion
 
@@ -50,7 +50,7 @@ The Android-focused bone-weight, PBR material, texture, memory and GPU budget is
 
 ### Visual integration — Home scene status HUD
 
-**Status: implemented.** The home scene now overlays a live status card above the animal viewport. It shows the current mood from `PetState`, the selected movement clip from `DogAnimationController`, and the 3D scene state (`Loading`, `Prototype ready`, `Fallback active`, or `2D renderer`). `DogSceneView` reports its load state to the HUD while preserving the existing 2D fallback when the GLB is unavailable.
+**Status: implemented, then redrawn by Batch 14.** The home scene overlays a live status card above the animal viewport. It shows the current mood from `PetState` and what the pet is doing as a `BehaviorType`; the third chip used to report the 3D scene state (`Loading`, `Prototype ready`, `Fallback active`, `2D renderer`) and went away with the 3D renderer.
 
 The same viewport now exposes a manual test-controls button. It can temporarily override the mood and select any contract clip directly (`Idle`, `Walk`, `Run`, `Play`, `Sleep`, `Eat`, `Drink`, `Happy`, or `Sad`), sends the selected clip to the runtime when authored animation data exists, and includes a reset action that returns to the automatic behavior loop. Accessibility labels/tooltips were added to the manual-control switch, chat send/stop action, pet action buttons, and installed-model deletion action; GitHub Actions verified this change with analysis, tests, and a debug APK.
 
@@ -96,16 +96,29 @@ The same viewport now exposes a manual test-controls button. It can temporarily 
 
 Deliberately still English: model catalog labels, licenses and notes plus `modelStorageGuidance()` (asset data rather than UI copy), the diagnostics report body (it is pasted to a developer), Android notification channel names (the platform caches them at first creation), file names, and the manual test controls sheet (QA-only surface).
 
+### Batch 14 — Flat 2D companion: room to roam, feelings, and a voice (user-requested)
+
+**Status: implemented and locally verified (`flutter analyze` clean, 269 tests green); awaiting the on-device review that decides whether the look stays.** The user asked for a companion that is much smaller and free to move, that does not sit on top of the phone's own work, that shows more feelings with matching sounds, and that talks back through a bubble above its head — "بالخصوص في وضع عائم".
+
+- **Layout is one source of truth.** `FlatPetLayout` scales the 220x190 design through a single knob (`FloatingPetView.petScale`), stands the animal on ground at 0.88 of the viewport, and publishes `bodyRect` — the padded box the pet is allowed to be touched in. `FlatDogStage` writes that box to a notifier every frame, so a roaming pet keeps its hit test honest without rebuilding the widget tree.
+- **The screen belongs to the user again.** Touches outside `bodyRect` are refused, so empty air above and around the dog reaches whatever is behind. The floating window is a 140x200 stamp (`FloatingService.windowWidth/windowHeight`) rather than a stage.
+- **Feelings are derived, not authored.** `emotionFor(mood, stress)` feeds spring channels for the brow, mouth and a trembling eye, so a change of mood reads as the same dog coming round; each emotion has its own sound.
+- **The pet starts the conversation.** `lib/ai/pet_remarks.dart` picks a line by need (hunger, thirst, tiredness, loneliness, playfulness), and when nothing hurts it tells a joke out of a rotating set — in Arabic and English. Most ticks stay silent (`_silentAboveRoll`), so it is a companion rather than a clock.
+- **Words appear above the head.** `SpeechBubble` holds the current line; `SpeechBubbleLayer` anchors it to the pet's own box and keeps it inside the viewport. `RemarkTicker` is the single speaking schedule the home screen and the floating stamp share, and `OverlayPetApp` gives the overlay isolate its own translations and locale.
+
+- **The answers are in the user's language too.** `AIService.generateReaction` takes the `AppLocalizations` it should speak in, and `PetNotifier` loads that catalogue through the same delegate `MaterialApp` uses, because a timer-driven reaction has no `BuildContext`. Every greeting, feeding, play, petting, cleaning, drinking and evolution line now exists in both ARB files, and a test draws each context eight times in Arabic and rejects any Latin letter.
+- **The 3D track is gone, not hidden.** `lib/render/dog_{scene_view,animation_controller,animation_runtime,environment,interaction_motion,secondary_motion}.dart`, `assets/models/dog/`, `hook/build.dart`, `flutter_scene_generated/`, the `flutter_scene`/`vector_math`/`hooks` dependencies and the 2D/3D toggle are deleted. The status HUD lost its "3D: …" chip and now names what the pet is *doing* — `BehaviorType` through ten new ARB keys — which also means the manual test sheet overrides the behaviour the flat stage actually draws, instead of a GLB clip name nothing reads.
+
+One known cost of the stamp: a bubble needs headroom, so the window is 60 points taller than the pet. See *Known remaining gaps*.
+
 ## Known remaining gaps
 
 | Gap | Why it matters | Planned batch |
 |---|---|---|
-| Production rigged `dog.glb` and authored clips absent | Current original GLB is a functional stylized prototype; final reference-quality animation is still needed | 8 |
 | No bundled LocalLLM binary | Models are large and license-specific; the deterministic offline fallback remains available | 9 |
 | Model install UI exists but is unproven on devices | The dialog is wired end to end, yet no physical-device run has confirmed install, link or vault paths | 9 |
-| 3D visual QA on physical devices pending | Build success is not visual or performance proof | 8–10 |
 | Generated APK is a debug artifact | Suitable for development smoke tests only, not store distribution | 11 |
-| Real-device smoke test for touch/audio/3D pending | Build success does not prove visual, audio or GPU behavior on Android hardware | Beta / 8–10 |
+| Real-device smoke test for touch and audio pending | Build success does not prove visual, audio or GPU behavior on Android hardware | Beta / 8–10 |
 | APK size optimization pending | Current debug artifact is large because native and model-related dependencies are included | Beta / 9–11 |
 | Test ad and purchase identifiers | Must be replaced before release | 11 |
 | Release signing and Play Console metadata | Required for publication | 11–12 |
@@ -115,10 +128,20 @@ Deliberately still English: model catalog labels, licenses and notes plus `model
 | Some tests still wait on wall-clock time | `pet_notifier_test` sleeps 1.6 s to observe the 1 Hz tick; the premium test had the same shape and was made deterministic via `PetNotifier.persistedToDisk`, but a fake clock would remove the class of flake | 10 |
 | Stock Flutter app icon | `mipmap-*` still carry the default icon; no `flutter_launcher_icons` wiring | 11–12 |
 | Stock Flutter splash screen | Debug builds show the default Flutter logo splash; no branded `flutter_native_splash` story | 11–12 |
+| The floating stamp still claims its whole 140x200 rectangle | `OverlayFlag.defaultFlag` is touch-modal, so the headroom a speech bubble needs is screen the user cannot tap; shrinking the bubble, or resizing the window only while the pet speaks, is the way out | 14 |
+| The overlay reads the pet once at startup | A stamp that lives for hours speaks about the needs it was created with; it needs a refresh, or a line of its own from the main isolate | 14 |
+| Flat 2D dog has never been reviewed on the phone | Tests prove geometry and timing, not that the animal looks alive | 14 |
+| The flat dog glides instead of walking | `followingCursor` moves the body but leaves the stride at zero, so the paws never step; feet also slide because one hip rotation drives a whole leg | 14 |
+| Landing and tail are stiff | No squash or stretch on a hop or a landing, and the tail is one rigid curl instead of a wave along its segments | 14 |
+| The face keeps a metronome | Blinks arrive at an exact interval and both ears always droop together, so the pet reads as a machine rather than an animal; the `reaction` pose channel is dead code | 14 |
 
 ## Latest verification
 
-The latest GitHub Actions verification is PR #9 (`ai/rafiq-l10n-rtl`, commit `53c5715`, run `36431702988`): Isar source generation, `flutter analyze` with zero issues, the automated suite at 66 passing tests, and `flutter build apk --debug` all succeeded, with the debug APK uploaded as an artifact. The release APK job still fails on purpose until production identifiers and release signing are configured. That run was repeated twice more (attempts 2 and 3) to confirm the premium-entitlement test is no longer timing-dependent; all three attempts were green. The localization slice itself first went green on run `36428994867` after two CI-caught defects: an unused local plus a redundant `dart:ui` import, and a widget-test probe that omitted `GlobalCupertinoLocalizations` and so made Flutter treat Arabic as unsupported. Earlier, commit `7ab6aec` on the consolidation branch passed the same gates (run `36053146407`). Physical-device visual, accessibility, audio, and performance verification is still required, as is a native-speaker read of the Arabic copy.
+The latest GitHub Actions verification of the localization branch is PR #9 (`ai/rafiq-l10n-rtl`, commit `53c5715`, run `36431702988`): Isar source generation, `flutter analyze` with zero issues, the automated suite at 66 passing tests, and `flutter build apk --debug` all succeeded, with the debug APK uploaded as an artifact. The release APK job still fails on purpose until production identifiers and release signing are configured. That run was repeated twice more (attempts 2 and 3) to confirm the premium-entitlement test is no longer timing-dependent; all three attempts were green. The localization slice itself first went green on run `36428994867` after two CI-caught defects: an unused local plus a redundant `dart:ui` import, and a widget-test probe that omitted `GlobalCupertinoLocalizations` and so made Flutter treat Arabic as unsupported. Earlier, commit `7ab6aec` on the consolidation branch passed the same gates (run `36053146407`).
+
+The floating-bubble slice (`a712de2`) passed the same gates on run `36513262694` with 271 tests, and the localized-reactions slice (`ec5e7de`) on run `36514706338` with 274 tests and a debug APK. The 3D-removal commit that follows them is verified locally only (`flutter analyze` clean, 269 tests green) until its own run reports.
+
+On the physical device, run `36514706338`'s debug APK installed on a Realme RMX3910 over ADB ("Performing Streamed Install / Success"), `com.rafiq.app/.MainActivity` started and its process stayed alive. No pixels were seen: the phone's keyguard was up, ColorOS returned an all-black `screencap` behind it, and `appops set ... SYSTEM_ALERT_WINDOW` was refused for the shell user, so the floating stamp could not be enabled either. A human has to unlock the phone before any visual claim is possible.
 
 ## Release gates
 
@@ -126,7 +149,7 @@ A production release should not be tagged until the following gates are all gree
 
 1. Clean checkout builds with documented Flutter, Java and Android SDK versions.
 2. `flutter analyze`, `flutter test`, and a release APK/AAB build pass.
-3. Final GLB, textures and animations are licensed, optimized and visually verified.
+3. The flat 2D companion, its sounds and any remaining bundled art are licensed, optimized and reviewed on a real device.
 4. Local chat works with and without an installed model, with a clear privacy boundary.
 5. Test ad IDs, test purchase IDs and debug signing are absent from the release flavor.
 6. Data deletion, consent, notification and model-storage behavior are documented and tested.

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../ai/learning_profile.dart';
 import '../../ai/pet_remarks.dart';
 import '../../core/constants/pet_species.dart';
+import '../../core/models/behavior_type.dart';
 import '../../core/models/pet_state.dart';
 import '../../core/utils/diag_log.dart';
 import '../../core/utils/keyboard_settle.dart';
@@ -17,8 +18,6 @@ import '../../render/pet_2d/flat_dog_stage.dart';
 import '../../render/pet_2d/pet_emotion.dart';
 import '../../render/pet_2d/pet_speech_bubble.dart';
 import '../../render/pet_2d/pet_touch_response.dart';
-import '../../render/dog_animation_controller.dart';
-import '../../render/dog_scene_view.dart';
 import '../../services/ad_service.dart';
 import '../../services/audio_service.dart';
 import '../../services/interaction_sounds.dart';
@@ -38,16 +37,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _animController;
   final BehaviorEngine _engine = BehaviorEngine();
-  final DogAnimationController _dogAnimationController =
-      DogAnimationController();
-  final ValueNotifier<String> _currentDogClip = ValueNotifier('Idle');
   final DogAudioController _dogAudio = DogAudioController();
-  DogSceneStatus _dogSceneStatus = DogSceneStatus.loading;
   bool _manualControlsEnabled = false;
   String _manualMood = 'neutral';
-  String _manualClip = 'Idle';
   Timer? _behaviorTimer;
   Offset _cursor = const Offset(200, 400);
+
+  /// The behaviour the picture should show right now, in the tester's words
+  /// when manual control is on and the simulation's otherwise. It lives in a
+  /// notifier because the engine changes it without rebuilding this widget, and
+  /// the HUD has to follow along.
+  final ValueNotifier<BehaviorType> _motion =
+      ValueNotifier<BehaviorType>(BehaviorType.idle);
 
   /// The flat 2D pet and the layer that answers the user's hand. Kept per
   /// screen because the motion carries history: springs must not reset when a
@@ -55,9 +56,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   final DogMotion _flatMotion = DogMotion(seed: DateTime.now().millisecond);
   late final PetTouchResponse _flatTouch =
       PetTouchResponse(motion: _flatMotion);
-
-  /// Which renderer draws the dog. The user decides, by eye, which one stays.
-  bool _useFlatDog = true;
 
   /// The touch box the dog is allowed to claim, kept in a notifier so a
   /// roaming pet does not rebuild the widget tree.
@@ -122,18 +120,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
     if (_manualControlsEnabled) {
       pet.mood = _manualMood;
-      pet.currentBehavior = _manualClip.toLowerCase();
-      if (_currentDogClip.value != _manualClip) {
-        _currentDogClip.value = _manualClip;
-      }
-    } else {
-      final animation = _dogAnimationController.select(
-        pet: pet,
-        behavior: decision.type,
-      );
-      if (_currentDogClip.value != animation.clip) {
-        _currentDogClip.value = animation.clip;
-      }
+      pet.currentBehavior = _motion.value.name;
+    } else if (_motion.value != _engine.currentBehavior) {
+      _motion.value = _engine.currentBehavior;
     }
     _dogAudio.tick(behavior: decision.type, speed: decision.speed);
     // The mood the simulation holds becomes a feeling the pet can be seen and
@@ -155,7 +144,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _behaviorTimer?.cancel();
     _remarks.stop();
     _animController.dispose();
-    _currentDogClip.dispose();
+    _motion.dispose();
     _petHitRegion.dispose();
     _speech.dispose();
     _dogAudio.dispose();
@@ -283,71 +272,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   }
 
   Widget _buildPetViewport(PetState pet) {
-    final fallback = AnimatedBuilder(
-      animation: _animController,
-      builder: (context, _) {
-        return CustomPaint(
-          painter: PetPainter(
-            pet: pet,
-            behavior: _engine.currentBehavior,
-            animationTime: _animController.value * 60,
-            scale: 1.0,
-          ),
-          child: const SizedBox.expand(),
-        );
-      },
-    );
-
     if (pet.species == PetSpecies.dog) {
       return Stack(
         fit: StackFit.expand,
         children: [
-          if (_useFlatDog)
-            FlatDogStage(
-              motion: _flatMotion,
-              touch: _flatTouch,
-              animation: _animController,
-              behavior: () => _engine.currentBehavior,
-              velocityX: () => pet.velocityX,
-              world: () => Offset(
-                pet.posX / BehaviorEngine.worldWidth,
-                pet.posY / BehaviorEngine.worldHeight,
-              ),
-              onCursor: (position) => _cursor = position,
-              hitRegion: _petHitRegion,
-            )
-          else
-            GestureDetector(
-              onPanUpdate: (details) => _cursor = details.localPosition,
-              onTapDown: (details) => _cursor = details.localPosition,
-              child: fallback,
+          FlatDogStage(
+            motion: _flatMotion,
+            touch: _flatTouch,
+            animation: _animController,
+            behavior: () => _motion.value,
+            velocityX: () => pet.velocityX,
+            world: () => Offset(
+              pet.posX / BehaviorEngine.worldWidth,
+              pet.posY / BehaviorEngine.worldHeight,
             ),
-          if (!_useFlatDog)
-            DogSceneView(
-              onStatusChanged: _onDogSceneStatusChanged,
-              requestedAnimation: _currentDogClip,
-            ),
+            onCursor: (position) => _cursor = position,
+            hitRegion: _petHitRegion,
+          ),
           Positioned(
             top: 16,
             left: 16,
             right: 16,
-            child: ValueListenableBuilder<String>(
-              valueListenable: _currentDogClip,
-              builder: (context, clip, _) => PetStatusHud(
-                pet: pet,
-                animationClip: clip,
-                sceneStatus: _useFlatDog
-                    ? DogSceneStatus.notApplicable
-                    : _dogSceneStatus,
-              ),
-            ),
-          ),
-          Positioned(
-            top: 16,
-            right: 16,
-            child: _RendererToggle(
-              isFlat: _useFlatDog,
-              onChanged: (value) => setState(() => _useFlatDog = value),
+            child: ValueListenableBuilder<BehaviorType>(
+              valueListenable: _motion,
+              builder: (context, motion, _) =>
+                  PetStatusHud(pet: pet, behavior: motion),
             ),
           ),
           _speechLayer(),
@@ -361,7 +310,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         GestureDetector(
           onPanUpdate: (details) => _cursor = details.localPosition,
           onTapDown: (details) => _cursor = details.localPosition,
-          child: fallback,
+          child: AnimatedBuilder(
+            animation: _animController,
+            builder: (context, _) {
+              return CustomPaint(
+                painter: PetPainter(
+                  pet: pet,
+                  behavior: _motion.value,
+                  animationTime: _animController.value * 60,
+                  scale: 1.0,
+                ),
+                child: const SizedBox.expand(),
+              );
+            },
+          ),
         ),
         _speechLayer(),
       ],
@@ -404,11 +366,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
   }
 
-  void _onDogSceneStatusChanged(DogSceneStatus status) {
-    if (!mounted || _dogSceneStatus == status) return;
-    setState(() => _dogSceneStatus = status);
-  }
-
   Future<void> _showManualControls() async {
     await showModalBottomSheet<void>(
       context: context,
@@ -417,7 +374,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         builder: (context, setSheetState) => ManualTestControls(
           enabled: _manualControlsEnabled,
           selectedMood: _manualMood,
-          selectedClip: _manualClip,
+          selectedBehavior: _motion.value,
           onToggle: (enabled) {
             setState(() => _manualControlsEnabled = enabled);
             setSheetState(() {});
@@ -426,21 +383,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             setState(() => _manualMood = mood);
             setSheetState(() {});
           },
-          onClipSelected: (clip) {
-            setState(() {
-              _manualClip = clip;
-              _manualControlsEnabled = true;
-            });
-            _currentDogClip.value = clip;
+          onBehaviorSelected: (behavior) {
+            setState(() => _manualControlsEnabled = true);
+            // The stage reads its behaviour from this notifier, so choosing here
+            // is what actually changes what gets drawn.
+            _motion.value = behavior;
             setSheetState(() {});
           },
           onReset: () {
             setState(() {
               _manualControlsEnabled = false;
               _manualMood = 'neutral';
-              _manualClip = 'Idle';
             });
-            _currentDogClip.value = 'Idle';
+            _motion.value = _engine.currentBehavior;
             Navigator.pop(sheetContext);
           },
         ),
@@ -641,42 +596,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         ),
         Text(label, style: const TextStyle(fontSize: 12)),
       ],
-    );
-  }
-}
-
-/// The 2D/3D switch. It exists so both renderers can be compared on one device
-/// before deciding which the app keeps; removing the 3D path is a separate,
-/// explicit decision.
-class _RendererToggle extends StatelessWidget {
-  const _RendererToggle({required this.isFlat, required this.onChanged});
-
-  final bool isFlat;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: isFlat ? '2D pet renderer' : '3D pet renderer',
-      button: true,
-      child: Material(
-        color: Colors.black.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () => onChanged(!isFlat),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Text(
-              isFlat ? '2D' : '3D',
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
