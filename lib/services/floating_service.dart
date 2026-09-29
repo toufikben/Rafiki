@@ -28,7 +28,7 @@ class FloatingService {
       visibility: NotificationVisibility.visibilityPublic,
       flag: OverlayFlag.defaultFlag,
       enableDrag: true,
-      overlayTitle: 'Rafiq',
+      overlayTitle: 'AnimAi',
       overlayContent: 'Your companion',
     );
   }

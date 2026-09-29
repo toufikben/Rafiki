@@ -58,7 +58,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
 
   String _buildReport() {
     final buffer = StringBuffer()
-      ..writeln('Rafiq diagnostics — 1.0.0 ($_buildTag)')
+      ..writeln('AnimAi diagnostics — 1.0.0 ($_buildTag)')
       ..writeln('Captured: ${DateTime.now().toIso8601String()}')
       ..writeln()
       ..writeln('--- model ---')

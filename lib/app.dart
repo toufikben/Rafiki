@@ -32,7 +32,7 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
     final loadStatus = ref.watch(petLoadStatusProvider);
     final languageMode = ref.watch(appLanguageModeProvider);
     return MaterialApp(
-      title: 'Rafiq',
+      title: 'AnimAi',
       debugShowCheckedModeBanner: false,
       // A null locale means "follow the device"; Arabic brings RTL along with
       // it through the localization delegates below.
