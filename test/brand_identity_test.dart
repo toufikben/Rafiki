@@ -76,9 +76,13 @@ void main() {
     // the companion's face centred in it.
     expect(File('$res/drawable-v21/launch_background.xml').existsSync(), isFalse,
         reason: 'the template still overrides the branded background');
-    final splash = File('$res/drawable/launch_background.xml').readAsStringSync();
-    expect(splash, contains('#1A1A2E'));
+    final splash =
+        File('$res/drawable/launch_background.xml').readAsStringSync();
+    expect(splash, contains('@color/brandIndigo'));
     expect(splash, contains('@drawable/ic_launcher_foreground'));
+    expect(File('$res/values/colors.xml').readAsStringSync(),
+        contains('#1A1A2E'),
+        reason: 'the splash indigo is the one the app paints with');
 
     // The themed window background is what the launcher shows before Flutter's
     // first frame, in both light and dark.
