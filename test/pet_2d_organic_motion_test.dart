@@ -61,12 +61,16 @@ class _PathAreaCanvas implements Canvas {
       _m.map(bounds.left, bounds.bottom),
       _m.map(bounds.right, bounds.bottom),
     ];
-    final width =
-        corners.map((p) => p.x).reduce(math.max) - corners.map((p) => p.x).reduce(math.min);
-    final height =
-        corners.map((p) => p.y).reduce(math.max) - corners.map((p) => p.y).reduce(math.min);
+    final width = corners
+            .map((p) => p.dx)
+            .reduce(math.max) -
+        corners.map((p) => p.dx).reduce(math.min);
+    final height = corners
+            .map((p) => p.dy)
+            .reduce(math.max) -
+        corners.map((p) => p.dy).reduce(math.min);
     _area += width * height;
-    final right = corners.map((p) => p.x).reduce(math.max);
+    final right = corners.map((p) => p.dx).reduce(math.max);
     if (right > _rightMost) _rightMost = right;
   }
 
