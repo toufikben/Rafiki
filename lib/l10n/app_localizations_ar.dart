@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -390,4 +389,54 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get moodStressed => 'متوتر';
+
+  @override
+  String remarkHungry(Object name) {
+    return '$name ينظر إلى الوعاء الفارغ: هل صار وقت العشاء؟';
+  }
+
+  @override
+  String remarkThirsty(Object name) {
+    return '$name يلهث بهدوء: قليلاً من الماء من فضلك.';
+  }
+
+  @override
+  String remarkTired(Object name) {
+    return '$name يتثاءب: خمس دقائق من النوم ثم أعود نشيطاً.';
+  }
+
+  @override
+  String remarkLonely(Object name) {
+    return '$name يقترب منك: لقد تركتني وحيداً مدة طويلة.';
+  }
+
+  @override
+  String remarkPlayful(Object name) {
+    return '$name يقفز في مكانه: لنلعب معاً!';
+  }
+
+  @override
+  String remarkContent(Object name) {
+    return '$name سعيد لمجرد الجلوس بجانبك.';
+  }
+
+  @override
+  String remarkJokeOne(Object name) {
+    return '$name يقول: لماذا يخاف الكلب من الحاسوب؟ لأنه مليء بالفئران!';
+  }
+
+  @override
+  String remarkJokeTwo(Object name) {
+    return '$name يقول: ماذا قال القلم للورقة؟ سامحني فأنا لا أتوقف عن الكتابة!';
+  }
+
+  @override
+  String remarkJokeThree(Object name) {
+    return '$name يقول: لماذا ينام الليل مبكراً؟ لأنه أنهى واجباته!';
+  }
+
+  @override
+  String remarkJokeFour(Object name) {
+    return '$name يقول: ما الذي يمشي بلا أرجل؟ المطر... وأنا أكره أن ابتلله!';
+  }
 }

@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -391,4 +390,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moodStressed => 'Stressed';
+
+  @override
+  String remarkHungry(Object name) {
+    return '$name looks at the empty bowl: is it dinner time already?';
+  }
+
+  @override
+  String remarkThirsty(Object name) {
+    return '$name pants softly: a little water, please?';
+  }
+
+  @override
+  String remarkTired(Object name) {
+    return '$name yawns: five minutes of sleep and I am lively again.';
+  }
+
+  @override
+  String remarkLonely(Object name) {
+    return '$name comes closer: you left me alone for a long time.';
+  }
+
+  @override
+  String remarkPlayful(Object name) {
+    return '$name jumps in place: let us play!';
+  }
+
+  @override
+  String remarkContent(Object name) {
+    return '$name is happy just sitting next to you.';
+  }
+
+  @override
+  String remarkJokeOne(Object name) {
+    return '$name says: why is a dog afraid of a computer? It is full of mice!';
+  }
+
+  @override
+  String remarkJokeTwo(Object name) {
+    return '$name says: what did the pen tell the paper? Forgive me, I never stop writing!';
+  }
+
+  @override
+  String remarkJokeThree(Object name) {
+    return '$name says: why does the night go to bed so early? It finished its homework!';
+  }
+
+  @override
+  String remarkJokeFour(Object name) {
+    return '$name says: what walks without any legs? The rain... and I hate getting wet!';
+  }
 }

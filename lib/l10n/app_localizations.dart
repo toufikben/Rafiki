@@ -63,7 +63,7 @@ import 'app_localizations_en.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -86,16 +86,16 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('ar'),
-    Locale('en'),
+    Locale('en')
   ];
 
   /// No description provided for @appTitle.
@@ -781,6 +781,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stressed'**
   String get moodStressed;
+
+  /// No description provided for @remarkHungry.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} looks at the empty bowl: is it dinner time already?'**
+  String remarkHungry(Object name);
+
+  /// No description provided for @remarkThirsty.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} pants softly: a little water, please?'**
+  String remarkThirsty(Object name);
+
+  /// No description provided for @remarkTired.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} yawns: five minutes of sleep and I am lively again.'**
+  String remarkTired(Object name);
+
+  /// No description provided for @remarkLonely.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} comes closer: you left me alone for a long time.'**
+  String remarkLonely(Object name);
+
+  /// No description provided for @remarkPlayful.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} jumps in place: let us play!'**
+  String remarkPlayful(Object name);
+
+  /// No description provided for @remarkContent.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is happy just sitting next to you.'**
+  String remarkContent(Object name);
+
+  /// No description provided for @remarkJokeOne.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} says: why is a dog afraid of a computer? It is full of mice!'**
+  String remarkJokeOne(Object name);
+
+  /// No description provided for @remarkJokeTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} says: what did the pen tell the paper? Forgive me, I never stop writing!'**
+  String remarkJokeTwo(Object name);
+
+  /// No description provided for @remarkJokeThree.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} says: why does the night go to bed so early? It finished its homework!'**
+  String remarkJokeThree(Object name);
+
+  /// No description provided for @remarkJokeFour.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} says: what walks without any legs? The rain... and I hate getting wet!'**
+  String remarkJokeFour(Object name);
 }
 
 class _AppLocalizationsDelegate
@@ -810,9 +870,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-    'an issue with the localizations generation tool. Please file an issue '
-    'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
-  );
+      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+      'an issue with the localizations generation tool. Please file an issue '
+      'on GitHub with a reproducible sample app and the gen-l10n configuration '
+      'that was used.');
 }

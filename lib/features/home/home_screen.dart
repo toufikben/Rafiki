@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../ai/learning_profile.dart';
+import '../../ai/pet_remarks.dart';
 import '../../core/constants/pet_species.dart';
 import '../../core/models/pet_state.dart';
 import '../../core/utils/diag_log.dart';
@@ -45,6 +47,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   String _manualMood = 'neutral';
   String _manualClip = 'Idle';
   Timer? _behaviorTimer;
+  Timer? _remarkTimer;
+  final math.Random _random = math.Random();
   Offset _cursor = const Offset(200, 400);
 
   /// The flat 2D pet and the layer that answers the user's hand. Kept per
@@ -82,6 +86,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       const Duration(milliseconds: 100),
       (_) => _behaviorTick(),
     );
+    _remarkTimer = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => _offerRemark(),
+    );
+  }
+
+  /// The pet speaks when it feels like it, not when it is asked to. A need that
+  /// hurts comes first, a joke comes when nothing does, and most ticks are
+  /// silent so the companion never becomes a clock that talks.
+  void _offerRemark() {
+    if (!mounted || _speech.value != null) return;
+    final pet = ref.read(petProvider);
+    final l10n = AppLocalizations.of(context);
+    if (pet == null || l10n == null) return;
+    final line = spontaneousRemark(
+      pet: pet,
+      l10n: l10n,
+      now: DateTime.now(),
+      roll: _random.nextDouble(),
+    );
+    if (line == null) return;
+    _speech.say(line, seconds: 6);
   }
 
   void _behaviorTick() {
@@ -127,6 +153,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   void dispose() {
     _behaviorTimer?.cancel();
+    _remarkTimer?.cancel();
     _animController.dispose();
     _currentDogClip.dispose();
     _petHitRegion.dispose();
@@ -348,8 +375,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final pet = ref.read(petProvider);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final viewport =
-            Size(constraints.maxWidth, constraints.maxHeight);
+        final viewport = Size(constraints.maxWidth, constraints.maxHeight);
         return ValueListenableBuilder<Rect>(
           valueListenable: _petHitRegion,
           builder: (context, region, _) => SpeechBubbleLayer(
