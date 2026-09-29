@@ -70,8 +70,22 @@ void main() {
   });
 
   test('the floating window is a stamp, not a stage', () {
-    expect(FloatingService.windowWidth, lessThanOrEqualTo(150),
-        reason: 'a window the user cannot tap through has to be tiny');
+    // A phone screen the user is trying to work behind: the stamp has to stay a
+    // small share of it, however big the pet inside it gets.
+    const phone = Size(720, 1604);
+    final share = (FloatingService.windowWidth * FloatingService.windowHeight) /
+        (phone.width * phone.height);
+
+    expect(share, lessThan(0.1),
+        reason: 'a window the user cannot tap through has to be a stamp');
+  });
+
+  test('the stamp is big enough to read the pet in', () {
+    expect(
+      FloatingService.windowWidth,
+      greaterThanOrEqualTo(200),
+      reason: 'at 140 points the companion was a speck the user could not see',
+    );
   });
 
   test('the stamp leaves room for the line the pet says', () {
@@ -92,19 +106,15 @@ void main() {
         world: Offset(worldX, 0.5),
         scale: FloatingPetView.petScale,
       );
-      expect(layout.bodyWidth, lessThanOrEqualTo(70),
+      expect(layout.bodyWidth, lessThanOrEqualTo(window.width * 0.75),
           reason: 'a companion that fills the window is a widget in the way');
-      expect(layout.bodyRect.left, greaterThanOrEqualTo(0));
-      expect(layout.bodyRect.right, lessThanOrEqualTo(window.width));
-      expect(layout.bodyRect.bottom, lessThanOrEqualTo(window.height));
-      expect(layout.bodyRect.top, greaterThanOrEqualTo(roomForAJoke),
+      final half = layout.bodyWidth / 2;
+      expect(layout.feet.dx - half, greaterThanOrEqualTo(0));
+      expect(layout.feet.dx + half, lessThanOrEqualTo(window.width));
+      expect(layout.feet.dy, lessThanOrEqualTo(window.height));
+      expect(layout.feet.dy - layout.bodyHeight, greaterThanOrEqualTo(roomForAJoke),
           reason: 'the space above the head is where the speech bubble goes');
     }
-    expect(
-      window.width * window.height,
-      lessThan(250 * 250),
-      reason: 'the window used to cover a quarter of a small phone screen',
-    );
   });
 
   testWidgets('a tap on the window, away from the pet, is not swallowed',

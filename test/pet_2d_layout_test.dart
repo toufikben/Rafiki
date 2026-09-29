@@ -76,6 +76,64 @@ void main() {
     });
   });
 
+  group('depth', () {
+    // The engine already aims the pet at a world y; the scene has to answer it
+    // with perspective, or the animal can only ever shuffle left and right.
+    test('a pet farther back stands higher in the scene', () {
+      final near = layoutAt(0.5, 0.05);
+      final far = layoutAt(0.5, 0.95);
+
+      expect(
+        far.feet.dy,
+        lessThan(near.feet.dy - 40),
+        reason: 'walking away has to walk the pet up the screen',
+      );
+    });
+
+    test('a pet farther back is drawn smaller', () {
+      final near = layoutAt(0.5, 0.05);
+      final far = layoutAt(0.5, 0.95);
+
+      expect(far.bodyWidth, lessThan(near.bodyWidth * 0.9));
+      expect(far.bodyHeight, lessThan(near.bodyHeight));
+    });
+
+    test('the depth band is modest, so the pet never becomes a dot', () {
+      final near = layoutAt(0.5, 0.0);
+      final far = layoutAt(0.5, 1.0);
+
+      expect(
+        far.bodyWidth,
+        greaterThan(near.bodyWidth * 0.5),
+        reason: 'a companion that shrinks to a speck cannot be tapped',
+      );
+    });
+
+    test('the whole body stays on screen at every corner of the world', () {
+      for (final worldX in [0.0, 0.5, 1.0]) {
+        for (final worldY in [0.0, 0.5, 1.0]) {
+          final layout = layoutAt(worldX, worldY);
+          final half = layout.bodyWidth / 2;
+
+          // The finger padding may overhang an edge on purpose: the window has
+          // no pixels out there to lose, while a clipped animal does.
+          expect(layout.feet.dx - half, greaterThanOrEqualTo(0),
+              reason: 'x $worldX y $worldY');
+          expect(layout.feet.dx + half, lessThanOrEqualTo(viewport.width));
+          expect(layout.feet.dy - layout.bodyHeight, greaterThanOrEqualTo(0));
+          expect(layout.feet.dy, lessThanOrEqualTo(viewport.height));
+        }
+      }
+    });
+
+    test('a hostile world point still lands inside the scene', () {
+      final layout = layoutAt(0.5, -4);
+
+      expect(layout.feet.dy, lessThanOrEqualTo(viewport.height));
+      expect(layout.bodyWidth.isFinite, isTrue);
+    });
+  });
+
   group('hit testing', () {
     test('a point on the body is a hit', () {
       final layout = layoutAt(0.5, 0.5);
