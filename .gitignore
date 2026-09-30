@@ -25,3 +25,10 @@ third_party/isar_flutter_libs/ios/
 third_party/isar_flutter_libs/linux/
 third_party/isar_flutter_libs/macos/
 third_party/isar_flutter_libs/windows/
+
+# Local APK downloads and test-run artifacts (never committed)
+/apk-animai/
+/apk-ci/
+/apk-perf/
+/Rafiq-debug-apk/
+/isar.dll
