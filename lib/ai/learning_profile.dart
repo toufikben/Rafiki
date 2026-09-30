@@ -33,8 +33,9 @@ class LearningProfile {
         rawValues.forEach((key, value) {
           final parsed =
               value is num ? value.toDouble() : double.tryParse('$value');
-          if (parsed != null && parsed.isFinite)
+          if (parsed != null && parsed.isFinite) {
             values['$key'] = parsed.clamp(-1.0, 1.0);
+          }
         });
       }
       return values;
