@@ -54,6 +54,7 @@ class _HarnessState extends State<_Harness>
   @override
   void resumeWork() {
     resumes++;
+    clock.repeat();
     _startWork();
   }
 

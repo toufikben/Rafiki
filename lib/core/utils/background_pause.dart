@@ -14,8 +14,7 @@ mixin PauseInBackground<T extends StatefulWidget> on State<T> {
   @override
   void initState() {
     super.initState();
-    _listener = _BackgroundListener(pauseWork, resumeWork)
-      ..attach();
+    _listener = _BackgroundListener(pauseWork, resumeWork)..attach();
   }
 
   @override
@@ -54,9 +53,14 @@ class _BackgroundListener with WidgetsBindingObserver {
       case AppLifecycleState.hidden:
       case AppLifecycleState.detached:
         onPause();
+      // Coming back is the only state that restarts anything. Android reports
+      // inactive on the way out as well as on the way in, and a screen that is
+      // merely covered by a dialog or a notification shade still shows a pet
+      // that should keep breathing.
       case AppLifecycleState.inactive:
-      case AppLifecycleState.resumed:
         break;
+      case AppLifecycleState.resumed:
+        onResume();
     }
   }
 }
