@@ -39,6 +39,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   late AnimationController _animController;
   final BehaviorEngine _engine = BehaviorEngine();
   final DogAudioController _dogAudio = DogAudioController();
+
+  /// The learned preferences are asked for on every tick and change only when
+  /// something is actually learned, so they are decoded once per change rather
+  /// than ten times a second.
+  final LearningProfileReader _profiles = LearningProfileReader();
   bool _manualControlsEnabled = false;
   String _manualMood = 'neutral';
   Timer? _behaviorTimer;
@@ -136,7 +141,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       pet,
       const Duration(milliseconds: 100),
       _cursor,
-      learningProfile: LearningProfile.fromPet(pet),
+      learningProfile: _profiles.forPet(pet),
     );
     if (_manualControlsEnabled) {
       pet.mood = _manualMood;
