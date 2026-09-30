@@ -17,7 +17,8 @@ class _Harness extends StatefulWidget {
   State<_Harness> createState() => _HarnessState();
 }
 
-class _HarnessState extends State<_Harness> with PauseInBackground {
+class _HarnessState extends State<_Harness>
+    with SingleTickerProviderStateMixin, PauseInBackground {
   late final AnimationController clock = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 60),
@@ -69,7 +70,8 @@ class _HarnessState extends State<_Harness> with PauseInBackground {
 
 void main() {
   late int beats;
-  final beat = () => beats++;
+
+  void beat() => beats++;
 
   setUp(() => beats = 0);
 
@@ -79,7 +81,7 @@ void main() {
   }
 
   group('a pet screen that is not on screen', () {
-    test('stops its clocks when the phone puts it away', (tester) async {
+    testWidgets('stops its clocks when the phone puts it away', (tester) async {
       final harness = await pump(tester);
       await tester.pump(const Duration(milliseconds: 50));
       expect(harness.clock.isAnimating, isTrue);
@@ -96,7 +98,7 @@ void main() {
       expect(harness.pauses, 1);
     });
 
-    test('starts them again when the phone comes back', (tester) async {
+    testWidgets('starts them again when the phone comes back', (tester) async {
       final harness = await pump(tester);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -108,7 +110,7 @@ void main() {
           reason: 'the pet went silent and stayed silent after coming back');
     });
 
-    test('a hidden app is put away too', (tester) async {
+    testWidgets('a hidden app is put away too', (tester) async {
       final harness = await pump(tester);
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
@@ -120,7 +122,7 @@ void main() {
       expect(harness.clock.isAnimating, isFalse);
     });
 
-    test('a screen that is gone is not told anything', (tester) async {
+    testWidgets('a screen that is gone is not told anything', (tester) async {
       final harness = await pump(tester);
       await tester.pumpWidget(const MaterialApp(home: SizedBox()));
 
@@ -131,7 +133,7 @@ void main() {
               'lifecycle change talks to a disposed state');
     });
 
-    test('a screen still visible behind a dialog keeps breathing',
+    testWidgets('a screen still visible behind a dialog keeps breathing',
         (tester) async {
       final harness = await pump(tester);
 

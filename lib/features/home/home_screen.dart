@@ -7,6 +7,7 @@ import '../../ai/pet_remarks.dart';
 import '../../core/constants/pet_species.dart';
 import '../../core/models/behavior_type.dart';
 import '../../core/models/pet_state.dart';
+import '../../core/utils/background_pause.dart';
 import '../../core/utils/diag_log.dart';
 import '../../core/utils/keyboard_settle.dart';
 import '../../engine/behavior_engine.dart';
@@ -34,7 +35,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, PauseInBackground {
   late AnimationController _animController;
   final BehaviorEngine _engine = BehaviorEngine();
   final DogAudioController _dogAudio = DogAudioController();
@@ -83,14 +84,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _animController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 60),
-    )..repeat();
+    );
+    _startClocks();
+  }
 
+  /// The work this screen does on a clock, started at launch and again every
+  /// time the app comes back into view. Kept in one place so a resume can never
+  /// stack a second behaviour timer on the first.
+  void _startClocks() {
+    _animController.repeat();
+    _behaviorTimer?.cancel();
     _behaviorTimer = Timer.periodic(
       const Duration(milliseconds: 100),
       (_) => _behaviorTick(),
     );
     _remarks.start();
   }
+
+  @override
+  void pauseWork() {
+    _animController.stop();
+    _behaviorTimer?.cancel();
+    _behaviorTimer = null;
+    _remarks.stop();
+  }
+
+  @override
+  void resumeWork() => _startClocks();
 
   /// The pet speaks when it feels like it, not when it is asked to. A need that
   /// hurts comes first, a joke comes when nothing does, and most ticks are
