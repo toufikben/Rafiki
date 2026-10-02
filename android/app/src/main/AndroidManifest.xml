@@ -10,7 +10,7 @@
     <!-- No cloud backup: pet data is device-local by design, model files are
          hundreds of MB, and restores could resurrect stale state. -->
     <application
-        android:label="Rafiq"
+        android:label="AnimAi"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"

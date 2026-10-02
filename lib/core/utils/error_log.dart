@@ -10,7 +10,7 @@ import 'package:path_provider/path_provider.dart';
 /// widget descriptions and stack) is kept at `last_framework_error.txt` in
 /// the app documents directory. The Diagnostics screen reads it, shows it,
 /// and offers one-tap copy; it can also be read over adb from a debug
-/// build: `adb shell "run-as com.rafiq.app cat
+/// build: `adb shell "run-as com.animai.rafiq cat
 /// app_flutter/last_framework_error.txt"`.
 Future<File> _errorFile() async {
   final dir = await getApplicationDocumentsDirectory();

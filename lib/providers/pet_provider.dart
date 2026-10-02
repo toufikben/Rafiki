@@ -4,13 +4,16 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/models/pet_state.dart';
 import '../core/models/behavior_decision.dart';
+import '../core/utils/app_locale.dart';
 import '../engine/needs_system.dart';
 import '../engine/evolution_system.dart';
 import '../ai/ai_service.dart';
 import '../data/database.dart';
+import '../l10n/app_localizations.dart';
 import '../services/ad_service.dart';
 import '../services/notification_service.dart';
 import '../services/purchase_service.dart';
+import 'app_language.dart';
 
 /// Distinguishes "still loading the saved pet" from "no pet exists yet" so
 /// the UI shows a splash on cold start instead of flashing onboarding.
@@ -37,6 +40,7 @@ class PetNotifier extends StateNotifier<PetState?> {
   late final Future<void> _initFuture;
   Timer? _tickTimer;
   DateTime _lastUpdate = DateTime.now();
+  Future<void> _persistedToDisk = Future.value();
 
   PetNotifier(this._ref, this._premiumGrants) : super(null) {
     _initFuture = _init();
@@ -47,6 +51,11 @@ class PetNotifier extends StateNotifier<PetState?> {
   /// first, then the optional LLM engine initializes. Exposed so tests can
   /// await deterministic startup.
   Future<void> get initialized => _initFuture;
+
+  /// Completes once the grant persist has reached storage. The listener must
+  /// not block, so a paid entitlement cannot be proven by a wall-clock sleep:
+  /// await this instead.
+  Future<void> get persistedToDisk => _persistedToDisk;
 
   Future<void> _init() async {
     // Subscribe before loading the pet so a restore event racing the DB read
@@ -96,7 +105,7 @@ class PetNotifier extends StateNotifier<PetState?> {
     pet.isPremium = true;
     pet.premiumSince ??= DateTime.now();
     state = pet.clone();
-    unawaited(_persist(pet));
+    _persistedToDisk = _persist(pet);
   }
 
   void _setStatus(PetLoadStatus status) {
@@ -132,8 +141,28 @@ class PetNotifier extends StateNotifier<PetState?> {
   }
 
   Future<void> _onEvolution() async {
-    if (state == null) return;
-    await NotificationService.showEvolution(state!.name);
+    final pet = state;
+    if (pet == null) return;
+    try {
+      final l10n = await _localizations();
+      await NotificationService.showEvolution(
+        title: l10n.grewUp(pet.name),
+        body: l10n.lookHowBig,
+      );
+    } catch (error) {
+      // A missing notification permission must never surface as an
+      // unhandled error from the simulation loop.
+      debugPrint('Evolution notification failed: $error');
+    }
+  }
+
+  /// Neither the notification loop nor a reaction has a BuildContext, so the
+  /// words are loaded through the same delegate MaterialApp uses, against the
+  /// language the app is actually displaying.
+  Future<AppLocalizations> _localizations() async {
+    final locale = resolveAppLocale(_ref.read(appLanguageModeProvider)) ??
+        PlatformDispatcher.instance.locale;
+    return AppLocalizations.delegate.load(locale);
   }
 
   void movePet(BehaviorDecision decision, Duration delta) {
@@ -250,7 +279,11 @@ class PetNotifier extends StateNotifier<PetState?> {
   Future<String?> react(String context) async {
     final pet = state;
     if (pet == null) return null;
-    return _ai.generateReaction(pet: pet, context: context);
+    return _ai.generateReaction(
+      pet: pet,
+      context: context,
+      l10n: await _localizations(),
+    );
   }
 
   Future<String?> chat(String text) async {

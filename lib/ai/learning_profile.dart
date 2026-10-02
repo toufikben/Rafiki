@@ -13,27 +13,36 @@ class LearningProfile {
   LearningProfile._(this.values, this.samples);
 
   factory LearningProfile.fromPet(PetState pet) {
-    try {
-      final decoded = jsonDecode(pet.learningProfileJson);
-      if (decoded is Map<String, dynamic>) {
-        final values = <String, double>{};
-        final rawValues = decoded['values'];
-        if (rawValues is Map) {
-          rawValues.forEach((key, value) {
-            final parsed = value is num ? value.toDouble() : double.tryParse('$value');
-            if (parsed != null && parsed.isFinite) values['$key'] = parsed.clamp(-1.0, 1.0);
-          });
-        }
-        return LearningProfile._(values, pet.learningSamples);
-      }
-    } catch (_) {
-      // Corrupt or legacy data is safely replaced by an empty profile.
-    }
-    return LearningProfile._(<String, double>{}, pet.learningSamples);
+    return LearningProfile._(
+        decodeValues(pet.learningProfileJson), pet.learningSamples);
   }
 
   final Map<String, double> values;
   int samples;
+
+  /// The stored text read as the preferences it holds. Text that cannot be
+  /// read, or that holds nothing usable, is a pet that has learned nothing,
+  /// which is what a fresh install already reports.
+  static Map<String, double> decodeValues(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return <String, double>{};
+      final values = <String, double>{};
+      final rawValues = decoded['values'];
+      if (rawValues is Map) {
+        rawValues.forEach((key, value) {
+          final parsed =
+              value is num ? value.toDouble() : double.tryParse('$value');
+          if (parsed != null && parsed.isFinite) {
+            values['$key'] = parsed.clamp(-1.0, 1.0);
+          }
+        });
+      }
+      return values;
+    } catch (_) {
+      return <String, double>{};
+    }
+  }
 
   double rewardFor(String action) => values[action] ?? 0.0;
 
@@ -44,7 +53,8 @@ class LearningProfile {
     final normalized = reward.clamp(-1.0, 1.0);
     final previous = rewardFor(action);
     final learningRate = 1.0 / math.min(samples + 3, 18);
-    values[action] = (previous + learningRate * (normalized - previous)).clamp(-1.0, 1.0);
+    values[action] =
+        (previous + learningRate * (normalized - previous)).clamp(-1.0, 1.0);
     samples++;
   }
 
@@ -69,5 +79,38 @@ class LearningProfile {
   String preferredInteraction() {
     if (values.isEmpty) return 'play';
     return values.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
+  }
+}
+
+/// Reads a pet's learned preferences for a screen that keeps asking.
+///
+/// The profile is a JSON string carried on the pet, and the behaviour timer asks
+/// for it ten times a second to nudge one decision that only happens once every
+/// few seconds. This reader remembers the last text it parsed, so the parse is
+/// paid for once per change instead of once per read.
+///
+/// It hands out a copy. A caller that learns something writes the new text back
+/// to the pet, and until it does, an unwritten lesson must not become what the
+/// next read answers with.
+class LearningProfileReader {
+  LearningProfileReader({this.decode = LearningProfile.decodeValues});
+
+  /// How the stored text becomes values. Tests count the calls; production uses
+  /// the decoder above.
+  final Map<String, double> Function(String raw) decode;
+
+  String? _raw;
+  int? _samples;
+  Map<String, double> _values = <String, double>{};
+
+  LearningProfile forPet(PetState pet) {
+    final raw = pet.learningProfileJson;
+    final samples = pet.learningSamples;
+    if (raw != _raw || samples != _samples) {
+      _values = decode(raw);
+      _raw = raw;
+      _samples = samples;
+    }
+    return LearningProfile._(Map<String, double>.of(_values), samples);
   }
 }

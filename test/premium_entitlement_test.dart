@@ -67,7 +67,7 @@ void main() {
     expect(container.read(petProvider)!.premiumSince, since);
 
     // The entitlement must survive process death, so it has to be persisted.
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await notifier.persistedToDisk;
     final stored = await Database.getPet();
     expect(stored!.isPremium, isTrue);
     expect(stored.premiumSince, isNotNull);
@@ -85,8 +85,8 @@ void main() {
     grants.add(null);
     await Future<void>.delayed(Duration.zero);
     expect(first.read(petProvider)!.isPremium, isTrue);
+    await first.read(petProvider.notifier).persistedToDisk;
     first.dispose();
-    await Future<void>.delayed(const Duration(milliseconds: 100));
     AdService.setPremium(false);
 
     // Fresh container on the same database emulates a cold start.

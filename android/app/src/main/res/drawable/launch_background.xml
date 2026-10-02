@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The cold-start frame: the same indigo the companion lives on, with its own
+     face in the middle. The launcher icon's foreground is reused rather than
+     redrawn, so the splash and the icon can never drift apart. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/black" />
+    <item android:drawable="@color/brandIndigo" />
+    <item
+        android:width="220dp"
+        android:height="220dp"
+        android:drawable="@drawable/ic_launcher_foreground"
+        android:gravity="center" />
 </layer-list>
