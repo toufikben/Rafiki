@@ -7,17 +7,14 @@ import 'package:rafiq/core/utils/frame_stats.dart';
 /// `SurfaceFlinger --latency` returns all-zero timestamps, and simpleperf
 /// refuses the shell user. The only place left that can see a frame is the
 /// app itself.
-DateTime at(int milliseconds) =>
-    DateTime.fromMillisecondsSinceEpoch(milliseconds, isUtc: true);
-
+/// The engine hands over raw microsecond timestamps from a common epoch.
 FrameTiming frame(int buildMs, int rasterMs) => FrameTiming(
-      frameNumber: 1,
-      vsyncStart: at(0),
-      buildStart: at(0),
-      buildFinish: at(buildMs),
-      rasterStart: at(buildMs),
-      rasterFinish: at(buildMs + rasterMs),
-      rasterFinishWallTime: at(buildMs + rasterMs),
+      vsyncStart: 0,
+      buildStart: 0,
+      buildFinish: buildMs * 1000,
+      rasterStart: buildMs * 1000,
+      rasterFinish: (buildMs + rasterMs) * 1000,
+      rasterFinishWallTime: (buildMs + rasterMs) * 1000,
     );
 
 void main() {
