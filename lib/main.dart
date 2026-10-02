@@ -22,16 +22,6 @@ Future<void> main() async {
     unawaited(recordFrameworkError(details));
   };
   try {
-    await FlutterGemma.initialize(
-      inferenceEngines: [const LiteRtLmEngine()],
-    );
-    DiagLog.event('engine-init: LiteRT-LM registered');
-  } catch (error) {
-    // The conversational fallback remains available if native LLM loading
-    // is unavailable on an older or low-memory Android device.
-    DiagLog.event('engine-init: failed ($error)');
-  }
-  try {
     await Database.init();
   } catch (error) {
     debugPrint('Database init failed: $error');
@@ -48,9 +38,27 @@ Future<void> main() async {
     }
   }
   runApp(const ProviderScope(child: RafiqApp()));
+  // The engine registration is awaited by the plugin's model-manager restore
+  // (~2.4 s measured on the Realme) and nothing in the first frame needs it.
+  // Chat, install and model screens are all interaction-time and degrade to
+  // the local fallback if they arrive before this finishes.
+  unawaited(_initializeAiEngine());
   // Ads and billing are not needed for the first frame; a failure in either
   // SDK must not blank or delay the core pet experience.
   unawaited(_initializeCommerceServices());
+}
+
+Future<void> _initializeAiEngine() async {
+  try {
+    await FlutterGemma.initialize(
+      inferenceEngines: [const LiteRtLmEngine()],
+    );
+    DiagLog.event('engine-init: LiteRT-LM registered');
+  } catch (error) {
+    // The conversational fallback remains available if native LLM loading
+    // is unavailable on an older or low-memory Android device.
+    DiagLog.event('engine-init: failed ($error)');
+  }
 }
 
 Future<void> _initializeCommerceServices() async {
