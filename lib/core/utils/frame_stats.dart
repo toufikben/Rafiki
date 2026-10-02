@@ -16,8 +16,9 @@ class FrameStats {
   /// Frames kept in the window — roughly the last two seconds of motion.
   final int capacity;
 
-  /// A frame budget of ~16.7 ms; anything past two budgets dropped a frame.
-  static const double _jankThresholdMs = 1000 / 60 * 2;
+  /// 60 Hz hands the frame ~16.7 ms; anything past that already showed the
+  /// previous picture twice, so it dropped a frame.
+  static const double _jankThresholdMs = 1000 / 60;
 
   final List<double> _frameMs = [];
 
