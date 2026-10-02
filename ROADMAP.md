@@ -180,7 +180,7 @@ Three guards are part of the feature, not follow-ups: a length cap (a model that
 | Privacy, consent and terms review | Required for responsible distribution | 11 |
 | Arabic copy is authored, not reviewed | A native speaker has not read the 114 strings, and legal text stays English only | 13 |
 | Broader automated test coverage | Needed for migration and regression safety | 10 |
-| Some tests still wait on wall-clock time | `pet_notifier_test` sleeps 1.6 s to observe the 1 Hz tick; the premium test had the same shape and was made deterministic via `PetNotifier.persistedToDisk`, but a fake clock would remove the class of flake | 10 |
+| One test still waits on wall-clock time | `pet_notifier_test`'s tick test now polls for the emission it is asserting instead of sleeping 1.6 s, so a loaded runner can only make it late, not wrong; the deletion test keeps its wait because it asserts that *nothing* happens, which no condition can be polled for — a fake clock would settle both, and Isar's real async IO is what blocks one | 10 |
 | No raster icon for the store listing | The launcher icon is vector-only, which is right on-device but leaves Play Console without the 512x512 PNG it asks for; it has to be rendered from `ic_launcher_foreground.xml` before the listing is filled | 11–12 |
 | The floating stamp still claims its whole 140x200 rectangle | `OverlayFlag.defaultFlag` is touch-modal, so the headroom a speech bubble needs is screen the user cannot tap; shrinking the bubble, or resizing the window only while the pet speaks, is the way out | 14 |
 | The overlay reads the pet once at startup | A stamp that lives for hours speaks about the needs it was created with; it needs a refresh, or a line of its own from the main isolate | 14 |
