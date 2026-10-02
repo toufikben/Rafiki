@@ -40,11 +40,11 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
     var modelSummary = 'Active model: ${_modelManager.activeModelName ?? 'none'}';
     try {
       final installed = await _modelManager.listInstalled();
-      final storage = await _modelManager.storageInfo();
+      final storage = await _modelManager.storageReport();
       modelSummary =
           'Active model: ${_modelManager.activeModelName ?? 'none'}\n'
           'Installed: ${installed.isEmpty ? 'none' : installed.join(', ')}\n'
-          'Storage: ${storage.totalSizeMB.toStringAsFixed(1)} MB in ${storage.totalFiles} file(s)';
+          'Storage: ${storage.megabytes} MB in ${storage.fileCount} file(s)';
     } catch (_) {
       modelSummary += '\nInstalled/storage: unavailable';
     }

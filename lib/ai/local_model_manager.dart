@@ -4,6 +4,20 @@ import 'package:flutter_gemma/flutter_gemma.dart';
 
 import 'model_install_preflight.dart';
 
+/// Bytes actually present on the device for the installed models.
+///
+/// The plugin's own `StorageStats` only counts files it copied into its
+/// managed directory, so a model installed from the file picker — the normal
+/// path now that the vault can link one back — reported zero usage.
+class ModelStorageReport {
+  const ModelStorageReport({required this.totalBytes, required this.fileCount});
+
+  final int totalBytes;
+  final int fileCount;
+
+  String get megabytes => (totalBytes / (1024 * 1024)).toStringAsFixed(1);
+}
+
 /// App-facing model management boundary for Batch 9.
 ///
 /// No method downloads anything implicitly. Installation only happens after an
@@ -11,15 +25,16 @@ import 'model_install_preflight.dart';
 class LocalModelManager {
   LocalModelManager({
     Future<String> Function(String fileName)? pathResolver,
-  }) : _pathResolver = pathResolver ?? FlutterGemma.getModelPath;
+    Future<List<String>> Function()? installedLister,
+  })  : _pathResolver = pathResolver ?? FlutterGemma.getModelPath,
+        _installedLister = installedLister ?? FlutterGemma.listInstalledModels;
 
   final Future<String> Function(String fileName) _pathResolver;
+  final Future<List<String>> Function() _installedLister;
 
   CancelToken? _cancelToken;
 
-  Future<List<String>> listInstalled() => FlutterGemma.listInstalledModels();
-
-  Future<StorageStats> storageInfo() => FlutterGemma.getStorageInfo();
+  Future<List<String>> listInstalled() => _installedLister();
 
   String? get activeModelName => FlutterGemma.activeModelSpec?.name;
 
@@ -82,7 +97,28 @@ class LocalModelManager {
     return path;
   }
 
-  Future<void> uninstall(String modelId) => FlutterGemma.uninstallModel(modelId);
+  /// Total bytes of every installed model whose file is still on the device.
+  /// A registered name whose bytes were purged counts as nothing rather than
+  /// throwing, so the dialog keeps working after a cache clear.
+  Future<ModelStorageReport> storageReport() async {
+    var totalBytes = 0;
+    var fileCount = 0;
+    for (final name in await _installedLister()) {
+      try {
+        final file = File(await _pathResolver(name));
+        if (await file.exists()) {
+          totalBytes += await file.length();
+          fileCount++;
+        }
+      } on Object {
+        continue;
+      }
+    }
+    return ModelStorageReport(totalBytes: totalBytes, fileCount: fileCount);
+  }
+
+  Future<void> uninstall(String modelId) =>
+      FlutterGemma.uninstallModel(modelId);
 
   Future<void> cleanupOrphans() => FlutterGemma.cleanupStorage();
 

@@ -246,14 +246,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _urlController.clear();
     var installed = <String>[];
     PlatformFile? selectedFile;
-    StorageStats? storage;
+    ModelStorageReport? storage;
     var vaultEntries = <VaultEntry>[];
     Future<void> Function()? retryAction;
     try {
       installed = await _modelManager.listInstalled();
     } catch (_) {}
     try {
-      storage = await _modelManager.storageInfo();
+      storage = await _modelManager.storageReport();
     } catch (_) {}
     // Shared vault survives uninstall; best effort (Android 10+ only).
     vaultEntries = await ModelVaultService.listVault();
@@ -280,7 +280,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               Future<void> refresh() async {
                 try {
                   final models = await _modelManager.listInstalled();
-                  final info = await _modelManager.storageInfo();
+                  final info = await _modelManager.storageReport();
                   if (context.mounted) {
                     setDialogState(() {
                       installed = models;
@@ -459,8 +459,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               value: storage == null
                                   ? l10n.unavailable
                                   : l10n.storageSummary(
-                                      storage!.totalFiles,
-                                      storage!.totalSizeMB.toStringAsFixed(1),
+                                      storage!.fileCount,
+                                      storage!.megabytes,
                                     ),
                             ),
                             _DownloadDetail(
@@ -544,8 +544,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           Text(
                             l10n.storageLine(
                               l10n.storageSummary(
-                                storage!.totalFiles,
-                                storage!.totalSizeMB.toStringAsFixed(1),
+                                storage!.fileCount,
+                                storage!.megabytes,
                               ),
                             ),
                           ),
@@ -734,7 +734,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             dense: true,
                             contentPadding: EdgeInsets.zero,
                             title: Text(
-                              '${entry.name} (~${(entry.sizeBytes / (1024 * 1024)).toStringAsFixed(0)} MB)',
+                              formatVaultEntryLabel(
+                                entry.name,
+                                entry.sizeBytes,
+                              ),
                             ),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,

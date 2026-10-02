@@ -10,6 +10,14 @@ class VaultEntry {
   final int sizeBytes;
 }
 
+/// Vault row label. Exports written before the native side recorded
+/// `MediaStore.SIZE` come back as 0 bytes, and a 176 MB model rendering as
+/// "(~0 MB)" reads as an empty file — so an unknown size is simply left out.
+String formatVaultEntryLabel(String name, int sizeBytes) {
+  if (sizeBytes <= 0) return name;
+  return '$name (~${(sizeBytes / (1024 * 1024)).round()} MB)';
+}
+
 /// Bridge to the native `rafiq/model_vault` channel (Android 10+).
 /// Export streams file content without loading multi-hundred-MB models
 /// into Dart memory; import reuses the existing file-picker install flow.
