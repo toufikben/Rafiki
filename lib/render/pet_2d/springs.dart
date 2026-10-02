@@ -98,6 +98,12 @@ class Oscillator {
     _t += dt;
   }
 
+  /// Advance by whole cycles rather than by seconds, for a wave that has to
+  /// keep time with a distance — a stride, not a clock.
+  void stepCycles(double cycles) {
+    _t += cycles / frequencyHz;
+  }
+
   void restart() {
     _t = 0;
   }

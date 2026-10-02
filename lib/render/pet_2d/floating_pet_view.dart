@@ -150,6 +150,7 @@ class FloatingPetViewState extends State<FloatingPetView>
           animation: _clock,
           behavior: _behavior,
           velocityX: () => _speed,
+          travelPxPerSecond: (_) => _speed,
           world: () => Offset(
             0.5 + FloatingPetView.wanderSpan * math.sin(_phase),
             FloatingPetView.frontDepth,

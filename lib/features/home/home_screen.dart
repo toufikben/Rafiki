@@ -307,6 +307,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             animation: _animController,
             behavior: () => _motion.value,
             velocityX: () => pet.velocityX,
+            travelPxPerSecond: (viewportWidth) =>
+                pet.velocityX / BehaviorEngine.worldWidth * viewportWidth,
             world: () => Offset(
               pet.posX / BehaviorEngine.worldWidth,
               pet.posY / BehaviorEngine.worldHeight,

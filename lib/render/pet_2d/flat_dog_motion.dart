@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../pet_2d/springs.dart';
 import '../../core/models/behavior_type.dart';
+import 'flat_dog_gait.dart';
 import 'pet_emotion.dart';
 import 'pet_gesture.dart';
 
@@ -484,7 +485,12 @@ class DogMotion {
     if (_nextIdleGesture <= 0) _begin(_pickIdleGesture());
   }
 
-  void step(double dt, {required BehaviorType behavior, double velocityX = 0}) {
+  void step(
+    double dt, {
+    required BehaviorType behavior,
+    double velocityX = 0,
+    double strideHz = 0,
+  }) {
     _behavior = behavior;
     _time += dt;
     _flashLeft = math.max(0, _flashLeft - dt);
@@ -498,8 +504,16 @@ class DogMotion {
 
     _breathIdle.step(dt);
     _breathSleep.step(dt);
-    _strideWalk.step(dt);
-    _strideRun.step(dt);
+    // The stride is timed by the ground the caller measured ([strideHz]), so a
+    // paw finishes its sweep as the body arrives over it. Without a travel
+    // reading the wave keeps its own rhythm — a dog stepping in place.
+    if (strideHz > 0) {
+      _strideWalk.stepCycles(strideHz * dt);
+      _strideRun.stepCycles(strideHz * dt);
+    } else {
+      _strideWalk.step(dt);
+      _strideRun.step(dt);
+    }
 
     // Per-behaviour rest targets. The springs do the travelling, so a
     // behaviour change reads as the dog shifting its weight.
@@ -660,7 +674,9 @@ class DogMotion {
         : (walking || trotting)
             ? 0.62
             : 0.0;
-    final legLift = (running || walking || trotting) ? strideWave * 6 : 0.0;
+    final legLift = (running || walking || trotting)
+        ? strideWave * legLiftAmplitude
+        : 0.0;
 
     // A shake is a body movement, not a face shape, so the tremble amplitude is
     // turned into real displacement here. The painter only ever sees one more
