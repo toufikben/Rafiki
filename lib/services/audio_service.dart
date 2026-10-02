@@ -12,9 +12,18 @@ import 'audio_cooldown_policy.dart';
 /// interrupt one-shot actions. One-shot sounds are rate-limited and use a
 /// separate channel, which avoids the old stop-and-replace behaviour.
 class AudioService {
-  static final AudioPlayer _oneshot = AudioPlayer(playerId: 'rafiq-oneshot');
-  static final AudioPlayer _body = AudioPlayer(playerId: 'rafiq-body');
-  static final AudioPlayer _steps = AudioPlayer(playerId: 'rafiq-steps');
+  // No position listener exists in Rafiq, and a live FramePositionUpdater
+  // polls the platform channel every frame per running player; re-triggered
+  // one-shots stack chains and flood the message queue.
+  static AudioPlayer _newPlayer(String playerId) {
+    final player = AudioPlayer(playerId: playerId);
+    player.positionUpdater = null;
+    return player;
+  }
+
+  static final AudioPlayer _oneshot = _newPlayer('rafiq-oneshot');
+  static final AudioPlayer _body = _newPlayer('rafiq-body');
+  static final AudioPlayer _steps = _newPlayer('rafiq-steps');
   static bool _enabled = true;
   static bool _initialized = false;
   static String? _bodyLoop;
