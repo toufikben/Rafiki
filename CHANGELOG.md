@@ -13,6 +13,21 @@
 - Local chat UI with model-backed responses when an active model exists and an offline vital-state fallback otherwise.
 - Arabic and English localization foundations.
 - Roadmap and asset/licensing documentation.
+- Curated on-device model catalog in Settings with Qwen3 0.6B as the best-quality default, LFM2.5 230M balanced and SmolLM2 135M lightest (no binary bundled; install stays explicit via `flutter_gemma`).
+- One-tap verified `.litertlm` downloads in Settings (Qwen3 0.6B ~586 MB, LFM2.5 230M int4 ~168 MB, HEAD-verified against `litert-community` builds) with correct per-family `ModelType` (`qwen3` vs `general`); SmolLM marked unavailable (no `.litertlm` published, English-only).
+- Keyboard-teardown guards (unfocus + settle + mounted) on model-dialog and chat-sheet pops to prevent the `InheritedElement._dependents` red screen; CI build tag stamped into Settings > Version for on-device build proof.
+- `settleKeyboardForPop` waits for the real keyboard-inset signal (not a fixed delay) before dialog pops, and framework errors are recorded to `last_framework_error.txt` for adb retrieval when logcat rotates.
+- Chat bottom sheet guards system-back/drag dismissal with the same keyboard-settle veto (`PopScope`), and model-URL preflight accepts trusted Hugging Face CDN redirect hosts instead of rejecting their signed URLs.
+- Re-entry guards on every model-dialog button (Close, Cancel, Download, URL installs) so double-taps during async gaps cannot stack duplicate routes/pops and corrupt the overlay; `android:allowBackup="false"` so multi-hundred-MB model files and pet state never auto-upload or stale-restore.
+- On-device Diagnostics screen (Settings > Diagnostics) with copyable report: build tag, model state, breadcrumb timeline of suspicious spots, and the recorded framework error.
+- Dialog/chat text controllers promoted to screen-State fields: disposing them in the popup `finally` ran during the exit animation (route still mounted) and corrupted teardown — State disposal is guaranteed post-unmount.
+- Model-URL preflight trusts Hugging Face-owned redirect hosts (`*.huggingface.co`, `*.hf.co`) so regional signed CDN links verify instead of being rejected.
+- Chat engine self-heals (session retry with cooldown when no live session exists) and reports every init/send/fallback path with its cause to the diagnostics timeline.
+- Shared model vault (`Download/RafiqModels` via MediaStore, Android 10+): export installed models with source sidecars, link them back after reinstall instead of downloading again, delete explicitly; uninstall never touches the vault (Android offers no uninstall hook — persistence is the safe default).
+- Fast GPU inference opt-in (Settings, CPU default): per-message backend with session rebuild on switch; chat replies now role-play live vitals (hungry/sleepy/stressed/joyful) in Arabic and English; haptic feedback on the five care actions and chat send.
+- Chat engine loads lazily on first message (never at startup) with the CPU backend: the OpenCL GPU path segfaults during engine creation on several Mali/Adreno devices (tombstone-verified), killing the app from the home page.
+- Case/whitespace-tolerant authored-clip lookup plus wider exporter joint-name aliases for the dog rig runtime.
+- UI polish: chat privacy/empty-state copy, status-HUD semantics, labeled pet stat values, onboarding name-field label with species-picker semantics and a privacy/terms entry point.
 
 ### Verification
 
@@ -23,4 +38,4 @@
 
 ### Not yet a store release
 
-The final rigged `dog.glb`, user-facing model installation flow, production ad and purchase identifiers, release signing, privacy/terms review, physical-device performance profiling and Play Console release process remain pending. See [`ROADMAP.md`](ROADMAP.md).
+The final rigged `dog.glb` (committed asset measured 2026-09-25: static prototype, 0 animations, 0 skins), a bundled default model binary, on-device chat-generation verification, production ad and purchase identifiers (including the manifest AdMob application ID), release signing, privacy/terms review, physical-device performance profiling and Play Console release process remain pending. See [`ROADMAP.md`](ROADMAP.md).

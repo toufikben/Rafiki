@@ -24,7 +24,13 @@ class NotificationService {
     _initialized = true;
   }
 
-  static Future<void> showMissingYou(String petName) async {
+  /// Notification text arrives already translated: callers hold the app
+  /// locale, this service only owns channels and ids. Channel names stay
+  /// English because Android caches them at first creation.
+  static Future<void> showMissingYou({
+    required String title,
+    required String body,
+  }) async {
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
         'rafiq_missing',
@@ -37,13 +43,16 @@ class NotificationService {
     );
     await _plugin.show(
       id: 0,
-      title: '$petName misses you',
-      body: 'Come back soon, I will wait 🐾',
+      title: title,
+      body: body,
       notificationDetails: details,
     );
   }
 
-  static Future<void> showEvolution(String petName) async {
+  static Future<void> showEvolution({
+    required String title,
+    required String body,
+  }) async {
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
         'rafiq_evolution',
@@ -56,8 +65,8 @@ class NotificationService {
     );
     await _plugin.show(
       id: 1,
-      title: '$petName grew up! ✨',
-      body: 'Look how big they are now',
+      title: title,
+      body: body,
       notificationDetails: details,
     );
   }

@@ -37,6 +37,9 @@ jobs:
     name: Build debug APK
     needs: analyze-and-test
     runs-on: ubuntu-latest
+    # Needed to publish the APK as a release asset; the workflow default is read-only.
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -52,7 +55,31 @@ jobs:
         run: dart run build_runner build --delete-conflicting-outputs
 
       - name: Build debug APK
-        run: flutter build apk --debug
+        # Stamp the short commit SHA into Settings > Version so a device
+        # screenshot proves exactly which commit an installed APK came from.
+        # On a pull_request event GITHUB_SHA is the merge commit, which exists
+        # only in the PR ref and cannot be checked out; the head SHA can.
+        env:
+          RAFIQ_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: flutter build apk --debug --dart-define=RAFIQ_BUILD_TAG=${RAFIQ_SOURCE_SHA::7}
+
+      - name: Publish debug APK as a release asset
+        # The account's artifact storage is at its 500 MB cap, so upload-artifact
+        # can no longer store the APK; release assets live outside that quota.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RAFIQ_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          apk=build/app/outputs/flutter-apk/app-debug.apk
+          if gh release view ci-debug-latest >/dev/null 2>&1; then
+            gh release upload ci-debug-latest "$apk" --clobber
+          else
+            gh release create ci-debug-latest "$apk" \
+              --prerelease \
+              --title "Rafiq debug APK (latest CI build)" \
+              --notes "Debug APK from ${RAFIQ_SOURCE_SHA::7} — CI run $GITHUB_RUN_ID." \
+              --target "$RAFIQ_SOURCE_SHA"
+          fi
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -60,7 +87,8 @@ jobs:
           name: rafiq-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
-          retention-days: 14
+          # ~136 MB per APK against a private repo's 500 MB included artifact storage.
+          retention-days: 2
 
   build-release:
     name: Build release APK (unsigned or debug-signed until secrets are configured)
@@ -99,4 +127,4 @@ jobs:
           name: rafiq-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 2

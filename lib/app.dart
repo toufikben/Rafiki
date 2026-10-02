@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/constants/app_colors.dart';
+import 'core/utils/app_locale.dart';
 import 'features/home/home_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'l10n/app_localizations.dart';
+import 'providers/app_language.dart';
 import 'providers/pet_provider.dart';
 import 'services/notification_service.dart';
 
@@ -19,15 +21,22 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
   @override
   void initState() {
     super.initState();
-    NotificationService.init();
+    NotificationService.init().catchError((Object error) {
+      debugPrint('Notification init failed: $error');
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final pet = ref.watch(petProvider);
+    final loadStatus = ref.watch(petLoadStatusProvider);
+    final languageMode = ref.watch(appLanguageModeProvider);
     return MaterialApp(
-      title: 'Rafiq',
+      title: 'AnimAi',
       debugShowCheckedModeBanner: false,
+      // A null locale means "follow the device"; Arabic brings RTL along with
+      // it through the localization delegates below.
+      locale: resolveAppLocale(languageMode),
       theme: ThemeData(
         brightness: Brightness.dark,
         scaffoldBackgroundColor: AppColors.background,
@@ -47,7 +56,22 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
         Locale('en'),
         Locale('ar'),
       ],
-      home: pet == null ? const OnboardingScreen() : const HomeScreen(),
+      home: pet != null
+          ? const HomeScreen()
+          : loadStatus == PetLoadStatus.loading
+              ? const _StartupSplash()
+              : const OnboardingScreen(),
+    );
+  }
+}
+
+class _StartupSplash extends StatelessWidget {
+  const _StartupSplash();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(child: CircularProgressIndicator()),
     );
   }
 }

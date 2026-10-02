@@ -16,7 +16,7 @@ class LegalInformationScreen extends StatelessWidget {
           ),
           SizedBox(height: 10),
           Text(
-            'Rafiq keeps pet state, learning preferences, local chat history, and installed model files on this device. The app does not upload pet content or download a model automatically. A model is downloaded only after you enter a URL and explicitly confirm the download.',
+            'AnimAi keeps pet state, learning preferences, local chat history, and installed model files on this device. The app does not upload pet content or download a model automatically. A model is downloaded only after you enter a URL and explicitly confirm the download.',
           ),
           SizedBox(height: 20),
           Text(
@@ -34,7 +34,7 @@ class LegalInformationScreen extends StatelessWidget {
           ),
           SizedBox(height: 8),
           Text(
-            'Use only model files and visual assets that you are licensed to use. You are responsible for reviewing the license and source of any model URL before downloading it. Rafiq is a companion application and does not provide medical, legal, financial, or emergency advice.',
+            'Use only model files and visual assets that you are licensed to use. You are responsible for reviewing the license and source of any model URL before downloading it. AnimAi is a companion application and does not provide medical, legal, financial, or emergency advice.',
           ),
           SizedBox(height: 20),
           Text(
