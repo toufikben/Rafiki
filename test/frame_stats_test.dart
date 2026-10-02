@@ -30,9 +30,20 @@ void main() {
 
     test('counts a frame that missed the 60 Hz budget as janky', () {
       final stats = FrameStats();
-      stats.observe([frame(10, 6), frame(20, 14), frame(60, 40)]);
+      stats.observe([frame(9, 8), frame(60, 40)]);
 
-      expect(stats.jankyCount, 1);
+      expect(
+        stats.jankyCount,
+        2,
+        reason: '17 ms is already a missed vsync, not only the 100 ms frame',
+      );
+    });
+
+    test('leaves a frame that made its budget alone', () {
+      final stats = FrameStats();
+      stats.observe([frame(5, 5), frame(8, 6)]);
+
+      expect(stats.jankyCount, 0);
     });
 
     test('keeps only the most recent window', () {
@@ -50,11 +61,11 @@ void main() {
 
     test('writes the window out for the diagnostics report', () {
       final stats = FrameStats();
-      stats.observe([frame(10, 6), frame(60, 40)]);
+      stats.observe([frame(5, 5), frame(60, 40)]);
 
       expect(
         stats.summary,
-        'Frames: 2, avg 58.0 ms, worst 100.0 ms, janky 1',
+        'Frames: 2, avg 55.0 ms, worst 100.0 ms, janky 1',
       );
     });
   });
