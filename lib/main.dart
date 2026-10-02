@@ -7,7 +7,6 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
 import 'package:flutter_gemma_litertlm/flutter_gemma_litertlm.dart';
 import 'app.dart';
-import 'core/utils/app_locale.dart';
 import 'core/utils/diag_log.dart';
 import 'core/utils/error_log.dart';
 import 'data/database.dart';
@@ -75,23 +74,18 @@ Future<void> _initializeCommerceServices() async {
 }
 
 @pragma('vm:entry-point')
-void overlayMain() async {
+void overlayMain() {
   WidgetsFlutterBinding.ensureInitialized();
   // The plugin posts lifecycle calls to this isolate; answering that it has no
   // opinion is enough to keep the window alive.
   const MethodChannel('rafiq/overlay')
       .setMethodCallHandler((call) async => null);
-  var languageMode = kLanguageSystem;
-  try {
-    if (!Database.isReady) await Database.init();
-    languageMode = (await Database.getSettings()).languageMode;
-  } catch (error) {
-    debugPrint('Overlay startup failed: $error');
-  }
+  // Every Database accessor opens the store on first use, so the stamp gets
+  // its pet and its language the same way — after the window is already up.
   runApp(
     OverlayPetApp(
       loadPet: Database.getPet,
-      languageMode: languageMode,
+      loadLanguageMode: () async => (await Database.getSettings()).languageMode,
     ),
   );
 }

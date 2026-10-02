@@ -326,6 +326,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 setDialogState(() {
                   busy = true;
                   error = null;
+                  retryAction = null;
                 });
                 try {
                   final path =
@@ -406,6 +407,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 setDialogState(() {
                   busy = true;
                   error = null;
+                  // Only install() re-wires Retry; a preflight rejection must
+                  // not leave the previous flow's action behind.
+                  retryAction = null;
                 });
                 final preflight =
                     await ModelInstallPreflight.networkUrl(url);

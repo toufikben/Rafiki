@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rafiq/core/models/pet_state.dart';
@@ -74,6 +76,35 @@ void main() {
     expect(
       await waitForALine(tester),
       AppLocalizationsEn().remarkHungry('Rafi'),
+    );
+  });
+
+  /// The overlay isolate used to await the store opening before runApp, so the
+  /// stamp's first painted frame waited on Isar. The language now arrives the
+  /// same way the pet does: after the window exists.
+  testWidgets('the stamp paints before the store answers the language',
+      (tester) async {
+    final answered = Completer<String>();
+    await tester.pumpWidget(
+      OverlayPetApp(
+        loadPet: () async => pet(name: 'رفيق', language: 'ar'),
+        loadLanguageMode: () => answered.future,
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).locale,
+      isNull,
+      reason: 'the window is up while the language is still on its way',
+    );
+
+    answered.complete('ar');
+    await tester.pump();
+
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).locale,
+      const Locale('ar'),
     );
   });
 }

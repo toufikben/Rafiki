@@ -16,7 +16,8 @@ class OverlayPetApp extends StatefulWidget {
   const OverlayPetApp({
     super.key,
     required this.loadPet,
-    required this.languageMode,
+    this.languageMode = kLanguageSystem,
+    this.loadLanguageMode,
   });
 
   /// The saved companion, read from storage.
@@ -26,17 +27,24 @@ class OverlayPetApp extends StatefulWidget {
   /// app it came from.
   final String languageMode;
 
+  /// Same, read from storage once the window is already up. The overlay runs
+  /// in its own isolate and opening the store there is what stood between
+  /// `runApp` and the first painted frame.
+  final Future<String> Function()? loadLanguageMode;
+
   @override
   State<OverlayPetApp> createState() => _OverlayPetAppState();
 }
 
 class _OverlayPetAppState extends State<OverlayPetApp> {
   PetState? _pet;
+  late String _languageMode = widget.languageMode;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _loadLanguage();
   }
 
   Future<void> _load() async {
@@ -48,12 +56,23 @@ class _OverlayPetAppState extends State<OverlayPetApp> {
     }
   }
 
+  Future<void> _loadLanguage() async {
+    final loader = widget.loadLanguageMode;
+    if (loader == null) return;
+    try {
+      final mode = await loader();
+      if (mounted) setState(() => _languageMode = mode);
+    } catch (error) {
+      debugPrint('Overlay language load failed: $error');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final pet = _pet;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      locale: resolveAppLocale(widget.languageMode),
+      locale: resolveAppLocale(_languageMode),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: pet == null ? const SizedBox.shrink() : _SpeakingPet(pet: pet),
