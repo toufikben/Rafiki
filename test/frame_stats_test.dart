@@ -11,10 +11,13 @@ DateTime at(int milliseconds) =>
     DateTime.fromMillisecondsSinceEpoch(milliseconds, isUtc: true);
 
 FrameTiming frame(int buildMs, int rasterMs) => FrameTiming(
+      frameNumber: 1,
+      vsyncStart: at(0),
       buildStart: at(0),
-      buildEnd: at(buildMs),
+      buildFinish: at(buildMs),
       rasterStart: at(buildMs),
-      rasterEnd: at(buildMs + rasterMs),
+      rasterFinish: at(buildMs + rasterMs),
+      rasterFinishWallTime: at(buildMs + rasterMs),
     );
 
 void main() {

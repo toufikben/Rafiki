@@ -9,6 +9,7 @@ import 'package:flutter_gemma_litertlm/flutter_gemma_litertlm.dart';
 import 'app.dart';
 import 'core/utils/diag_log.dart';
 import 'core/utils/error_log.dart';
+import 'core/utils/frame_stats.dart';
 import 'data/database.dart';
 import 'features/floating/overlay_pet_app.dart';
 import 'services/audio_service.dart';
@@ -20,6 +21,9 @@ Future<void> main() async {
     FlutterError.presentError(details);
     unawaited(recordFrameworkError(details));
   };
+  // The one frame meter that works on this phone: the engine pushes timings
+  // to any listener, in release builds too.
+  WidgetsBinding.instance.addTimingsCallback(frameStats.observe);
   try {
     await Database.init();
   } catch (error) {
