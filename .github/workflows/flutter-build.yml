@@ -37,6 +37,9 @@ jobs:
     name: Build debug APK
     needs: analyze-and-test
     runs-on: ubuntu-latest
+    # Needed to publish the APK as a release asset; the workflow default is read-only.
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -59,6 +62,24 @@ jobs:
         env:
           RAFIQ_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: flutter build apk --debug --dart-define=RAFIQ_BUILD_TAG=${RAFIQ_SOURCE_SHA::7}
+
+      - name: Publish debug APK as a release asset
+        # The account's artifact storage is at its 500 MB cap, so upload-artifact
+        # can no longer store the APK; release assets live outside that quota.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RAFIQ_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          apk=build/app/outputs/flutter-apk/app-debug.apk
+          if gh release view ci-debug-latest >/dev/null 2>&1; then
+            gh release upload ci-debug-latest "$apk" --clobber
+          else
+            gh release create ci-debug-latest "$apk" \
+              --prerelease \
+              --title "Rafiq debug APK (latest CI build)" \
+              --notes "Debug APK from ${RAFIQ_SOURCE_SHA::7} — CI run $GITHUB_RUN_ID." \
+              --target "$RAFIQ_SOURCE_SHA"
+          fi
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
