@@ -44,8 +44,9 @@ void main() {
   group('Oscillator.stepCycles', () {
     test('advances by cycles, so a distance-driven clock ignores seconds', () {
       for (final cycles in [0.1, 0.25, 0.5, 0.9]) {
-        final slow = Oscillator(frequencyHz: 0.5, phase: OscillatorPhase.triangle)
-          ..stepCycles(cycles);
+        final slow =
+            Oscillator(frequencyHz: 0.5, phase: OscillatorPhase.triangle)
+              ..stepCycles(cycles);
         final fast = Oscillator(
           frequencyHz: 7,
           phase: OscillatorPhase.triangle,
