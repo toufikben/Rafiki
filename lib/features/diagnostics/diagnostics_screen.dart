@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../ai/local_model_manager.dart';
 import '../../core/utils/diag_log.dart';
 import '../../core/utils/error_log.dart';
+import '../../core/utils/frame_stats.dart';
 import '../../l10n/app_localizations.dart';
 
 /// CI build identifier, same source as Settings > Version.
@@ -40,11 +41,11 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
     var modelSummary = 'Active model: ${_modelManager.activeModelName ?? 'none'}';
     try {
       final installed = await _modelManager.listInstalled();
-      final storage = await _modelManager.storageInfo();
+      final storage = await _modelManager.storageReport();
       modelSummary =
           'Active model: ${_modelManager.activeModelName ?? 'none'}\n'
           'Installed: ${installed.isEmpty ? 'none' : installed.join(', ')}\n'
-          'Storage: ${storage.totalSizeMB.toStringAsFixed(1)} MB in ${storage.totalFiles} file(s)';
+          'Storage: ${storage.megabytes} MB in ${storage.fileCount} file(s)';
     } catch (_) {
       modelSummary += '\nInstalled/storage: unavailable';
     }
@@ -63,6 +64,9 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       ..writeln()
       ..writeln('--- model ---')
       ..writeln(_modelSummary)
+      ..writeln()
+      ..writeln('--- frames ---')
+      ..writeln(frameStats.summary)
       ..writeln()
       ..writeln('--- events (oldest first) ---');
     final events = DiagLog.snapshot();
@@ -140,6 +144,10 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                 Text(l10n.diagnosticsModel,
                     style: const TextStyle(fontWeight: FontWeight.bold)),
                 SelectableText(_modelSummary),
+                const SizedBox(height: 12),
+                const Text('Frames',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                SelectableText(frameStats.summary),
                 const SizedBox(height: 12),
                 Text(l10n.diagnosticsEvents(events.length),
                     style: const TextStyle(fontWeight: FontWeight.bold)),

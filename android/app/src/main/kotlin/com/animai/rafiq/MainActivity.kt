@@ -56,10 +56,31 @@ class MainActivity : FlutterActivity() {
             }
             val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                 ?: return result.error("IO", "MediaStore insert failed", null)
+            var copied = 0L
+            val buffer = ByteArray(64 * 1024)
             FileInputStream(File(sourcePath)).use { input ->
                 resolver.openOutputStream(uri)?.use { output ->
-                    input.copyTo(output)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        output.write(buffer, 0, read)
+                        copied += read
+                    }
                 } ?: return result.error("IO", "Could not open vault output", null)
+            }
+            // MediaStore keeps SIZE at 0 for rows it never scanned, and the
+            // vault list reads that column back — so every exported model
+            // rendered as "(~0 MB)". Best effort: a refused column write must
+            // not fail an export that already succeeded.
+            try {
+                resolver.update(
+                    uri,
+                    ContentValues().apply { put(MediaStore.Downloads.SIZE, copied) },
+                    null,
+                    null,
+                )
+            } catch (e: Exception) {
+                android.util.Log.w("RafiqVault", "SIZE update refused", e)
             }
             val safeUrl = (sourceUrl ?: "").replace("\\", "\\\\").replace("\"", "\\\"")
             val sidecar = ContentValues().apply {
@@ -100,6 +121,7 @@ class MainActivity : FlutterActivity() {
                 arrayOf(
                     MediaStore.Downloads.DISPLAY_NAME,
                     MediaStore.Downloads.SIZE,
+                    MediaStore.MediaColumns.DATA,
                 ),
                 "${MediaStore.Downloads.RELATIVE_PATH} LIKE ?",
                 arrayOf("%$vaultDir%"),
@@ -109,13 +131,21 @@ class MainActivity : FlutterActivity() {
                     cursor.getColumnIndexOrThrow(MediaStore.Downloads.DISPLAY_NAME)
                 val sizeCol =
                     cursor.getColumnIndexOrThrow(MediaStore.Downloads.SIZE)
+                val dataCol = cursor.getColumnIndex(MediaStore.MediaColumns.DATA)
                 while (cursor.moveToNext()) {
                     val name = cursor.getString(nameCol) ?: continue
                     if (!name.endsWith(".litertlm", ignoreCase = true)) continue
+                    var sizeBytes = cursor.getLong(sizeCol)
+                    if (sizeBytes <= 0L && dataCol >= 0) {
+                        // Rows exported before SIZE was recorded still know
+                        // where they sit on disk.
+                        val path = cursor.getString(dataCol)
+                        if (path != null) sizeBytes = File(path).length()
+                    }
                     found.add(
                         mapOf(
                             "name" to name,
-                            "sizeBytes" to cursor.getLong(sizeCol),
+                            "sizeBytes" to sizeBytes,
                         ),
                     )
                 }

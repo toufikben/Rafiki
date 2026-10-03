@@ -135,8 +135,7 @@ void main() {
       expect(container.read(petProvider)?.name, 'Seed');
     });
 
-    test('cold start with an empty store reports empty, not loading',
-        () async {
+    test('cold start with an empty store reports empty, not loading', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await container.read(petProvider.notifier).initialized;
@@ -145,8 +144,7 @@ void main() {
       expect(container.read(petProvider), isNull);
     });
 
-    test('an interaction publishes a new state instance to watchers',
-        () async {
+    test('an interaction publishes a new state instance to watchers', () async {
       final container = await bootstrappedContainer();
       final notifier = container.read(petProvider.notifier);
       final before = container.read(petProvider)!;
@@ -202,7 +200,11 @@ void main() {
         (_, next) => emitted.add(next),
       );
 
-      await Future<void>.delayed(const Duration(milliseconds: 1600));
+      // A fixed sleep fails the same way under CI load whether the tick is
+      // broken or merely late, so wait for the emission and give up loudly.
+      for (var attempt = 0; attempt < 60 && emitted.isEmpty; attempt++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
 
       expect(emitted, isNotEmpty);
       expect(emitted.last, isNot(same(initial)));

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import 'flat_dog_gait.dart';
 import 'flat_dog_motion.dart';
 import 'flat_pet_layout.dart';
 import 'flat_pet_parts.dart';
@@ -111,9 +112,9 @@ class FlatDogPainter extends CustomPainter {
     );
 
     // --- Far legs ----------------------------------------------------------
-    const legLength = 44.0;
+    const legLength = legLengthPx;
     final stride = pose.stride;
-    final legSwing = pose.legLift * 0.035;
+    final legSwing = pose.legLift * legSwingPerLift;
     final hindSwing = -legSwing * stride;
     final foreSwing = legSwing * stride;
 

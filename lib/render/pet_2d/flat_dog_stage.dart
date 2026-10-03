@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../core/models/behavior_type.dart';
+import 'flat_dog_gait.dart';
 import 'flat_dog_motion.dart';
 import 'flat_dog_painter.dart';
 import 'flat_pet_layout.dart';
@@ -25,6 +26,7 @@ class FlatDogStage extends StatelessWidget {
     required this.world,
     required this.hitRegion,
     this.scale = FlatPetLayout.defaultScale,
+    this.travelPxPerSecond,
     this.onCursor,
   });
 
@@ -43,6 +45,16 @@ class FlatDogStage extends StatelessWidget {
 
   /// Where the dog stands, in normalised world coordinates.
   final Offset Function() world;
+
+  /// How fast the dog crosses the ground in viewport pixels per second. This
+  /// is what times the stride: the paw has to finish its sweep as the body
+  /// arrives over it, or the dog skates. Null for a caller that does not
+  /// track travel, which keeps the gait clock's own rhythm.
+  ///
+  /// Measured in pixels because that is the unit the leg is drawn in; the
+  /// stamp already moves its pet in points, while the home screen's engine
+  /// counts a fixed 350-point world.
+  final double Function(double viewportWidth)? travelPxPerSecond;
 
   /// The box the dog is allowed to claim. The stage keeps it current; outside
   /// it the screen behaves as if the pet were not there.
@@ -95,6 +107,10 @@ class FlatDogStage extends StatelessWidget {
                   1 / 60,
                   behavior: behavior(),
                   velocityX: velocityX(),
+                  strideHz: gaitFrequencyHz(
+                    travelPxPerSecond?.call(viewport.width) ?? 0.0,
+                    scale: layout.bodyWidth / FlatPetLayout.designWidth,
+                  ),
                 );
                 touch.step(1 / 60);
 
