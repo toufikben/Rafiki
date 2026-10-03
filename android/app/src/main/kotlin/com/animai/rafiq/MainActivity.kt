@@ -3,6 +3,8 @@ package com.animai.rafiq
 import android.content.ContentValues
 import android.os.Build
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -10,157 +12,164 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileInputStream
+import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
-    // flutter_overlay_window يدير كل شيء
     private val vaultChannel = "rafiq/model_vault"
     private val vaultDir = "RafiqModels"
+
+    /// Copying a 500 MB+ model takes many seconds: it must never run on the
+    /// main thread (that is an ANR). One background thread, results posted
+    /// back to the main looper as the Flutter channel requires.
+    private val io = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, vaultChannel)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "exportModel" -> exportModel(call, result)
-                    "listVault" -> listVault(result)
-                    "deleteVaultFile" -> deleteVaultFile(call, result)
+                    "exportModel" -> background(result) { exportModel(call) }
+                    "listVault" -> background(result) { listVault() }
+                    "deleteVaultFile" -> background(result) { deleteVaultFile(call) }
                     else -> result.notImplemented()
                 }
             }
     }
 
+    override fun onDestroy() {
+        io.shutdown()
+        super.onDestroy()
+    }
+
+    private class VaultError(val code: String, message: String) : Exception(message)
+
+    private fun background(result: MethodChannel.Result, work: () -> Any?) {
+        io.execute {
+            try {
+                val value = work()
+                main.post { result.success(value) }
+            } catch (e: VaultError) {
+                main.post { result.error(e.code, e.message, null) }
+            } catch (e: Exception) {
+                main.post { result.error("IO", e.message, null) }
+            }
+        }
+    }
+
+    private fun jsonString(value: String): String =
+        "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
     /// Streams an installed `.litertlm` file into shared storage
-    /// (`Download/RafiqModels`) so it survives app uninstall, plus a small
-    /// `.json` sidecar recording where the file originally came from.
-    /// Streaming (never whole-file-in-memory) keeps 500MB+ models safe.
-    /// Shared Downloads need API 29+; older devices get a clean error.
-    private fun exportModel(call: MethodCall, result: MethodChannel.Result) {
+    /// (`Download/RafiqModels`) plus a small `.json` sidecar recording where
+    /// it came from. The entry stays IS_PENDING (invisible) until the copy is
+    /// complete, and is deleted if the copy fails, so a half-written model
+    /// can never be linked back later.
+    private fun exportModel(call: MethodCall): String {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            result.error("UNSUPPORTED", "Shared model vault needs Android 10+.", null)
-            return
+            throw VaultError("UNSUPPORTED", "Shared model vault needs Android 10+.")
         }
         val sourcePath = call.argument<String>("sourcePath")
-            ?: return result.error("ARGS", "sourcePath missing", null)
+            ?: throw VaultError("ARGS", "sourcePath missing")
         val fileName = call.argument<String>("fileName")
-            ?: return result.error("ARGS", "fileName missing", null)
-        val sourceUrl = call.argument<String>("sourceUrl")
-        try {
-            val resolver = applicationContext.contentResolver
-            val values = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, fileName)
-                put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
-                put(
-                    MediaStore.Downloads.RELATIVE_PATH,
-                    "${Environment.DIRECTORY_DOWNLOADS}/$vaultDir",
-                )
-            }
-            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: return result.error("IO", "MediaStore insert failed", null)
-            FileInputStream(File(sourcePath)).use { input ->
-                resolver.openOutputStream(uri)?.use { output ->
-                    input.copyTo(output)
-                } ?: return result.error("IO", "Could not open vault output", null)
-            }
-            val safeUrl = (sourceUrl ?: "").replace("\\", "\\\\").replace("\"", "\\\"")
-            val sidecar = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, "$fileName.json")
-                put(MediaStore.Downloads.MIME_TYPE, "application/json")
-                put(
-                    MediaStore.Downloads.RELATIVE_PATH,
-                    "${Environment.DIRECTORY_DOWNLOADS}/$vaultDir",
-                )
-            }
-            val sidecarUri =
-                resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, sidecar)
-            if (sidecarUri != null) {
-                resolver.openOutputStream(sidecarUri)?.use { out ->
-                    val json =
-                        "{\"fileName\":\"$fileName\",\"sourceUrl\":\"$safeUrl\"," +
-                            "\"exportedAt\":${System.currentTimeMillis()}}"
-                    out.write(json.toByteArray())
-                }
-            }
-            result.success(uri.toString())
-        } catch (e: Exception) {
-            result.error("IO", e.message, null)
+            ?: throw VaultError("ARGS", "fileName missing")
+        val sourceUrl = call.argument<String>("sourceUrl") ?: ""
+        val resolver = applicationContext.contentResolver
+
+        // An earlier export of the same file is replaced, not duplicated.
+        deleteByName(fileName)
+        deleteByName("$fileName.json")
+
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+            put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
+            put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$vaultDir")
+            put(MediaStore.Downloads.IS_PENDING, 1)
         }
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: throw VaultError("IO", "MediaStore insert failed")
+        try {
+            FileInputStream(File(sourcePath)).use { input ->
+                val output = resolver.openOutputStream(uri)
+                    ?: throw VaultError("IO", "Could not open vault output")
+                output.use { input.copyTo(it, 1 shl 20) }
+            }
+            values.clear()
+            values.put(MediaStore.Downloads.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+        } catch (e: Exception) {
+            resolver.delete(uri, null, null)
+            throw e
+        }
+
+        val sidecar = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, "$fileName.json")
+            put(MediaStore.Downloads.MIME_TYPE, "application/json")
+            put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$vaultDir")
+        }
+        resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, sidecar)?.let { sidecarUri ->
+            resolver.openOutputStream(sidecarUri)?.use { out ->
+                val json = "{\"fileName\":${jsonString(fileName)}," +
+                    "\"sourceUrl\":${jsonString(sourceUrl)}," +
+                    "\"exportedAt\":${System.currentTimeMillis()}}"
+                out.write(json.toByteArray())
+            }
+        }
+        return uri.toString()
     }
 
     /// Lists `.litertlm` files previously exported to the shared vault.
-    private fun listVault(result: MethodChannel.Result) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            result.success(emptyList<Map<String, Any>>())
-            return
-        }
-        try {
-            val resolver = applicationContext.contentResolver
-            val found = mutableListOf<Map<String, Any>>()
-            resolver.query(
-                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                arrayOf(
-                    MediaStore.Downloads.DISPLAY_NAME,
-                    MediaStore.Downloads.SIZE,
-                ),
-                "${MediaStore.Downloads.RELATIVE_PATH} LIKE ?",
-                arrayOf("%$vaultDir%"),
-                null,
-            )?.use { cursor ->
-                val nameCol =
-                    cursor.getColumnIndexOrThrow(MediaStore.Downloads.DISPLAY_NAME)
-                val sizeCol =
-                    cursor.getColumnIndexOrThrow(MediaStore.Downloads.SIZE)
-                while (cursor.moveToNext()) {
-                    val name = cursor.getString(nameCol) ?: continue
-                    if (!name.endsWith(".litertlm", ignoreCase = true)) continue
-                    found.add(
-                        mapOf(
-                            "name" to name,
-                            "sizeBytes" to cursor.getLong(sizeCol),
-                        ),
-                    )
-                }
+    private fun listVault(): List<Map<String, Any>> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return emptyList()
+        val found = mutableListOf<Map<String, Any>>()
+        applicationContext.contentResolver.query(
+            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            arrayOf(MediaStore.Downloads.DISPLAY_NAME, MediaStore.Downloads.SIZE),
+            "${MediaStore.Downloads.RELATIVE_PATH} LIKE ?",
+            arrayOf("%$vaultDir%"),
+            null,
+        )?.use { cursor ->
+            val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Downloads.DISPLAY_NAME)
+            val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Downloads.SIZE)
+            while (cursor.moveToNext()) {
+                val name = cursor.getString(nameCol) ?: continue
+                if (!name.endsWith(".litertlm", ignoreCase = true)) continue
+                found.add(mapOf("name" to name, "sizeBytes" to cursor.getLong(sizeCol)))
             }
-            result.success(found)
-        } catch (e: Exception) {
-            result.error("IO", e.message, null)
         }
+        return found
+    }
+
+    private fun deleteByName(name: String): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return 0
+        val resolver = applicationContext.contentResolver
+        var deleted = 0
+        resolver.query(
+            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            arrayOf(MediaStore.Downloads._ID),
+            "${MediaStore.Downloads.DISPLAY_NAME} = ? AND ${MediaStore.Downloads.RELATIVE_PATH} LIKE ?",
+            arrayOf(name, "%$vaultDir%"),
+            null,
+        )?.use { cursor ->
+            val idCol = cursor.getColumnIndexOrThrow(MediaStore.Downloads._ID)
+            while (cursor.moveToNext()) {
+                val uri = android.net.Uri.withAppendedPath(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    cursor.getLong(idCol).toString(),
+                )
+                deleted += resolver.delete(uri, null, null)
+            }
+        }
+        return deleted
     }
 
     /// Deletes a vault `.litertlm` file and its sidecar by display name.
-    private fun deleteVaultFile(call: MethodCall, result: MethodChannel.Result) {
+    private fun deleteVaultFile(call: MethodCall): Int {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            result.error("UNSUPPORTED", "Shared model vault needs Android 10+.", null)
-            return
+            throw VaultError("UNSUPPORTED", "Shared model vault needs Android 10+.")
         }
         val fileName = call.argument<String>("fileName")
-            ?: return result.error("ARGS", "fileName missing", null)
-        try {
-            val resolver = applicationContext.contentResolver
-            var deleted = 0
-            for (candidate in listOf(fileName, "$fileName.json")) {
-                val found = resolver.query(
-                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                    arrayOf(MediaStore.Downloads._ID),
-                    "${MediaStore.Downloads.DISPLAY_NAME} = ? AND " +
-                        "${MediaStore.Downloads.RELATIVE_PATH} LIKE ?",
-                    arrayOf(candidate, "%$vaultDir%"),
-                    null,
-                )
-                found?.use { cursor ->
-                    val idCol =
-                        cursor.getColumnIndexOrThrow(MediaStore.Downloads._ID)
-                    while (cursor.moveToNext()) {
-                        val uri = android.net.Uri.withAppendedPath(
-                            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                            cursor.getLong(idCol).toString(),
-                        )
-                        deleted += resolver.delete(uri, null, null)
-                    }
-                }
-            }
-            result.success(deleted)
-        } catch (e: Exception) {
-            result.error("IO", e.message, null)
-        }
+            ?: throw VaultError("ARGS", "fileName missing")
+        return deleteByName(fileName) + deleteByName("$fileName.json")
     }
 }

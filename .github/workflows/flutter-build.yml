@@ -13,6 +13,9 @@ jobs:
   analyze-and-test:
     name: Analyze and test
     runs-on: ubuntu-latest
+    # Publishes the dog preview renders as a release asset.
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,6 +27,9 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Generate localizations
+        run: flutter gen-l10n
+
       - name: Generate Isar sources
         run: dart run build_runner build --delete-conflicting-outputs
 
@@ -31,7 +37,30 @@ jobs:
         run: flutter analyze
 
       - name: Test
-        run: flutter test -j 1
+        run: flutter test -j 1 --exclude-tags preview
+
+      - name: Render dog previews
+        if: always()
+        run: flutter test --tags preview test/dog_render_preview_test.dart
+
+      - name: Publish dog previews
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RAFIQ_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          shopt -s nullglob
+          files=(build/dog_preview/*.png)
+          if [ ${#files[@]} -eq 0 ]; then echo "no previews"; exit 0; fi
+          if gh release view ci-dog-preview >/dev/null 2>&1; then
+            gh release upload ci-dog-preview "${files[@]}" --clobber
+          else
+            gh release create ci-dog-preview "${files[@]}" \
+              --prerelease \
+              --title "Dog preview renders (latest CI)" \
+              --notes "Rendered from ${RAFIQ_SOURCE_SHA::7}." \
+              --target "$RAFIQ_SOURCE_SHA"
+          fi
 
   build-debug:
     name: Build debug APK
@@ -51,21 +80,21 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Generate localizations
+        run: flutter gen-l10n
+
       - name: Generate Isar sources
         run: dart run build_runner build --delete-conflicting-outputs
 
       - name: Build debug APK
         # Stamp the short commit SHA into Settings > Version so a device
         # screenshot proves exactly which commit an installed APK came from.
-        # On a pull_request event GITHUB_SHA is the merge commit, which exists
-        # only in the PR ref and cannot be checked out; the head SHA can.
         env:
           RAFIQ_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: flutter build apk --debug --dart-define=RAFIQ_BUILD_TAG=${RAFIQ_SOURCE_SHA::7}
 
       - name: Publish debug APK as a release asset
-        # The account's artifact storage is at its 500 MB cap, so upload-artifact
-        # can no longer store the APK; release assets live outside that quota.
+        # Artifact storage is over the account cap; release assets are not.
         env:
           GH_TOKEN: ${{ github.token }}
           RAFIQ_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -73,6 +102,7 @@ jobs:
           apk=build/app/outputs/flutter-apk/app-debug.apk
           if gh release view ci-debug-latest >/dev/null 2>&1; then
             gh release upload ci-debug-latest "$apk" --clobber
+            gh release edit ci-debug-latest --notes "Debug APK from ${RAFIQ_SOURCE_SHA::7} — CI run $GITHUB_RUN_ID."
           else
             gh release create ci-debug-latest "$apk" \
               --prerelease \
@@ -81,22 +111,14 @@ jobs:
               --target "$RAFIQ_SOURCE_SHA"
           fi
 
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: rafiq-debug-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
-          if-no-files-found: error
-          # ~136 MB per APK against a private repo's 500 MB included artifact storage.
-          retention-days: 2
-
   build-release:
-    name: Build release APK (unsigned or debug-signed until secrets are configured)
+    name: Build release APK (R8 check; debug-signed until secrets exist)
     needs: analyze-and-test
     runs-on: ubuntu-latest
     continue-on-error: true
     env:
       RAFIQ_AD_UNIT_ID: ${{ secrets.RAFIQ_AD_UNIT_ID }}
+      RAFIQ_ADMOB_APP_ID: ${{ secrets.RAFIQ_ADMOB_APP_ID }}
       RAFIQ_PREMIUM_PRODUCT_ID: ${{ secrets.RAFIQ_PREMIUM_PRODUCT_ID }}
       RAFIQ_MONTHLY_PRODUCT_ID: ${{ secrets.RAFIQ_MONTHLY_PRODUCT_ID }}
     steps:
@@ -110,6 +132,9 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Generate localizations
+        run: flutter gen-l10n
+
       - name: Generate Isar sources
         run: dart run build_runner build --delete-conflicting-outputs
 
@@ -119,12 +144,3 @@ jobs:
             --dart-define=RAFIQ_AD_UNIT_ID="$RAFIQ_AD_UNIT_ID" \
             --dart-define=RAFIQ_PREMIUM_PRODUCT_ID="$RAFIQ_PREMIUM_PRODUCT_ID" \
             --dart-define=RAFIQ_MONTHLY_PRODUCT_ID="$RAFIQ_MONTHLY_PRODUCT_ID"
-
-      - name: Upload release APK when available
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: rafiq-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
-          retention-days: 2

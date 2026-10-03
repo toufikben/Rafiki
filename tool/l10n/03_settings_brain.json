@@ -1,0 +1,85 @@
+{
+  "brainTitle": { "en": "Pet brain", "ar": "عقل الرفيق" },
+  "brainSubtitle": {
+    "en": "Give your pet a smarter on-device brain for real conversations and its own jokes. Everything stays on your phone.",
+    "ar": "امنح رفيقك عقلاً أذكى على جهازك لمحادثات حقيقية ونكات من تأليفه. كل شيء يبقى على هاتفك."
+  },
+  "brainCurrent": {
+    "en": "Current brain: {name}",
+    "ar": "العقل الحالي: {name}",
+    "placeholders": { "name": {} }
+  },
+  "brainBasic": { "en": "Basic (built in)", "ar": "أساسي (مدمج)" },
+  "tierLight": { "en": "Light", "ar": "خفيف" },
+  "tierSmart": { "en": "Smart · recommended", "ar": "ذكي · موصى به" },
+  "tierGenius": { "en": "Genius", "ar": "عبقري" },
+  "brainSize": {
+    "en": "{mb} MB · needs {ram} GB RAM",
+    "ar": "{mb} م.ب · يحتاج {ram} ج.ب ذاكرة",
+    "placeholders": { "mb": { "type": "int" }, "ram": { "type": "int" } }
+  },
+  "brainInstall": { "en": "Install", "ar": "تثبيت" },
+  "brainInstalled": { "en": "Installed", "ar": "مثبّت" },
+  "brainActive": { "en": "Active", "ar": "نشط" },
+  "brainVerifying": { "en": "Checking the file…", "ar": "جارٍ التحقق من الملف…" },
+  "brainDownloading": {
+    "en": "Downloading… {percent}%",
+    "ar": "جارٍ التنزيل… {percent}٪",
+    "placeholders": { "percent": { "type": "int" } }
+  },
+  "brainConfirmTitle": {
+    "en": "Download {name}?",
+    "ar": "تنزيل {name}؟",
+    "placeholders": { "name": {} }
+  },
+  "brainConfirmBody": {
+    "en": "About {mb} MB. Use Wi-Fi if you can. The file is checked after download and nothing is sent anywhere.",
+    "ar": "حوالي {mb} م.ب. استخدم الواي فاي إن أمكن. يتم التحقق من الملف بعد التنزيل ولا يُرسل أي شيء.",
+    "placeholders": { "mb": { "type": "int" } }
+  },
+  "brainDeleteConfirm": {
+    "en": "Delete this brain from the phone?",
+    "ar": "حذف هذا العقل من الهاتف؟"
+  },
+  "brainAdvanced": { "en": "Advanced", "ar": "خيارات متقدمة" },
+  "errNoInternet": {
+    "en": "No internet connection. Try again when you are online.",
+    "ar": "لا يوجد اتصال بالإنترنت. حاول مجدداً عند الاتصال."
+  },
+  "errIntegrity": {
+    "en": "The downloaded file was damaged and has been removed. Please try again.",
+    "ar": "الملف المنزّل تالف وتم حذفه. حاول مرة أخرى."
+  },
+  "errGeneric": {
+    "en": "Something went wrong. Please try again.",
+    "ar": "حدث خطأ ما. حاول مرة أخرى."
+  },
+  "renamePet": { "en": "Rename pet", "ar": "تغيير اسم الرفيق" },
+  "save": { "en": "Save", "ar": "حفظ" },
+  "premiumTitle": { "en": "AnimAi+", "ar": "AnimAi+" },
+  "premiumSubtitle": {
+    "en": "No ads, golden treats every day, and support for new companions.",
+    "ar": "بدون إعلانات، مكافآت ذهبية يومياً، ودعم رفاق جدد."
+  },
+  "premiumLifetime": { "en": "Lifetime", "ar": "مدى الحياة" },
+  "premiumMonthly": { "en": "Monthly", "ar": "شهري" },
+  "premiumRestore": { "en": "Restore purchases", "ar": "استعادة المشتريات" },
+  "premiumActive": { "en": "AnimAi+ is active. Thank you!", "ar": "AnimAi+ مفعّل. شكراً لك!" },
+  "premiumUnavailable": {
+    "en": "The store is not available right now.",
+    "ar": "المتجر غير متاح حالياً."
+  },
+  "notifications": { "en": "Care reminders", "ar": "تذكيرات الرعاية" },
+  "notificationsDesc": {
+    "en": "A gentle note when your pet needs you. Never at night.",
+    "ar": "تنبيه لطيف عندما يحتاجك رفيقك. أبداً ليلاً."
+  },
+  "ramadanMode": { "en": "Ramadan mode", "ar": "وضع رمضان" },
+  "ramadanModeDesc": {
+    "en": "Lantern decorations and iftar reminders with your pet.",
+    "ar": "زينة الفوانيس وتذكير الإفطار مع رفيقك."
+  },
+  "privacyChoices": { "en": "Privacy choices", "ar": "خيارات الخصوصية" },
+  "genderMale": { "en": "Boy", "ar": "ذكر" },
+  "genderFemale": { "en": "Girl", "ar": "أنثى" }
+}

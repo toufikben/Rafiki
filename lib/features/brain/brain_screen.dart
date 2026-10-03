@@ -1,0 +1,471 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../ai/local_model_manager.dart';
+import '../../ai/recommended_models.dart';
+import '../../core/utils/diag_log.dart';
+import '../../l10n/app_localizations.dart';
+import '../../providers/pet_provider.dart';
+import '../../services/model_vault_service.dart';
+
+/// "Pet brain": the friendly face of local model management. One card per
+/// curated model, one button each; file/URL/vault tools live under
+/// "Advanced" for people who want them.
+class BrainScreen extends ConsumerStatefulWidget {
+  const BrainScreen({super.key});
+
+  @override
+  ConsumerState<BrainScreen> createState() => _BrainScreenState();
+}
+
+class _BrainScreenState extends ConsumerState<BrainScreen> {
+  final LocalModelManager _manager = LocalModelManager();
+  final TextEditingController _url = TextEditingController();
+  List<String> _installed = <String>[];
+  List<VaultEntry> _vault = <VaultEntry>[];
+  String? _busyId;
+  int _progress = 0;
+  bool _verifying = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_refresh());
+  }
+
+  @override
+  void dispose() {
+    _url.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final installed = await _manager.listInstalled();
+      final vault = await ModelVaultService.listVault();
+      if (!mounted) return;
+      setState(() {
+        _installed = installed;
+        _vault = vault;
+      });
+    } catch (_) {}
+  }
+
+  String _friendlyError(Object e, AppLocalizations l10n) {
+    if (e is SocketException) return l10n.errNoInternet;
+    if (e is ModelIntegrityException) return l10n.errIntegrity;
+    if (e is FormatException) return e.message;
+    final text = '$e'.toLowerCase();
+    if (text.contains('socket') || text.contains('host') || text.contains('network')) {
+      return l10n.errNoInternet;
+    }
+    if (text.contains('cancel')) return '';
+    return l10n.errGeneric;
+  }
+
+  Future<void> _run(String id, Future<void> Function() action) async {
+    final l10n = AppLocalizations.of(context)!;
+    setState(() {
+      _busyId = id;
+      _progress = 0;
+      _verifying = false;
+      _error = null;
+    });
+    try {
+      await action();
+      DiagLog.event('brain: $id installed');
+      await ref.read(petProvider.notifier).ai.modelChanged();
+    } catch (e) {
+      DiagLog.event('brain: $id failed');
+      final message = _friendlyError(e, l10n);
+      if (mounted) setState(() => _error = message.isEmpty ? null : message);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busyId = null;
+          _verifying = false;
+        });
+      }
+      await _refresh();
+    }
+  }
+
+  Future<void> _install(ModelRecommendation model) async {
+    final l10n = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.download_for_offline_outlined, size: 40),
+        title: Text(l10n.brainConfirmTitle(model.label)),
+        content: Text(
+          '${l10n.brainConfirmBody(model.approxSizeMB)}\n\n${model.license}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.download),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _run(
+      model.id,
+      () => _manager.installFromNetwork(
+        url: model.installUrl!,
+        modelType: model.modelType,
+        expectedSha256: model.sha256,
+        onProgress: (p) {
+          if (mounted) setState(() => _progress = p);
+        },
+        onVerifying: () {
+          if (mounted) setState(() => _verifying = true);
+        },
+      ),
+    );
+  }
+
+  Future<void> _delete(String fileName) async {
+    final l10n = AppLocalizations.of(context)!;
+    final ok = await _confirm(l10n.brainDeleteConfirm);
+    if (!ok) return;
+    // Close the chat session first so the engine is not holding the file.
+    await ref.read(petProvider.notifier).ai.modelChanged();
+    try {
+      await _manager.uninstall(fileName);
+    } catch (_) {}
+    await ref.read(petProvider.notifier).ai.modelChanged();
+    await _refresh();
+  }
+
+  Future<bool> _confirm(String message) async {
+    final l10n = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
+  Future<void> _pickFile() async {
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['litertlm'],
+    );
+    final path = files.isEmpty ? null : files.single.path;
+    if (path == null || !mounted) return;
+    await _run('file', () => _manager.installFromFile(
+          path: path,
+          onProgress: (p) {
+            if (mounted) setState(() => _progress = p);
+          },
+        ));
+  }
+
+  Future<void> _installUrl() async {
+    final url = _url.text.trim();
+    if (url.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    await _run('url', () => _manager.installFromNetwork(
+          url: url,
+          onProgress: (p) {
+            if (mounted) setState(() => _progress = p);
+          },
+        ));
+  }
+
+  Future<void> _export(String fileName) async {
+    await _run('export', () async {
+      final path = await _manager.installedFilePath(fileName);
+      await ModelVaultService.exportInstalledModel(
+        sourcePath: path,
+        fileName: fileName,
+        sourceUrl: sourceUrlForFileName(fileName),
+      );
+    });
+  }
+
+  Future<void> _link(VaultEntry entry) async {
+    // Scoped storage usually hides files from a previous install, so the
+    // system picker (which grants access) is the reliable path.
+    await _pickFile();
+  }
+
+  String _tierLabel(AppLocalizations l10n, ModelTier tier) => switch (tier) {
+        ModelTier.light => l10n.tierLight,
+        ModelTier.smart => l10n.tierSmart,
+        ModelTier.genius => l10n.tierGenius,
+      };
+
+  IconData _tierIcon(ModelTier tier) => switch (tier) {
+        ModelTier.light => Icons.eco_outlined,
+        ModelTier.smart => Icons.psychology_outlined,
+        ModelTier.genius => Icons.auto_awesome,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final activeFile = _manager.activeModelFileName;
+    final active = activeFile == null
+        ? l10n.brainBasic
+        : (recommendationForFileName(activeFile)?.label ?? activeFile);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.brainTitle)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(l10n.brainSubtitle),
+          const SizedBox(height: 8),
+          Chip(
+            avatar: const Icon(Icons.memory, size: 18),
+            label: Text(l10n.brainCurrent(active)),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(_error!, style: const TextStyle(color: Colors.redAccent)),
+            ),
+          const SizedBox(height: 8),
+          for (final model in recommendedModels)
+            _ModelCard(
+              model: model,
+              tier: _tierLabel(l10n, model.tier),
+              icon: _tierIcon(model.tier),
+              installed: _installed.contains(model.fileName),
+              active: activeFile == model.fileName,
+              busy: _busyId == model.id,
+              anyBusy: _busyId != null,
+              progress: _progress,
+              verifying: _verifying,
+              l10n: l10n,
+              onInstall: () => _install(model),
+              onDelete: () => _delete(model.fileName),
+              onCancel: _manager.cancelInstall,
+            ),
+          const SizedBox(height: 8),
+          ExpansionTile(
+            title: Text(l10n.brainAdvanced),
+            childrenPadding: const EdgeInsets.symmetric(horizontal: 8),
+            children: [
+              ListTile(
+                leading: const Icon(Icons.folder_open),
+                title: Text(l10n.chooseLocalModel),
+                onTap: _busyId == null ? _pickFile : null,
+              ),
+              TextField(
+                controller: _url,
+                keyboardType: TextInputType.url,
+                decoration: InputDecoration(labelText: l10n.modelUrl),
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  onPressed: _busyId == null ? _installUrl : null,
+                  child: Text(l10n.downloadAndInstall),
+                ),
+              ),
+              if (_busyId == 'file' || _busyId == 'url' || _busyId == 'export')
+                LinearProgressIndicator(value: _progress / 100),
+              const Divider(),
+              Text(l10n.installedModels,
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              if (_installed.isEmpty) Text(l10n.noModelInstalled),
+              for (final file in _installed)
+                ListTile(
+                  dense: true,
+                  title: Text(file),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: l10n.saveSharedCopy,
+                        icon: const Icon(Icons.save_alt_outlined),
+                        onPressed: _busyId == null ? () => _export(file) : null,
+                      ),
+                      IconButton(
+                        tooltip: l10n.deleteModel,
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: _busyId == null ? () => _delete(file) : null,
+                      ),
+                    ],
+                  ),
+                ),
+              const Divider(),
+              Text(l10n.sharedModelVault,
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text('${l10n.vaultExportNote} ${l10n.vaultReinstallHint}'),
+              if (_vault.isEmpty) Text(l10n.vaultEmpty),
+              for (final entry in _vault)
+                ListTile(
+                  dense: true,
+                  title: Text(
+                    '${entry.name} (~${(entry.sizeBytes / (1024 * 1024)).round()} MB)',
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextButton(
+                        onPressed: _busyId == null ? () => _link(entry) : null,
+                        child: Text(l10n.linkModel),
+                      ),
+                      IconButton(
+                        tooltip: l10n.deleteVaultCopy,
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: _busyId == null
+                            ? () async {
+                                if (!await _confirm(l10n.brainDeleteConfirm)) {
+                                  return;
+                                }
+                                await ModelVaultService.deleteVaultFile(entry.name);
+                                await _refresh();
+                              }
+                            : null,
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 12),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ModelCard extends StatelessWidget {
+  const _ModelCard({
+    required this.model,
+    required this.tier,
+    required this.icon,
+    required this.installed,
+    required this.active,
+    required this.busy,
+    required this.anyBusy,
+    required this.progress,
+    required this.verifying,
+    required this.l10n,
+    required this.onInstall,
+    required this.onDelete,
+    required this.onCancel,
+  });
+
+  final ModelRecommendation model;
+  final String tier;
+  final IconData icon;
+  final bool installed;
+  final bool active;
+  final bool busy;
+  final bool anyBusy;
+  final int progress;
+  final bool verifying;
+  final AppLocalizations l10n;
+  final VoidCallback onInstall;
+  final VoidCallback onDelete;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final recommended = model.id == defaultRecommendedModelId;
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: recommended
+            ? const BorderSide(color: Color(0xFFFFB870), width: 1.5)
+            : BorderSide.none,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: const Color(0xFFFFB870)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    model.label,
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                  ),
+                ),
+                Text(tier, style: const TextStyle(fontSize: 12, color: Colors.white70)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(model.notes),
+            const SizedBox(height: 4),
+            Text(
+              l10n.brainSize(model.approxSizeMB, model.minRamGB),
+              style: const TextStyle(fontSize: 12, color: Colors.white70),
+            ),
+            const SizedBox(height: 10),
+            if (busy) ...[
+              LinearProgressIndicator(value: verifying ? null : progress / 100),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(verifying
+                        ? l10n.brainVerifying
+                        : l10n.brainDownloading(progress)),
+                  ),
+                  if (!verifying)
+                    TextButton(onPressed: onCancel, child: Text(l10n.cancel)),
+                ],
+              ),
+            ] else
+              Row(
+                children: [
+                  if (active)
+                    Chip(
+                      avatar: const Icon(Icons.check_circle, size: 18, color: Colors.greenAccent),
+                      label: Text(l10n.brainActive),
+                    )
+                  else if (installed)
+                    Chip(label: Text(l10n.brainInstalled))
+                  else
+                    FilledButton.icon(
+                      onPressed: anyBusy ? null : onInstall,
+                      icon: const Icon(Icons.download_rounded),
+                      label: Text(l10n.brainInstall),
+                    ),
+                  const Spacer(),
+                  if (installed)
+                    IconButton(
+                      tooltip: l10n.deleteModel,
+                      onPressed: anyBusy ? null : onDelete,
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

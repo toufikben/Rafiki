@@ -715,7 +715,6 @@ class DogBrain {
       if (_action == DogAction.eat) headPitch += math.sin(_time * 14) * 0.06 * k;
       if (_action == DogAction.sniff) headX += math.sin(_time * 18) * 1.5 * k;
     }
-    if (_action == DogAction.headTilt) headPitch -= 0.0;
     final tilt = act(DogAction.headTilt) * 0.35 +
         (look != null ? 0.0 : _drift.at(_time * 0.3) * 0.04);
     if (look != null) {

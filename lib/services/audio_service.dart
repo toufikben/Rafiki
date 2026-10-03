@@ -1,16 +1,22 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:audioplayers/audioplayers.dart';
 
 import '../core/models/behavior_type.dart';
+import '../render/dog/dog_brain.dart';
 import '../render/pet_2d/pet_emotion.dart';
 import 'audio_cooldown_policy.dart';
 
 /// Central audio mixer for the virtual pet.
 ///
-/// Looping body sounds (breathing/panting) use dedicated players so they never
-/// interrupt one-shot actions. One-shot sounds are rate-limited and use a
-/// separate channel, which avoids the old stop-and-replace behaviour.
+/// - Body loops (breathing, panting, snoring) have their own player.
+/// - Footsteps have their own player.
+/// - One-shot sounds go through a small round-robin pool, so a bark does not
+///   cut off the crunch that started a moment before.
+/// - Every one-shot gets a slightly different pitch and is panned to where
+///   the dog stands, which is most of what makes repeated samples sound alive
+///   instead of looped.
 class AudioService {
   // No position listener exists in Rafiq, and a live FramePositionUpdater
   // polls the platform channel every frame per running player; re-triggered
@@ -22,12 +28,20 @@ class AudioService {
   }
 
   static final AudioPlayer _oneshot = _newPlayer('rafiq-oneshot');
+  static final List<AudioPlayer> _pool = [
+    _oneshot,
+    _newPlayer('rafiq-oneshot-2'),
+    _newPlayer('rafiq-oneshot-3'),
+  ];
+  static int _poolNext = 0;
   static final AudioPlayer _body = _newPlayer('rafiq-body');
   static final AudioPlayer _steps = _newPlayer('rafiq-steps');
   static bool _enabled = true;
   static bool _initialized = false;
   static String? _bodyLoop;
+  static double _bodyVolume = -1;
   static final AudioCooldownPolicy _cooldowns = AudioCooldownPolicy();
+  static final math.Random _rng = math.Random();
 
   static const _minStepGap = Duration(milliseconds: 360);
   static const _minBarkGap = Duration(seconds: 3);
@@ -37,7 +51,7 @@ class AudioService {
 
   static void init() {
     _initialized = true;
-    for (final player in [_oneshot, _body, _steps]) {
+    for (final player in [..._pool, _body, _steps]) {
       unawaited(player.setReleaseMode(ReleaseMode.stop));
     }
   }
@@ -52,11 +66,22 @@ class AudioService {
   static Future<void> _playOneShot(
     String asset, {
     double volume = 0.85,
+    double pan = 0,
+    double pitchJitter = 0.06,
   }) async {
     if (!_enabled || !_initialized) return;
+    final player = _pool[_poolNext];
+    _poolNext = (_poolNext + 1) % _pool.length;
     try {
-      await _oneshot.setVolume(volume.clamp(0.0, 1.0));
-      await _oneshot.play(AssetSource(asset));
+      await player.stop();
+      await player.setVolume(volume.clamp(0.0, 1.0));
+      await player.setBalance(pan.clamp(-1.0, 1.0) * 0.6);
+      if (pitchJitter > 0) {
+        await player.setPlaybackRate(
+          1 + (_rng.nextDouble() * 2 - 1) * pitchJitter,
+        );
+      }
+      await player.play(AssetSource(asset));
     } catch (_) {}
   }
 
@@ -69,6 +94,7 @@ class AudioService {
       await _body.stop();
       await _body.setReleaseMode(ReleaseMode.loop);
       await _body.setVolume(volume.clamp(0.0, 1.0));
+      _bodyVolume = volume;
       _bodyLoop = asset;
       await _body.play(AssetSource(asset));
     } catch (_) {
@@ -84,10 +110,14 @@ class AudioService {
     } catch (_) {}
   }
 
+  /// Only crosses the platform channel when the volume really changed.
   static Future<void> setBodyVolume(double volume) async {
     if (!_enabled || _bodyLoop == null) return;
+    final v = volume.clamp(0.0, 1.0);
+    if ((v - _bodyVolume).abs() < 0.04) return;
+    _bodyVolume = v;
     try {
-      await _body.setVolume(volume.clamp(0.0, 1.0));
+      await _body.setVolume(v);
     } catch (_) {}
   }
 
@@ -95,18 +125,16 @@ class AudioService {
   static Future<void> playMeow() => _playOneShot('sounds/meow.mp3');
   static Future<void> playHappy() => _playOneShot('sounds/happy.mp3');
 
-  static Future<void> playDogBark() async {
+  static Future<void> playDogBark({double pan = 0}) async {
     if (!_cooldowns.allow('bark', _minBarkGap)) return;
-    await _playOneShot('sounds/dog_bark.mp3', volume: 0.82);
+    await _playOneShot('sounds/dog_bark.mp3', volume: 0.8, pan: pan);
   }
 
-  /// A quieter bark used for a direct tap on the 3D pet.
   static Future<void> playDogTouch() async {
     if (!_cooldowns.allow('touch', _minTouchGap)) return;
-    await _playOneShot('sounds/dog_bark.mp3', volume: 0.42);
+    await _playOneShot('sounds/dog/boop.wav', volume: 0.5);
   }
 
-  /// A restrained movement cue while the user drags across the 3D pet.
   static Future<void> playDogTouchMove() async {
     if (!_cooldowns.allow('touch_move', _minTouchMoveGap)) return;
     try {
@@ -115,20 +143,81 @@ class AudioService {
     } catch (_) {}
   }
 
-  static Future<void> playDogWhine() async {
+  static Future<void> playDogWhine({double pan = 0}) async {
     if (!_cooldowns.allow('whine', _minWhineGap)) return;
-    await _playOneShot('sounds/dog_whine.mp3', volume: 0.55);
+    await _playOneShot('sounds/dog_whine.mp3', volume: 0.55, pan: pan);
   }
 
   static Future<void> playDogSteps({required bool running}) async {
-    final gap = running
-        ? const Duration(milliseconds: 230)
-        : _minStepGap;
+    final gap = running ? const Duration(milliseconds: 230) : _minStepGap;
     if (!_cooldowns.allow('steps', gap)) return;
     try {
       await _steps.setVolume(running ? 0.45 : 0.28);
       await _steps.play(AssetSource('sounds/dog_steps.mp3'));
     } catch (_) {}
+  }
+
+  /// One soft paw contact, triggered by the gait itself.
+  static Future<void> _footstep(double pan) async {
+    if (!_enabled || !_initialized) return;
+    if (!_cooldowns.allow('footstep', const Duration(milliseconds: 90))) return;
+    try {
+      await _steps.stop();
+      await _steps.setVolume(0.16 + _rng.nextDouble() * 0.06);
+      await _steps.setBalance(pan * 0.6);
+      await _steps.setPlaybackRate(0.9 + _rng.nextDouble() * 0.2);
+      await _steps.play(AssetSource('sounds/dog/step_${1 + _rng.nextInt(3)}.wav'));
+    } catch (_) {}
+  }
+
+  /// The sounds the new dog's body asks for.
+  static Future<void> playCue(DogCue cue, {double pan = 0}) async {
+    switch (cue) {
+      case DogCue.footstep:
+        return _footstep(pan);
+      case DogCue.bark:
+        return playDogBark(pan: pan);
+      case DogCue.yip:
+        if (!_cooldowns.allow('yip', const Duration(milliseconds: 900))) return;
+        return _playOneShot('sounds/dog/yip.wav', volume: 0.6, pan: pan);
+      case DogCue.whine:
+        return playDogWhine(pan: pan);
+      case DogCue.happy:
+        if (!_cooldowns.allow('happy', const Duration(milliseconds: 1200))) {
+          return;
+        }
+        return _playOneShot('sounds/dog/happy_huff.wav', volume: 0.6, pan: pan);
+      case DogCue.sniff:
+        return _playOneShot('sounds/dog/sniff.wav', volume: 0.45, pan: pan);
+      case DogCue.crunch:
+        return _playOneShot('sounds/dog/crunch.wav', volume: 0.55, pan: pan,
+            pitchJitter: 0.12);
+      case DogCue.lap:
+        return _playOneShot('sounds/dog/lap.wav', volume: 0.5, pan: pan,
+            pitchJitter: 0.1);
+      case DogCue.shake:
+        return _playOneShot('sounds/dog/shake.wav', volume: 0.6, pan: pan);
+      case DogCue.yawn:
+        return _playOneShot('sounds/dog/yawn.wav', volume: 0.55, pan: pan);
+      case DogCue.thud:
+        if (!_cooldowns.allow('thud', const Duration(milliseconds: 400))) return;
+        return _playOneShot('sounds/dog/thud.wav', volume: 0.5, pan: pan);
+      case DogCue.sparkle:
+        return _playOneShot('sounds/dog/sparkle.wav', volume: 0.5,
+            pitchJitter: 0);
+      case DogCue.boop:
+        if (!_cooldowns.allow('boop', const Duration(milliseconds: 250))) return;
+        return _playOneShot('sounds/dog/boop.wav', volume: 0.5, pan: pan,
+            pitchJitter: 0.15);
+      case DogCue.pantOn:
+        return _startBodyLoop('sounds/dog_panting.mp3', volume: 0.32);
+      case DogCue.snoreOn:
+        return _startBodyLoop('sounds/dog/snore.wav', volume: 0.3);
+      case DogCue.pantOff:
+        if (_bodyLoop == 'sounds/dog_panting.mp3') return _stopBodyLoop();
+      case DogCue.snoreOff:
+        if (_bodyLoop == 'sounds/dog/snore.wav') return _stopBodyLoop();
+    }
   }
 
   static Future<void> syncDogBehavior({
@@ -137,37 +226,13 @@ class AudioService {
   }) async {
     if (!_enabled || !_initialized) return;
     switch (behavior) {
-      case BehaviorType.sleeping:
-        await _startBodyLoop('sounds/dog_breathing.mp3', volume: 0.28);
-        break;
-      case BehaviorType.running:
-      case BehaviorType.playing:
-        await _startBodyLoop('sounds/dog_panting.mp3', volume: 0.36);
-        await playDogSteps(running: true);
-        break;
-      case BehaviorType.walking:
-      case BehaviorType.followingCursor:
-        await _startBodyLoop('sounds/dog_breathing.mp3', volume: 0.22);
-        await playDogSteps(running: false);
-        break;
       case BehaviorType.begging:
       case BehaviorType.hiding:
-        await _stopBodyLoop();
         await playDogWhine();
-        break;
       case BehaviorType.celebrating:
-        await _startBodyLoop('sounds/dog_panting.mp3', volume: 0.30);
         await playDogBark();
+      default:
         break;
-      case BehaviorType.idle:
-      case BehaviorType.eating:
-        await _startBodyLoop('sounds/dog_breathing.mp3', volume: 0.18);
-        break;
-    }
-
-    // Faster movement makes breathing more present without changing pitch.
-    if (speed > 0) {
-      await setBodyVolume((0.16 + speed / 700.0).clamp(0.16, 0.48));
     }
   }
 
@@ -176,26 +241,27 @@ class AudioService {
     // players before init() would build them just to silence them.
     if (!_initialized) return;
     await Future.wait<void>([
-      _oneshot.stop(),
+      for (final p in _pool) p.stop(),
       _body.stop(),
       _steps.stop(),
     ]);
     _bodyLoop = null;
+    _bodyVolume = -1;
     _cooldowns.reset();
   }
 
   static Future<void> dispose() async {
     if (!_initialized) return;
     await stopAll();
-    await _oneshot.dispose();
-    await _body.dispose();
-    await _steps.dispose();
+    for (final p in [..._pool, _body, _steps]) {
+      await p.dispose();
+    }
     _initialized = false;
   }
 }
 
-/// Coordinates sound with the current animation state. Kept separate from the
-/// renderer so the same timing policy works for both the 2D fallback and GLB.
+/// Coordinates sound with the dog's behaviour and feelings: a behaviour or a
+/// feeling is voiced when it *starts*, never on every frame it lasts.
 class DogAudioController {
   BehaviorType? _lastBehavior;
   PetEmotion? _lastEmotion;
@@ -212,17 +278,11 @@ class DogAudioController {
     if (_lastBehavior != behavior) {
       _lastBehavior = behavior;
       unawaited(AudioService.syncDogBehavior(behavior: behavior, speed: speed));
-    } else if (behavior == BehaviorType.walking ||
-        behavior == BehaviorType.running ||
-        behavior == BehaviorType.playing ||
-        behavior == BehaviorType.followingCursor) {
-      unawaited(AudioService.syncDogBehavior(behavior: behavior, speed: speed));
     }
   }
 
   /// Voices a feeling the dog just had, and returns what it let out so callers
-  /// can react too. Only the change is sounded: an emotion that lasts an
-  /// afternoon must not bark for the whole of it.
+  /// can react too. Only the change is sounded.
   PetVocalization? feel(PetEmotion emotion) {
     if (!_isDog) return null;
     final isNew = _lastEmotion != emotion;
@@ -235,24 +295,16 @@ class DogAudioController {
       case PetVocalization.whine:
         unawaited(AudioService.playDogWhine());
       case PetVocalization.happy:
-        unawaited(AudioService.playHappy());
+        unawaited(AudioService.playCue(DogCue.happy));
       case PetVocalization.none:
         break;
     }
     return emotion.voice;
   }
 
-  void interaction(String action) {    if (!_isDog) return;
-    switch (action) {
-      case 'feed':
-        unawaited(AudioService.playDogBark());
-      case 'play':
-        unawaited(AudioService.playDogBark());
-      case 'pet':
-        unawaited(AudioService.playHappy());
-      case 'clean':
-        unawaited(AudioService.playDogWhine());
-    }
+  void cue(DogCue cue, double pan) {
+    if (!_isDog) return;
+    unawaited(AudioService.playCue(cue, pan: pan));
   }
 
   void dispose() {

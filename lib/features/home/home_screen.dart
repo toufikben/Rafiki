@@ -1,29 +1,37 @@
 import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../ai/learning_profile.dart';
 import '../../ai/pet_remarks.dart';
 import '../../core/constants/pet_species.dart';
 import '../../core/models/behavior_type.dart';
 import '../../core/models/pet_state.dart';
 import '../../core/utils/background_pause.dart';
-import '../../core/utils/diag_log.dart';
-import '../../core/utils/keyboard_settle.dart';
+import '../../data/database.dart';
 import '../../engine/behavior_engine.dart';
+import '../../engine/evolution_system.dart';
+import '../../engine/needs_system.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
-import '../../render/pet_painter.dart';
-import '../../render/pet_2d/flat_dog_motion.dart';
-import '../../render/pet_2d/flat_dog_stage.dart';
+import '../../render/dog/dog_brain.dart';
+import '../../render/dog/dog_stage.dart';
 import '../../render/pet_2d/pet_emotion.dart';
 import '../../render/pet_2d/pet_speech_bubble.dart';
-import '../../render/pet_2d/pet_touch_response.dart';
+import '../../render/pet_painter.dart';
 import '../../services/ad_service.dart';
 import '../../services/audio_service.dart';
 import '../../services/interaction_sounds.dart';
+import '../../services/notification_service.dart';
 import '../../services/remark_ticker.dart';
+import '../chat/chat_screen.dart';
 import '../settings/settings_screen.dart';
+import 'care_reminders.dart';
 import 'manual_test_controls.dart';
 import 'pet_status_hud.dart';
 
@@ -34,171 +42,373 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
+/// One care action shown in the bottom bar.
+class _CareAction {
+  const _CareAction(this.id, this.icon, this.color);
+  final String id;
+  final IconData icon;
+  final Color color;
+}
+
+const _actions = <_CareAction>[
+  _CareAction('feed', Icons.restaurant_rounded, Color(0xFFFFB25B)),
+  _CareAction('drink', Icons.water_drop_rounded, Color(0xFF6EC6FF)),
+  _CareAction('play', Icons.sports_baseball_rounded, Color(0xFF9BE15D)),
+  _CareAction('pet', Icons.favorite_rounded, Color(0xFFFF7EB3)),
+  _CareAction('clean', Icons.bubble_chart_rounded, Color(0xFFB39DFF)),
+  _CareAction('sleep', Icons.bedtime_rounded, Color(0xFF8C9EFF)),
+];
+
 class _HomeScreenState extends ConsumerState<HomeScreen>
     with SingleTickerProviderStateMixin, PauseInBackground {
-  late AnimationController _animController;
   final BehaviorEngine _engine = BehaviorEngine();
+  final DogBrain _brain = DogBrain(seed: DateTime.now().millisecond + 1);
   final DogAudioController _dogAudio = DogAudioController();
-
-  /// The learned preferences are asked for on every tick and change only when
-  /// something is actually learned, so they are decoded once per change rather
-  /// than ten times a second.
   final LearningProfileReader _profiles = LearningProfileReader();
-  bool _manualControlsEnabled = false;
-  String _manualMood = 'neutral';
-  Timer? _behaviorTimer;
-  Offset _cursor = const Offset(200, 400);
-
-  /// The behaviour the picture should show right now, in the tester's words
-  /// when manual control is on and the simulation's otherwise. It lives in a
-  /// notifier because the engine changes it without rebuilding this widget, and
-  /// the HUD has to follow along.
+  final ValueNotifier<Rect> _petHitRegion = ValueNotifier<Rect>(Rect.zero);
   final ValueNotifier<BehaviorType> _motion =
       ValueNotifier<BehaviorType>(BehaviorType.idle);
-
-  /// The flat 2D pet and the layer that answers the user's hand. Kept per
-  /// screen because the motion carries history: springs must not reset when a
-  /// widget rebuilds, or the pet visibly "snaps" back to neutral.
-  final DogMotion _flatMotion = DogMotion(seed: DateTime.now().millisecond);
-  late final PetTouchResponse _flatTouch =
-      PetTouchResponse(motion: _flatMotion);
-
-  /// The touch box the dog is allowed to claim, kept in a notifier so a
-  /// roaming pet does not rebuild the widget tree.
-  final ValueNotifier<Rect> _petHitRegion = ValueNotifier<Rect>(Rect.zero);
-
-  /// What the pet is saying right now, shown above its head rather than in a
-  /// banner at the bottom of the screen: the user is already looking there.
   final SpeechBubble _speech = SpeechBubble();
-
-  /// The pet's own speaking schedule: the same one the floating stamp runs, so
-  /// the companion keeps its habits wherever it is drawn.
   late final RemarkTicker _remarks = RemarkTicker(
     speech: _speech,
     nextLine: _lineForTheMoment,
+    interval: const Duration(seconds: 25),
   );
 
-  /// Chat input lives as long as this screen, NOT the bottom sheet:
-  /// disposing it when the sheet future completes runs while the sheet
-  /// route is still mounted (exit animation), which corrupts teardown.
-  final TextEditingController _chatController = TextEditingController();
+  /// Floating "+5 XP" labels.
+  final List<_Toast> _toasts = <_Toast>[];
+  StreamSubscription<PetEvent>? _events;
+  bool _active = true;
+  bool _manualControlsEnabled = false;
+  String _manualMood = 'neutral';
+  Size _viewport = Size.zero;
+
+  /// Where the finger last touched the floor, in world units.
+  Offset _cursorWorld =
+      const Offset(BehaviorEngine.worldWidth / 2, BehaviorEngine.worldHeight / 2);
+
+  /// Legacy renderer clock for the cat and the bunny.
+  Timer? _legacyTimer;
+  late final AnimationController _legacyClock =
+      AnimationController(vsync: this, duration: const Duration(seconds: 60));
 
   @override
   void initState() {
     super.initState();
-    _animController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 60),
-    );
-    _startClocks();
+    _events = ref.read(petProvider.notifier).events.listen(_onPetEvent);
+    _remarks.start();
+    _startLegacyIfNeeded();
   }
 
-  /// The work this screen does on a clock, started at launch and again every
-  /// time the app comes back into view. Kept in one place so a resume can never
-  /// stack a second behaviour timer on the first.
-  void _startClocks() {
-    _animController.repeat();
-    _behaviorTimer?.cancel();
-    _behaviorTimer = Timer.periodic(
-      const Duration(milliseconds: 100),
-      (_) => _behaviorTick(),
+  void _startLegacyIfNeeded() {
+    final pet = ref.read(petProvider);
+    if (pet == null || pet.species == PetSpecies.dog) return;
+    _legacyClock.repeat();
+    _legacyTimer?.cancel();
+    _legacyTimer = Timer.periodic(
+      const Duration(milliseconds: 50),
+      (_) => _simulate(0.05),
     );
-    _remarks.start();
   }
 
   @override
   void pauseWork() {
-    _animController.stop();
-    _behaviorTimer?.cancel();
-    _behaviorTimer = null;
+    setState(() => _active = false);
     _remarks.stop();
+    _legacyTimer?.cancel();
+    _legacyClock.stop();
+    unawaited(AudioService.stopAll());
+    final pet = ref.read(petProvider);
+    if (pet != null) unawaited(_scheduleReminders(pet));
   }
 
   @override
-  void resumeWork() => _startClocks();
+  void resumeWork() {
+    setState(() => _active = true);
+    _remarks.start();
+    _startLegacyIfNeeded();
+  }
 
-  /// The pet speaks when it feels like it, not when it is asked to. A need that
-  /// hurts comes first, a joke comes when nothing does, and most ticks are
-  /// silent so the companion never becomes a clock that talks.
+  Future<void> _scheduleReminders(PetState pet) async {
+    final l10n = await ref.read(petProvider.notifier).localizations();
+    await NotificationService.scheduleCare(
+      careRemindersFor(pet, l10n, DateTime.now()),
+    );
+  }
+
+  @override
+  void dispose() {
+    _events?.cancel();
+    _legacyTimer?.cancel();
+    _legacyClock.dispose();
+    _remarks.stop();
+    _motion.dispose();
+    _petHitRegion.dispose();
+    _speech.dispose();
+    _dogAudio.dispose();
+    super.dispose();
+  }
+
+  // --- Simulation ----------------------------------------------------------------
+
+  /// One step of behaviour and movement, on the stage's frame clock.
+  void _simulate(double dt) {
+    final pet = ref.read(petProvider);
+    if (pet == null) return;
+    _dogAudio.setSpecies(pet.species);
+    final delta = Duration(microseconds: (dt * 1e6).round());
+    final decision = _engine.tick(
+      pet,
+      delta,
+      _cursorWorld + const Offset(40, 40),
+      learningProfile: _profiles.forPet(pet),
+    );
+    if (_manualControlsEnabled) {
+      // Testing only: shows a mood without writing it into the saved pet.
+      _brain.feel(emotionFor(mood: _manualMood, stress: 0));
+    } else {
+      if (_motion.value != _engine.currentBehavior) {
+        _motion.value = _engine.currentBehavior;
+      }
+      final emotion = emotionFor(mood: pet.mood, stress: pet.stress);
+      _brain.feel(emotion);
+      _dogAudio.feel(emotion);
+    }
+    _dogAudio.tick(behavior: decision.type, speed: decision.speed);
+    ref.read(petProvider.notifier).movePet(decision, delta);
+  }
+
+  Offset _worldNormalized(PetState pet) => Offset(
+        pet.posX / BehaviorEngine.worldWidth,
+        pet.posY / BehaviorEngine.worldHeight,
+      );
+
+  Offset _velocityNormalized(PetState pet) => Offset(
+        pet.velocityX / BehaviorEngine.worldWidth,
+        pet.velocityY / BehaviorEngine.worldHeight,
+      );
+
+  /// A viewport point on the floor, as world coordinates (x across, y depth).
+  Offset _viewportToWorld(Offset p) {
+    if (_viewport.isEmpty) return _cursorWorld;
+    final depth = ((0.92 - p.dy / _viewport.height) / 0.34).clamp(0.0, 1.0);
+    return Offset(
+      (p.dx / _viewport.width * BehaviorEngine.worldWidth)
+          .clamp(0.0, BehaviorEngine.worldWidth),
+      depth * BehaviorEngine.worldHeight,
+    );
+  }
+
+  // --- Events ------------------------------------------------------------------
+
+  void _onPetEvent(PetEvent event) {
+    if (!mounted) return;
+    final evolved = event.evolvedTo;
+    if (evolved != null) {
+      _brain.react('evolved');
+      unawaited(_celebrateEvolution(evolved));
+      return;
+    }
+    final outcome = event.outcome!;
+    if (!outcome.accepted) {
+      _brain.react('refuse');
+    } else {
+      _brain.react(outcome.action);
+      switch (outcome.action) {
+        case 'feed':
+          _engine.force(BehaviorType.eating, const Duration(seconds: 4));
+        case 'drink':
+          _engine.force(BehaviorType.eating, const Duration(seconds: 3));
+        case 'play':
+          _engine.force(BehaviorType.playing, const Duration(seconds: 5));
+        case 'clean':
+          _engine.force(BehaviorType.idle, const Duration(seconds: 2));
+      }
+      if (outcome.xp > 0) _showToast('+${outcome.xp} XP');
+    }
+    unawaited(_say(outcome.action, outcome));
+    unawaited(_maybeAskForNotifications());
+    unawaited(_refreshOverlay());
+  }
+
+  /// The floating pet re-reads the saved pet when told to.
+  Future<void> _refreshOverlay() async {
+    try {
+      if (await FlutterOverlayWindow.isActive()) {
+        await FlutterOverlayWindow.shareData('refresh');
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _say(String context, InteractionOutcome outcome) async {
+    final line = await ref.read(petProvider.notifier).react(context, outcome: outcome);
+    if (!mounted || line == null) return;
+    _speech.say(line, seconds: 4.5);
+  }
+
+  void _showToast(String text) {
+    final region = _petHitRegion.value;
+    setState(() {
+      _toasts.add(_Toast(
+        text: text,
+        at: region == Rect.zero
+            ? Offset(_viewport.width / 2, _viewport.height / 2)
+            : region.topCenter,
+        key: UniqueKey(),
+      ));
+    });
+  }
+
+  Future<void> _celebrateEvolution(int stage) async {
+    final pet = ref.read(petProvider);
+    if (pet == null || !mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    HapticFeedback.heavyImpact();
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.auto_awesome, color: Colors.amber, size: 48),
+        title: Text(
+          l10n.evolvedTitle(pet.name, stageName(l10n, stage), pet.gender),
+          textAlign: TextAlign.center,
+        ),
+        content: Text(l10n.lookHowBig, textAlign: TextAlign.center),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('🎉'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The pet asks for notifications only after the user has cared for it a
+  /// few times, and only once.
+  bool _askedThisSession = false;
+  Future<void> _maybeAskForNotifications() async {
+    if (_askedThisSession) return;
+    final pet = ref.read(petProvider);
+    if (pet == null || pet.totalInteractions < 3) return;
+    _askedThisSession = true;
+    final settings = await Database.getSettings();
+    if (settings.notificationsAsked || !mounted) return;
+    settings.notificationsAsked = true;
+    await Database.saveSettings(settings);
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.notifications_active_outlined),
+        title: Text(l10n.notifAskTitle),
+        content: Text(l10n.notifAskBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.notNow),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.allow),
+          ),
+        ],
+      ),
+    );
+    if (yes == true) await NotificationService.requestPermission();
+  }
+
+  // --- Remarks -----------------------------------------------------------------
+
   String? _lineForTheMoment(double roll) {
     if (!mounted) return null;
     final pet = ref.read(petProvider);
     final l10n = AppLocalizations.of(context);
-    if (pet == null || l10n == null) return null;
-    return spontaneousRemark(
+    if (pet == null || l10n == null || pet.asleep) return null;
+    final ai = ref.read(petProvider.notifier).ai;
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    // Ask the model for the next joke in the background, when it may.
+    unawaited(ai.prepareAiJoke(
+      pet: pet,
+      arabic: arabic,
+      preferGpu: pet.preferGpuChat,
+    ));
+    final line = spontaneousRemark(
       pet: pet,
       l10n: l10n,
       now: DateTime.now(),
       roll: roll,
     );
+    // When the pet chose to joke, an AI-written joke beats the canned one.
+    final isJoke = line != null &&
+        (line == l10n.remarkJokeOne(pet.name) ||
+            line == l10n.remarkJokeTwo(pet.name) ||
+            line == l10n.remarkJokeThree(pet.name) ||
+            line == l10n.remarkJokeFour(pet.name));
+    if (isJoke) {
+      final aiJoke = ai.takeAiJoke();
+      if (aiJoke != null) return aiJoke;
+    }
+    return line;
   }
 
-  void _behaviorTick() {
+  // --- Actions -----------------------------------------------------------------
+
+  Future<void> _perform(String id) async {
+    final notifier = ref.read(petProvider.notifier);
     final pet = ref.read(petProvider);
     if (pet == null) return;
-    _dogAudio.setSpecies(pet.species);
-    final decision = _engine.tick(
-      pet,
-      const Duration(milliseconds: 100),
-      _cursor,
-      learningProfile: _profiles.forPet(pet),
-    );
-    if (_manualControlsEnabled) {
-      pet.mood = _manualMood;
-      pet.currentBehavior = _motion.value.name;
-    } else if (_motion.value != _engine.currentBehavior) {
-      _motion.value = _engine.currentBehavior;
-    }
-    _dogAudio.tick(behavior: decision.type, speed: decision.speed);
-    // The mood the simulation holds becomes a feeling the pet can be seen and
-    // heard to have. The face is sprung toward it, so changing mood reads as
-    // the dog coming round rather than a different dog appearing.
-    final emotion = emotionFor(mood: pet.mood, stress: pet.stress);
-    _flatMotion.feel(emotion);
-    _dogAudio.feel(emotion);
-    if (decision.speed > 0) {
-      ref.read(petProvider.notifier).movePet(
-            decision,
-            const Duration(milliseconds: 100),
-          );
+    HapticFeedback.lightImpact();
+    if (pet.species != PetSpecies.dog) playInteractionSound(pet.species, id);
+    switch (id) {
+      case 'feed':
+        await notifier.feed();
+      case 'drink':
+        await notifier.drink();
+      case 'play':
+        await notifier.play();
+      case 'pet':
+        await notifier.petPet();
+      case 'clean':
+        await notifier.clean();
+      case 'sleep':
+        await notifier.sleep();
     }
   }
 
-  @override
-  void dispose() {
-    _behaviorTimer?.cancel();
-    _remarks.stop();
-    _animController.dispose();
-    _motion.dispose();
-    _petHitRegion.dispose();
-    _speech.dispose();
-    _dogAudio.dispose();
-    _chatController.dispose();
-    super.dispose();
+  void _openChat() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const ChatScreen()),
+    );
   }
+
+  // --- Build -------------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
     final pet = ref.watch(petProvider);
     if (pet == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
+    final stage = EvolutionSystem.getStage(pet);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(pet.name),
+        titleSpacing: 12,
+        title: _TitleWithLevel(pet: pet, l10n: l10n),
         actions: [
           IconButton(
-            icon: const Icon(Icons.chat_bubble_outline),
+            icon: const Icon(Icons.chat_bubble_rounded),
             tooltip: l10n.chatLocally,
             onPressed: _openChat,
           ),
+          if (kDebugMode)
+            IconButton(
+              icon: const Icon(Icons.tune),
+              tooltip: l10n.manualTestControls,
+              onPressed: _showManualControls,
+            ),
           IconButton(
-            icon: const Icon(Icons.tune),
-            tooltip: l10n.manualTestControls,
-            onPressed: _showManualControls,
-          ),
-          IconButton(
-            icon: const Icon(Icons.settings),
+            icon: const Icon(Icons.settings_rounded),
             tooltip: l10n.settings,
             onPressed: () => Navigator.push(
               context,
@@ -210,181 +420,98 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _stat('🍖', pet.hunger),
-                  _stat('⚡', pet.energy),
-                  _stat('😊', pet.happiness),
-                  _stat('💧', pet.cleanliness),
-                  _stat('❤️', pet.affection),
-                  _stat('🥤', pet.hydration),
-                  _stat('🧘', 1.0 - pet.stress),
-                ],
-              ),
-            ),
-            Expanded(
-              child: _buildPetViewport(pet),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _actionButton(l10n.feed, Icons.restaurant, () {
-                    HapticFeedback.mediumImpact();
-                    _showReaction('feed');
-                    _playInteractionSound('feed');
-                    ref.read(petProvider.notifier).feed();
-                  }),
-                  _actionButton(l10n.play, Icons.sports_esports, () {
-                    HapticFeedback.heavyImpact();
-                    _showReaction('play');
-                    _playInteractionSound('play');
-                    ref.read(petProvider.notifier).play();
-                  }),
-                  _actionButton(l10n.pet, Icons.favorite, () {
-                    HapticFeedback.lightImpact();
-                    _showReaction('pet');
-                    _playInteractionSound('pet');
-                    ref.read(petProvider.notifier).petPet();
-                  }),
-                  _actionButton(l10n.clean, Icons.cleaning_services, () {
-                    HapticFeedback.mediumImpact();
-                    _showReaction('clean');
-                    _playInteractionSound('clean');
-                    ref.read(petProvider.notifier).clean();
-                  }),
-                  _actionButton(l10n.drink, Icons.water_drop, () {
-                    HapticFeedback.lightImpact();
-                    _showReaction('drink');
-                    _playInteractionSound('drink');
-                    ref.read(petProvider.notifier).drink();
-                  }),
-                ],
-              ),
-            ),
+            _StatsRow(pet: pet, l10n: l10n),
+            Expanded(child: _buildViewport(pet, stage.scaleFactor)),
+            _ActionBar(onAction: _perform, l10n: l10n),
           ],
         ),
       ),
     );
   }
 
-  /// Plays the species-correct one-shot for an interaction. Dogs are owned
-  /// by [_dogAudio] alone (bark/whine with cooldowns); every other species
-  /// follows the shared policy mapping so cat sounds never layer over dog
-  /// sounds and bunnies only get the generic happy cue.
-  void _playInteractionSound(String action) {
-    final pet = ref.read(petProvider);
-    if (pet == null) return;
-    if (pet.species == PetSpecies.dog) {
-      _dogAudio.interaction(action);
-      // Being washed is answered with the one move every wet dog makes, so the
-      // interaction is visible as well as audible.
-      if (action == 'clean') _flatMotion.shakeOff();
-      return;
-    }
-    playInteractionSound(pet.species, action);
-  }
-
-  Future<void> _showReaction(String context) async {
-    final reaction = await ref.read(petProvider.notifier).react(context);
-    if (!mounted || reaction == null) return;
-    _speech.say(reaction, seconds: 5);
-  }
-
-  Widget _buildPetViewport(PetState pet) {
-    if (pet.species == PetSpecies.dog) {
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          FlatDogStage(
-            motion: _flatMotion,
-            touch: _flatTouch,
-            animation: _animController,
-            behavior: () => _motion.value,
-            velocityX: () => pet.velocityX,
-            world: () => Offset(
-              pet.posX / BehaviorEngine.worldWidth,
-              pet.posY / BehaviorEngine.worldHeight,
-            ),
-            onCursor: (position) => _cursor = position,
-            hitRegion: _petHitRegion,
-          ),
-          Positioned(
-            top: 16,
-            left: 16,
-            right: 16,
-            child: ValueListenableBuilder<BehaviorType>(
-              valueListenable: _motion,
-              builder: (context, motion, _) =>
-                  PetStatusHud(pet: pet, behavior: motion),
-            ),
-          ),
-          _speechLayer(),
-        ],
-      );
-    }
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        GestureDetector(
-          onPanUpdate: (details) => _cursor = details.localPosition,
-          onTapDown: (details) => _cursor = details.localPosition,
-          child: AnimatedBuilder(
-            animation: _animController,
-            builder: (context, _) {
-              return CustomPaint(
-                painter: PetPainter(
-                  pet: pet,
-                  behavior: _motion.value,
-                  animationTime: _animController.value * 60,
-                  scale: 1.0,
-                ),
-                child: const SizedBox.expand(),
-              );
-            },
-          ),
-        ),
-        _speechLayer(),
-      ],
-    );
-  }
-
-  /// The bubble floats over the animal, so it follows the hit box the stage
-  /// publishes every frame. Species without a flat layout get the position the
-  /// simulation holds for them.
-  Widget _speechLayer() {
-    final pet = ref.read(petProvider);
+  Widget _buildViewport(PetState pet, double growth) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final viewport = Size(constraints.maxWidth, constraints.maxHeight);
-        // The stage publishes the pet's box while it is building, and this
-        // layer is its sibling: listening to the box itself would mark this
-        // subtree dirty in the middle of that build. Ticking with the same
-        // clock the stage ticks reads a box that is never more than a frame old.
-        return AnimatedBuilder(
-          animation: _animController,
-          builder: (context, _) {
-            final region = _petHitRegion.value;
-            return SpeechBubbleLayer(
-              speech: _speech,
-              target: region == Rect.zero
-                  // The legacy renderer centres the animal on its own position
-                  // and draws the head roughly this far above it.
-                  ? Rect.fromLTWH(
-                      (pet?.posX ?? viewport.width / 2) - 55,
-                      (pet?.posY ?? viewport.height * 0.6) - 45,
-                      110,
-                      80,
-                    )
-                  : region,
-              viewport: viewport,
-            );
-          },
+        _viewport = Size(constraints.maxWidth, constraints.maxHeight);
+        return DragTarget<String>(
+          onAcceptWithDetails: (details) => _perform(details.data),
+          builder: (context, candidates, _) => Stack(
+            fit: StackFit.expand,
+            children: [
+              // Floor: a tap calls the pet over.
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (d) {
+                  _cursorWorld = _viewportToWorld(d.localPosition);
+                  _engine.force(
+                    BehaviorType.followingCursor,
+                    const Duration(seconds: 3),
+                  );
+                  if (pet.asleep) ref.read(petProvider.notifier).wake();
+                },
+                child: _Floor(highlight: candidates.isNotEmpty),
+              ),
+              if (pet.species == PetSpecies.dog)
+                DogStage(
+                  brain: _brain,
+                  active: _active,
+                  world: () => _worldNormalized(ref.read(petProvider) ?? pet),
+                  velocity: () =>
+                      _velocityNormalized(ref.read(petProvider) ?? pet),
+                  behavior: () => _motion.value,
+                  hitRegion: _petHitRegion,
+                  sizeScale: 0.75 + growth * 0.35,
+                  onTick: _simulate,
+                  onCue: _dogAudio.cue,
+                  onTapPet: () {
+                    HapticFeedback.selectionClick();
+                    final p = ref.read(petProvider);
+                    if (p != null && p.asleep) {
+                      ref.read(petProvider.notifier).wake();
+                    }
+                  },
+                  onStroke: () => ref.read(petProvider.notifier).stroke(),
+                  onDragX: (x) {
+                    final p = ref.read(petProvider);
+                    if (p == null) return;
+                    p.posX = x * BehaviorEngine.worldWidth;
+                    p.velocityX = 0;
+                  },
+                )
+              else
+                _LegacyPet(pet: pet, clock: _legacyClock, motion: _motion),
+              Positioned(
+                top: 10,
+                left: 12,
+                right: 12,
+                child: ValueListenableBuilder<BehaviorType>(
+                  valueListenable: _motion,
+                  builder: (context, motion, _) =>
+                      PetStatusHud(pet: pet, behavior: motion),
+                ),
+              ),
+              ValueListenableBuilder<Rect>(
+                valueListenable: _petHitRegion,
+                builder: (context, region, _) => SpeechBubbleLayer(
+                  speech: _speech,
+                  target: region == Rect.zero
+                      ? Rect.fromCenter(
+                          center: Offset(_viewport.width / 2, _viewport.height * 0.6),
+                          width: 110,
+                          height: 80,
+                        )
+                      : region,
+                  viewport: _viewport,
+                ),
+              ),
+              for (final toast in _toasts)
+                _FloatingToast(
+                  key: toast.key,
+                  toast: toast,
+                  onDone: () => setState(() => _toasts.remove(toast)),
+                ),
+            ],
+          ),
         );
       },
     );
@@ -409,8 +536,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           },
           onBehaviorSelected: (behavior) {
             setState(() => _manualControlsEnabled = true);
-            // The stage reads its behaviour from this notifier, so choosing here
-            // is what actually changes what gets drawn.
+            _engine.force(behavior, const Duration(seconds: 20));
             _motion.value = behavior;
             setSheetState(() {});
           },
@@ -419,207 +545,427 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               _manualControlsEnabled = false;
               _manualMood = 'neutral';
             });
-            _motion.value = _engine.currentBehavior;
+            _engine.force(BehaviorType.idle, Duration.zero);
             Navigator.pop(sheetContext);
           },
         ),
       ),
     );
   }
+}
 
-  Future<void> _openChat() async {
-    DiagLog.event('chat: opened');
-    // Chat text is cleared on every open; the controller itself stays
-    // alive with this State (see field docs) and is never disposed here.
-    _chatController.clear();
-    final messages = <Map<String, String>>[];
-    var loading = false;
-    var canClose = false;
-    var closing = false;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            final l10n = AppLocalizations.of(context)!;
-            Future<void> send() async {
-              final text = _chatController.text.trim();
-              if (text.isEmpty || loading) return;
-              HapticFeedback.lightImpact();
-              DiagLog.event('chat: send');
-              _chatController.clear();
-              // Dismiss the keyboard with every send: the sheet must never
-              // be dismissed (drag/back) with a focused field, which trips
-              // InheritedElement.debugDeactivated and red-screens the app.
-              FocusScope.of(context).unfocus();
-              setSheetState(() {
-                messages.add({'role': 'user', 'text': text});
-                loading = true;
-              });
-              final reply = await ref.read(petProvider.notifier).chat(text);
-              if (!context.mounted) return;
-              setSheetState(() {
-                if (reply != null && reply.isNotEmpty) {
-                  messages.add({'role': 'pet', 'text': reply});
-                }
-                loading = false;
-              });
-            }
+String stageName(AppLocalizations l10n, int stage) => switch (stage) {
+      0 => l10n.stageBaby,
+      1 => l10n.stageChild,
+      2 => l10n.stageTeen,
+      _ => l10n.stageAdult,
+    };
 
-            // System back and drag-dismiss also tear down this route: veto
-            // the pop, settle the keyboard first (same red-screen guard as
-            // the model dialog), then close programmatically.
-            return PopScope(
-              canPop: canClose,
-              onPopInvokedWithResult: (didPop, _) async {
-                if (didPop || closing) return;
-                closing = true;
-                DiagLog.event('chat: dismiss requested');
-                final settled = await settleKeyboardForPop(context);
-                if (!settled || !context.mounted) return;
-                setSheetState(() => canClose = true);
-                DiagLog.event('chat: closing');
-                Navigator.pop(context);
-              },
-              child: SafeArea(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    left: 16,
-                    right: 16,
-                    top: 12,
-                    bottom: MediaQuery.viewInsetsOf(context).bottom + 12,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        l10n.localPetChat,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.chatOfflineNote,
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 8),
-                      if (messages.isEmpty && !loading)
-                        Text(
-                          l10n.chatEmpty,
-                          textAlign: TextAlign.center,
-                        ),
-                      if (messages.isEmpty && !loading)
-                        const SizedBox(height: 8),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 280),
-                        child: ListView(
-                          shrinkWrap: true,
-                          children: messages.map((message) {
-                            final isUser = message['role'] == 'user';
-                            return Align(
-                              alignment: isUser
-                                  ? Alignment.centerRight
-                                  : Alignment.centerLeft,
-                              child: Container(
-                                margin: const EdgeInsets.symmetric(vertical: 3),
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: isUser
-                                      ? Colors.orange.shade100
-                                      : Colors.brown.shade100,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(message['text'] ?? ''),
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _chatController,
-                              enabled: !loading,
-                              onSubmitted: (_) => send(),
-                              decoration: InputDecoration(
-                                hintText: l10n.chatHint,
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip:
-                                loading ? l10n.stopResponse : l10n.sendMessage,
-                            onPressed: loading
-                                ? () async {
-                                    await ref
-                                        .read(petProvider.notifier)
-                                        .cancelChat();
-                                    if (context.mounted) {
-                                      setSheetState(() => loading = false);
-                                    }
-                                  }
-                                : send,
-                            icon: loading
-                                ? const Icon(Icons.stop_circle_outlined)
-                                : const Icon(Icons.send),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+class _TitleWithLevel extends StatelessWidget {
+  const _TitleWithLevel({required this.pet, required this.l10n});
+  final PetState pet;
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final stages = EvolutionSystem.stages;
+    final stage = pet.evolutionStage.clamp(0, stages.length - 1);
+    final current = stages[stage].requiredXP;
+    final isMax = stage == stages.length - 1;
+    final next = isMax ? current : stages[stage + 1].requiredXP;
+    final progress = isMax
+        ? 1.0
+        : ((pet.experiencePoints - current) / (next - current)).clamp(0.0, 1.0);
+    final name = stageName(l10n, stage);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(pet.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 3),
+        Row(
+          children: [
+            SizedBox(
+              width: 90,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 5,
+                  backgroundColor: Colors.white12,
+                  color: const Color(0xFFFFC94A),
                 ),
               ),
-            );
-          },
-        );
-      },
-    );
-    DiagLog.event('chat: closed');
-  }
-
-  Widget _stat(String emoji, double value) {
-    final percent = (value.clamp(0.0, 1.0) * 100).round();
-    final label =
-        '$emoji ${AppLocalizations.of(context)!.statPercent(percent)}';
-    return Semantics(
-      label: label,
-      value: '$percent%',
-      child: Column(
-        children: [
-          Text(emoji, style: const TextStyle(fontSize: 20)),
-          const SizedBox(height: 4),
-          SizedBox(
-            width: 40,
-            child: LinearProgressIndicator(
-              value: value,
-              backgroundColor: Colors.white12,
-              color: value > 0.5
-                  ? Colors.green
-                  : value > 0.2
-                      ? Colors.orange
-                      : Colors.red,
             ),
-          ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                isMax
+                    ? l10n.levelMax(name)
+                    : l10n.levelProgress(name, pet.experiencePoints, next),
+                style: const TextStyle(fontSize: 11, color: Colors.white70),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _StatsRow extends StatelessWidget {
+  const _StatsRow({required this.pet, required this.l10n});
+  final PetState pet;
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final stats = <(String, double, IconData, Color)>[
+      (l10n.statFood, pet.hunger, Icons.restaurant_rounded, const Color(0xFFFFB25B)),
+      (l10n.statWater, pet.hydration, Icons.water_drop_rounded, const Color(0xFF6EC6FF)),
+      (l10n.statEnergy, pet.energy, Icons.bolt_rounded, const Color(0xFFFFE066)),
+      (l10n.statHappy, pet.happiness, Icons.mood_rounded, const Color(0xFF9BE15D)),
+      (l10n.statClean, pet.cleanliness, Icons.bubble_chart_rounded, const Color(0xFFB39DFF)),
+      (l10n.statLove, pet.affection, Icons.favorite_rounded, const Color(0xFFFF7EB3)),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          for (final (label, value, icon, color) in stats)
+            _StatRing(label: label, value: value, icon: icon, color: color, l10n: l10n),
         ],
       ),
     );
   }
+}
 
-  Widget _actionButton(String label, IconData icon, VoidCallback onTap) {
-    return Column(
-      children: [
-        IconButton(
-          onPressed: onTap,
-          icon: Icon(icon),
-          tooltip: label,
-          style: IconButton.styleFrom(
-            backgroundColor: const Color(0xFFFFB870).withValues(alpha: 0.2),
-            padding: const EdgeInsets.all(12),
-          ),
+class _StatRing extends StatelessWidget {
+  const _StatRing({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+    required this.l10n,
+  });
+  final String label;
+  final double value;
+  final IconData icon;
+  final Color color;
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final percent = (value.clamp(0.0, 1.0) * 100).round();
+    final low = value < 0.25;
+    final ringColor = low ? const Color(0xFFFF6B6B) : color;
+    return Semantics(
+      label: l10n.statSemantics(label, percent),
+      excludeSemantics: true,
+      child: SizedBox(
+        width: 52,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 40,
+              height: 40,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  CircularProgressIndicator(
+                    value: value.clamp(0.0, 1.0),
+                    strokeWidth: 4,
+                    backgroundColor: Colors.white12,
+                    color: ringColor,
+                  ),
+                  Icon(icon, size: 18, color: ringColor),
+                ],
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 10, color: Colors.white70),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ),
-        Text(label, style: const TextStyle(fontSize: 12)),
-      ],
+      ),
     );
   }
+}
+
+class _ActionBar extends StatelessWidget {
+  const _ActionBar({required this.onAction, required this.l10n});
+  final ValueChanged<String> onAction;
+  final AppLocalizations l10n;
+
+  String _label(String id) => switch (id) {
+        'feed' => l10n.feed,
+        'drink' => l10n.drink,
+        'play' => l10n.play,
+        'pet' => l10n.pet,
+        'clean' => l10n.clean,
+        _ => l10n.sleep,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(6, 8, 6, 10),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.04),
+        border: const Border(top: BorderSide(color: Colors.white10)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          for (final action in _actions)
+            _ActionButton(
+              action: action,
+              label: _label(action.id),
+              onTap: () => onAction(action.id),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    required this.action,
+    required this.label,
+    required this.onTap,
+  });
+  final _CareAction action;
+  final String label;
+  final VoidCallback onTap;
+
+  Widget _bubble({double scale = 1}) => Container(
+        width: 46 * scale,
+        height: 46 * scale,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: action.color.withValues(alpha: 0.22),
+          border: Border.all(color: action.color.withValues(alpha: 0.6)),
+        ),
+        child: Icon(action.icon, color: action.color, size: 24 * scale),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    // Food and water can be dragged onto the pet as well as tapped.
+    final draggable = action.id == 'feed' || action.id == 'drink';
+    final button = Semantics(
+      button: true,
+      label: label,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 30,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _bubble(),
+            const SizedBox(height: 4),
+            Text(label, style: const TextStyle(fontSize: 11)),
+          ],
+        ),
+      ),
+    );
+    if (!draggable) return button;
+    return Draggable<String>(
+      data: action.id,
+      feedback: Material(color: Colors.transparent, child: _bubble(scale: 1.3)),
+      childWhenDragging: Opacity(opacity: 0.4, child: button),
+      child: button,
+    );
+  }
+}
+
+class _Floor extends StatelessWidget {
+  const _Floor({required this.highlight});
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _FloorPainter(highlight: highlight, hour: DateTime.now().hour),
+    );
+  }
+}
+
+/// A soft room: wall, floor and a window whose sky follows the time of day.
+class _FloorPainter extends CustomPainter {
+  _FloorPainter({required this.highlight, required this.hour});
+  final bool highlight;
+  final int hour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final night = hour >= 20 || hour < 6;
+    final dusk = hour >= 17 && hour < 20;
+    final horizon = size.height * 0.55;
+    final wall = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: night
+            ? const [Color(0xFF1B1D3A), Color(0xFF26284A)]
+            : const [Color(0xFF2E3157), Color(0xFF3A3D66)],
+      ).createShader(Rect.fromLTWH(0, 0, size.width, horizon));
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, horizon), wall);
+    // Window.
+    final win = Rect.fromLTWH(size.width * 0.62, size.height * 0.12,
+        size.width * 0.26, size.height * 0.22);
+    final sky = night
+        ? const Color(0xFF0F1530)
+        : dusk
+            ? const Color(0xFFFFA36C)
+            : const Color(0xFF8FD3FF);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(win, const Radius.circular(10)),
+      Paint()..color = sky,
+    );
+    if (night) {
+      canvas.drawCircle(win.topRight + const Offset(-18, 18), 8,
+          Paint()..color = const Color(0xFFFFF4C2));
+    } else {
+      canvas.drawCircle(win.center + const Offset(14, -6), 10,
+          Paint()..color = const Color(0xFFFFE27A));
+    }
+    final frame = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..color = const Color(0xFF6B5A8E);
+    canvas.drawRRect(RRect.fromRectAndRadius(win, const Radius.circular(10)), frame);
+    canvas.drawLine(win.topCenter, win.bottomCenter, frame);
+    // Floor.
+    final floor = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: highlight
+            ? const [Color(0xFF5B4A7A), Color(0xFF6B5A8E)]
+            : const [Color(0xFF453A63), Color(0xFF574A78)],
+      ).createShader(Rect.fromLTWH(0, horizon, size.width, size.height - horizon));
+    canvas.drawRect(
+        Rect.fromLTWH(0, horizon, size.width, size.height - horizon), floor);
+    // Rug.
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(size.width / 2, size.height * 0.84),
+        width: size.width * 0.8,
+        height: size.height * 0.16,
+      ),
+      Paint()..color = const Color(0x22FFFFFF),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_FloorPainter old) =>
+      old.highlight != highlight || old.hour != hour;
+}
+
+class _LegacyPet extends StatelessWidget {
+  const _LegacyPet({required this.pet, required this.clock, required this.motion});
+  final PetState pet;
+  final AnimationController clock;
+  final ValueNotifier<BehaviorType> motion;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: clock,
+        builder: (context, _) => CustomPaint(
+          painter: PetPainter(
+            pet: pet,
+            behavior: motion.value,
+            animationTime: clock.value * 60,
+            scale: 1.0,
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+  }
+}
+
+class _Toast {
+  _Toast({required this.text, required this.at, required this.key});
+  final String text;
+  final Offset at;
+  final Key key;
+}
+
+class _FloatingToast extends StatefulWidget {
+  const _FloatingToast({super.key, required this.toast, required this.onDone});
+  final _Toast toast;
+  final VoidCallback onDone;
+
+  @override
+  State<_FloatingToast> createState() => _FloatingToastState();
+}
+
+class _FloatingToastState extends State<_FloatingToast>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1300),
+  )
+    ..forward()
+    ..addStatusListener((s) {
+      if (s == AnimationStatus.completed) widget.onDone();
+    });
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) {
+        final t = Curves.easeOut.transform(_c.value);
+        return Positioned(
+          left: widget.toast.at.dx - 40,
+          top: widget.toast.at.dy - 20 - t * 50,
+          width: 80,
+          child: IgnorePointer(
+            child: Opacity(
+              opacity: (1 - _c.value).clamp(0.0, 1.0),
+              child: Text(
+                widget.toast.text,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFFFFD45E),
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                  shadows: [Shadow(blurRadius: 4, color: Colors.black54)],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Exposed so the reward flow can reuse the same feel.
+void giveGoldenTreat(WidgetRef ref) {
+  ref.read(petProvider.notifier).applyHabit((p) {
+    p.happiness = math.min(1.0, p.happiness + 0.2);
+    p.hunger = math.min(1.0, p.hunger + 0.1);
+    p.experiencePoints += 15;
+    NeedsSystem.refreshMood(p);
+  });
+  AdService.loadRewarded();
 }

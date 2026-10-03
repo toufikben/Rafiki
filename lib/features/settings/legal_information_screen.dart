@@ -1,50 +1,57 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
+
+/// Plain-language privacy and terms, in the user's language, describing what
+/// the app actually does (including what the ads SDK collects).
 class LegalInformationScreen extends StatelessWidget {
   const LegalInformationScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final sections = <(IconData, String, String)>[
+      (Icons.phone_android, l10n.legalOnDeviceTitle, l10n.legalOnDeviceBody),
+      (Icons.mic_none, l10n.legalVoiceTitle, l10n.legalVoiceBody),
+      (Icons.campaign_outlined, l10n.legalAdsTitle, l10n.legalAdsBody),
+      (Icons.psychology_outlined, l10n.legalModelsTitle, l10n.legalModelsBody),
+      (Icons.delete_outline, l10n.legalDeleteTitle, l10n.legalDeleteBody),
+      (Icons.gavel_outlined, l10n.legalTermsTitle, l10n.legalTermsBody),
+    ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Privacy and terms')),
+      appBar: AppBar(title: Text(l10n.legalTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: const [
-          Text(
-            'Privacy policy',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-          SizedBox(height: 10),
-          Text(
-            'AnimAi keeps pet state, learning preferences, local chat history, and installed model files on this device. The app does not upload pet content or download a model automatically. A model is downloaded only after you enter a URL and explicitly confirm the download.',
-          ),
-          SizedBox(height: 20),
-          Text(
-            'Optional services',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          SizedBox(height: 8),
-          Text(
-            'Advertising, purchases, notifications, and floating-window access are optional platform services. Production identifiers and store configuration must be supplied by the release owner; the app fails closed when they are not configured.',
-          ),
-          SizedBox(height: 20),
-          Text(
-            'Terms of use',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          SizedBox(height: 8),
-          Text(
-            'Use only model files and visual assets that you are licensed to use. You are responsible for reviewing the license and source of any model URL before downloading it. AnimAi is a companion application and does not provide medical, legal, financial, or emergency advice.',
-          ),
-          SizedBox(height: 20),
-          Text(
-            'Data deletion',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          SizedBox(height: 8),
-          Text(
-            'The Delete All Data action removes the local pet record. Installed model files are managed separately from the Local AI model settings.',
-          ),
+        padding: const EdgeInsets.all(16),
+        children: [
+          for (final (icon, title, body) in sections)
+            Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(icon, color: const Color(0xFFFFB870)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(body, style: const TextStyle(height: 1.45)),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );

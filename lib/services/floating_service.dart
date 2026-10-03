@@ -6,8 +6,8 @@ class FloatingService {
   /// the room it shuffles in, and the line it says above its own head — and to
   /// nothing else. At the old 140 points the companion was a speck nobody could
   /// see, so the stamp grows until the animal is readable and stops there.
-  static const double windowWidth = 240;
-  static const double windowHeight = 320;
+  static const double windowWidth = 170;
+  static const double windowHeight = 200;
 
   static Future<bool> hasPermission() async {
     return await FlutterOverlayWindow.isPermissionGranted();
@@ -24,9 +24,11 @@ class FloatingService {
     await FlutterOverlayWindow.showOverlay(
       height: windowHeight.toInt(),
       width: windowWidth.toInt(),
-      alignment: OverlayAlignment.center,
+      alignment: OverlayAlignment.topLeft,
       visibility: NotificationVisibility.visibilityPublic,
       flag: OverlayFlag.defaultFlag,
+      positionGravity: PositionGravity.none,
+      startPosition: const OverlayPosition(40, 420),
       enableDrag: true,
       overlayTitle: 'AnimAi',
       overlayContent: 'Your companion',

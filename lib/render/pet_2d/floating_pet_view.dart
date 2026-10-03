@@ -1,52 +1,148 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 
 import '../../core/constants/pet_species.dart';
 import '../../core/models/behavior_type.dart';
 import '../../core/models/pet_state.dart';
+import '../dog/dog_brain.dart';
+import '../dog/dog_stage.dart';
 import '../pet_painter.dart';
-import 'flat_dog_motion.dart';
-import 'flat_dog_stage.dart';
 import 'pet_emotion.dart';
 import 'pet_speech_bubble.dart';
-import 'pet_touch_response.dart';
+
+/// What the floating companion is up to on the user's screen.
+enum RoamMode { rest, walk, peek, sleep }
+
+/// Moves the small overlay window around the screen, so the pet can travel
+/// without a big window that would block the apps underneath.
+///
+/// The window is moved in dp through the plugin (it is a real Android window,
+/// not a drawing), at a modest 30 Hz, and only while the pet is walking.
+class FloatingRoamer {
+  FloatingRoamer({
+    required this.windowWidth,
+    required this.windowHeight,
+    this.move,
+    math.Random? random,
+  }) : _rng = random ?? math.Random();
+
+  final double windowWidth;
+  final double windowHeight;
+
+  /// Moves the window; replaceable in tests.
+  final Future<void> Function(double x, double y)? move;
+  final math.Random _rng;
+
+  RoamMode mode = RoamMode.rest;
+  double x = 40;
+  double y = 400;
+  double _targetX = 40;
+  double _modeLeft = 3;
+
+  /// Horizontal speed in dp per second (signed), for the legs.
+  double speed = 0;
+
+  Size _screen() {
+    final views = ui.PlatformDispatcher.instance.views;
+    if (views.isEmpty) return const Size(400, 800);
+    final view = views.first;
+    return view.physicalSize / view.devicePixelRatio;
+  }
+
+  /// Advances the plan by [dt] seconds. [asleep] parks the pet.
+  void step(double dt, {required bool asleep}) {
+    final screen = _screen();
+    final maxX = math.max(0.0, screen.width - windowWidth);
+    if (asleep && mode != RoamMode.sleep) {
+      mode = RoamMode.sleep;
+      speed = 0;
+    } else if (!asleep && mode == RoamMode.sleep) {
+      mode = RoamMode.rest;
+      _modeLeft = 2;
+    }
+    _modeLeft -= dt;
+    switch (mode) {
+      case RoamMode.walk:
+        final dx = _targetX - x;
+        final step = 70 * dt * dx.sign;
+        if (dx.abs() <= step.abs() || dx.abs() < 2) {
+          x = _targetX;
+          speed = 0;
+          _arrive(maxX);
+        } else {
+          x += step;
+          speed = 70 * dx.sign;
+          _push();
+        }
+      case RoamMode.rest:
+      case RoamMode.peek:
+        speed = 0;
+        if (_modeLeft <= 0) _plan(maxX);
+      case RoamMode.sleep:
+        speed = 0;
+    }
+  }
+
+  void _plan(double maxX) {
+    final roll = _rng.nextDouble();
+    if (roll < 0.25) {
+      // Sneak off the left or right edge and peek back in.
+      final left = _rng.nextBool();
+      _targetX = left ? -windowWidth * 0.45 : maxX + windowWidth * 0.45;
+    } else {
+      _targetX = _rng.nextDouble() * maxX;
+    }
+    mode = RoamMode.walk;
+  }
+
+  void _arrive(double maxX) {
+    final peeking = x < 0 || x > maxX;
+    mode = peeking ? RoamMode.peek : RoamMode.rest;
+    _modeLeft = peeking ? 5 + _rng.nextDouble() * 5 : 6 + _rng.nextDouble() * 10;
+  }
+
+  /// The user dragged the window somewhere: rest there.
+  void placedAt(double newX, double newY) {
+    x = newX;
+    y = newY;
+    _targetX = newX;
+    mode = RoamMode.rest;
+    _modeLeft = 6;
+  }
+
+  void _push() {
+    final mover = move ??
+        (double px, double py) =>
+            FlutterOverlayWindow.moveOverlay(OverlayPosition(px, py));
+    unawaited(mover(x, y).catchError((_) {}));
+  }
+}
 
 /// The pet as it lives inside the floating overlay window.
-///
-/// The window is a stamp on top of whatever the user is doing, so this view
-/// owns its own clock and its own small world: the dog roams across the window
-/// by itself, and the only part of the window it may claim for touches is the
-/// box its body actually occupies.
 class FloatingPetView extends StatefulWidget {
-  const FloatingPetView({super.key, required this.pet, this.speech});
+  const FloatingPetView({
+    super.key,
+    required this.pet,
+    this.speech,
+    this.roam = true,
+    this.roamer,
+  });
 
   final PetState pet;
-
-  /// What the pet has to say, owned by whoever keeps the overlay alive. The
-  /// stamp is barely bigger than the animal, so the line is anchored to the
-  /// pet's own touch box and clamped inside the same square: words that do not
-  /// fit the window are words the phone simply cannot show.
   final ValueListenable<String?>? speech;
 
-  /// The pet fills most of the stamp. Scaling it against the window
-  /// rather than the screen is what keeps a roaming pet inside a window the
-  /// user can still see past.
-  static const double petScale = 0.7;
+  /// Whether the window travels around the screen.
+  final bool roam;
+  final FloatingRoamer? roamer;
 
-  /// The stamp shows the companion at the front of its scene. The window is a
-  /// sticker, not a yard: shrinking the pet for distance would only make the
-  /// thing the user could not read even smaller.
-  static const double frontDepth = 0.0;
-
-  /// Seconds for one there-and-back shuffle.
-  static const double wanderPeriod = 14.0;
-
-  /// Half of the roaming span, in world coordinates. Small on purpose: the
-  /// window is barely wider than the pet, so a long stride would walk it out
-  /// of the stamp.
-  static const double wanderSpan = 0.13;
+  static const double windowWidth = 170;
+  static const double windowHeight = 200;
+  static const double petScale = 0.62;
 
   @override
   State<FloatingPetView> createState() => FloatingPetViewState();
@@ -54,39 +150,37 @@ class FloatingPetView extends StatefulWidget {
 
 class FloatingPetViewState extends State<FloatingPetView>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _clock = AnimationController(
-    vsync: this,
-    duration: Duration(seconds: FloatingPetView.wanderPeriod.toInt()),
-  )..repeat();
-
-  late final DogMotion _motion =
-      DogMotion(seed: widget.pet.name.hashCode.abs() % 4096);
-  late final PetTouchResponse _touch = PetTouchResponse(motion: _motion);
-
-  /// Kept here rather than in the stage because the stage is recreated when
-  /// the species changes, and a pet's springs must survive that.
+  late final DogBrain _brain = DogBrain(seed: widget.pet.name.hashCode.abs() % 4096);
+  late final FloatingRoamer _roamer = widget.roamer ??
+      FloatingRoamer(
+        windowWidth: FloatingPetView.windowWidth,
+        windowHeight: FloatingPetView.windowHeight,
+      );
   final ValueNotifier<Rect> _hitRegion = ValueNotifier<Rect>(Rect.zero);
-
-  /// The window is barely wider than the pet, so the roam is measured in points
-  /// per second against its width; the layout is what reports that width.
-  double _viewportWidth = 240;
-
-  double get _phase => _clock.value * 2 * math.pi;
-
-  double get _speed => wanderSpanX(_viewportWidth) * math.cos(_phase);
-
-  /// Horizontal speed of the world position, in points per second.
-  static double wanderSpanX(double viewportWidth) =>
-      FloatingPetView.wanderSpan *
-      viewportWidth *
-      2 *
-      math.pi /
-      FloatingPetView.wanderPeriod;
+  late final AnimationController _legacyClock = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 14),
+  );
+  Timer? _roamTimer;
 
   @override
   void initState() {
     super.initState();
     _applyMood();
+    if (widget.pet.species != PetSpecies.dog) _legacyClock.repeat();
+    if (widget.roam) {
+      unawaited(_syncPosition());
+      _roamTimer = Timer.periodic(const Duration(milliseconds: 33), (_) {
+        _roamer.step(0.033, asleep: widget.pet.asleep);
+      });
+    }
+  }
+
+  Future<void> _syncPosition() async {
+    try {
+      final p = await FlutterOverlayWindow.getOverlayPosition();
+      _roamer.placedAt(p.x, p.y);
+    } catch (_) {}
   }
 
   @override
@@ -99,22 +193,23 @@ class FloatingPetViewState extends State<FloatingPetView>
   }
 
   void _applyMood() {
-    _motion.feel(
-      emotionFor(mood: widget.pet.mood, stress: widget.pet.stress),
-    );
+    _brain.feel(emotionFor(mood: widget.pet.mood, stress: widget.pet.stress));
   }
 
   @override
   void dispose() {
-    _clock.dispose();
+    _roamTimer?.cancel();
+    _legacyClock.dispose();
     _hitRegion.dispose();
     super.dispose();
   }
 
   BehaviorType _behavior() {
-    final speed = _speed.abs();
-    if (speed > 22) return BehaviorType.running;
-    if (speed > 6) return BehaviorType.walking;
+    if (widget.pet.asleep || _roamer.mode == RoamMode.sleep) {
+      return BehaviorType.sleeping;
+    }
+    if (_roamer.mode == RoamMode.walk) return BehaviorType.walking;
+    if (_roamer.mode == RoamMode.peek) return BehaviorType.hiding;
     return BehaviorType.idle;
   }
 
@@ -123,76 +218,63 @@ class FloatingPetViewState extends State<FloatingPetView>
     final pet = widget.pet;
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth.isFinite) {
-          _viewportWidth = constraints.maxWidth;
-        }
-
+        final viewport = Size(constraints.maxWidth, constraints.maxHeight);
+        final Widget stage;
         if (pet.species != PetSpecies.dog) {
-          // The other species still use the renderer they shipped with; the
-          // flat stage is the dog's for now.
-          return AnimatedBuilder(
-            animation: _clock,
+          stage = AnimatedBuilder(
+            animation: _legacyClock,
             builder: (context, _) => CustomPaint(
               painter: PetPainter(
                 pet: pet,
                 behavior: _behavior(),
-                animationTime: _clock.value * FloatingPetView.wanderPeriod,
+                animationTime: _legacyClock.value * 14,
                 scale: 1.0,
               ),
               child: const SizedBox.expand(),
             ),
           );
+        } else {
+          stage = DogStage(
+            brain: _brain,
+            world: () => const Offset(0.5, 0),
+            // The window moves, not the dog inside it: feed the legs the
+            // window's own speed so the paws keep pace with the travel.
+            velocity: () => Offset(
+              _roamer.speed / math.max(viewport.width, 1),
+              0,
+            ),
+            behavior: _behavior,
+            hitRegion: _hitRegion,
+            scale: FloatingPetView.petScale,
+            onTapPet: () {
+              _brain.react('pet');
+              _roamer.mode = RoamMode.rest;
+            },
+          );
         }
-
-        final stage = FlatDogStage(
-          motion: _motion,
-          touch: _touch,
-          animation: _clock,
-          behavior: _behavior,
-          velocityX: () => _speed,
-          world: () => Offset(
-            0.5 + FloatingPetView.wanderSpan * math.sin(_phase),
-            FloatingPetView.frontDepth,
-          ),
-          hitRegion: _hitRegion,
-          scale: FloatingPetView.petScale,
-        );
         final speech = widget.speech;
         if (speech == null) return stage;
-        return _withSpeech(
-          stage,
-          Size(constraints.maxWidth, constraints.maxHeight),
-          speech,
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            stage,
+            ValueListenableBuilder<Rect>(
+              valueListenable: _hitRegion,
+              builder: (context, region, _) => SpeechBubbleLayer(
+                speech: speech,
+                target: region == Rect.zero
+                    ? Rect.fromCenter(
+                        center: Offset(viewport.width / 2, viewport.height * 0.6),
+                        width: 90,
+                        height: 70,
+                      )
+                    : region,
+                viewport: viewport,
+              ),
+            ),
+          ],
         );
       },
-    );
-  }
-
-  /// The words go above the head the user is already looking at. Only the flat
-  /// stage knows where that head is: the legacy renderer draws the pet as big
-  /// as the window, so it has no room of its own to speak into.
-  Widget _withSpeech(
-    Widget stage,
-    Size viewport,
-    ValueListenable<String?> speech,
-  ) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        stage,
-        // The stage publishes the pet's box while it is building, and this
-        // layer is its sibling: listening to the box itself would mark this
-        // subtree dirty in the middle of that build. Ticking with the same
-        // clock the stage ticks reads the box while it is still fresh.
-        AnimatedBuilder(
-          animation: _clock,
-          builder: (context, _) => SpeechBubbleLayer(
-            speech: speech,
-            target: _hitRegion.value,
-            viewport: viewport,
-          ),
-        ),
-      ],
     );
   }
 }

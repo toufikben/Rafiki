@@ -8,8 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// a private painter, so it is guarded where it is written instead.
 void main() {
   const hotPath = [
-    'lib/render/pet_2d/flat_pet_parts.dart',
-    'lib/render/pet_2d/flat_dog_painter.dart',
+    'lib/render/dog/dog_painter.dart',
+    'lib/render/dog/dog_stage.dart',
     'lib/render/pet_2d/pet_speech_bubble.dart',
   ];
 

@@ -15,4 +15,13 @@ class AppSettings {
   /// as a string so an older build reading a newer value falls back to the
   /// platform language instead of crashing on an unknown enum index.
   String languageMode = 'system';
+
+  /// The notification permission is asked once, in context.
+  bool notificationsAsked = false;
+
+  /// Read the pet's chat replies aloud.
+  bool speakReplies = true;
+
+  /// The user opted into the Ramadan theme (offered only in Arabic).
+  bool ramadanMode = false;
 }

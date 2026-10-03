@@ -6,6 +6,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="com.android.vending.BILLING" />
+    <!-- Voice chat with the pet (asked only when the mic button is tapped). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Care reminders survive a reboot. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- No cloud backup: pet data is device-local by design, model files are
          hundreds of MB, and restores could resurrect stale state. -->
@@ -14,16 +18,12 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
-        android:fullBackupOnly="false">
-        <meta-data
-            android:name="io.flutter.embedding.android.EnableFlutterGPU"
-            android:value="true" />
-        <!-- Release gate: this is Google's sample AdMob app ID for debug builds.
-             The release owner must replace it with the production AdMob app ID
-             (see docs/RELEASE_BUILD.md). Never commit production IDs here. -->
+        android:fullBackupOnly="false"
+        android:enableOnBackInvokedCallback="true">
+        <!-- AdMob app id, injected by the build (see app/build.gradle). -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="${admobAppId}" />
 
         <activity
             android:name=".MainActivity"
@@ -42,7 +42,7 @@
             </intent-filter>
         </activity>
 
-        <!-- ✅ خدمة flutter_overlay_window — ضرورية لعمل النافذة العائمة -->
+        <!-- Floating companion window (flutter_overlay_window). -->
         <service
             android:name="flutter.overlay.window.flutter_overlay_window.OverlayService"
             android:exported="false"
@@ -51,6 +51,21 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="virtual_pet_companion" />
         </service>
+
+        <!-- Scheduled care reminders (flutter_local_notifications). -->
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
 
         <meta-data
             android:name="flutterEmbedding"
@@ -61,6 +76,13 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Speech recognition and text-to-speech services. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
     </queries>
 </manifest>

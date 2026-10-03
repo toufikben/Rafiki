@@ -53,9 +53,9 @@ class ChatFallbackPolicy {
     if (asksHunger || pet.hunger < 0.22) {
       if (pet.hunger < 0.4) {
         return en
-            ? 'Yes! My tummy is rumbling… a snack please? 🦴'
-            : ar('نعم! بطني يقرقر… وجبة صغيرة من فضلك؟ 🦴',
-                'نعم! بطني تقرقر… وجبة صغيرة من فضلك؟ 🦴');
+            ? "Yes! $name's tummy is rumbling… a snack please? 🦴"
+            : ar('$name يشعر بالجوع… وجبة صغيرة من فضلك؟ 🦴',
+                '$name تشعر بالجوع… وجبة صغيرة من فضلك؟ 🦴');
       }
       return en
           ? 'No thanks, I am full and happy!'
@@ -66,7 +66,7 @@ class ChatFallbackPolicy {
         _has(text, ['ماء', 'عطش', 'تشرب', 'شرب']);
     if (asksThirst || pet.hydration < 0.22) {
       return pet.hydration < 0.4
-          ? (en ? 'A bowl of water would be perfect right now.' : 'وعاء ماء سيكون رائعاً الآن.')
+          ? (en ? '$name needs water — a bowl would be perfect.' : '$name بحاجة إلى الماء، وعاء ماء سيكون رائعاً.')
           : (en ? 'I just drank, thank you!' : ar('شربت للتو، شكراً لك!', 'شربت للتو، شكراً لك!'));
     }
 

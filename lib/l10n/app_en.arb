@@ -461,5 +461,160 @@
       }
     }
   },
-  "asleepTapToWake": "Sleeping… tap to wake"
+  "asleepTapToWake": "Sleeping… tap to wake",
+  "statFood": "Food",
+  "statWater": "Water",
+  "statEnergy": "Energy",
+  "statHappy": "Joy",
+  "statClean": "Clean",
+  "statLove": "Love",
+  "statCalm": "Calm",
+  "statSemantics": "{label} {percent} percent",
+  "@statSemantics": {
+    "placeholders": {
+      "label": {},
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "dragHint": "Tip: drag food or water onto your pet",
+  "chatTitle": "Chat with {name}",
+  "@chatTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "chatTyping": "{name} is typing…",
+  "@chatTyping": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "chatListening": "Listening… speak now",
+  "chatMic": "Speak to your pet",
+  "chatSpeakReplies": "Read replies aloud",
+  "chatClearMemory": "Forget everything",
+  "chatClearConfirm": "Your pet will forget the conversation and everything it learned about you.",
+  "chatSuggestHowAreYou": "How are you?",
+  "chatSuggestJoke": "Tell me a joke",
+  "chatSuggestHungry": "Are you hungry?",
+  "chatSuggestLove": "I love you!",
+  "chatBasicBrain": "Basic brain: simple replies. Install a smart brain for real conversations.",
+  "chatInstallBrain": "Get smart brain",
+  "chatMemoryTitle": "What I remember",
+  "chatMemoryEmpty": "Nothing yet. Tell me your name, what you like, or what is coming up!",
+  "memoryKindName": "Your name",
+  "memoryKindLikes": "You like",
+  "memoryKindDislikes": "You dislike",
+  "memoryKindEvent": "Coming up",
+  "memoryKindBirthday": "Birthday",
+  "micUnavailable": "Speech recognition is not available on this phone.",
+  "notifHungryTitle": "{name} is hungry",
+  "@notifHungryTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "notifThirstyTitle": "{name} is thirsty",
+  "@notifThirstyTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "notifTiredBody": "{name} would love a cuddle before bed.",
+  "@notifTiredBody": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "notifAskTitle": "Stay in touch?",
+  "notifAskBody": "Your pet can send a gentle note when it is hungry or misses you. Never at night.",
+  "allow": "Allow",
+  "notNow": "Not now",
+  "rewardTreat": "Golden treat",
+  "rewardTreatDesc": "Watch a short video to give a golden treat (+happiness, +XP)",
+  "brainTitle": "Pet brain",
+  "brainSubtitle": "Give your pet a smarter on-device brain for real conversations and its own jokes. Everything stays on your phone.",
+  "brainCurrent": "Current brain: {name}",
+  "@brainCurrent": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "brainBasic": "Basic (built in)",
+  "tierLight": "Light",
+  "tierSmart": "Smart · recommended",
+  "tierGenius": "Genius",
+  "brainSize": "{mb} MB · needs {ram} GB RAM",
+  "@brainSize": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      },
+      "ram": {
+        "type": "int"
+      }
+    }
+  },
+  "brainInstall": "Install",
+  "brainInstalled": "Installed",
+  "brainActive": "Active",
+  "brainVerifying": "Checking the file…",
+  "brainDownloading": "Downloading… {percent}%",
+  "@brainDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "brainConfirmTitle": "Download {name}?",
+  "@brainConfirmTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "brainConfirmBody": "About {mb} MB. Use Wi-Fi if you can. The file is checked after download and nothing is sent anywhere.",
+  "@brainConfirmBody": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "brainDeleteConfirm": "Delete this brain from the phone?",
+  "brainAdvanced": "Advanced",
+  "errNoInternet": "No internet connection. Try again when you are online.",
+  "errIntegrity": "The downloaded file was damaged and has been removed. Please try again.",
+  "errGeneric": "Something went wrong. Please try again.",
+  "renamePet": "Rename pet",
+  "save": "Save",
+  "premiumTitle": "AnimAi+",
+  "premiumSubtitle": "No ads, golden treats every day, and support for new companions.",
+  "premiumLifetime": "Lifetime",
+  "premiumMonthly": "Monthly",
+  "premiumRestore": "Restore purchases",
+  "premiumActive": "AnimAi+ is active. Thank you!",
+  "premiumUnavailable": "The store is not available right now.",
+  "notifications": "Care reminders",
+  "notificationsDesc": "A gentle note when your pet needs you. Never at night.",
+  "ramadanMode": "Ramadan mode",
+  "ramadanModeDesc": "Lantern decorations and iftar reminders with your pet.",
+  "privacyChoices": "Privacy choices",
+  "genderMale": "Boy",
+  "genderFemale": "Girl",
+  "legalTitle": "Privacy and terms",
+  "legalOnDeviceTitle": "What stays on your phone",
+  "legalOnDeviceBody": "Your pet, its learned habits, your chat history and what the pet remembers about you are stored only on this device. They are never uploaded. Conversations with the smart brain run entirely on your phone.",
+  "legalVoiceTitle": "Voice",
+  "legalVoiceBody": "When you tap the microphone, your phone's own speech recognition service turns your voice into text. Depending on your phone, that service may process audio on the device or send it to its provider.",
+  "legalAdsTitle": "Ads and purchases",
+  "legalAdsBody": "Optional rewarded videos are provided by Google AdMob, which may use your device's advertising ID. You are asked for consent where the law requires it, ads are family-safe and non-personalised, and AnimAi+ removes them. Purchases are handled by Google Play.",
+  "legalModelsTitle": "Smart brain downloads",
+  "legalModelsBody": "A model is downloaded only when you tap Install, from Hugging Face, and is checked against its published fingerprint before use. Each model has its own license, shown before download.",
+  "legalDeleteTitle": "Deleting your data",
+  "legalDeleteBody": "Settings › Delete all data removes your pet, the chat history and everything the pet remembers. Installed brains are removed from the Pet brain page.",
+  "legalTermsTitle": "Terms",
+  "legalTermsBody": "AnimAi is a companion for fun and wellbeing. It does not give medical, legal, financial or emergency advice."
 }

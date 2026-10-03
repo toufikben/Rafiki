@@ -1,0 +1,544 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../ai/chat_memory.dart';
+import '../../data/database.dart';
+import '../../l10n/app_localizations.dart';
+import '../../providers/pet_provider.dart';
+import '../../services/voice_service.dart';
+import '../settings/settings_screen.dart';
+
+/// A real conversation with the pet: history that survives restarts, the
+/// reply appearing as it is written, voice in and out, and a view of what the
+/// pet remembers about its person.
+class ChatScreen extends ConsumerStatefulWidget {
+  const ChatScreen({super.key});
+
+  @override
+  ConsumerState<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends ConsumerState<ChatScreen> {
+  final TextEditingController _input = TextEditingController();
+  final ScrollController _scroll = ScrollController();
+  final VoiceService _voice = VoiceService.instance;
+  StreamSubscription<String>? _reply;
+  String? _streaming;
+  bool _busy = false;
+  bool _speak = true;
+
+  ChatMemory get _memory => ref.read(petProvider.notifier).ai.memory;
+
+  @override
+  void initState() {
+    super.initState();
+    _memory.addListener(_onMemory);
+    unawaited(_memory.load());
+    Database.getSettings().then((s) {
+      if (mounted) setState(() => _speak = s.speakReplies);
+    }).catchError((_) {});
+  }
+
+  void _onMemory() {
+    if (mounted) setState(() {});
+    _scrollToEnd();
+  }
+
+  @override
+  void dispose() {
+    _memory.removeListener(_onMemory);
+    _reply?.cancel();
+    unawaited(_voice.stopListening());
+    unawaited(_voice.stopSpeaking());
+    _input.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  bool get _arabic => Localizations.localeOf(context).languageCode == 'ar';
+
+  void _scrollToEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients) return;
+      _scroll.animateTo(
+        _scroll.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  Future<void> _send([String? preset]) async {
+    final text = (preset ?? _input.text).trim();
+    final pet = ref.read(petProvider);
+    if (text.isEmpty || _busy || pet == null) return;
+    HapticFeedback.lightImpact();
+    _input.clear();
+    await _voice.stopSpeaking();
+    setState(() {
+      _busy = true;
+      _streaming = '';
+    });
+    _scrollToEnd();
+    final ai = ref.read(petProvider.notifier).ai;
+    final done = Completer<void>();
+    var last = '';
+    _reply = ai
+        .chatStream(
+          pet: pet,
+          text: text,
+          userLanguage: _arabic ? 'ar' : 'en',
+          preferGpu: pet.preferGpuChat,
+        )
+        .listen(
+      (value) {
+        last = value;
+        if (mounted) setState(() => _streaming = value);
+        _scrollToEnd();
+      },
+      onDone: done.complete,
+      onError: (_) => done.complete(),
+    );
+    await done.future;
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _streaming = null;
+    });
+    // Chatting counts as company for the pet.
+    unawaited(ref.read(petProvider.notifier).stroke());
+    if (_speak && last.isNotEmpty) {
+      unawaited(_voice.speak(last, arabic: _arabic));
+    }
+  }
+
+  Future<void> _stop() async {
+    await ref.read(petProvider.notifier).cancelChat();
+  }
+
+  Future<void> _toggleMic() async {
+    final l10n = AppLocalizations.of(context)!;
+    if (_voice.listening.value) {
+      await _voice.stopListening();
+      return;
+    }
+    final ok = await _voice.listen(
+      arabic: _arabic,
+      onPartial: (words) {
+        if (!mounted) return;
+        _input.text = words;
+        _input.selection = TextSelection.collapsed(offset: words.length);
+      },
+      onFinal: (words) {
+        if (words.isNotEmpty) _send(words);
+      },
+    );
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.micUnavailable)),
+      );
+    }
+  }
+
+  Future<void> _toggleSpeak() async {
+    setState(() => _speak = !_speak);
+    if (!_speak) await _voice.stopSpeaking();
+    try {
+      final s = await Database.getSettings();
+      s.speakReplies = _speak;
+      await Database.saveSettings(s);
+    } catch (_) {}
+  }
+
+  Future<void> _showMemory() async {
+    final l10n = AppLocalizations.of(context)!;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final facts = _memory.facts;
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n.chatMemoryTitle,
+                    style: Theme.of(ctx).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  if (facts.isEmpty)
+                    Text(l10n.chatMemoryEmpty)
+                  else
+                    for (final fact in facts)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.lightbulb_outline),
+                        title: Text(fact.value),
+                        subtitle: Text(_kindLabel(l10n, fact.kind)),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.close),
+                          tooltip: l10n.delete,
+                          onPressed: () async {
+                            await _memory.forgetFact(fact);
+                            setSheet(() {});
+                          },
+                        ),
+                      ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.delete_sweep_outlined),
+                    label: Text(l10n.chatClearMemory),
+                    onPressed: () async {
+                      final ok = await showDialog<bool>(
+                        context: ctx,
+                        builder: (d) => AlertDialog(
+                          title: Text(l10n.chatClearMemory),
+                          content: Text(l10n.chatClearConfirm),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(d, false),
+                              child: Text(l10n.cancel),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.pop(d, true),
+                              child: Text(l10n.delete),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (ok == true) {
+                        await _memory.clear();
+                        if (ctx.mounted) Navigator.pop(ctx);
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  static String _kindLabel(AppLocalizations l10n, String kind) =>
+      switch (kind) {
+        'name' => l10n.memoryKindName,
+        'likes' => l10n.memoryKindLikes,
+        'dislikes' => l10n.memoryKindDislikes,
+        'event' => l10n.memoryKindEvent,
+        'birthday' => l10n.memoryKindBirthday,
+        _ => kind,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final pet = ref.watch(petProvider);
+    final name = pet?.name ?? '';
+    final messages = _memory.messages;
+    final hasModel = ref.read(petProvider.notifier).ai.localModelAvailable;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.chatTitle(name)),
+        actions: [
+          IconButton(
+            tooltip: l10n.chatSpeakReplies,
+            icon: Icon(_speak ? Icons.volume_up_rounded : Icons.volume_off_rounded),
+            onPressed: _toggleSpeak,
+          ),
+          IconButton(
+            tooltip: l10n.chatMemoryTitle,
+            icon: const Icon(Icons.psychology_alt_outlined),
+            onPressed: _showMemory,
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            if (!hasModel)
+              MaterialBanner(
+                content: Text(l10n.chatBasicBrain),
+                leading: const Icon(Icons.smart_toy_outlined),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SettingsScreen(openBrain: true),
+                      ),
+                    ),
+                    child: Text(l10n.chatInstallBrain),
+                  ),
+                ],
+              ),
+            Expanded(
+              child: ListView.builder(
+                controller: _scroll,
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                itemCount: messages.length + (_streaming != null ? 1 : 0),
+                itemBuilder: (context, i) {
+                  if (i == messages.length) {
+                    final text = _streaming ?? '';
+                    return _Bubble(
+                      text: text.isEmpty ? l10n.chatTyping(name) : text,
+                      fromUser: false,
+                      typing: text.isEmpty,
+                    );
+                  }
+                  final m = messages[i];
+                  return _Bubble(text: m.text, fromUser: m.fromUser);
+                },
+              ),
+            ),
+            if (messages.isEmpty && _streaming == null)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(l10n.chatEmpty, textAlign: TextAlign.center),
+              ),
+            _Suggestions(
+              enabled: !_busy,
+              items: [
+                l10n.chatSuggestHowAreYou,
+                l10n.chatSuggestJoke,
+                l10n.chatSuggestHungry,
+                l10n.chatSuggestLove,
+              ],
+              onTap: _send,
+            ),
+            _InputBar(
+              controller: _input,
+              busy: _busy,
+              voice: _voice,
+              hint: l10n.chatHint,
+              listeningHint: l10n.chatListening,
+              sendLabel: l10n.sendMessage,
+              stopLabel: l10n.stopResponse,
+              micLabel: l10n.chatMic,
+              onSend: _send,
+              onStop: _stop,
+              onMic: _toggleMic,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.text, required this.fromUser, this.typing = false});
+  final String text;
+  final bool fromUser;
+  final bool typing;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = fromUser ? const Color(0xFFFFB870) : const Color(0xFF34365C);
+    final fg = fromUser ? const Color(0xFF2A1D16) : Colors.white;
+    return Align(
+      alignment:
+          fromUser ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * 0.78,
+        ),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadiusDirectional.only(
+            topStart: const Radius.circular(18),
+            topEnd: const Radius.circular(18),
+            bottomStart: Radius.circular(fromUser ? 18 : 4),
+            bottomEnd: Radius.circular(fromUser ? 4 : 18),
+          ),
+        ),
+        child: typing
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const _TypingDots(),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(text,
+                        style: TextStyle(color: fg.withValues(alpha: 0.7))),
+                  ),
+                ],
+              )
+            : Text(text, style: TextStyle(color: fg, fontSize: 15, height: 1.35)),
+      ),
+    );
+  }
+}
+
+class _TypingDots extends StatefulWidget {
+  const _TypingDots();
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < 3; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Opacity(
+                opacity: 0.35 +
+                    0.65 *
+                        (((_c.value * 3 - i) % 3) < 1
+                            ? 1 - ((_c.value * 3 - i) % 1)
+                            : 0),
+                child: const CircleAvatar(radius: 3.5, backgroundColor: Colors.white),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Suggestions extends StatelessWidget {
+  const _Suggestions({
+    required this.items,
+    required this.onTap,
+    required this.enabled,
+  });
+  final List<String> items;
+  final ValueChanged<String> onTap;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 44,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        children: [
+          for (final s in items)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              child: ActionChip(
+                label: Text(s),
+                onPressed: enabled ? () => onTap(s) : null,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InputBar extends StatelessWidget {
+  const _InputBar({
+    required this.controller,
+    required this.busy,
+    required this.voice,
+    required this.hint,
+    required this.listeningHint,
+    required this.sendLabel,
+    required this.stopLabel,
+    required this.micLabel,
+    required this.onSend,
+    required this.onStop,
+    required this.onMic,
+  });
+
+  final TextEditingController controller;
+  final bool busy;
+  final VoiceService voice;
+  final String hint;
+  final String listeningHint;
+  final String sendLabel;
+  final String stopLabel;
+  final String micLabel;
+  final Future<void> Function([String?]) onSend;
+  final VoidCallback onStop;
+  final VoidCallback onMic;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+      child: ValueListenableBuilder<bool>(
+        valueListenable: voice.listening,
+        builder: (context, listening, _) => Row(
+          children: [
+            ValueListenableBuilder<double>(
+              valueListenable: voice.level,
+              builder: (context, level, _) => AnimatedContainer(
+                duration: const Duration(milliseconds: 120),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: listening
+                      ? Colors.redAccent.withValues(alpha: 0.25 + level * 0.4)
+                      : Colors.transparent,
+                ),
+                child: IconButton(
+                  tooltip: micLabel,
+                  icon: Icon(listening ? Icons.mic : Icons.mic_none_rounded),
+                  onPressed: busy ? null : onMic,
+                ),
+              ),
+            ),
+            Expanded(
+              child: TextField(
+                controller: controller,
+                enabled: !busy,
+                minLines: 1,
+                maxLines: 4,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => onSend(),
+                decoration: InputDecoration(
+                  hintText: listening ? listeningHint : hint,
+                  filled: true,
+                  fillColor: Colors.white.withValues(alpha: 0.06),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(22),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            IconButton.filled(
+              tooltip: busy ? stopLabel : sendLabel,
+              onPressed: busy ? onStop : () => onSend(),
+              icon: Icon(busy ? Icons.stop_rounded : Icons.send_rounded),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

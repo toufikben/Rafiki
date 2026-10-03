@@ -14,7 +14,9 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _nameController = TextEditingController();
-  String _selectedSpecies = PetSpecies.cat;
+  String _selectedSpecies = PetSpecies.dog;
+  String _gender = 'm';
+  bool _starting = false;
 
   @override
   void dispose() {
@@ -27,10 +29,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 l10n.chooseCompanion,
@@ -44,8 +46,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     .toList(),
               ),
               const SizedBox(height: 32),
+              SegmentedButton<String>(
+                segments: [
+                  ButtonSegment(value: 'm', label: Text(l10n.genderMale), icon: const Icon(Icons.male)),
+                  ButtonSegment(value: 'f', label: Text(l10n.genderFemale), icon: const Icon(Icons.female)),
+                ],
+                selected: {_gender},
+                onSelectionChanged: (v) => setState(() => _gender = v.first),
+              ),
+              const SizedBox(height: 20),
               TextField(
                 controller: _nameController,
+                maxLength: 20,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _onStart(),
                 decoration: InputDecoration(
                   labelText: l10n.petName,
                   hintText: l10n.giveName,
@@ -54,7 +68,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
               const SizedBox(height: 24),
               ElevatedButton(
-                onPressed: _onStart,
+                onPressed: _starting ? null : _onStart,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
                   child: Text(l10n.start),
@@ -79,7 +93,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  void _onStart() {
+  Future<void> _onStart() async {
+    if (_starting) return;
     final name = _nameController.text.trim();
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -87,7 +102,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       );
       return;
     }
-    ref.read(petProvider.notifier).createPet(name, _selectedSpecies);
+    setState(() => _starting = true);
+    await ref
+        .read(petProvider.notifier)
+        .createPet(name, _selectedSpecies, gender: _gender);
+    if (mounted) setState(() => _starting = false);
   }
 
   String _speciesName(AppLocalizations l10n, String species) =>

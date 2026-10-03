@@ -68,6 +68,7 @@ void main() {
     });
 
     test('recognizes Arabic and English water requests', () {
+      pet.hydration = 0.3;
       expect(
         ChatFallbackPolicy.respond(pet: pet, text: 'water please'),
         contains('needs water'),
@@ -75,6 +76,20 @@ void main() {
       expect(
         ChatFallbackPolicy.respond(pet: pet, text: 'أريد ماء'),
         contains('الماء'),
+      );
+    });
+
+    test('answers from the pet\'s real state, not from the keyword', () {
+      pet
+        ..hunger = 0.9
+        ..hydration = 0.9;
+      expect(
+        ChatFallbackPolicy.respond(pet: pet, text: 'are you hungry?'),
+        contains('full'),
+      );
+      expect(
+        ChatFallbackPolicy.respond(pet: pet, text: 'water please'),
+        isNot(contains('needs water')),
       );
     });
 
