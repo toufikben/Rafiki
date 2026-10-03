@@ -11,10 +11,21 @@ final FrameStats frameStats = FrameStats();
 /// simpleperf refuses the shell user. `addTimingsCallback` is the one route
 /// that works in a release build and needs no tooling.
 class FrameStats {
-  FrameStats({this.capacity = 120});
+  FrameStats({
+    this.capacity = 120,
+    this.reportEvery = 120,
+    this.onReport,
+  });
 
   /// Frames kept in the window — roughly the last two seconds of motion.
   final int capacity;
+
+  /// Frames between two reports.
+  final int reportEvery;
+
+  /// Called with [summary] once [reportEvery] frames have been observed, so
+  /// the number reaches logcat without anyone opening a screen.
+  final void Function(String summary)? onReport;
 
   /// 60 Hz hands the frame ~16.7 ms; anything past that already showed the
   /// previous picture twice, so it dropped a frame.

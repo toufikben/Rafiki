@@ -68,5 +68,30 @@ void main() {
         'Frames: 2, avg 55.0 ms, worst 100.0 ms, janky 1',
       );
     });
+
+    test('reports the window on its own, every reportEvery frames', () {
+      final reports = <String>[];
+      final stats = FrameStats(
+        capacity: 6,
+        reportEvery: 3,
+        onReport: reports.add,
+      );
+
+      stats.observe([frame(5, 5), frame(5, 5)]);
+      expect(reports, isEmpty, reason: 'two frames is not the third');
+
+      stats.observe([frame(5, 5)]);
+      expect(reports, ['Frames: 3, avg 10.0 ms, worst 10.0 ms, janky 0']);
+
+      stats.observe([
+        frame(5, 5),
+        frame(5, 5),
+        frame(5, 5),
+        frame(5, 5),
+      ]);
+      expect(reports, hasLength(2));
+      expect(reports.last, 'Frames: 6, avg 10.0 ms, worst 10.0 ms, janky 0',
+          reason: 'the report carries the window, not every frame since boot');
+    });
   });
 }
