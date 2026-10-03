@@ -19,10 +19,6 @@ class ModelStorageReport {
   String get megabytes => (totalBytes / (1024 * 1024)).toStringAsFixed(1);
 }
 
-/// App-facing model management boundary for Batch 9.
-///
-/// No method downloads anything implicitly. Installation only happens after an
-/// explicit call from the settings UI, and every install can be cancelled.
 /// Hands a model file that is already on the device to the plugin installer.
 typedef PickedModelInstaller = Future<void> Function(
   String path,
@@ -30,20 +26,27 @@ typedef PickedModelInstaller = Future<void> Function(
   void Function(int progress)? onProgress,
 );
 
+/// App-facing model management boundary for Batch 9.
+///
+/// No method downloads anything implicitly. Installation only happens after an
+/// explicit call from the settings UI, and every install can be cancelled.
 class LocalModelManager {
   LocalModelManager({
     Future<String> Function(String fileName)? pathResolver,
     Future<List<String>> Function()? installedLister,
     Future<String> Function()? modelStorageDirectory,
+    Future<String> Function()? cacheDirectory,
     PickedModelInstaller? fileInstaller,
   })  : _pathResolver = pathResolver ?? FlutterGemma.getModelPath,
         _installedLister = installedLister ?? FlutterGemma.listInstalledModels,
         _modelStorageDirectory = modelStorageDirectory,
+        _cacheDirectory = cacheDirectory,
         _fileInstaller = fileInstaller;
 
   final Future<String> Function(String fileName) _pathResolver;
   final Future<List<String>> Function() _installedLister;
   final Future<String> Function()? _modelStorageDirectory;
+  final Future<String> Function()? _cacheDirectory;
   final PickedModelInstaller? _fileInstaller;
 
   CancelToken? _cancelToken;
@@ -64,25 +67,51 @@ class LocalModelManager {
   }) async {
     final preflight = await ModelInstallPreflight.localFile(path);
     preflight.throwIfInvalid();
-    await Directory(await _managedDirectoryPath()).create(recursive: true);
+    final installed = await _installablePath(path);
     final installer = _fileInstaller;
     if (installer != null) {
-      await installer(path, modelType, onProgress);
+      await installer(installed, modelType, onProgress);
       return;
     }
     await _install(
       FlutterGemma.installModel(
         modelType: modelType,
         fileType: ModelFileType.litertlm,
-      ).fromFile(path),
+      ).fromFile(installed),
       onProgress: onProgress,
     );
+  }
+
+  /// The file dialog copies what the user picked into the app cache and hands
+  /// back that path, and Android purges the cache whenever it needs room — so
+  /// a model installed a week ago can silently stop loading. Those bytes are
+  /// moved somewhere the app owns first. Anything already outside the cache
+  /// (the shared vault, a copy made by an earlier install) is registered where
+  /// it lies rather than stored a second time on the phone.
+  Future<String> _installablePath(String path) async {
+    final cache = await _cacheDirectoryPath();
+    if (path.length <= cache.length || !path.startsWith('$cache/')) {
+      return path;
+    }
+    final directory = Directory(await _managedDirectoryPath());
+    await directory.create(recursive: true);
+    final name = path.split(RegExp(r'[/\\]')).last;
+    final target = File('${directory.path}/$name');
+    if (File(path).absolute.path == target.absolute.path) return path;
+    await File(path).copy(target.path);
+    return target.path;
   }
 
   Future<String> _managedDirectoryPath() async {
     final injected = _modelStorageDirectory;
     if (injected != null) return injected();
     return (await getApplicationDocumentsDirectory()).path;
+  }
+
+  Future<String> _cacheDirectoryPath() async {
+    final injected = _cacheDirectory;
+    if (injected != null) return injected();
+    return (await getTemporaryDirectory()).path;
   }
 
   Future<void> installFromNetwork({
