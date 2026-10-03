@@ -1,0 +1,960 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
+import '../../core/models/behavior_type.dart';
+import '../pet_2d/pet_emotion.dart';
+import '../pet_2d/springs.dart';
+import 'dog_particles.dart';
+import 'dog_rig.dart';
+
+/// Whole-body stances the dog blends between.
+enum DogPosture { stand, sit, lie, sleep, bow, beg, crouch, dangle }
+
+/// Short self-contained actions that ride on top of a posture.
+enum DogAction {
+  none,
+  sniff,
+  scratch,
+  yawn,
+  stretch,
+  shake,
+  lookAround,
+  headTilt,
+  chaseTail,
+  eat,
+  drink,
+  jump,
+  wiggle,
+  bellyKick,
+  startle,
+  lick,
+}
+
+/// Sounds the body asks for. The stage turns them into audio, so the brain
+/// stays testable and silent.
+enum DogCue {
+  footstep,
+  bark,
+  yip,
+  whine,
+  happy,
+  sniff,
+  crunch,
+  lap,
+  shake,
+  yawn,
+  thud,
+  sparkle,
+  boop,
+  pantOn,
+  pantOff,
+  snoreOn,
+  snoreOff,
+}
+
+class _Gait {
+  const _Gait(this.stride, this.duty, this.lift, this.phases, this.bob);
+
+  /// Distance one foot travels per cycle, design units.
+  final double stride;
+
+  /// Fraction of the cycle a foot is on the ground.
+  final double duty;
+  final double lift;
+
+  /// Phase offsets: back near, front near, back far, front far.
+  final List<double> phases;
+  final double bob;
+
+  static const walk = _Gait(30, 0.64, 6, [0.0, 0.25, 0.5, 0.75], 1.4);
+  static const trot = _Gait(44, 0.5, 9, [0.0, 0.5, 0.5, 0.0], 2.2);
+  static const gallop = _Gait(70, 0.36, 15, [0.0, 0.52, 0.1, 0.62], 5.0);
+}
+
+/// Target numbers for one posture. Blended through springs, so changing
+/// posture reads as the dog shifting its weight, not as a cut.
+class _PostureTargets {
+  const _PostureTargets({
+    required this.hipH,
+    required this.shoulderH,
+    required this.hipX,
+    required this.shoulderX,
+    required this.arch,
+    required this.headX,
+    required this.headH,
+    required this.headPitch,
+    required this.backPawX,
+    required this.frontPawX,
+    required this.frontPawH,
+    required this.tail,
+    required this.ears,
+    required this.eyes,
+  });
+
+  final double hipH;
+  final double shoulderH;
+  final double hipX;
+  final double shoulderX;
+  final double arch;
+  final double headX;
+  final double headH;
+  final double headPitch;
+
+  /// Paw targets relative to their socket x.
+  final double backPawX;
+  final double frontPawX;
+
+  /// Front paws can leave the ground (begging).
+  final double frontPawH;
+  final double tail;
+  final double ears;
+
+  /// Baseline eye openness.
+  final double eyes;
+
+  static const Map<DogPosture, _PostureTargets> table = {
+    DogPosture.stand: _PostureTargets(
+      hipH: 53, shoulderH: 55, hipX: -38, shoulderX: 36, arch: 0.0,
+      headX: 20, headH: 30, headPitch: 0.0, backPawX: -2, frontPawX: 3,
+      frontPawH: 0, tail: 0.45, ears: 0.0, eyes: 1,
+    ),
+    DogPosture.sit: _PostureTargets(
+      hipH: 18, shoulderH: 50, hipX: -26, shoulderX: 28, arch: 0.25,
+      headX: 16, headH: 38, headPitch: -0.05, backPawX: 22, frontPawX: 2,
+      frontPawH: 0, tail: -0.2, ears: 0.0, eyes: 1,
+    ),
+    DogPosture.lie: _PostureTargets(
+      hipH: 16, shoulderH: 20, hipX: -36, shoulderX: 30, arch: 0.05,
+      headX: 24, headH: 22, headPitch: 0.08, backPawX: 26, frontPawX: 34,
+      frontPawH: 0, tail: -0.35, ears: 0.15, eyes: 1,
+    ),
+    DogPosture.sleep: _PostureTargets(
+      hipH: 14, shoulderH: 15, hipX: -30, shoulderX: 24, arch: 0.85,
+      headX: -6, headH: 2, headPitch: 0.7, backPawX: 22, frontPawX: 10,
+      frontPawH: 0, tail: -0.9, ears: 0.35, eyes: 0,
+    ),
+    DogPosture.bow: _PostureTargets(
+      hipH: 56, shoulderH: 22, hipX: -38, shoulderX: 34, arch: -0.45,
+      headX: 26, headH: 16, headPitch: -0.15, backPawX: -4, frontPawX: 30,
+      frontPawH: 0, tail: 1.05, ears: -0.2, eyes: 1,
+    ),
+    DogPosture.beg: _PostureTargets(
+      hipH: 16, shoulderH: 78, hipX: -14, shoulderX: 6, arch: 0.15,
+      headX: 10, headH: 34, headPitch: -0.12, backPawX: 18, frontPawX: 12,
+      frontPawH: 46, tail: 0.3, ears: -0.15, eyes: 1,
+    ),
+    DogPosture.crouch: _PostureTargets(
+      hipH: 30, shoulderH: 28, hipX: -36, shoulderX: 32, arch: 0.35,
+      headX: 22, headH: 10, headPitch: 0.25, backPawX: 6, frontPawX: 8,
+      frontPawH: 0, tail: -1.0, ears: 0.8, eyes: 0.7,
+    ),
+    DogPosture.dangle: _PostureTargets(
+      hipH: 40, shoulderH: 70, hipX: -26, shoulderX: 24, arch: 0.2,
+      headX: 16, headH: 34, headPitch: -0.1, backPawX: 0, frontPawX: 2,
+      frontPawH: 18, tail: -0.5, ears: 0.3, eyes: 1,
+    ),
+  };
+}
+
+/// Decides, frame by frame, where every part of the dog is.
+///
+/// Feet are planted: the gait clock advances with the distance actually
+/// travelled, so a paw on the ground stays where it was put while the body
+/// passes over it. Everything that reacts (posture, ears, tail, face) goes
+/// through springs, so it lags, overshoots and settles like flesh.
+class DogBrain {
+  DogBrain({int seed = 7})
+      : _rng = math.Random(seed),
+        _drift = ValueNoise(seed: seed),
+        _blink = BlinkSchedule(
+          period: 3.6 + (seed % 5) * 0.31,
+          duration: 0.12,
+          seed: seed,
+        ) {
+    _nextIdleAction = 3 + _rng.nextDouble() * 4;
+    for (final p in _PostureTargets.table[DogPosture.stand]!._fields) {
+      _post.add(SpringDamper(target: p, stiffness: 60, dampingRatio: 0.9));
+    }
+  }
+
+  final math.Random _rng;
+  final ValueNoise _drift;
+  final BlinkSchedule _blink;
+  final DogParticles particles = DogParticles();
+  final List<DogCue> _cues = <DogCue>[];
+
+  double _time = 0;
+  double get time => _time;
+
+  // --- State -----------------------------------------------------------------
+  BehaviorType _behavior = BehaviorType.idle;
+  BehaviorType get behavior => _behavior;
+
+  DogPosture _posture = DogPosture.stand;
+  DogPosture get posture => _posture;
+
+  /// A posture chosen by the dog itself while idle (sit for a while, lie
+  /// down), with how long it keeps it.
+  DogPosture? _idlePosture;
+  double _idlePostureLeft = 0;
+
+  DogAction _action = DogAction.none;
+  double _actionTime = 0;
+  double _actionLength = 0;
+  DogAction get action => _action;
+
+  double _nextIdleAction = 4;
+  bool _pickedUp = false;
+  bool get pickedUp => _pickedUp;
+
+  PetEmotion _emotion = PetEmotion.calm;
+  PetEmotion _flash = PetEmotion.calm;
+  double _flashLeft = 0;
+  PetEmotion get emotion => _flashLeft > 0 ? _flash : _emotion;
+
+  /// Seconds of bliss left after a stroke (eyes ^ ^, leaning in).
+  double _bliss = 0;
+  bool _stroking = false;
+
+  double _facing = 1;
+  double get facing => _facing;
+
+  /// Gait clock (cycles) and how strongly the gait is applied (0..1).
+  double _gaitPhase = 0;
+  final SpringDamper _gaitAmount =
+      SpringDamper(target: 0, stiffness: 40, dampingRatio: 1);
+  _Gait _gait = _Gait.walk;
+  final List<bool> _footDown = [true, true, true, true];
+
+  final List<SpringDamper> _post = <SpringDamper>[];
+
+  // Secondary motion.
+  final SpringDamper _earNear =
+      SpringDamper(target: 0, stiffness: 120, dampingRatio: 0.32);
+  final SpringDamper _earFar =
+      SpringDamper(target: 0, stiffness: 104, dampingRatio: 0.36);
+  final List<SpringDamper> _tail = List.generate(
+    DogProportions.tailSegments,
+    (i) => SpringDamper(
+      target: 0,
+      stiffness: 260 - i * 34,
+      dampingRatio: 0.42 + i * 0.03,
+    ),
+  );
+  final SpringDamper _headTurn =
+      SpringDamper(target: 0, stiffness: 70, dampingRatio: 0.8);
+  final SpringDamper _lean =
+      SpringDamper(target: 0, stiffness: 90, dampingRatio: 0.55);
+  final SpringDamper _lift =
+      SpringDamper(target: 0, stiffness: 150, dampingRatio: 0.45);
+  final SpringDamper _squash =
+      SpringDamper(target: 0, stiffness: 320, dampingRatio: 0.85);
+  final SpringDamper _brow =
+      SpringDamper(target: 0, stiffness: 120, dampingRatio: 0.7);
+  final SpringDamper _mouthCurve =
+      SpringDamper(target: 0, stiffness: 120, dampingRatio: 0.7);
+  final SpringDamper _eyeWide =
+      SpringDamper(target: 0, stiffness: 140, dampingRatio: 0.6);
+  double _liftPrev = 0;
+
+  /// Where the user's finger is, in design space relative to the dog's feet,
+  /// or null when there is nothing to look at.
+  Offset? _lookTarget;
+  double _lookHold = 0;
+
+  /// Exertion builds while running and makes the dog pant.
+  double _exertion = 0;
+  bool _panting = false;
+  bool _snoring = false;
+
+  DogSkeleton? _skeleton;
+  DogSkeleton get skeleton => _skeleton ??= _solve(0);
+
+  /// Sounds requested since the last call.
+  List<DogCue> drainCues() {
+    if (_cues.isEmpty) return const <DogCue>[];
+    final out = List<DogCue>.of(_cues);
+    _cues.clear();
+    return out;
+  }
+
+  // --- Inputs ------------------------------------------------------------------
+
+  void feel(PetEmotion value) => _emotion = value;
+
+  void flash(PetEmotion value, {double seconds = 2.0}) {
+    _flash = value;
+    _flashLeft = seconds;
+  }
+
+  /// Starts [action] unless a more important one is running.
+  bool perform(DogAction action, {double? seconds}) {
+    if (_action != DogAction.none &&
+        _priority(action) < _priority(_action)) {
+      return false;
+    }
+    _action = action;
+    _actionTime = 0;
+    _actionLength = seconds ?? _defaultLength(action);
+    switch (action) {
+      case DogAction.jump:
+        _lift.impulse(-260);
+        _cues.add(DogCue.yip);
+      case DogAction.shake:
+        _cues.add(DogCue.shake);
+      case DogAction.yawn:
+        _cues.add(DogCue.yawn);
+      case DogAction.sniff:
+        _cues.add(DogCue.sniff);
+      case DogAction.startle:
+        _lift.impulse(-120);
+        _earNear.impulse(18);
+        _earFar.impulse(15);
+        flash(PetEmotion.surprise, seconds: 1.2);
+      case DogAction.wiggle:
+        flash(PetEmotion.joy, seconds: 2.5);
+      default:
+        break;
+    }
+    return true;
+  }
+
+  static int _priority(DogAction a) => switch (a) {
+        DogAction.eat || DogAction.drink => 3,
+        DogAction.startle || DogAction.jump || DogAction.bellyKick => 2,
+        DogAction.shake || DogAction.wiggle || DogAction.lick => 2,
+        _ => 1,
+      };
+
+  static double _defaultLength(DogAction a) => switch (a) {
+        DogAction.sniff => 2.2,
+        DogAction.scratch => 2.4,
+        DogAction.yawn => 1.7,
+        DogAction.stretch => 2.0,
+        DogAction.shake => 1.3,
+        DogAction.lookAround => 2.6,
+        DogAction.headTilt => 1.4,
+        DogAction.chaseTail => 3.2,
+        DogAction.eat => 4.0,
+        DogAction.drink => 3.2,
+        DogAction.jump => 0.8,
+        DogAction.wiggle => 1.4,
+        DogAction.bellyKick => 1.6,
+        DogAction.startle => 0.9,
+        DogAction.lick => 1.0,
+        DogAction.none => 0,
+      };
+
+  /// The finger is at [local] (design space, feet origin): look at it.
+  void lookAt(Offset local, {double hold = 2.5}) {
+    _lookTarget = local;
+    _lookHold = hold;
+  }
+
+  /// A tap on the dog. [local] decides what was touched.
+  void tap(Offset local) {
+    lookAt(local);
+    if (_posture == DogPosture.sleep) {
+      // Woken up: grumpy for a second, then a yawn and a stretch.
+      flash(PetEmotion.anger, seconds: 1.5);
+      perform(DogAction.yawn);
+      _idlePosture = null;
+      return;
+    }
+    final head = skeleton.headCenter;
+    final onHead = (local - head).distance < 30 * skeleton.headScale;
+    _earNear.impulse(-9);
+    _earFar.impulse(-7);
+    if (onHead) {
+      _headTurn.impulse(3);
+      _bliss = math.max(_bliss, 1.2);
+      perform(DogAction.wiggle);
+      particles.hearts(head + const Offset(0, -26), count: 3);
+      _cues.add(DogCue.happy);
+    } else {
+      _lean.impulse(-2.5);
+      perform(DogAction.wiggle);
+      particles.hearts(local, count: 2);
+      _cues.add(DogCue.boop);
+    }
+  }
+
+  /// A double tap: the dog does its trick.
+  void trick() {
+    if (_posture == DogPosture.sleep) return tap(skeleton.headCenter);
+    _idlePosture = null;
+    perform(DogAction.jump);
+    particles.sparkles(skeleton.headCenter, count: 6);
+    _cues.add(DogCue.sparkle);
+  }
+
+  void strokeStart(Offset local) {
+    _stroking = true;
+    lookAt(local);
+  }
+
+  /// The hand moves along the dog. Belly rubs on a lying dog make it kick.
+  void strokeMove(Offset local, Offset delta) {
+    _stroking = true;
+    _bliss = math.min(2.5, _bliss + delta.distance * 0.02);
+    _lean.impulse(-delta.dx.sign * 0.4);
+    _lookHold = 0;
+    if ((_posture == DogPosture.lie || _posture == DogPosture.sleep) &&
+        local.dy > skeleton.hip.dy - 6 &&
+        _rng.nextDouble() < 0.04) {
+      perform(DogAction.bellyKick);
+    }
+    if (_rng.nextDouble() < 0.06) particles.hearts(local, count: 1);
+  }
+
+  void strokeEnd() => _stroking = false;
+
+  /// A fast swipe across the dog.
+  void flick(double direction) {
+    perform(DogAction.startle);
+    _lean.impulse(direction * 6);
+    _cues.add(DogCue.yip);
+  }
+
+  void pickUp() {
+    _pickedUp = true;
+    _idlePosture = null;
+    _action = DogAction.none;
+    flash(PetEmotion.surprise, seconds: 0.8);
+  }
+
+  /// Let go at [height] design units above the ground; the stage animates the
+  /// fall and calls [land].
+  void drop() {
+    _pickedUp = false;
+  }
+
+  void land(double impactSpeed) {
+    _squash.impulse((impactSpeed * 0.004).clamp(0.0, 4.0));
+    _cues.add(DogCue.thud);
+    flash(PetEmotion.joy, seconds: 1.0);
+  }
+
+  /// Something happened to the pet in the simulation; show it.
+  void react(String action) {
+    _idlePosture = null;
+    switch (action) {
+      case 'feed':
+        perform(DogAction.eat);
+      case 'drink':
+        perform(DogAction.drink);
+      case 'clean':
+        perform(DogAction.shake);
+        particles.droplets(skeleton.shoulder, count: 14);
+      case 'play':
+        _idlePosture = DogPosture.bow;
+        _idlePostureLeft = 1.2;
+        flash(PetEmotion.joy, seconds: 3);
+        _cues.add(DogCue.bark);
+      case 'pet':
+      case 'stroke':
+        _bliss = math.max(_bliss, 2);
+        particles.hearts(skeleton.headCenter + const Offset(0, -24), count: 4);
+        _cues.add(DogCue.happy);
+      case 'sleep':
+        _idlePosture = DogPosture.lie;
+        _idlePostureLeft = 1.5;
+      case 'refuse':
+        perform(DogAction.headTilt);
+        _cues.add(DogCue.whine);
+      case 'evolved':
+        perform(DogAction.jump);
+        particles.sparkles(skeleton.headCenter, count: 16);
+        _cues.add(DogCue.sparkle);
+    }
+  }
+
+  // --- Simulation ----------------------------------------------------------------
+
+  /// Advances the dog by [dt] seconds.
+  ///
+  /// [speed] is the horizontal ground speed in design units per second
+  /// (signed: positive is toward +x of the screen), [depthSpeed] the speed
+  /// toward or away from the viewer, used only to keep the legs walking.
+  void step(
+    double dt, {
+    required BehaviorType behavior,
+    double speed = 0,
+    double depthSpeed = 0,
+  }) {
+    if (dt <= 0) return;
+    dt = math.min(dt, 0.05);
+    _time += dt;
+    _behavior = behavior;
+    _flashLeft = math.max(0, _flashLeft - dt);
+    _bliss = math.max(0, _bliss - dt * (_stroking ? 0.2 : 0.8));
+    _lookHold = math.max(0, _lookHold - dt);
+    if (_lookHold == 0) _lookTarget = null;
+    particles.step(dt);
+
+    if (speed.abs() > 6) _facing = speed.sign;
+
+    _advanceAction(dt);
+    _choosePosture(dt);
+    _updateGait(dt, speed, depthSpeed);
+    _updateSounds(dt, speed);
+    _skeleton = _solve(dt);
+  }
+
+  void _advanceAction(double dt) {
+    if (_action != DogAction.none) {
+      _actionTime += dt;
+      if (_action == DogAction.eat && _cycleCrossed(dt, 2.6)) {
+        _cues.add(DogCue.crunch);
+        particles.crumbs(skeleton.headCenter + const Offset(14, 14), count: 2);
+      }
+      if (_action == DogAction.drink && _cycleCrossed(dt, 3.4)) {
+        _cues.add(DogCue.lap);
+      }
+      if (_action == DogAction.shake && _rng.nextDouble() < 0.5) {
+        particles.droplets(skeleton.shoulder + const Offset(-20, -10), count: 1);
+      }
+      if (_actionTime >= _actionLength) {
+        _action = DogAction.none;
+        _actionTime = 0;
+      }
+      return;
+    }
+    // Only an idle dog fidgets on its own.
+    final idle = _behavior == BehaviorType.idle && !_pickedUp;
+    if (!idle) {
+      _nextIdleAction = math.max(_nextIdleAction, 2.5);
+      return;
+    }
+    _nextIdleAction -= dt;
+    if (_nextIdleAction > 0) return;
+    _nextIdleAction = 4 + _rng.nextDouble() * 7;
+
+    final roll = _rng.nextDouble();
+    final mood = emotion;
+    if (_idlePosture == null && roll < 0.28) {
+      // Settle down for a while.
+      _idlePosture = _rng.nextDouble() < 0.55 ? DogPosture.sit : DogPosture.lie;
+      _idlePostureLeft = 8 + _rng.nextDouble() * 14;
+      return;
+    }
+    final choice = switch (_rng.nextDouble()) {
+      < 0.2 => DogAction.sniff,
+      < 0.34 => DogAction.lookAround,
+      < 0.46 => DogAction.headTilt,
+      < 0.58 => DogAction.scratch,
+      < 0.7 => DogAction.yawn,
+      < 0.8 => DogAction.stretch,
+      < 0.9 => mood == PetEmotion.joy ? DogAction.chaseTail : DogAction.shake,
+      _ => DogAction.lick,
+    };
+    if (_idlePosture == DogPosture.lie &&
+        (choice == DogAction.chaseTail || choice == DogAction.stretch)) {
+      return;
+    }
+    perform(choice);
+  }
+
+  /// True once per [hz] beat while an action runs.
+  bool _cycleCrossed(double dt, double hz) {
+    final before = ((_actionTime - dt) * hz).floor();
+    final after = (_actionTime * hz).floor();
+    return after > before;
+  }
+
+  void _choosePosture(double dt) {
+    if (_idlePosture != null) {
+      _idlePostureLeft -= dt;
+      final keep = _behavior == BehaviorType.idle ||
+          (_idlePosture == DogPosture.bow && _idlePostureLeft > 0);
+      if (_idlePostureLeft <= 0 || !keep) _idlePosture = null;
+    }
+    final posture = _pickedUp
+        ? DogPosture.dangle
+        : switch (_behavior) {
+            BehaviorType.sleeping => DogPosture.sleep,
+            BehaviorType.hiding => DogPosture.crouch,
+            BehaviorType.begging => DogPosture.beg,
+            BehaviorType.eating => DogPosture.stand,
+            _ => _action == DogAction.stretch
+                ? DogPosture.bow
+                : _action == DogAction.bellyKick
+                    ? DogPosture.lie
+                    : (_idlePosture ?? DogPosture.stand),
+          };
+    if (posture != _posture) {
+      if (posture == DogPosture.sleep) _cues.add(DogCue.snoreOn);
+      if (_posture == DogPosture.sleep) _cues.add(DogCue.snoreOff);
+      _posture = posture;
+    }
+    final targets = _PostureTargets.table[posture]!._fields;
+    final quick = posture == DogPosture.dangle || _action == DogAction.jump;
+    for (var i = 0; i < _post.length; i++) {
+      _post[i]
+        ..target = targets[i]
+        ..stiffness = quick ? 160 : 55;
+      _post[i].step(dt);
+    }
+  }
+
+  void _updateGait(double dt, double speed, double depthSpeed) {
+    final ground = math.sqrt(speed * speed + depthSpeed * depthSpeed * 0.5);
+    final standing = _posture == DogPosture.stand && !_pickedUp;
+    _gait = ground > 150
+        ? _Gait.gallop
+        : ground > 70
+            ? _Gait.trot
+            : _Gait.walk;
+    _gaitAmount.target = standing ? (ground / 25).clamp(0.0, 1.0) : 0;
+    _gaitAmount.step(dt);
+    if (standing && ground > 1) {
+      // Planted feet: phase rate = speed * duty / stride, so a stance foot
+      // moves back exactly as fast as the body moves forward.
+      _gaitPhase += ground * _gait.duty / _gait.stride * dt;
+    }
+    _exertion = (_exertion +
+            dt * (ground > 120 ? 0.25 : ground > 50 ? 0.04 : -0.08))
+        .clamp(0.0, 1.0);
+  }
+
+  void _updateSounds(double dt, double speed) {
+    final shouldPant = _exertion > 0.45 ||
+        (_behavior == BehaviorType.playing && _exertion > 0.2);
+    if (shouldPant != _panting) {
+      _panting = shouldPant;
+      _cues.add(shouldPant ? DogCue.pantOn : DogCue.pantOff);
+    }
+    final shouldSnore = _posture == DogPosture.sleep;
+    if (shouldSnore != _snoring) {
+      _snoring = shouldSnore;
+      if (shouldSnore && _time > 0.5) particles.zzz(skeleton.headCenter);
+    }
+    if (_snoring && (_time * 0.4).floor() != ((_time - dt) * 0.4).floor()) {
+      particles.zzz(skeleton.headCenter + const Offset(8, -18));
+    }
+  }
+
+  // --- Solve -------------------------------------------------------------------
+
+  double _p(int field) => _post[field].value;
+
+  DogSkeleton _solve(double dt) {
+    final mood = emotion;
+    final face = mood.face;
+    final carriage = mood.carriage;
+    final gaitAmp = _gaitAmount.value;
+    final g = _gait;
+
+    // Action envelope: 0 at the ends, 1 at the peak.
+    final actionProgress =
+        _actionLength > 0 ? (_actionTime / _actionLength).clamp(0.0, 1.0) : 0.0;
+    final envelope = math.sin(math.pi * actionProgress);
+    double act(DogAction a) => _action == a ? envelope : 0.0;
+
+    // Body bob from the gait (twice per cycle for walk/trot).
+    final bobWave = math.cos(_gaitPhase * math.pi * 4);
+    final bob = gaitAmp * g.bob * bobWave;
+    final gallopFlex =
+        g == _Gait.gallop ? math.sin(_gaitPhase * math.pi * 2) * gaitAmp : 0.0;
+
+    // Breathing: faster when panting, slow and deep asleep.
+    final breathHz = _posture == DogPosture.sleep
+        ? 0.25
+        : _panting
+            ? 2.6
+            : 0.45;
+    final breath = math.sin(_time * math.pi * 2 * breathHz);
+
+    // Jump/lift and landing squash.
+    _lift.step(dt);
+    _squash.step(dt);
+    if (_liftPrev < -6 && _lift.value >= -6) {
+      _squash.impulse(_lift.velocity.abs() * 0.006);
+      _cues.add(DogCue.thud);
+    }
+    _liftPrev = _lift.value;
+    final lift = math.min(0.0, _lift.value);
+
+    // Shake-off and chase-tail spin are whole-body motions.
+    final shake = act(DogAction.shake) * math.sin(_time * 32) * 0.12;
+    final spin = _action == DogAction.chaseTail
+        ? math.sin(_actionTime * 7) * 0.5 * envelope
+        : 0.0;
+
+    _lean.target = carriage.lean + (_bliss > 0 ? 0.08 : 0);
+    _lean.step(dt);
+
+    final squashAmt = _squash.value.clamp(0.0, 0.3);
+    final drop = carriage.drop * 18;
+    final hipH = _p(0) - drop - squashAmt * 20 + bob - gallopFlex * 3;
+    final shoulderH =
+        _p(1) - drop * 0.7 - squashAmt * 16 + bob * 0.8 + gallopFlex * 3;
+    final hip = Offset(_p(2) - gallopFlex * 4, -hipH + lift);
+    final shoulder = Offset(_p(3) + gallopFlex * 4, -shoulderH + lift);
+    final arch = _p(4) + act(DogAction.stretch) * -0.4 + gallopFlex * 0.25;
+
+    // --- Head --------------------------------------------------------------
+    final look = _lookTarget;
+    _headTurn.target = (_bliss > 0.6 || look != null || _stroking)
+        ? 0.75
+        : (_action == DogAction.lookAround
+            ? (math.sin(_actionTime * 2.4) * 0.5 + 0.5)
+            : 0.0);
+    _headTurn.step(dt);
+
+    var headPitch = _p(7) + carriage.lean * 0.4;
+    var headX = _p(5);
+    var headH = _p(6);
+    if (_action == DogAction.sniff || _action == DogAction.eat ||
+        _action == DogAction.drink) {
+      final down = envelope.clamp(0.0, 1.0);
+      final k = (_action == DogAction.sniff ? 0.8 : 1.0) * math.min(1.0, down * 3);
+      headPitch += 0.9 * k;
+      headH -= 34 * k;
+      headX += 10 * k;
+      if (_action == DogAction.eat) headPitch += math.sin(_time * 14) * 0.06 * k;
+      if (_action == DogAction.sniff) headX += math.sin(_time * 18) * 1.5 * k;
+    }
+    if (_action == DogAction.headTilt) headPitch -= 0.0;
+    final tilt = act(DogAction.headTilt) * 0.35 +
+        (look != null ? 0.0 : _drift.at(_time * 0.3) * 0.04);
+    if (look != null) {
+      final rel = look - (shoulder + Offset(headX, -headH));
+      headPitch += (rel.dy / 160).clamp(-0.35, 0.35);
+    }
+    headPitch += act(DogAction.yawn) * -0.25 + act(DogAction.scratch) * 0.2;
+    final headCenter = shoulder +
+        Offset(headX + act(DogAction.scratch) * -4, -headH) +
+        Offset(0, breath * 0.6 + shake * 30);
+
+    // --- Legs ----------------------------------------------------------------
+    final groundY = lift; // a jumping dog's feet leave the ground with it
+    final legs = <LegPose>[];
+    final order = [0, 1, 2, 3]; // back near, front near, back far, front far
+    for (final i in order) {
+      final isFront = i == 1 || i == 3;
+      final far = i >= 2;
+      final socket = isFront
+          ? shoulder + Offset(far ? 3 : 0, far ? -2 : 0)
+          : hip + Offset(far ? 3 : 0, far ? -2 : 0);
+      final neutral = socket.dx + (isFront ? _p(9) : _p(8));
+      var paw = Offset(neutral, groundY);
+
+      // Gait offsets.
+      if (gaitAmp > 0.001) {
+        final phase = (_gaitPhase + g.phases[i]) % 1.0;
+        double dx;
+        double dy;
+        if (phase < g.duty) {
+          dx = g.stride * (0.5 - phase / g.duty);
+          dy = 0;
+        } else {
+          final s = (phase - g.duty) / (1 - g.duty);
+          final eased = s * s * (3 - 2 * s);
+          dx = g.stride * (-0.5 + eased);
+          dy = -g.lift * math.sin(math.pi * s);
+        }
+        paw += Offset(dx * gaitAmp, dy * gaitAmp);
+        final down = phase < g.duty;
+        if (down && !_footDown[i] && gaitAmp > 0.5) _cues.add(DogCue.footstep);
+        _footDown[i] = down;
+      }
+
+      // Begging lifts the front paws; dangling lets every leg hang.
+      if (isFront && _p(10) > 0.5) {
+        // Paws tucked up in front of the chest.
+        final up = (_p(10) / 46).clamp(0.0, 1.0);
+        final tucked = Offset(socket.dx + 12, socket.dy + 22);
+        paw = Offset.lerp(paw, tucked, up)!;
+      }
+      if (_pickedUp) {
+        final swing = math.sin(_time * 5 + i) * 4;
+        paw = socket + Offset(2 + swing, isFront ? 50 : 46);
+      }
+      // Scratch: the near hind leg comes up to the ear and kicks.
+      if (!isFront && !far && act(DogAction.scratch) > 0) {
+        final kick = math.sin(_actionTime * 26) * 5;
+        paw = Offset.lerp(
+          paw,
+          headCenter + Offset(-22 + kick, 10),
+          act(DogAction.scratch).clamp(0.0, 0.85),
+        )!;
+      }
+      // Belly kick: the near hind leg pedals.
+      if (!isFront && !far && _action == DogAction.bellyKick) {
+        paw += Offset(math.sin(_actionTime * 22) * 10 * envelope,
+            -8 * envelope);
+      }
+
+      if (isFront) {
+        final r = solveTwoBone(
+          root: socket,
+          target: paw,
+          upper: DogProportions.frontUpper,
+          lower: DogProportions.frontLower,
+          bendSign: -1,
+        );
+        legs.add(LegPose(root: socket, knee: r.joint, paw: r.end));
+      } else {
+        // Hind leg: thigh + shin by IK down to the hock, foot to the paw.
+        final hockTarget = paw + const Offset(-7, -DogProportions.backFoot + 1);
+        final r = solveTwoBone(
+          root: socket,
+          target: hockTarget,
+          upper: DogProportions.backThigh,
+          lower: DogProportions.backShin,
+          bendSign: 1,
+        );
+        final footDir = paw - r.end;
+        final footLen = footDir.distance;
+        final pawPos = footLen < 1e-3
+            ? r.end + const Offset(0, DogProportions.backFoot)
+            : r.end + footDir / footLen * DogProportions.backFoot;
+        legs.add(
+          LegPose(root: socket, knee: r.joint, hock: r.end, paw: pawPos),
+        );
+      }
+    }
+
+    // --- Tail ------------------------------------------------------------------
+    final wagHz = (_posture == DogPosture.sleep ? 0.0 : 1.4) +
+        carriage.wag +
+        (_bliss > 0 ? 2.2 : 0) +
+        (_behavior == BehaviorType.playing ? 2.0 : 0);
+    final wagAmp = _posture == DogPosture.sleep
+        ? 0.03
+        : (0.18 + (carriage.wag > 0 || _bliss > 0 ? 0.32 : 0.0));
+    final base = _p(11) + carriage.tail + (_pickedUp ? -0.4 : 0);
+    final root = hip + Offset(-12, -10 - arch * 4);
+    final tailPoints = <Offset>[root];
+    // Angles in the maths convention (counter-clockwise, y up), starting from
+    // straight back (-x). Lifting the tail turns it clockwise from there, so
+    // each lift is subtracted.
+    var angle = math.pi;
+    for (var i = 0; i < _tail.length; i++) {
+      final wave = math.sin(_time * math.pi * 2 * wagHz - i * 0.55) * wagAmp;
+      final curl = _posture == DogPosture.sleep ? -0.32 : 0.10;
+      _tail[i].target = (i == 0 ? base : curl) + wave + spin * 0.3;
+      _tail[i].step(dt);
+      angle -= i == 0 ? _tail[i].value : _tail[i].value * 0.6;
+      final dir = Offset(math.cos(angle), -math.sin(angle));
+      tailPoints.add(tailPoints.last + dir * DogProportions.tailSegment);
+    }
+
+    // --- Ears ----------------------------------------------------------------
+    final earTarget = _p(12) +
+        carriage.ear +
+        (_pickedUp ? 0.4 : 0) +
+        (look != null ? -0.2 : 0);
+    // Ears respond to how the head is moving: a hop flings them.
+    _earNear.target = earTarget + _drift.at(_time + 0.4) * 0.06;
+    _earFar.target = earTarget + _drift.at(_time + 3.1) * 0.06;
+    _earNear.impulse(-_lift.velocity * 0.0008 + shake * 2);
+    _earFar.impulse(-_lift.velocity * 0.0007 + shake * 1.6);
+    _earNear.step(dt);
+    _earFar.step(dt);
+
+    // --- Face ----------------------------------------------------------------
+    _brow.target = face.brow;
+    _mouthCurve.target = face.mouthCurve + (_bliss > 0 ? 0.5 : 0);
+    _eyeWide.target = face.eyeWide;
+    _brow.step(dt);
+    _mouthCurve.step(dt);
+    _eyeWide.step(dt);
+
+    final yawnAmt = act(DogAction.yawn);
+    final baseEyes = _p(13);
+    var eyeOpen = baseEyes * _blink.opennessAt(_time) * (1 - yawnAmt * 0.9);
+    if (_posture == DogPosture.sleep) eyeOpen = 0;
+    final happy = (_bliss / 1.2).clamp(0.0, 1.0) *
+        (_posture == DogPosture.sleep ? 0 : 1);
+
+    var mouthOpen = math.max(face.mouthOpen * 0.6, yawnAmt);
+    var tongue = 0.0;
+    if (_panting && _posture != DogPosture.sleep) {
+      mouthOpen = math.max(mouthOpen, 0.55 + breath * 0.12);
+      tongue = 0.75 + breath * 0.15;
+    }
+    if (_action == DogAction.eat) {
+      mouthOpen = math.max(mouthOpen, (math.sin(_time * 14) * 0.5 + 0.5) * 0.5);
+    }
+    if (_action == DogAction.drink) {
+      tongue = math.max(tongue, (math.sin(_time * 21) * 0.5 + 0.5));
+      mouthOpen = math.max(mouthOpen, 0.3);
+    }
+    if (_action == DogAction.lick) {
+      tongue = math.max(tongue, envelope);
+      mouthOpen = math.max(mouthOpen, envelope * 0.5);
+    }
+
+    final gaze = look == null
+        ? Offset(_drift.at(_time * 0.5 + 9) * 0.25, 0)
+        : Offset(
+            ((look.dx - headCenter.dx) * _facing / 90).clamp(-1.0, 1.0),
+            ((look.dy - headCenter.dy) / 90).clamp(-1.0, 1.0),
+          );
+
+    final prop = switch (_action) {
+      DogAction.eat => DogProp.foodBowl,
+      DogAction.drink => DogProp.waterBowl,
+      _ => DogProp.none,
+    };
+
+    return DogSkeleton(
+      hip: hip,
+      shoulder: shoulder,
+      arch: arch,
+      headCenter: headCenter,
+      headPitch: headPitch + tilt * 0.0,
+      headTurn: _headTurn.value.clamp(0.0, 1.0),
+      headScale: 1.0,
+      frontNear: legs[1],
+      frontFar: legs[3],
+      backNear: legs[0],
+      backFar: legs[2],
+      tail: tailPoints,
+      earNear: _earNear.value.clamp(-0.9, 1.4) + tilt,
+      earFar: _earFar.value.clamp(-0.9, 1.4) - tilt * 0.5,
+      eyeOpen: eyeOpen.clamp(0.0, 1.0),
+      happyEyes: happy,
+      gazeX: gaze.dx,
+      gazeY: gaze.dy,
+      eyeWide: _eyeWide.value.clamp(-1.0, 1.0),
+      brow: _brow.value.clamp(-1.0, 1.0) + tilt,
+      mouthOpen: mouthOpen.clamp(0.0, 1.0),
+      mouthCurve: _mouthCurve.value.clamp(-1.0, 1.0),
+      tongue: tongue.clamp(0.0, 1.0),
+      blush: (0.25 + _bliss * 0.3 + (mood == PetEmotion.joy ? 0.2 : 0))
+          .clamp(0.0, 1.0),
+      squash: squashAmt,
+      bodyRoll: shake + spin * 0.15 + (_pickedUp ? math.sin(_time * 3) * 0.05 : 0),
+      facing: _facing,
+      prop: prop,
+      propAmount: prop == DogProp.none ? 0 : math.min(1.0, actionProgress * 6),
+    );
+  }
+}
+
+extension on _PostureTargets {
+  List<double> get _fields => [
+        hipH, // 0
+        shoulderH, // 1
+        hipX, // 2
+        shoulderX, // 3
+        arch, // 4
+        headX, // 5
+        headH, // 6
+        headPitch, // 7
+        backPawX, // 8
+        frontPawX, // 9
+        frontPawH, // 10
+        tail, // 11
+        ears, // 12
+        eyes, // 13
+      ];
+}
+
+/// Exposed for tests and the stage: the design-space ground speed a planted
+/// foot must move at for a given gait clock rate.
+double plantedFootSpeed(double phaseRate, {required double stride, required double duty}) =>
+    phaseRate * stride / duty;

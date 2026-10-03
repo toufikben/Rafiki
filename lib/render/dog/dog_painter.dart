@@ -1,0 +1,736 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
+
+import '../pet_2d/flat_pet_layout.dart';
+import 'dog_particles.dart';
+import 'dog_rig.dart';
+
+/// Colours of the puppy. One place, so a coat variant is a palette away.
+class DogCoat {
+  const DogCoat({
+    required this.fur,
+    required this.furShade,
+    required this.furFar,
+    required this.cream,
+    required this.creamShade,
+    required this.outline,
+    required this.nose,
+    required this.eye,
+    required this.iris,
+    required this.tongue,
+    required this.mouth,
+    required this.blush,
+    required this.collar,
+    required this.tag,
+  });
+
+  final Color fur;
+  final Color furShade;
+  final Color furFar;
+  final Color cream;
+  final Color creamShade;
+  final Color outline;
+  final Color nose;
+  final Color eye;
+  final Color iris;
+  final Color tongue;
+  final Color mouth;
+  final Color blush;
+  final Color collar;
+  final Color tag;
+
+  static const DogCoat caramel = DogCoat(
+    fur: Color(0xFFE3A35C),
+    furShade: Color(0xFFC78442),
+    furFar: Color(0xFFB87638),
+    cream: Color(0xFFFFF3E0),
+    creamShade: Color(0xFFF1D8B6),
+    outline: Color(0xFF6E4325),
+    nose: Color(0xFF2B1D17),
+    eye: Color(0xFF1F1410),
+    iris: Color(0xFF6B4122),
+    tongue: Color(0xFFF2808E),
+    mouth: Color(0xFF5C2229),
+    blush: Color(0xFFFF9DAC),
+    collar: Color(0xFFE5484D),
+    tag: Color(0xFFFFC94A),
+  );
+}
+
+/// Draws a [DogSkeleton]. Stateless apart from cached [Paint]s: no shaders,
+/// no blurs, no save-layers — a frame is a few dozen path fills and strokes.
+class DogPainter extends CustomPainter {
+  DogPainter({
+    required this.skeleton,
+    required this.particles,
+    this.layout,
+    this.coat = DogCoat.caramel,
+    this.sizeScale = 1.0,
+    super.repaint,
+  });
+
+  final DogSkeleton skeleton;
+  final List<DogParticle> particles;
+  final FlatPetLayout? layout;
+  final DogCoat coat;
+
+  /// Growth stage scale (a puppy is smaller than an adult).
+  final double sizeScale;
+
+  static const double _outlineW = 2.2;
+
+  // Reused paints. Colours are reassigned per draw; that is far cheaper than
+  // allocating, and nothing here keeps a shader.
+  static final Paint _fill = Paint()..isAntiAlias = true;
+  static final Paint _stroke = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round
+    ..isAntiAlias = true;
+  static final Paint _shadow = Paint()
+    ..shader = const RadialGradient(
+      colors: [Color(0x33000000), Color(0x1A000000), Color(0x00000000)],
+      stops: [0.0, 0.6, 1.0],
+    ).createShader(Rect.fromCircle(center: Offset.zero, radius: 0.5));
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty || !skeleton.isFinite) return;
+    final s = skeleton;
+    canvas.save();
+    final l = layout;
+    if (l != null) {
+      final scale = l.bodyWidth / FlatPetLayout.designWidth * sizeScale;
+      canvas.translate(l.feet.dx, l.feet.dy);
+      canvas.scale(scale * s.facing, scale);
+    } else {
+      final scale = math.min(size.width / 230, size.height / 200) * sizeScale;
+      canvas.translate(size.width / 2, size.height * 0.85);
+      canvas.scale(scale * s.facing, scale);
+    }
+
+    _drawShadow(canvas, s);
+    if (s.prop != DogProp.none) _drawProp(canvas, s, behind: true);
+
+    canvas.save();
+    // Roll and squash about the feet.
+    canvas.rotate(s.bodyRoll);
+    canvas.scale(1 + s.squash * 0.6, 1 - s.squash);
+
+    _drawLeg(canvas, s.backFar, far: true, hind: true);
+    _drawLeg(canvas, s.frontFar, far: true, hind: false);
+    _drawTail(canvas, s);
+    _drawBody(canvas, s);
+    _drawLeg(canvas, s.backNear, far: false, hind: true);
+    _drawLeg(canvas, s.frontNear, far: false, hind: false);
+    _drawNeck(canvas, s);
+    _drawHead(canvas, s);
+    canvas.restore();
+
+    if (s.prop != DogProp.none) _drawProp(canvas, s, behind: false);
+    _drawParticles(canvas, s);
+    canvas.restore();
+  }
+
+  // --- Pieces ------------------------------------------------------------------
+
+  void _drawShadow(Canvas canvas, DogSkeleton s) {
+    final airborne = (-math.min(s.hip.dy + 54, 0)).clamp(0.0, 60.0);
+    final width = (s.shoulder.dx - s.hip.dx + 90) * (1 - airborne / 140);
+    canvas.save();
+    canvas.translate((s.hip.dx + s.shoulder.dx) / 2, 2);
+    canvas.scale(width, width * 0.22);
+    canvas.drawCircle(Offset.zero, 0.5, _shadow);
+    canvas.restore();
+  }
+
+  void _strokeLine(Canvas canvas, List<Offset> pts, double width, Color color,
+      {bool outline = true}) {
+    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (var i = 1; i < pts.length; i++) {
+      path.lineTo(pts[i].dx, pts[i].dy);
+    }
+    if (outline) {
+      _stroke
+        ..color = coat.outline
+        ..strokeWidth = width + _outlineW * 2;
+      canvas.drawPath(path, _stroke);
+    }
+    _stroke
+      ..color = color
+      ..strokeWidth = width;
+    canvas.drawPath(path, _stroke);
+  }
+
+  void _drawLeg(Canvas canvas, LegPose leg,
+      {required bool far, required bool hind}) {
+    final fur = far ? coat.furFar : coat.fur;
+    final sock = far ? coat.creamShade : coat.cream;
+    if (hind) {
+      final hock = leg.hock ?? leg.knee;
+      // Outline pass for the whole leg first so the joints fuse.
+      _stroke
+        ..color = coat.outline
+        ..strokeWidth = 19 + _outlineW * 2;
+      canvas.drawLine(leg.root, leg.knee, _stroke);
+      _stroke.strokeWidth = 11 + _outlineW * 2;
+      canvas.drawLine(leg.knee, hock, _stroke);
+      _stroke.strokeWidth = 10 + _outlineW * 2;
+      canvas.drawLine(hock, leg.paw, _stroke);
+      _stroke
+        ..color = fur
+        ..strokeWidth = 19;
+      canvas.drawLine(leg.root, leg.knee, _stroke);
+      _stroke.strokeWidth = 11;
+      canvas.drawLine(leg.knee, hock, _stroke);
+      _stroke
+        ..color = sock
+        ..strokeWidth = 10;
+      canvas.drawLine(hock, leg.paw, _stroke);
+      // Big round thigh: what makes a hind leg read as a dog's.
+      _fill.color = fur;
+      canvas.drawCircle(Offset.lerp(leg.root, leg.knee, 0.35)!, 12, _fill);
+    } else {
+      _stroke
+        ..color = coat.outline
+        ..strokeWidth = 13 + _outlineW * 2;
+      canvas.drawLine(leg.root, leg.knee, _stroke);
+      _stroke.strokeWidth = 11 + _outlineW * 2;
+      canvas.drawLine(leg.knee, leg.paw, _stroke);
+      _stroke
+        ..color = fur
+        ..strokeWidth = 13;
+      canvas.drawLine(leg.root, leg.knee, _stroke);
+      _stroke
+        ..color = fur
+        ..strokeWidth = 11;
+      canvas.drawLine(leg.knee, Offset.lerp(leg.knee, leg.paw, 0.55)!, _stroke);
+      _stroke.color = sock;
+      canvas.drawLine(Offset.lerp(leg.knee, leg.paw, 0.5)!, leg.paw, _stroke);
+    }
+    // Paw pad.
+    final paw = Rect.fromCenter(
+      center: leg.paw + const Offset(2.5, -1.5),
+      width: 14,
+      height: 8,
+    );
+    _fill.color = sock;
+    canvas.drawOval(paw, _fill);
+    _stroke
+      ..color = coat.outline
+      ..strokeWidth = 1.6;
+    canvas.drawOval(paw, _stroke);
+    if (!far) {
+      // Toe lines.
+      _stroke.strokeWidth = 1.1;
+      canvas.drawLine(paw.center + const Offset(1, -1), paw.center + const Offset(1, 3), _stroke);
+      canvas.drawLine(paw.center + const Offset(4.5, -1), paw.center + const Offset(4.5, 3), _stroke);
+    }
+  }
+
+  void _drawTail(Canvas canvas, DogSkeleton s) {
+    final pts = s.tail;
+    // Tapered: thick root, thin tip, cream tip.
+    for (var i = 0; i < pts.length - 1; i++) {
+      final t = i / (pts.length - 1);
+      final w = 11 - t * 6;
+      _stroke
+        ..color = coat.outline
+        ..strokeWidth = w + _outlineW * 2;
+      canvas.drawLine(pts[i], pts[i + 1], _stroke);
+    }
+    for (var i = 0; i < pts.length - 1; i++) {
+      final t = i / (pts.length - 1);
+      final w = 11 - t * 6;
+      _stroke
+        ..color = t > 0.65 ? coat.cream : coat.fur
+        ..strokeWidth = w;
+      canvas.drawLine(pts[i], pts[i + 1], _stroke);
+    }
+  }
+
+  /// Body as a thick spine: a curve from hip to shoulder, offset up by the
+  /// back profile and down by the belly profile, then smoothed.
+  Path _bodyPath(DogSkeleton s, {double grow = 0}) {
+    final hip = s.hip;
+    final shoulder = s.shoulder;
+    final d = shoulder - hip;
+    final len = math.max(d.distance, 1.0);
+    final dir = d / len;
+    final up = Offset(dir.dy, -dir.dx);
+    final mid = (hip + shoulder) / 2 + up * (s.arch * 26);
+
+    Offset spine(double t) {
+      final a = Offset.lerp(hip, mid, t)!;
+      final b = Offset.lerp(mid, shoulder, t)!;
+      return Offset.lerp(a, b, t)!;
+    }
+
+    Offset normal(double t) {
+      final ahead = spine(math.min(1, t + 0.02));
+      final behind = spine(math.max(0, t - 0.02));
+      final tangent = ahead - behind;
+      final l = math.max(tangent.distance, 1e-6);
+      return Offset(tangent.dy / l, -tangent.dx / l);
+    }
+
+    // Back (above spine) and belly (below) half-thickness along the body.
+    double back(double t) => 13 + 3 * math.sin(math.pi * t) + grow;
+    double belly(double t) =>
+        18 + 4 * math.sin(math.pi * (t * 0.9 + 0.05)) + t * 7 + grow;
+
+    const n = 10;
+    final top = <Offset>[];
+    final bottom = <Offset>[];
+    for (var i = 0; i <= n; i++) {
+      final t = i / n;
+      final p = spine(t);
+      final nn = normal(t);
+      top.add(p + nn * back(t));
+      bottom.add(p - nn * belly(t));
+    }
+    // Round caps: rump behind the hip, chest in front of the shoulder.
+    final rump = hip - dir * (17 + grow) + up * 2;
+    final chest = shoulder + dir * (15 + grow) - up * 6;
+
+    final pts = <Offset>[...top, chest, ...bottom.reversed, rump];
+    final path = Path();
+    Offset m(Offset a, Offset b) => (a + b) / 2;
+    path.moveTo(m(pts.last, pts.first).dx, m(pts.last, pts.first).dy);
+    for (var i = 0; i < pts.length; i++) {
+      final p = pts[i];
+      final next = pts[(i + 1) % pts.length];
+      final mm = m(p, next);
+      path.quadraticBezierTo(p.dx, p.dy, mm.dx, mm.dy);
+    }
+    path.close();
+    return path;
+  }
+
+  void _drawBody(Canvas canvas, DogSkeleton s) {
+    final body = _bodyPath(s);
+    _fill.color = coat.fur;
+    canvas.drawPath(body, _fill);
+
+    // Cream belly and chest, clipped to the body.
+    canvas.save();
+    canvas.clipPath(body);
+    final d = s.shoulder - s.hip;
+    final dir = d / math.max(d.distance, 1.0);
+    final up = Offset(dir.dy, -dir.dx);
+    _fill.color = coat.cream;
+    final bellyCenter = (s.hip + s.shoulder) / 2 - up * 24;
+    canvas.drawOval(
+      Rect.fromCenter(center: bellyCenter, width: d.distance + 30, height: 22),
+      _fill,
+    );
+    canvas.drawCircle(s.shoulder + dir * 10 - up * 10, 17, _fill);
+    // Soft back shade.
+    _fill.color = coat.furShade.withValues(alpha: 0.35);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: (s.hip + s.shoulder) / 2 + up * 14,
+        width: d.distance + 10,
+        height: 12,
+      ),
+      _fill,
+    );
+    canvas.restore();
+
+    _stroke
+      ..color = coat.outline
+      ..strokeWidth = _outlineW;
+    canvas.drawPath(body, _stroke);
+  }
+
+  void _drawNeck(Canvas canvas, DogSkeleton s) {
+    final base = s.shoulder + const Offset(8, -10);
+    final top = s.headCenter + const Offset(-6, 10);
+    _strokeLine(canvas, [base, top], 24, coat.fur);
+    // Fluffy cream bib on the front of the neck.
+    _fill.color = coat.cream;
+    final bib = Offset.lerp(base, top, 0.45)! + const Offset(7, 4);
+    canvas.drawCircle(bib, 9, _fill);
+    // Collar.
+    final collarCenter = Offset.lerp(base, top, 0.62)!;
+    final neck = top - base;
+    final angle = math.atan2(neck.dy, neck.dx) + math.pi / 2;
+    canvas.save();
+    canvas.translate(collarCenter.dx, collarCenter.dy);
+    canvas.rotate(angle);
+    final band = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset.zero, width: 27, height: 6),
+      const Radius.circular(3),
+    );
+    _fill.color = coat.collar;
+    canvas.drawRRect(band, _fill);
+    _stroke
+      ..color = coat.outline
+      ..strokeWidth = 1.4;
+    canvas.drawRRect(band, _stroke);
+    canvas.restore();
+    final tag = collarCenter + Offset(math.cos(angle - math.pi / 2) * -2, 7);
+    _fill.color = coat.tag;
+    canvas.drawCircle(tag, 3.6, _fill);
+    _stroke.strokeWidth = 1.2;
+    canvas.drawCircle(tag, 3.6, _stroke);
+  }
+
+  void _drawEar(Canvas canvas, Offset root, double angle, double r,
+      {required bool far}) {
+    canvas.save();
+    canvas.translate(root.dx, root.dy);
+    canvas.rotate(angle);
+    final len = r * 1.25;
+    final w = r * 0.62;
+    final ear = Path()
+      ..moveTo(-w * 0.45, 0)
+      ..cubicTo(-w * 0.8, len * 0.45, -w * 0.55, len, 0, len)
+      ..cubicTo(w * 0.55, len, w * 0.65, len * 0.4, w * 0.45, 0)
+      ..close();
+    _fill.color = far ? coat.furFar : coat.furShade;
+    canvas.drawPath(ear, _fill);
+    _stroke
+      ..color = coat.outline
+      ..strokeWidth = _outlineW;
+    canvas.drawPath(ear, _stroke);
+    canvas.restore();
+  }
+
+  double _lerp(double a, double b, double t) => a + (b - a) * t;
+
+  void _drawHead(Canvas canvas, DogSkeleton s) {
+    final r = 25.0 * s.headScale;
+    final t = s.headTurn;
+    canvas.save();
+    canvas.translate(s.headCenter.dx, s.headCenter.dy);
+    canvas.rotate(s.headPitch);
+
+    // Far ear sits behind the skull in profile; both ears frame the face when
+    // the dog looks at the viewer.
+    final farEarRoot = Offset(_lerp(r * 0.25, r * 0.78, t), -r * 0.62);
+    _drawEar(canvas, farEarRoot, -0.35 + s.earFar * 0.8 - t * 0.5, r, far: true);
+
+    // Skull.
+    final skull = Rect.fromCenter(
+      center: Offset.zero,
+      width: r * 2.1,
+      height: r * 1.9,
+    );
+    _fill.color = coat.fur;
+    canvas.drawOval(skull, _fill);
+    _stroke
+      ..color = coat.outline
+      ..strokeWidth = _outlineW;
+    canvas.drawOval(skull, _stroke);
+    // Cream cheeks / mask.
+    _fill.color = coat.cream;
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(_lerp(r * 0.55, 0, t), r * 0.42),
+        width: _lerp(r * 1.25, r * 1.55, t),
+        height: r * 0.95,
+      ),
+      _fill,
+    );
+
+    // Muzzle.
+    final muzzleCenter = Offset(_lerp(r * 0.95, 0, t), _lerp(r * 0.38, r * 0.45, t));
+    final muzzle = Rect.fromCenter(
+      center: muzzleCenter,
+      width: _lerp(r * 1.15, r * 0.92, t),
+      height: _lerp(r * 0.72, r * 0.62, t),
+    );
+    _fill.color = coat.cream;
+    canvas.drawOval(muzzle, _fill);
+    _stroke
+      ..color = coat.outline
+      ..strokeWidth = 1.6;
+    canvas.drawArc(muzzle, _lerp(-0.6, 0.15, t), _lerp(2.3, math.pi - 0.3, t),
+        false, _stroke);
+
+    // Mouth: open shape + tongue, then the lip line.
+    final nose = Offset(
+      _lerp(muzzle.right - r * 0.12, 0, t),
+      muzzle.top + r * 0.12,
+    );
+    final mouthTop = nose + Offset(_lerp(-r * 0.1, 0, t), r * 0.2);
+    if (s.mouthOpen > 0.03) {
+      final open = s.mouthOpen * r * 0.45;
+      final mouthRect = Rect.fromCenter(
+        center: mouthTop + Offset(_lerp(-r * 0.22, 0, t), open * 0.55),
+        width: _lerp(r * 0.55, r * 0.5, t),
+        height: open + 2,
+      );
+      _fill.color = coat.mouth;
+      canvas.drawOval(mouthRect, _fill);
+    }
+    if (s.tongue > 0.03) {
+      final hang = s.tongue * r * 0.55;
+      final tongue = RRect.fromRectAndCorners(
+        Rect.fromLTWH(
+          mouthTop.dx - r * 0.15 + _lerp(-r * 0.12, 0, t),
+          mouthTop.dy + s.mouthOpen * r * 0.2,
+          r * 0.32,
+          hang + 3,
+        ),
+        bottomLeft: Radius.circular(r * 0.16),
+        bottomRight: Radius.circular(r * 0.16),
+      );
+      _fill.color = coat.tongue;
+      canvas.drawRRect(tongue, _fill);
+      _stroke
+        ..color = coat.outline
+        ..strokeWidth = 1.2;
+      canvas.drawRRect(tongue, _stroke);
+    }
+    _drawMouthLine(canvas, mouthTop, r, s, t);
+
+    // Nose with a highlight.
+    final noseRect = Rect.fromCenter(center: nose, width: r * 0.42, height: r * 0.3);
+    _fill.color = coat.nose;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(noseRect, Radius.circular(r * 0.14)),
+      _fill,
+    );
+    _fill.color = const Color(0xCCFFFFFF);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: nose + Offset(-r * 0.06, -r * 0.05),
+        width: r * 0.14,
+        height: r * 0.07,
+      ),
+      _fill,
+    );
+
+    // Eyes.
+    final eyeR = r * 0.24 * (1 + s.eyeWide * 0.25);
+    final nearEye = Offset(_lerp(r * 0.38, -r * 0.42, t), -r * 0.1);
+    final farEye = Offset(_lerp(r * 0.98, r * 0.42, t), -r * 0.12);
+    final farScale = _lerp(0.55, 1.0, t);
+    _drawEye(canvas, farEye, eyeR * farScale, s, faded: t < 0.3);
+    _drawEye(canvas, nearEye, eyeR, s);
+
+    // Brows.
+    _stroke
+      ..color = coat.outline.withValues(alpha: 0.75)
+      ..strokeWidth = 2.0;
+    for (final e in [nearEye, if (t > 0.25) farEye]) {
+      final lift = s.brow * eyeR * 0.6;
+      canvas.drawLine(
+        e + Offset(-eyeR * 0.8, -eyeR * 1.45 + lift * 0.4),
+        e + Offset(eyeR * 0.6, -eyeR * 1.55 - lift),
+        _stroke,
+      );
+    }
+
+    // Blush.
+    if (s.blush > 0.05) {
+      _fill.color = coat.blush.withValues(alpha: 0.45 * s.blush);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: nearEye + Offset(-r * 0.05, eyeR * 1.7),
+          width: r * 0.45,
+          height: r * 0.22,
+        ),
+        _fill,
+      );
+      if (t > 0.3) {
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: farEye + Offset(r * 0.05, eyeR * 1.7),
+            width: r * 0.45,
+            height: r * 0.22,
+          ),
+          _fill,
+        );
+      }
+    }
+
+    // Near ear hangs over the side of the head.
+    final nearEarRoot = Offset(_lerp(-r * 0.35, -r * 0.78, t), -r * 0.6);
+    _drawEar(canvas, nearEarRoot, 0.25 + s.earNear * 0.8 + t * 0.35, r, far: false);
+
+    canvas.restore();
+  }
+
+  void _drawMouthLine(
+      Canvas canvas, Offset top, double r, DogSkeleton s, double t) {
+    _stroke
+      ..color = coat.outline
+      ..strokeWidth = 1.7;
+    final smile = s.mouthCurve;
+    // Profile: a short drop from the nose, then a smile line back along the
+    // muzzle. Front: the "ω" every cartoon puppy has.
+    if (t < 0.95) {
+      _stroke.color = coat.outline.withValues(alpha: 1 - t);
+      final p = Path()
+        ..moveTo(top.dx, top.dy - r * 0.08)
+        ..lineTo(top.dx, top.dy + r * 0.05)
+        ..quadraticBezierTo(
+          top.dx - r * 0.25,
+          top.dy + r * 0.12 + smile * r * 0.12,
+          top.dx - r * 0.5,
+          top.dy - smile * r * 0.06,
+        );
+      canvas.drawPath(p, _stroke);
+    }
+    if (t > 0.05) {
+      _stroke.color = coat.outline.withValues(alpha: t);
+      final w = r * 0.22;
+      final p = Path()
+        ..moveTo(top.dx, top.dy - r * 0.08)
+        ..lineTo(top.dx, top.dy + r * 0.02)
+        ..moveTo(top.dx - w, top.dy - smile * r * 0.04)
+        ..quadraticBezierTo(top.dx - w / 2, top.dy + r * 0.14 + smile * r * 0.06,
+            top.dx, top.dy + r * 0.02)
+        ..quadraticBezierTo(top.dx + w / 2, top.dy + r * 0.14 + smile * r * 0.06,
+            top.dx + w, top.dy - smile * r * 0.04);
+      canvas.drawPath(p, _stroke);
+    }
+  }
+
+  void _drawEye(Canvas canvas, Offset c, double r, DogSkeleton s,
+      {bool faded = false}) {
+    final open = s.eyeOpen;
+    _stroke
+      ..color = coat.eye
+      ..strokeWidth = r * 0.42;
+    if (s.happyEyes > 0.5 && open > 0.1) {
+      // ^ ^ : the happiest face a dog can make.
+      final p = Path()
+        ..moveTo(c.dx - r * 0.9, c.dy + r * 0.25)
+        ..quadraticBezierTo(c.dx, c.dy - r * 0.9, c.dx + r * 0.9, c.dy + r * 0.25);
+      canvas.drawPath(p, _stroke);
+      return;
+    }
+    if (open < 0.12) {
+      // Closed: a gentle downward lid line.
+      final p = Path()
+        ..moveTo(c.dx - r * 0.9, c.dy)
+        ..quadraticBezierTo(c.dx, c.dy + r * 0.6, c.dx + r * 0.9, c.dy);
+      canvas.drawPath(p, _stroke);
+      return;
+    }
+    final h = r * (0.25 + 0.75 * open);
+    final eye = Rect.fromCenter(center: c, width: r * 1.8, height: h * 2);
+    _fill.color = faded ? coat.eye.withValues(alpha: 0.85) : coat.eye;
+    canvas.drawOval(eye, _fill);
+    final pupil = c + Offset(s.gazeX * r * 0.25, s.gazeY * r * 0.2);
+    _fill.color = coat.iris;
+    canvas.drawOval(
+      Rect.fromCenter(center: pupil, width: r * 1.2, height: h * 1.3),
+      _fill,
+    );
+    _fill.color = coat.eye;
+    canvas.drawOval(
+      Rect.fromCenter(center: pupil, width: r * 0.8, height: h * 0.9),
+      _fill,
+    );
+    // Two catchlights: the single detail that makes eyes look alive.
+    _fill.color = const Color(0xFFFFFFFF);
+    canvas.drawCircle(pupil + Offset(-r * 0.32, -h * 0.38), r * 0.3, _fill);
+    _fill.color = const Color(0xB3FFFFFF);
+    canvas.drawCircle(pupil + Offset(r * 0.3, h * 0.32), r * 0.14, _fill);
+  }
+
+  void _drawProp(Canvas canvas, DogSkeleton s, {required bool behind}) {
+    final x = s.headCenter.dx + 24;
+    final bowl = Rect.fromCenter(center: Offset(x, -7), width: 40, height: 15);
+    if (behind) {
+      // Food or water surface.
+      _fill.color = s.prop == DogProp.waterBowl
+          ? const Color(0xFF7FC8F8)
+          : const Color(0xFFA8642E);
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(x, -13), width: 34, height: 7),
+        _fill,
+      );
+      if (s.prop == DogProp.foodBowl) {
+        _fill.color = const Color(0xFF8A4F22);
+        for (var i = 0; i < 5; i++) {
+          canvas.drawCircle(Offset(x - 10 + i * 5.0, -14 + (i % 2) * 1.5), 2.4, _fill);
+        }
+      }
+      return;
+    }
+    final front = Path()
+      ..moveTo(bowl.left, bowl.top)
+      ..lineTo(bowl.right, bowl.top)
+      ..lineTo(bowl.right - 4, bowl.bottom)
+      ..lineTo(bowl.left + 4, bowl.bottom)
+      ..close();
+    _fill.color = s.prop == DogProp.waterBowl
+        ? const Color(0xFF4F8FD9)
+        : const Color(0xFFE5484D);
+    canvas.drawPath(front, _fill);
+    _stroke
+      ..color = coat.outline
+      ..strokeWidth = 1.6;
+    canvas.drawPath(front, _stroke);
+  }
+
+  void _drawParticles(Canvas canvas, DogSkeleton s) {
+    for (final p in particles) {
+      final a = p.fade;
+      switch (p.kind) {
+        case ParticleKind.heart:
+          _fill.color = const Color(0xFFFF6B8B).withValues(alpha: a);
+          canvas.drawPath(_heart(p.position, p.size * (0.6 + 0.4 * a)), _fill);
+        case ParticleKind.sparkle:
+          _fill.color = const Color(0xFFFFD45E).withValues(alpha: a);
+          canvas.drawPath(_star(p.position, p.size, p.spin * (1 - a)), _fill);
+        case ParticleKind.droplet:
+          _fill.color = const Color(0xFF8FD3FF).withValues(alpha: a * 0.9);
+          canvas.drawOval(
+            Rect.fromCenter(center: p.position, width: p.size, height: p.size * 1.4),
+            _fill,
+          );
+        case ParticleKind.crumb:
+          _fill.color = const Color(0xFF9A5A26).withValues(alpha: a);
+          canvas.drawCircle(p.position, p.size, _fill);
+        case ParticleKind.zzz:
+          _stroke
+            ..color = const Color(0xFF9DB4FF).withValues(alpha: a)
+            ..strokeWidth = 2;
+          canvas.drawPath(_z(p.position, p.size * (1.4 - a * 0.4)), _stroke);
+      }
+    }
+  }
+
+  static Path _heart(Offset c, double size) {
+    final w = size;
+    return Path()
+      ..moveTo(c.dx, c.dy + w * 0.35)
+      ..cubicTo(c.dx - w * 1.1, c.dy - w * 0.35, c.dx - w * 0.45, c.dy - w * 1.05,
+          c.dx, c.dy - w * 0.45)
+      ..cubicTo(c.dx + w * 0.45, c.dy - w * 1.05, c.dx + w * 1.1, c.dy - w * 0.35,
+          c.dx, c.dy + w * 0.35)
+      ..close();
+  }
+
+  static Path _star(Offset c, double r, double rot) {
+    final path = Path();
+    for (var i = 0; i < 8; i++) {
+      final rr = i.isEven ? r : r * 0.38;
+      final a = rot + i * math.pi / 4;
+      final p = c + Offset(math.cos(a) * rr, math.sin(a) * rr);
+      if (i == 0) {
+        path.moveTo(p.dx, p.dy);
+      } else {
+        path.lineTo(p.dx, p.dy);
+      }
+    }
+    return path..close();
+  }
+
+  static Path _z(Offset c, double s) => Path()
+    ..moveTo(c.dx - s / 2, c.dy - s / 2)
+    ..lineTo(c.dx + s / 2, c.dy - s / 2)
+    ..lineTo(c.dx - s / 2, c.dy + s / 2)
+    ..lineTo(c.dx + s / 2, c.dy + s / 2);
+
+  @override
+  bool shouldRepaint(DogPainter oldDelegate) => true;
+}
