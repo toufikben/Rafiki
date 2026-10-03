@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../ai/pet_remarks.dart';
@@ -43,12 +45,22 @@ class OverlayPetApp extends StatefulWidget {
 class _OverlayPetAppState extends State<OverlayPetApp> {
   PetState? _pet;
   late String _languageMode = widget.languageMode;
+  Timer? _refresh;
 
   @override
   void initState() {
     super.initState();
     _load();
     _loadLanguage();
+    // A stamp can sit on the home screen for a whole day, so the needs it
+    // speaks about cannot be the ones it happened to read when it opened.
+    _refresh = Timer.periodic(widget.refreshInterval, (_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _refresh?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
