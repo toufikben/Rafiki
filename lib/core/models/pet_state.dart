@@ -49,6 +49,13 @@ class PetState {
   /// on every phone; GPU is faster but segfaults some Mali/Adreno drivers.
   bool preferGpuChat = false;
 
+  /// True while the pet sleeps. Sleep restores energy and pays off sleep
+  /// debt; any interaction wakes it.
+  bool asleep = false;
+
+  /// `m` or `f`; drives grammatical gender in Arabic lines.
+  String gender = 'm';
+
   /// Snapshot copy used to publish state changes to watchers.
   ///
   /// Riverpod's StateNotifier suppresses notifications when the assigned
@@ -87,6 +94,8 @@ class PetState {
       ..learningSamples = learningSamples
       ..isPremium = isPremium
       ..premiumSince = premiumSince
-      ..preferGpuChat = preferGpuChat;
+      ..preferGpuChat = preferGpuChat
+      ..asleep = asleep
+      ..gender = gender;
   }
 }

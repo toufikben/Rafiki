@@ -5,61 +5,73 @@ import '../core/models/pet_state.dart';
 
 class Database {
   static Isar? _isar;
-  static bool _initialized = false;
+  static Future<void>? _opening;
 
   static Isar get isar {
-    if (_isar == null) {
+    final instance = _isar;
+    if (instance == null) {
       throw StateError('Database not initialized. Call Database.init() first.');
     }
-    return _isar!;
+    return instance;
   }
 
-  static bool get isReady => _initialized;
+  static bool get isReady => _isar != null;
 
-  static Future<void> init({String? directory, String name = 'rafiq_db'}) async {
-    if (_initialized) return;
-    final dir = directory == null
-        ? await getApplicationDocumentsDirectory()
-        : null;
-    _isar = await Isar.open(
-      [PetStateSchema, AppSettingsSchema],
-      directory: directory ?? dir!.path,
-      name: name,
-    );
-    _initialized = true;
+  /// Opens the store once. Concurrent callers share the same opening future,
+  /// so two isolates' worth of startup code cannot open the file twice.
+  static Future<void> init({String? directory, String name = 'rafiq_db'}) {
+    if (_isar != null) return Future.value();
+    return _opening ??= _open(directory, name).whenComplete(() {
+      _opening = null;
+    });
+  }
+
+  static Future<void> _open(String? directory, String name) async {
+    final path = directory ?? (await getApplicationDocumentsDirectory()).path;
+    _isar = Isar.getInstance(name) ??
+        await Isar.open(
+          [PetStateSchema, AppSettingsSchema],
+          directory: path,
+          name: name,
+        );
+  }
+
+  static Future<Isar> _ready() async {
+    if (_isar == null) await init();
+    return isar;
   }
 
   static Future<PetState?> getPet() async {
-    if (!_initialized) await init();
-    return _isar!.petStates.where().findFirst();
+    final db = await _ready();
+    return db.petStates.where().findFirst();
   }
 
   static Future<void> savePet(PetState pet) async {
-    if (!_initialized) await init();
-    await _isar!.writeTxn(() async {
-      await _isar!.petStates.put(pet);
+    final db = await _ready();
+    await db.writeTxn(() async {
+      await db.petStates.put(pet);
     });
   }
 
   static Future<void> deleteAll() async {
-    if (!_initialized) await init();
-    await _isar!.writeTxn(() async {
-      await _isar!.petStates.clear();
+    final db = await _ready();
+    await db.writeTxn(() async {
+      await db.petStates.clear();
     });
   }
 
   /// Returns the singleton settings row, or defaults when none was saved.
   static Future<AppSettings> getSettings() async {
-    if (!_initialized) await init();
-    final settings = await _isar!.appSettings.get(0);
+    final db = await _ready();
+    final settings = await db.appSettings.get(0);
     return settings ?? AppSettings();
   }
 
   static Future<void> saveSettings(AppSettings settings) async {
-    if (!_initialized) await init();
+    final db = await _ready();
     settings.id = 0;
-    await _isar!.writeTxn(() async {
-      await _isar!.appSettings.put(settings);
+    await db.writeTxn(() async {
+      await db.appSettings.put(settings);
     });
   }
 
@@ -68,7 +80,6 @@ class Database {
   static Future<void> close({bool deleteFromDisk = false}) async {
     final instance = _isar;
     _isar = null;
-    _initialized = false;
     if (instance != null) {
       await instance.close(deleteFromDisk: deleteFromDisk);
     }

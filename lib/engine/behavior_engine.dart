@@ -6,19 +6,33 @@ import '../core/models/behavior_decision.dart';
 import '../ai/learning_profile.dart';
 
 class BehaviorEngine {
+  BehaviorEngine({Random? random}) : _rng = random ?? Random();
+
   /// Size of the world the pet roams, in logical pixels. The renderer
   /// normalises a position against this to place the pet in any viewport, so
   /// the number has exactly one owner.
   static const double worldWidth = 350.0;
   static const double worldHeight = 550.0;
 
-  final Random _rng = Random();
+  final Random _rng;
   BehaviorType _current = BehaviorType.idle;
   Duration _stateElapsed = Duration.zero;
   Duration _stateDuration = const Duration(seconds: 3);
   Offset? _wanderTarget;
 
-  BehaviorType get currentBehavior => _current;
+  /// A behaviour imposed by something that just happened (a meal, a game),
+  /// held for its duration before the pet's own choices resume.
+  BehaviorType? _forced;
+  Duration _forcedLeft = Duration.zero;
+
+  BehaviorType get currentBehavior => _forced ?? _current;
+
+  /// Shows [type] for [duration], e.g. eating right after being fed.
+  void force(BehaviorType type, Duration duration) {
+    _forced = type;
+    _forcedLeft = duration;
+    _wanderTarget = null;
+  }
 
   BehaviorDecision tick(
     PetState pet,
@@ -26,7 +40,31 @@ class BehaviorEngine {
     Offset cursor, {
     LearningProfile? learningProfile,
   }) {
+    if (_forced != null) {
+      _forcedLeft -= delta;
+      if (_forcedLeft <= Duration.zero) {
+        _forced = null;
+        _stateElapsed = _stateDuration; // choose afresh right away
+      } else {
+        final type = _forced!;
+        _wanderTarget ??= _newWanderTarget(pet, type);
+        return BehaviorDecision(
+          type: type,
+          targetX: _computeTargetX(type, cursor, pet),
+          targetY: _computeTargetY(type, cursor, pet),
+          speed: _speedFor(type),
+          duration: _forcedLeft,
+        );
+      }
+    }
+
     _stateElapsed += delta;
+
+    // Sleep is owned by the needs simulation: the engine only follows it.
+    final shouldSleep = pet.asleep;
+    if (shouldSleep != (_current == BehaviorType.sleeping)) {
+      _stateElapsed = _stateDuration;
+    }
 
     if (_stateElapsed >= _stateDuration) {
       _current = _decideNextBehavior(pet, learningProfile);
@@ -37,27 +75,21 @@ class BehaviorEngine {
 
     return BehaviorDecision(
       type: _current,
-      targetX: _computeTargetX(cursor, pet),
-      targetY: _computeTargetY(cursor, pet),
+      targetX: _computeTargetX(_current, cursor, pet),
+      targetY: _computeTargetY(_current, cursor, pet),
       speed: _speedFor(_current),
       duration: _stateDuration,
     );
   }
 
   BehaviorType _decideNextBehavior(PetState pet, LearningProfile? profile) {
-    if (pet.energy < 0.15) return BehaviorType.sleeping;
+    if (pet.asleep) return BehaviorType.sleeping;
     if (pet.hunger < 0.20 || pet.hydration < 0.20) {
       return BehaviorType.begging;
     }
     if (pet.stress > 0.82) return BehaviorType.hiding;
 
     switch (pet.mood) {
-      case 'excited':
-        return _rng.nextDouble() < 0.6
-            ? BehaviorType.playing
-            : BehaviorType.running;
-      case 'sleepy':
-        return BehaviorType.sleeping;
       case 'sad':
         return _rng.nextDouble() < 0.4
             ? BehaviorType.hiding
@@ -74,8 +106,18 @@ class BehaviorEngine {
       BehaviorType.followingCursor,
       BehaviorType.playing,
       BehaviorType.celebrating,
+      BehaviorType.running,
     ];
-    final baseWeights = <double>[0.28, 0.30, 0.14, 0.14, 0.14];
+    // Energy shapes the menu: a tired pet ambles, a rested one bounds.
+    final e = pet.energy;
+    final baseWeights = <double>[
+      0.24 + (1 - e) * 0.2,
+      0.28,
+      0.14,
+      0.10 + e * 0.08,
+      pet.mood == 'excited' ? 0.14 : 0.06,
+      0.02 + e * 0.08,
+    ];
     var total = 0.0;
     for (var i = 0; i < choices.length; i++) {
       final learned = profile?.behaviorBonus(choices[i]) ?? 0.0;
@@ -93,11 +135,13 @@ class BehaviorEngine {
   Duration _randomDuration(BehaviorType type) {
     switch (type) {
       case BehaviorType.sleeping:
-        return Duration(seconds: 15 + _rng.nextInt(30));
+        return Duration(seconds: 20 + _rng.nextInt(20));
       case BehaviorType.playing:
         return Duration(seconds: 4 + _rng.nextInt(5));
       case BehaviorType.idle:
-        return Duration(seconds: 2 + _rng.nextInt(4));
+        return Duration(seconds: 3 + _rng.nextInt(5));
+      case BehaviorType.running:
+        return Duration(seconds: 2 + _rng.nextInt(3));
       default:
         return Duration(seconds: 3 + _rng.nextInt(5));
     }
@@ -106,52 +150,61 @@ class BehaviorEngine {
   double _speedFor(BehaviorType type) {
     switch (type) {
       case BehaviorType.running:
-        return 180.0;
+        return 170.0;
       case BehaviorType.walking:
-        return 60.0;
+        return 55.0;
       case BehaviorType.followingCursor:
-        return 120.0;
+        return 110.0;
       case BehaviorType.playing:
-        return 100.0;
+        return 95.0;
+      case BehaviorType.celebrating:
+        return 40.0;
+      case BehaviorType.hiding:
+        return 80.0;
       default:
         return 0.0;
     }
   }
 
   Offset _newWanderTarget(PetState pet, BehaviorType type) {
-    if (type == BehaviorType.hiding) return const Offset(24, 24);
-    if (type == BehaviorType.idle || type == BehaviorType.sleeping) {
+    if (type == BehaviorType.hiding) {
+      // Toward the nearest back corner rather than always the same one.
+      return Offset(pet.posX < worldWidth / 2 ? 24 : worldWidth - 24, 24);
+    }
+    if (type == BehaviorType.idle ||
+        type == BehaviorType.sleeping ||
+        type == BehaviorType.eating ||
+        type == BehaviorType.begging) {
       return Offset(pet.posX, pet.posY);
     }
     final radius = type == BehaviorType.running ? 180.0 : 110.0;
     final angle = _rng.nextDouble() * 2 * pi;
     final distance = 50 + _rng.nextDouble() * radius;
     return Offset(
-      (pet.posX + cos(angle) * distance).clamp(20.0, 310.0),
-      (pet.posY + sin(angle) * distance).clamp(20.0, 510.0),
+      (pet.posX + cos(angle) * distance).clamp(20.0, worldWidth - 40),
+      (pet.posY + sin(angle) * distance).clamp(20.0, worldHeight - 40),
     );
   }
 
-  double? _computeTargetX(Offset cursor, PetState pet) {
-    if (_current == BehaviorType.followingCursor) return cursor.dx - 40;
-    if (_current == BehaviorType.walking ||
-        _current == BehaviorType.running ||
-        _current == BehaviorType.playing ||
-        _current == BehaviorType.celebrating ||
-        _current == BehaviorType.hiding) {
-      return (_wanderTarget ?? _newWanderTarget(pet, _current)).dx;
+  static bool _travels(BehaviorType type) =>
+      type == BehaviorType.walking ||
+      type == BehaviorType.running ||
+      type == BehaviorType.playing ||
+      type == BehaviorType.celebrating ||
+      type == BehaviorType.hiding;
+
+  double? _computeTargetX(BehaviorType type, Offset cursor, PetState pet) {
+    if (type == BehaviorType.followingCursor) return cursor.dx - 40;
+    if (_travels(type)) {
+      return (_wanderTarget ??= _newWanderTarget(pet, type)).dx;
     }
     return null;
   }
 
-  double? _computeTargetY(Offset cursor, PetState pet) {
-    if (_current == BehaviorType.followingCursor) return cursor.dy - 40;
-    if (_current == BehaviorType.walking ||
-        _current == BehaviorType.running ||
-        _current == BehaviorType.playing ||
-        _current == BehaviorType.celebrating ||
-        _current == BehaviorType.hiding) {
-      return (_wanderTarget ?? _newWanderTarget(pet, _current)).dy;
+  double? _computeTargetY(BehaviorType type, Offset cursor, PetState pet) {
+    if (type == BehaviorType.followingCursor) return cursor.dy - 40;
+    if (_travels(type)) {
+      return (_wanderTarget ??= _newWanderTarget(pet, type)).dy;
     }
     return null;
   }

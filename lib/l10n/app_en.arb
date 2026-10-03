@@ -120,79 +120,346 @@
   "moodLonely": "Lonely",
   "moodStressed": "Stressed",
   "remarkHungry": "{name} looks at the empty bowl: is it dinner time already?",
-  "@remarkHungry": { "placeholders": { "name": {} } },
+  "@remarkHungry": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "remarkThirsty": "{name} pants softly: a little water, please?",
-  "@remarkThirsty": { "placeholders": { "name": {} } },
+  "@remarkThirsty": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "remarkTired": "{name} yawns: five minutes of sleep and I am lively again.",
-  "@remarkTired": { "placeholders": { "name": {} } },
+  "@remarkTired": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "remarkLonely": "{name} comes closer: you left me alone for a long time.",
-  "@remarkLonely": { "placeholders": { "name": {} } },
+  "@remarkLonely": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "remarkPlayful": "{name} jumps in place: let us play!",
-  "@remarkPlayful": { "placeholders": { "name": {} } },
+  "@remarkPlayful": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "remarkContent": "{name} is happy just sitting next to you.",
-  "@remarkContent": { "placeholders": { "name": {} } },
+  "@remarkContent": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "remarkJokeOne": "{name} says: why is a dog afraid of a computer? It is full of mice!",
-  "@remarkJokeOne": { "placeholders": { "name": {} } },
+  "@remarkJokeOne": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "remarkJokeTwo": "{name} says: what did the pen tell the paper? Forgive me, I never stop writing!",
-  "@remarkJokeTwo": { "placeholders": { "name": {} } },
+  "@remarkJokeTwo": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "remarkJokeThree": "{name} says: why does the night go to bed so early? It finished its homework!",
-  "@remarkJokeThree": { "placeholders": { "name": {} } },
+  "@remarkJokeThree": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "remarkJokeFour": "{name} says: what walks without any legs? The rain... and I hate getting wet!",
-  "@remarkJokeFour": { "placeholders": { "name": {} } },
+  "@remarkJokeFour": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionGreetWarmOne": "{name} runs over and rubs against you.",
-  "@reactionGreetWarmOne": { "placeholders": { "name": {} } },
+  "@reactionGreetWarmOne": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionGreetWarmTwo": "{name} chirps happily: I missed you!",
-  "@reactionGreetWarmTwo": { "placeholders": { "name": {} } },
+  "@reactionGreetWarmTwo": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionGreetWarmThree": "{name} looks up at you with bright eyes.",
-  "@reactionGreetWarmThree": { "placeholders": { "name": {} } },
+  "@reactionGreetWarmThree": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionGreetShyOne": "{name} watches you carefully from nearby.",
-  "@reactionGreetShyOne": { "placeholders": { "name": {} } },
+  "@reactionGreetShyOne": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionGreetShyTwo": "{name} gives a tiny welcoming sound.",
-  "@reactionGreetShyTwo": { "placeholders": { "name": {} } },
+  "@reactionGreetShyTwo": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionGreetShyThree": "{name} slowly comes closer to say hello.",
-  "@reactionGreetShyThree": { "placeholders": { "name": {} } },
+  "@reactionGreetShyThree": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionIgnoredHungry": "{name} looks at the food bowl and then at you.",
-  "@reactionIgnoredHungry": { "placeholders": { "name": {} } },
+  "@reactionIgnoredHungry": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionIgnoredWaiting": "{name} waits patiently for your attention.",
-  "@reactionIgnoredWaiting": { "placeholders": { "name": {} } },
+  "@reactionIgnoredWaiting": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionIgnoredTired": "{name} curls up while waiting for you.",
-  "@reactionIgnoredTired": { "placeholders": { "name": {} } },
+  "@reactionIgnoredTired": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionIgnoredNudge": "{name} gently nudges your hand.",
-  "@reactionIgnoredNudge": { "placeholders": { "name": {} } },
+  "@reactionIgnoredNudge": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionFeedOne": "That was delicious! {name} licks their little nose.",
-  "@reactionFeedOne": { "placeholders": { "name": {} } },
+  "@reactionFeedOne": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionFeedTwo": "{name} is quiet and content after the tasty meal.",
-  "@reactionFeedTwo": { "placeholders": { "name": {} } },
+  "@reactionFeedTwo": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionFeedThree": "{name} looks satisfied and gives you a grateful nudge.",
-  "@reactionFeedThree": { "placeholders": { "name": {} } },
+  "@reactionFeedThree": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionPlayOne": "{name} bounces forward, ready to play!",
-  "@reactionPlayOne": { "placeholders": { "name": {} } },
+  "@reactionPlayOne": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionPlayTwo": "{name} makes a playful little leap.",
-  "@reactionPlayTwo": { "placeholders": { "name": {} } },
+  "@reactionPlayTwo": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionPlayThree": "{name} watches the moving target with focused eyes.",
-  "@reactionPlayThree": { "placeholders": { "name": {} } },
+  "@reactionPlayThree": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionPetOne": "{name} relaxes into your hand.",
-  "@reactionPetOne": { "placeholders": { "name": {} } },
+  "@reactionPetOne": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionPetTwo": "{name} closes their eyes and enjoys the gentle touch.",
-  "@reactionPetTwo": { "placeholders": { "name": {} } },
+  "@reactionPetTwo": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionPetThree": "{name} leans closer: that feels nice.",
-  "@reactionPetThree": { "placeholders": { "name": {} } },
+  "@reactionPetThree": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionCleanOne": "{name} feels fresh and proud.",
-  "@reactionCleanOne": { "placeholders": { "name": {} } },
+  "@reactionCleanOne": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionCleanTwo": "{name} shakes off and looks sparkling clean.",
-  "@reactionCleanTwo": { "placeholders": { "name": {} } },
+  "@reactionCleanTwo": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionDrinkOne": "{name} takes a refreshing drink and looks more comfortable.",
-  "@reactionDrinkOne": { "placeholders": { "name": {} } },
+  "@reactionDrinkOne": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionDrinkTwo": "{name} laps the water happily.",
-  "@reactionDrinkTwo": { "placeholders": { "name": {} } },
+  "@reactionDrinkTwo": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionEvolvedOne": "{name} grew up! Look how strong they are now.",
-  "@reactionEvolvedOne": { "placeholders": { "name": {} } },
+  "@reactionEvolvedOne": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionEvolvedTwo": "{name} celebrates the next step of their journey.",
-  "@reactionEvolvedTwo": { "placeholders": { "name": {} } },
+  "@reactionEvolvedTwo": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionIdleCheerful": "{name} seems cheerful and full of energy.",
-  "@reactionIdleCheerful": { "placeholders": { "name": {} } },
+  "@reactionIdleCheerful": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionIdleClose": "{name} stays close to you.",
-  "@reactionIdleClose": { "placeholders": { "name": {} } },
+  "@reactionIdleClose": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionLearned": "{name} seems especially engaged when you pick {action}.",
-  "@reactionLearned": { "placeholders": { "name": {}, "action": {} } }
+  "@reactionLearned": {
+    "placeholders": {
+      "name": {},
+      "action": {}
+    }
+  },
+  "sleep": "Sleep",
+  "reactionSleep": "{name} curls up and closes {gender, select, f{her} other{his}} eyes… zzz",
+  "@reactionSleep": {
+    "placeholders": {
+      "name": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "reactionStrokeOne": "{name} leans into your hand and wags happily.",
+  "@reactionStrokeOne": {
+    "placeholders": {
+      "name": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "reactionStrokeTwo": "{name} closes {gender, select, f{her} other{his}} eyes: more, please!",
+  "@reactionStrokeTwo": {
+    "placeholders": {
+      "name": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "reactionRefuseFull": "{name} sniffs the bowl and turns away: “I’m full!”",
+  "@reactionRefuseFull": {
+    "placeholders": {
+      "name": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "reactionRefuseTired": "{name} yawns: too tired to play right now… maybe a nap first?",
+  "@reactionRefuseTired": {
+    "placeholders": {
+      "name": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "reactionRefuseClean": "{name} is already spotless and shiny!",
+  "@reactionRefuseClean": {
+    "placeholders": {
+      "name": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "reactionRefuseNotThirsty": "{name} takes one polite sip and walks away.",
+  "@reactionRefuseNotThirsty": {
+    "placeholders": {
+      "name": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "reactionRefuseNotTired": "{name} is way too excited to sleep — let’s play!",
+  "@reactionRefuseNotTired": {
+    "placeholders": {
+      "name": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "xpGained": "+{xp} XP",
+  "@xpGained": {
+    "placeholders": {
+      "xp": {
+        "type": "int"
+      }
+    }
+  },
+  "stageBaby": "Baby",
+  "stageChild": "Puppy",
+  "stageTeen": "Teen",
+  "stageAdult": "Adult",
+  "levelProgress": "{stage} · {xp}/{next} XP",
+  "@levelProgress": {
+    "placeholders": {
+      "stage": {},
+      "xp": {
+        "type": "int"
+      },
+      "next": {
+        "type": "int"
+      }
+    }
+  },
+  "levelMax": "{stage} · fully grown",
+  "@levelMax": {
+    "placeholders": {
+      "stage": {}
+    }
+  },
+  "evolvedTitle": "{name} grew into a {stage}!",
+  "@evolvedTitle": {
+    "placeholders": {
+      "name": {},
+      "stage": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "asleepTapToWake": "Sleeping… tap to wake"
 }

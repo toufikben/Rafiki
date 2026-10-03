@@ -1,0 +1,148 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:speech_to_text/speech_recognition_result.dart';
+import 'package:speech_to_text/speech_to_text.dart';
+
+/// Talking with the pet out loud: the phone's own speech recognizer for the
+/// user's voice and the phone's own TTS engine, pitched up, for the pet's.
+///
+/// Both run through Android's built-in services, so there is nothing to
+/// download and nothing leaves the device beyond what the system recognizer
+/// itself does (most recent Android phones recognise Arabic and English
+/// on-device).
+class VoiceService {
+  VoiceService._();
+  static final VoiceService instance = VoiceService._();
+
+  final SpeechToText _stt = SpeechToText();
+  final FlutterTts _tts = FlutterTts();
+  bool _sttReady = false;
+  bool _ttsReady = false;
+
+  /// True while the microphone is open.
+  final ValueNotifier<bool> listening = ValueNotifier<bool>(false);
+
+  /// True while the pet is speaking.
+  final ValueNotifier<bool> speaking = ValueNotifier<bool>(false);
+
+  /// 0..1 microphone level while listening, for the UI to pulse with.
+  final ValueNotifier<double> level = ValueNotifier<double>(0);
+
+  Future<bool> _initStt() async {
+    if (_sttReady) return true;
+    try {
+      _sttReady = await _stt.initialize(
+        onStatus: (status) {
+          listening.value = status == 'listening';
+        },
+        onError: (error) {
+          listening.value = false;
+          debugPrint('Speech error: ${error.errorMsg}');
+        },
+      );
+    } catch (error) {
+      debugPrint('Speech init failed: $error');
+      _sttReady = false;
+    }
+    return _sttReady;
+  }
+
+  Future<void> _initTts() async {
+    if (_ttsReady) return;
+    _tts.setStartHandler(() => speaking.value = true);
+    _tts.setCompletionHandler(() => speaking.value = false);
+    _tts.setCancelHandler(() => speaking.value = false);
+    _tts.setErrorHandler((_) => speaking.value = false);
+    _ttsReady = true;
+  }
+
+  /// Whether speech recognition exists on this phone at all.
+  Future<bool> get canListen => _initStt();
+
+  /// Listens once. [onPartial] receives the words as they are recognised,
+  /// [onFinal] the finished sentence (possibly empty when nothing was heard).
+  Future<bool> listen({
+    required bool arabic,
+    required ValueChanged<String> onPartial,
+    required ValueChanged<String> onFinal,
+  }) async {
+    if (!await _initStt()) return false;
+    await stopSpeaking();
+    var finished = false;
+    await _stt.listen(
+      onResult: (SpeechRecognitionResult result) {
+        onPartial(result.recognizedWords);
+        if (result.finalResult && !finished) {
+          finished = true;
+          listening.value = false;
+          onFinal(result.recognizedWords.trim());
+        }
+      },
+      onSoundLevelChange: (db) {
+        // Android reports roughly -2..10 dB.
+        level.value = ((db + 2) / 12).clamp(0.0, 1.0);
+      },
+      listenOptions: SpeechListenOptions(
+        partialResults: true,
+        cancelOnError: true,
+        listenMode: ListenMode.dictation,
+        localeId: arabic ? 'ar' : 'en_US',
+        listenFor: const Duration(seconds: 30),
+        pauseFor: const Duration(seconds: 3),
+      ),
+    );
+    listening.value = true;
+    return true;
+  }
+
+  Future<void> stopListening() async {
+    if (!_sttReady) return;
+    await _stt.stop();
+    listening.value = false;
+  }
+
+  /// Says [text] in the pet's voice: higher and a little quicker than a
+  /// person, so it reads as small and cute rather than as a robot narrator.
+  Future<void> speak(
+    String text, {
+    required bool arabic,
+    double pitch = 1.55,
+    double rate = 0.5,
+  }) async {
+    final line = _speakable(text);
+    if (line.isEmpty) return;
+    await _initTts();
+    try {
+      await _tts.stop();
+      final language = arabic ? 'ar' : 'en-US';
+      final available = await _tts.isLanguageAvailable(language);
+      if (available == true || available == 1) {
+        await _tts.setLanguage(language);
+      }
+      await _tts.setPitch(pitch);
+      await _tts.setSpeechRate(rate);
+      await _tts.setVolume(1.0);
+      await _tts.speak(line);
+    } catch (error) {
+      speaking.value = false;
+      debugPrint('TTS failed: $error');
+    }
+  }
+
+  Future<void> stopSpeaking() async {
+    if (!_ttsReady) return;
+    try {
+      await _tts.stop();
+    } catch (_) {}
+    speaking.value = false;
+  }
+
+  /// Emoji and stage directions are read out literally by TTS engines.
+  static String _speakable(String text) => text
+      .replaceAll(RegExp(r'[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]', unicode: true), '')
+      .replaceAll(RegExp(r'\*[^*]*\*'), '')
+      .replaceAll('zzz', '')
+      .trim();
+}

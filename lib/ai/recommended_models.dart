@@ -1,34 +1,32 @@
 import 'package:flutter_gemma/flutter_gemma.dart';
 
-/// Curated on-device model catalog for Batch 9.
+/// How demanding a model is, shown as a simple tier in the "brain" screen.
+enum ModelTier { light, smart, genius }
+
+/// Curated on-device model catalog.
 ///
-/// No model binary is bundled or downloaded by this file. Model files are
-/// large, immutable, license-specific assets, so installation stays explicit
-/// through LocalModelManager (backed by `flutter_gemma` /
-/// `flutter_gemma_litertlm`) after the user picks a verified one-tap build or
-/// supplies their own licensed `.litertlm` file or URL.
+/// No model binary is bundled or downloaded by this file. Every entry is a
+/// `.litertlm` build published by `litert-community` on Hugging Face, with its
+/// exact size and SHA-256 recorded from the repository metadata (2026-10-03).
+/// After a download the file is hashed and rejected if it does not match, so
+/// a tampered or truncated file can never reach the native engine.
 ///
-/// The default recommendation is the BEST quality option in this catalog
-/// ([defaultRecommendedModelId]), not the smallest: pet-chat reply quality
-/// was the deciding factor. The install flow always shows the estimated size
-/// and Wi-Fi guidance before anything downloads, so the heavier default does
-/// not surprise users on mobile data or low storage.
-///
-/// [modelType] must match the flutter_gemma family type (Qwen3 needs
-/// [ModelType.qwen3]; the rest use [ModelType.general]) so the runtime
-/// applies the right chat template. [installUrl] is a verified direct
-/// `.litertlm` link when one exists; null means no compatible build is
-/// published and the entry is shown as unavailable instead of a dead button.
+/// [modelType] must match the flutter_gemma family type so the runtime
+/// applies the right chat template.
 class ModelRecommendation {
   const ModelRecommendation({
     required this.id,
     required this.label,
     required this.params,
     required this.approxSizeMB,
+    required this.sizeBytes,
+    required this.sha256,
     required this.license,
     required this.source,
     required this.notes,
     required this.modelType,
+    required this.tier,
+    required this.minRamGB,
     this.installUrl,
   });
 
@@ -36,58 +34,96 @@ class ModelRecommendation {
   final String label;
   final String params;
   final int approxSizeMB;
+
+  /// Exact size of the published file, for the free-space check.
+  final int sizeBytes;
+
+  /// Lower-case hex SHA-256 of the published file.
+  final String sha256;
   final String license;
 
   /// Human-readable pointer to the official distribution (not a URL).
   final String source;
   final String notes;
   final ModelType modelType;
+  final ModelTier tier;
+
+  /// Recommended device RAM, so the UI can warn before a doomed install.
+  final int minRamGB;
   final String? installUrl;
+
+  String get fileName => Uri.parse(installUrl ?? '').pathSegments.last;
 }
 
-/// Best-quality default: the model the settings UI recommends first.
-const defaultRecommendedModelId = 'qwen3-0.6b';
+/// The default: best quality per megabyte on a mid-range phone, multilingual
+/// with Arabic among its trained languages, and no "thinking" overhead.
+const defaultRecommendedModelId = 'lfm2.5-1.2b';
 
-/// Named small-model options, best quality first. Sizes and links were
-/// verified against the official `litert-community` Hugging Face
-/// distributions (HEAD check: Qwen3 614,236,160 B; LFM2.5 int4 176,756,720 B).
+const _hf = 'https://huggingface.co/litert-community';
+
+/// Options, ordered from the recommended default outward.
 const recommendedModels = <ModelRecommendation>[
   ModelRecommendation(
-    id: 'qwen3-0.6b',
-    label: 'Qwen3 0.6B (recommended default)',
-    params: '~0.6B',
-    approxSizeMB: 586,
-    license: 'Apache-2.0 — no token needed',
-    source: 'litert-community/Qwen3-0.6B on Hugging Face',
-    notes:
-        'Best reply quality in this catalog; multilingual; needs Wi-Fi and free-space check.',
-    modelType: ModelType.qwen3,
+    id: 'lfm2.5-1.2b',
+    label: 'LFM2.5 1.2B',
+    params: '1.2B',
+    approxSizeMB: 702,
+    sizeBytes: 736015744,
+    sha256: '96041e6c72b1d2e9b73a122870606bbf18a3819bf14c43c3f2b74685ed62c24d',
+    license: 'LFM Open License v1.0 (free under US\$10M revenue)',
+    source: 'litert-community/LFM2.5-1.2B-Instruct',
+    notes: 'Recommended. Fast on CPU, good Arabic and English, warm replies.',
+    modelType: ModelType.general,
+    tier: ModelTier.smart,
+    minRamGB: 4,
     installUrl:
-        'https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B.litertlm',
+        '$_hf/LFM2.5-1.2B-Instruct/resolve/main/LFM2.5-1.2B-Instruct_int4.litertlm',
   ),
   ModelRecommendation(
     id: 'lfm2.5-230m',
-    label: 'LFM2.5 230M (balanced)',
-    params: '~0.23B',
-    approxSizeMB: 168,
-    license: 'LiquidAI lfm1.0 vendor license — verify before install',
-    source: 'litert-community/LFM2.5-230M on Hugging Face',
-    notes:
-        'Multilingual quality with lower storage and RAM needs; smallest download here.',
+    label: 'LFM2.5 230M',
+    params: '0.23B',
+    approxSizeMB: 169,
+    sizeBytes: 176756720,
+    sha256: 'a4683cdafbf7b0ae526ba688fa905fd3db8546fc58221d10082443d4d0a6315c',
+    license: 'LFM Open License v1.0 (free under US\$10M revenue)',
+    source: 'litert-community/LFM2.5-230M',
+    notes: 'Tiny and very fast, for older phones. Simpler replies.',
     modelType: ModelType.general,
-    installUrl:
-        'https://huggingface.co/litert-community/LFM2.5-230M/resolve/main/LFM2.5-230M_int4.litertlm',
+    tier: ModelTier.light,
+    minRamGB: 2,
+    installUrl: '$_hf/LFM2.5-230M/resolve/main/LFM2.5-230M_int4.litertlm',
   ),
   ModelRecommendation(
-    id: 'smollm-135m',
-    label: 'SmolLM 135M (unavailable)',
-    params: '~0.135B',
-    approxSizeMB: 135,
-    license: 'Apache-2.0 base model',
-    source: 'litert-community/SmolLM-135M-Instruct on Hugging Face',
-    notes:
-        'No .litertlm build is published (only .task/.tflite) and it is English-only, so one-tap install is disabled.',
-    modelType: ModelType.general,
+    id: 'gemma4-e2b',
+    label: 'Gemma 4 E2B',
+    params: '~5B (2B effective)',
+    approxSizeMB: 2468,
+    sizeBytes: 2588147712,
+    sha256: '181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c',
+    license: 'Apache-2.0',
+    source: 'litert-community/gemma-4-E2B-it-litert-lm',
+    notes: 'Best conversation and Arabic, for recent phones with 6 GB+ RAM.',
+    modelType: ModelType.gemma4,
+    tier: ModelTier.genius,
+    minRamGB: 6,
+    installUrl:
+        '$_hf/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm',
+  ),
+  ModelRecommendation(
+    id: 'qwen3-0.6b',
+    label: 'Qwen3 0.6B',
+    params: '0.6B',
+    approxSizeMB: 474,
+    sizeBytes: 497516544,
+    sha256: '7900eb4e7362d88c58782c6f9999bb7a129e03544aa98b8f338ea0cc5d8c22c1',
+    license: 'Apache-2.0',
+    source: 'litert-community/Qwen3-0.6B',
+    notes: 'Light alternative. Thinking mode is disabled for speed.',
+    modelType: ModelType.qwen3,
+    tier: ModelTier.light,
+    minRamGB: 3,
+    installUrl: '$_hf/Qwen3-0.6B/resolve/main/qwen3_0_6b_mixed_int4.litertlm',
   ),
 ];
 
@@ -97,6 +133,17 @@ ModelRecommendation get defaultRecommendedModel => recommendedModels.firstWhere(
       orElse: () => recommendedModels.first,
     );
 
+/// Catalog entry for an installed file name, if it is one of ours.
+ModelRecommendation? recommendationForFileName(String fileName) {
+  final lower = fileName.toLowerCase();
+  for (final model in recommendedModels) {
+    if (model.installUrl != null && model.fileName.toLowerCase() == lower) {
+      return model;
+    }
+  }
+  return null;
+}
+
 /// Short storage guidance shown next to the model manager.
 String modelStorageGuidance() =>
     'Model files are large (often 100+ MB). Wi-Fi is recommended, and the '
@@ -105,17 +152,5 @@ String modelStorageGuidance() =>
 /// Original verified download URL for an installed file name, matched
 /// against the one-tap catalog. Recorded as vault sidecar provenance so a
 /// re-linked file still shows where it came from. Null for unknown files.
-String? sourceUrlForFileName(String fileName) {
-  final lower = fileName.toLowerCase();
-  for (final model in recommendedModels) {
-    final url = model.installUrl;
-    if (url == null) continue;
-    final segments = Uri.tryParse(url)?.pathSegments;
-    if (segments != null &&
-        segments.isNotEmpty &&
-        segments.last.toLowerCase() == lower) {
-      return url;
-    }
-  }
-  return null;
-}
+String? sourceUrlForFileName(String fileName) =>
+    recommendationForFileName(fileName)?.installUrl;

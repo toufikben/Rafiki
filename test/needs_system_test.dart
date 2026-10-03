@@ -85,15 +85,37 @@ void main() {
       expect(pet.mood, 'sleepy');
     });
 
-    test('mood becomes sad when happiness is low', () {
+    test('mood becomes sad when the pet is under strain', () {
+      // Happiness now follows wellbeing over time, so a low starting value
+      // alone recovers within the hour; sustained strain is what saddens.
       final pet = PetState()
         ..happiness = 0.1
         ..hunger = 0.5
         ..energy = 0.5
         ..cleanliness = 0.1
-        ..affection = 0.1;
-      NeedsSystem.update(pet, const Duration(hours: 1));
+        ..affection = 0.1
+        ..stress = 0.9;
+      NeedsSystem.update(
+        pet,
+        const Duration(hours: 1),
+        now: DateTime(2026, 10, 3, 12),
+      );
       expect(pet.mood, 'sad');
+    });
+
+    test('a neglected, untouched pet reads as lonely', () {
+      final pet = PetState()
+        ..happiness = 0.5
+        ..hunger = 0.7
+        ..energy = 0.7
+        ..affection = 0.1
+        ..stress = 0.2;
+      NeedsSystem.update(
+        pet,
+        const Duration(minutes: 10),
+        now: DateTime(2026, 10, 3, 12),
+      );
+      expect(pet.mood, 'lonely');
     });
   });
 }

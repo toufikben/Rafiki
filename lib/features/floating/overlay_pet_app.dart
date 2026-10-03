@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 
 import '../../ai/pet_remarks.dart';
 import '../../core/models/pet_state.dart';
 import '../../core/utils/app_locale.dart';
+import '../../data/database.dart';
 import '../../l10n/app_localizations.dart';
 import '../../render/pet_2d/floating_pet_view.dart';
 import '../../render/pet_2d/pet_speech_bubble.dart';
@@ -12,19 +17,29 @@ import '../../services/remark_ticker.dart';
 /// user chose. It lives here rather than in main.dart because the overlay runs
 /// in its own isolate and has to be pumpable in a test the way it pumps on a
 /// phone.
+///
+/// Nothing is loaded until this widget is mounted, and the pet is re-read
+/// every [refreshEvery] (and whenever the main app shares fresh state), so a
+/// stamp that lives for hours speaks about how the pet feels now.
 class OverlayPetApp extends StatefulWidget {
   const OverlayPetApp({
     super.key,
-    required this.loadPet,
-    required this.languageMode,
+    this.loadPet,
+    this.loadLanguage,
+    this.refreshEvery = const Duration(minutes: 1),
+    this.listenToHost = true,
   });
 
-  /// The saved companion, read from storage.
-  final Future<PetState?> Function() loadPet;
+  /// The saved companion. Defaults to the shared database, opened lazily.
+  final Future<PetState?> Function()? loadPet;
 
-  /// `AppSettings.languageMode`, so the stamp speaks the same language as the
-  /// app it came from.
-  final String languageMode;
+  /// `AppSettings.languageMode`. Defaults to the shared database.
+  final Future<String> Function()? loadLanguage;
+
+  final Duration refreshEvery;
+
+  /// Listen to `FlutterOverlayWindow.overlayListener`; off in widget tests.
+  final bool listenToHost;
 
   @override
   State<OverlayPetApp> createState() => _OverlayPetAppState();
@@ -32,20 +47,57 @@ class OverlayPetApp extends StatefulWidget {
 
 class _OverlayPetAppState extends State<OverlayPetApp> {
   PetState? _pet;
+  String _languageMode = kLanguageSystem;
+  Timer? _refresh;
+  StreamSubscription<dynamic>? _host;
+
+  static Future<PetState?> _dbPet() async {
+    if (!Database.isReady) await Database.init();
+    return Database.getPet();
+  }
+
+  static Future<String> _dbLanguage() async {
+    if (!Database.isReady) await Database.init();
+    return (await Database.getSettings()).languageMode;
+  }
 
   @override
   void initState() {
     super.initState();
+    // The plugin posts lifecycle calls to this isolate; answering that it has
+    // no opinion is enough to keep the window alive.
+    const MethodChannel('rafiq/overlay')
+        .setMethodCallHandler((call) async => null);
     _load();
+    _refresh = Timer.periodic(widget.refreshEvery, (_) => _load());
+    if (widget.listenToHost) {
+      try {
+        _host = FlutterOverlayWindow.overlayListener.listen((message) {
+          if (message == 'refresh') _load();
+        });
+      } catch (_) {}
+    }
   }
 
   Future<void> _load() async {
     try {
-      final pet = await widget.loadPet();
-      if (mounted) setState(() => _pet = pet);
+      final pet = await (widget.loadPet ?? _dbPet)();
+      final language = await (widget.loadLanguage ?? _dbLanguage)();
+      if (!mounted) return;
+      setState(() {
+        _pet = pet;
+        _languageMode = language;
+      });
     } catch (error) {
       debugPrint('Overlay pet load failed: $error');
     }
+  }
+
+  @override
+  void dispose() {
+    _refresh?.cancel();
+    _host?.cancel();
+    super.dispose();
   }
 
   @override
@@ -53,7 +105,7 @@ class _OverlayPetAppState extends State<OverlayPetApp> {
     final pet = _pet;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      locale: resolveAppLocale(widget.languageMode),
+      locale: resolveAppLocale(_languageMode),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: pet == null ? const SizedBox.shrink() : _SpeakingPet(pet: pet),
@@ -77,6 +129,7 @@ class _SpeakingPetState extends State<_SpeakingPet> {
   late final RemarkTicker _remarks = RemarkTicker(
     speech: _speech,
     nextLine: _lineForTheMoment,
+    interval: const Duration(seconds: 45),
   );
 
   @override

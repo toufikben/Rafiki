@@ -12,13 +12,13 @@ import 'package:rafiq/services/purchase_service.dart';
 void main() {
   late Directory directory;
   late String databaseName;
-  late StreamController<void> grants;
+  late StreamController<bool> grants;
 
   setUp(() async {
     // AdService is process-global static state; reset between tests so
     // assertions measure this test's seeding, not a previous one's.
     AdService.setPremium(false);
-    grants = StreamController<void>.broadcast();
+    grants = StreamController<bool>.broadcast();
     await Isar.initializeIsarCore(download: true);
     databaseName = 'premium_${DateTime.now().microsecondsSinceEpoch}';
     directory = await Directory.systemTemp.createTemp('rafiq_premium_');
@@ -52,7 +52,7 @@ void main() {
     expect(AdService.isPremium, isFalse);
 
     // Simulate the billing plugin reporting a purchased/restored product.
-    grants.add(null);
+    grants.add(true);
     await Future<void>.delayed(Duration.zero);
 
     final pet = container.read(petProvider)!;
@@ -62,7 +62,7 @@ void main() {
 
     // A duplicate grant is idempotent: the original premiumSince survives.
     final since = pet.premiumSince;
-    grants.add(null);
+    grants.add(true);
     await Future<void>.delayed(Duration.zero);
     expect(container.read(petProvider)!.premiumSince, since);
 
@@ -82,7 +82,7 @@ void main() {
       ],
     );
     await first.read(petProvider.notifier).createPet('Nimbus', 'dog');
-    grants.add(null);
+    grants.add(true);
     await Future<void>.delayed(Duration.zero);
     expect(first.read(petProvider)!.isPremium, isTrue);
     await first.read(petProvider.notifier).persistedToDisk;

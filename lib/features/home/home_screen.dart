@@ -238,7 +238,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     _showReaction('feed');
                     _playInteractionSound('feed');
                     ref.read(petProvider.notifier).feed();
-                    AdService.showIfReady();
                   }),
                   _actionButton(l10n.play, Icons.sports_esports, () {
                     HapticFeedback.heavyImpact();
