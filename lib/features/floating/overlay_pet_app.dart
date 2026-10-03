@@ -18,10 +18,14 @@ class OverlayPetApp extends StatefulWidget {
     required this.loadPet,
     this.languageMode = kLanguageSystem,
     this.loadLanguageMode,
+    this.refreshInterval = const Duration(seconds: 60),
   });
 
   /// The saved companion, read from storage.
   final Future<PetState?> Function() loadPet;
+
+  /// How often the window re-reads the companion while it stays up.
+  final Duration refreshInterval;
 
   /// `AppSettings.languageMode`, so the stamp speaks the same language as the
   /// app it came from.
