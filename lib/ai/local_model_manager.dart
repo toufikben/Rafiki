@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_gemma/flutter_gemma.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'model_install_preflight.dart';
 
@@ -22,15 +23,28 @@ class ModelStorageReport {
 ///
 /// No method downloads anything implicitly. Installation only happens after an
 /// explicit call from the settings UI, and every install can be cancelled.
+/// Hands a model file that is already on the device to the plugin installer.
+typedef PickedModelInstaller = Future<void> Function(
+  String path,
+  ModelType modelType,
+  void Function(int progress)? onProgress,
+);
+
 class LocalModelManager {
   LocalModelManager({
     Future<String> Function(String fileName)? pathResolver,
     Future<List<String>> Function()? installedLister,
+    Future<String> Function()? modelStorageDirectory,
+    PickedModelInstaller? fileInstaller,
   })  : _pathResolver = pathResolver ?? FlutterGemma.getModelPath,
-        _installedLister = installedLister ?? FlutterGemma.listInstalledModels;
+        _installedLister = installedLister ?? FlutterGemma.listInstalledModels,
+        _modelStorageDirectory = modelStorageDirectory,
+        _fileInstaller = fileInstaller;
 
   final Future<String> Function(String fileName) _pathResolver;
   final Future<List<String>> Function() _installedLister;
+  final Future<String> Function()? _modelStorageDirectory;
+  final PickedModelInstaller? _fileInstaller;
 
   CancelToken? _cancelToken;
 
@@ -50,6 +64,12 @@ class LocalModelManager {
   }) async {
     final preflight = await ModelInstallPreflight.localFile(path);
     preflight.throwIfInvalid();
+    await Directory(await _managedDirectoryPath()).create(recursive: true);
+    final installer = _fileInstaller;
+    if (installer != null) {
+      await installer(path, modelType, onProgress);
+      return;
+    }
     await _install(
       FlutterGemma.installModel(
         modelType: modelType,
@@ -57,6 +77,12 @@ class LocalModelManager {
       ).fromFile(path),
       onProgress: onProgress,
     );
+  }
+
+  Future<String> _managedDirectoryPath() async {
+    final injected = _modelStorageDirectory;
+    if (injected != null) return injected();
+    return (await getApplicationDocumentsDirectory()).path;
   }
 
   Future<void> installFromNetwork({
