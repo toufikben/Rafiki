@@ -42,7 +42,7 @@ android {
         versionName = flutter.versionName
         // The AdMob app id is injected at build time; Google's sample id is
         // the fallback for debug builds only.
-        manifestPlaceholders = [
+        manifestPlaceholders += [
             admobAppId: System.getenv("RAFIQ_ADMOB_APP_ID") ?: "ca-app-pub-3940256099942544~3347511713"
         ]
     }
