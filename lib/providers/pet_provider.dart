@@ -348,6 +348,31 @@ class PetNotifier extends StateNotifier<PetState?> {
     state = pet.clone();
   }
 
+  /// A habit the user and the pet share (drinking water together, finishing
+  /// a focus session): the pet benefits and the home screen animates it.
+  void shareHabit(
+    String action, {
+    required int xp,
+    required void Function(PetState pet) change,
+  }) {
+    final pet = state;
+    if (pet == null) return;
+    NeedsSystem.wake(pet);
+    change(pet);
+    pet.experiencePoints += xp;
+    _ai.recordInteractionSync(pet: pet, action: action, reward: 0.7);
+    NeedsSystem.refreshMood(pet);
+    _checkEvolution(pet);
+    state = pet.clone();
+    unawaited(_persist(pet));
+    _events.add(PetEvent.interaction(InteractionOutcome(
+      action: action,
+      accepted: true,
+      reward: 0.7,
+      xp: xp,
+    )));
+  }
+
   /// Applies a real-life habit to the pet (the user drank water, walked…).
   /// Kept here so the shared habits always go through the same save path.
   void applyHabit(void Function(PetState pet) change) {

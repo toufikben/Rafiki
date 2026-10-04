@@ -31,6 +31,7 @@ import '../../services/notification_service.dart';
 import '../../services/remark_ticker.dart';
 import '../chat/chat_screen.dart';
 import '../settings/settings_screen.dart';
+import '../wellbeing/wellbeing_screen.dart';
 import 'care_reminders.dart';
 import 'manual_test_controls.dart';
 import 'pet_status_hud.dart';
@@ -79,6 +80,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   final List<_Toast> _toasts = <_Toast>[];
   StreamSubscription<PetEvent>? _events;
   bool _active = true;
+  bool _ramadan = false;
   bool _manualControlsEnabled = false;
   String _manualMood = 'neutral';
   Size _viewport = Size.zero;
@@ -98,6 +100,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _events = ref.read(petProvider.notifier).events.listen(_onPetEvent);
     _remarks.start();
     _startLegacyIfNeeded();
+    Database.getSettings().then((s) {
+      if (mounted) setState(() => _ramadan = s.ramadanMode);
+    }).catchError((_) {});
   }
 
   void _startLegacyIfNeeded() {
@@ -397,6 +402,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         title: _TitleWithLevel(pet: pet, l10n: l10n),
         actions: [
           IconButton(
+            icon: const Icon(Icons.wb_sunny_rounded),
+            tooltip: l10n.dailyTitle,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const WellbeingScreen()),
+            ),
+          ),
+          IconButton(
             icon: const Icon(Icons.chat_bubble_rounded),
             tooltip: l10n.chatLocally,
             onPressed: _openChat,
@@ -449,7 +461,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   );
                   if (pet.asleep) ref.read(petProvider.notifier).wake();
                 },
-                child: _Floor(highlight: candidates.isNotEmpty),
+                child: _Floor(
+                  highlight: candidates.isNotEmpty,
+                  ramadan: _ramadan &&
+                      Localizations.localeOf(context).languageCode == 'ar',
+                ),
               ),
               if (pet.species == PetSpecies.dog)
                 DogStage(
@@ -787,22 +803,28 @@ class _ActionButton extends StatelessWidget {
 }
 
 class _Floor extends StatelessWidget {
-  const _Floor({required this.highlight});
+  const _Floor({required this.highlight, this.ramadan = false});
   final bool highlight;
+  final bool ramadan;
 
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      painter: _FloorPainter(highlight: highlight, hour: DateTime.now().hour),
+      painter: _FloorPainter(
+        highlight: highlight,
+        hour: DateTime.now().hour,
+        ramadan: ramadan,
+      ),
     );
   }
 }
 
 /// A soft room: wall, floor and a window whose sky follows the time of day.
 class _FloorPainter extends CustomPainter {
-  _FloorPainter({required this.highlight, required this.hour});
+  _FloorPainter({required this.highlight, required this.hour, this.ramadan = false});
   final bool highlight;
   final int hour;
+  final bool ramadan;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -863,11 +885,49 @@ class _FloorPainter extends CustomPainter {
       ),
       Paint()..color = const Color(0x22FFFFFF),
     );
+    if (ramadan) _paintRamadan(canvas, size, win);
+  }
+
+  /// Ramadan decorations: a crescent in the window and a string of lanterns.
+  void _paintRamadan(Canvas canvas, Size size, Rect win) {
+    final gold = Paint()..color = const Color(0xFFFFC94A);
+    final c = win.center + Offset(-win.width * 0.18, -win.height * 0.05);
+    final r = win.height * 0.22;
+    final crescent = Path()
+      ..addOval(Rect.fromCircle(center: c, radius: r))
+      ..addOval(Rect.fromCircle(center: c + Offset(r * 0.45, -r * 0.2), radius: r * 0.85))
+      ..fillType = PathFillType.evenOdd;
+    canvas.save();
+    canvas.clipRect(win);
+    canvas.drawPath(crescent, gold);
+    canvas.restore();
+    final string = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..color = const Color(0x99FFE7A8);
+    final y0 = size.height * 0.06;
+    final rope = Path()
+      ..moveTo(0, y0)
+      ..quadraticBezierTo(size.width / 2, y0 + 30, size.width, y0);
+    canvas.drawPath(rope, string);
+    final colors = [const Color(0xFFE5484D), const Color(0xFFFFC94A), const Color(0xFF4F8FD9), const Color(0xFF9BE15D)];
+    for (var i = 1; i <= 5; i++) {
+      final t = i / 6;
+      final x = size.width * t;
+      final y = y0 + 30 * 4 * t * (1 - t) * 0.5 + 6;
+      final body = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(x, y + 12), width: 12, height: 18),
+        const Radius.circular(5),
+      );
+      canvas.drawLine(Offset(x, y - 2), Offset(x, y + 3), string);
+      canvas.drawRRect(body, Paint()..color = colors[i % colors.length]);
+      canvas.drawCircle(Offset(x, y + 12), 3, Paint()..color = const Color(0xCCFFF4C2));
+    }
   }
 
   @override
   bool shouldRepaint(_FloorPainter old) =>
-      old.highlight != highlight || old.hour != hour;
+      old.highlight != highlight || old.hour != hour || old.ramadan != ramadan;
 }
 
 class _LegacyPet extends StatelessWidget {

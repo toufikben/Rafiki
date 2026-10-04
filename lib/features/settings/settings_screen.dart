@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../../core/models/app_settings.dart';
-import '../../core/models/app_settings.dart';
 import '../../core/utils/app_locale.dart';
 import '../../data/database.dart';
 import '../../l10n/app_localizations.dart';
@@ -16,6 +15,7 @@ import '../../services/audio_service.dart';
 import '../../services/floating_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/purchase_service.dart';
+import '../../providers/habits_provider.dart';
 import '../brain/brain_screen.dart';
 import '../diagnostics/diagnostics_screen.dart';
 import '../premium/premium_screen.dart';
@@ -215,6 +215,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     if (confirmed == true) {
       final notifier = ref.read(petProvider.notifier);
       await notifier.ai.memory.clear();
+      await ref.read(habitsProvider).clear();
       await notifier.deleteAllData();
       if (context.mounted) {
         Navigator.of(context).popUntil((route) => route.isFirst);

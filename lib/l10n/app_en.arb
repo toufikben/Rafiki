@@ -616,5 +616,104 @@
   "legalDeleteTitle": "Deleting your data",
   "legalDeleteBody": "Settings › Delete all data removes your pet, the chat history and everything the pet remembers. Installed brains are removed from the Pet brain page.",
   "legalTermsTitle": "Terms",
-  "legalTermsBody": "AnimAi is a companion for fun and wellbeing. It does not give medical, legal, financial or emergency advice."
+  "legalTermsBody": "AnimAi is a companion for fun and wellbeing. It does not give medical, legal, financial or emergency advice.",
+  "dailyTitle": "My day",
+  "dailySubtitle": "Small habits you share with your pet.",
+  "waterTitle": "Water",
+  "waterProgress": "{count} of {goal} glasses today",
+  "@waterProgress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "waterDrank": "I drank a glass",
+  "waterPetDrinks": "{name} drinks with you! 💧",
+  "@waterPetDrinks": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "moodTitle": "How are you feeling?",
+  "moodWeek": "This week",
+  "moodReplyGreat": "{name} does a happy spin with you!",
+  "@moodReplyGreat": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "moodReplyOk": "{name} sits next to you. A calm day is a good day.",
+  "@moodReplyOk": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "moodReplyLow": "{name} snuggles up close. I'm here for you. 💛",
+  "@moodReplyLow": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "focusTitle": "Focus with your pet",
+  "focusDesc": "Your pet naps beside you while you study or work. Stay in the app until the timer ends.",
+  "focusStart": "Start {minutes} min",
+  "@focusStart": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "focusStop": "Give up",
+  "focusDone": "Well done! {name} is proud of you.",
+  "@focusDone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "focusBroken": "You left early… {name} woke up alone.",
+  "@focusBroken": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "focusSessions": "{count} focus sessions done",
+  "@focusSessions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bedtimeTitle": "Bedtime",
+  "bedtimeDesc": "Your pet reminds you to put the phone down.",
+  "bedtimeOff": "Off",
+  "bedtimeNotifTitle": "{name} is getting sleepy",
+  "@bedtimeNotifTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "bedtimeNotifBody": "Time to rest. Put the phone down and sleep well! 🌙",
+  "ramadanTitle": "Ramadan",
+  "ramadanGreeting": "Ramadan Kareem!",
+  "ramadanSuhoor": "Suhoor reminder",
+  "ramadanIftar": "Iftar reminder",
+  "ramadanSuhoorNotif": "{name}: time for suhoor! 🌙",
+  "@ramadanSuhoorNotif": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "ramadanIftarNotif": "{name}: iftar time, enjoy your meal! 🏮",
+  "@ramadanIftarNotif": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setTime": "Set time"
 }

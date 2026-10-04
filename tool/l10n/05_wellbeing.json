@@ -1,0 +1,92 @@
+{
+  "dailyTitle": { "en": "My day", "ar": "يومي" },
+  "dailySubtitle": {
+    "en": "Small habits you share with your pet.",
+    "ar": "عادات صغيرة تتشاركها مع رفيقك."
+  },
+  "waterTitle": { "en": "Water", "ar": "الماء" },
+  "waterProgress": {
+    "en": "{count} of {goal} glasses today",
+    "ar": "{count} من {goal} أكواب اليوم",
+    "placeholders": { "count": { "type": "int" }, "goal": { "type": "int" } }
+  },
+  "waterDrank": { "en": "I drank a glass", "ar": "شربت كوباً" },
+  "waterPetDrinks": {
+    "en": "{name} drinks with you! 💧",
+    "ar": "{name} يشرب معك! 💧",
+    "placeholders": { "name": {} }
+  },
+  "moodTitle": { "en": "How are you feeling?", "ar": "كيف تشعر اليوم؟" },
+  "moodWeek": { "en": "This week", "ar": "هذا الأسبوع" },
+  "moodReplyGreat": {
+    "en": "{name} does a happy spin with you!",
+    "ar": "{name} يدور فرحاً معك!",
+    "placeholders": { "name": {} }
+  },
+  "moodReplyOk": {
+    "en": "{name} sits next to you. A calm day is a good day.",
+    "ar": "{name} يجلس بجانبك. اليوم الهادئ يوم جميل.",
+    "placeholders": { "name": {} }
+  },
+  "moodReplyLow": {
+    "en": "{name} snuggles up close. I'm here for you. 💛",
+    "ar": "{name} يقترب ويحضنك. أنا هنا من أجلك. 💛",
+    "placeholders": { "name": {} }
+  },
+  "focusTitle": { "en": "Focus with your pet", "ar": "ركّز مع رفيقك" },
+  "focusDesc": {
+    "en": "Your pet naps beside you while you study or work. Stay in the app until the timer ends.",
+    "ar": "ينام رفيقك بجانبك بينما تدرس أو تعمل. ابقَ في التطبيق حتى ينتهي المؤقت."
+  },
+  "focusStart": {
+    "en": "Start {minutes} min",
+    "ar": "ابدأ {minutes} دقيقة",
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "focusStop": { "en": "Give up", "ar": "استسلام" },
+  "focusDone": {
+    "en": "Well done! {name} is proud of you.",
+    "ar": "أحسنت! {name} فخور بك.",
+    "placeholders": { "name": {} }
+  },
+  "focusBroken": {
+    "en": "You left early… {name} woke up alone.",
+    "ar": "غادرت مبكراً… استيقظ {name} وحيداً.",
+    "placeholders": { "name": {} }
+  },
+  "focusSessions": {
+    "en": "{count} focus sessions done",
+    "ar": "{count} جلسات تركيز مكتملة",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "bedtimeTitle": { "en": "Bedtime", "ar": "وقت النوم" },
+  "bedtimeDesc": {
+    "en": "Your pet reminds you to put the phone down.",
+    "ar": "يذكّرك رفيقك بترك الهاتف والنوم."
+  },
+  "bedtimeOff": { "en": "Off", "ar": "متوقف" },
+  "bedtimeNotifTitle": {
+    "en": "{name} is getting sleepy",
+    "ar": "{name} بدأ ينعس",
+    "placeholders": { "name": {} }
+  },
+  "bedtimeNotifBody": {
+    "en": "Time to rest. Put the phone down and sleep well! 🌙",
+    "ar": "حان وقت الراحة. اترك الهاتف ونم جيداً! 🌙"
+  },
+  "ramadanTitle": { "en": "Ramadan", "ar": "رمضان" },
+  "ramadanGreeting": { "en": "Ramadan Kareem!", "ar": "رمضان كريم!" },
+  "ramadanSuhoor": { "en": "Suhoor reminder", "ar": "تذكير السحور" },
+  "ramadanIftar": { "en": "Iftar reminder", "ar": "تذكير الإفطار" },
+  "ramadanSuhoorNotif": {
+    "en": "{name}: time for suhoor! 🌙",
+    "ar": "{name}: حان وقت السحور! 🌙",
+    "placeholders": { "name": {} }
+  },
+  "ramadanIftarNotif": {
+    "en": "{name}: iftar time, enjoy your meal! 🏮",
+    "ar": "{name}: حان وقت الإفطار، صحتين! 🏮",
+    "placeholders": { "name": {} }
+  },
+  "setTime": { "en": "Set time", "ar": "اختر الوقت" }
+}

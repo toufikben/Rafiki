@@ -105,6 +105,38 @@ class NotificationService {
     }
   }
 
+  /// Reminder ids for the daily habits the user set explicitly.
+  static const int bedtimeId = 30;
+  static const int suhoorId = 31;
+  static const int iftarId = 32;
+
+  /// Schedules (or with null [at], cancels) a reminder that repeats every day
+  /// at the same time. These are times the user chose, so quiet hours do not
+  /// apply: suhoor is before dawn by definition.
+  static Future<void> scheduleDaily({
+    required int id,
+    required DateTime? at,
+    required String title,
+    required String body,
+  }) async {
+    try {
+      await init();
+      await _plugin.cancel(id: id);
+      if (at == null) return;
+      await _plugin.zonedSchedule(
+        id: id,
+        scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
+        notificationDetails: _careDetails,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+        title: title,
+        body: body,
+      );
+    } catch (error) {
+      debugPrint('Daily reminder failed: $error');
+    }
+  }
+
   /// Notification text arrives already translated: callers hold the app
   /// locale, this service only owns channels and ids. Channel names stay
   /// English because Android caches them at first creation.
