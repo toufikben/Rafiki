@@ -73,6 +73,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Free runner disk space
+        # The APK bundles native LLM/Isar libraries; the default runner image
+        # leaves too little room to package them.
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/local/lib/node_modules /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          df -h /
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -93,7 +101,7 @@ jobs:
           RAFIQ_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           ver=$(grep '^version:' pubspec.yaml | cut -d' ' -f2)
-          flutter build apk --debug --dart-define=RAFIQ_BUILD_TAG=${RAFIQ_SOURCE_SHA::7} --dart-define=RAFIQ_APP_VERSION=$ver
+          flutter build apk --debug --target-platform android-arm64 --dart-define=RAFIQ_BUILD_TAG=${RAFIQ_SOURCE_SHA::7} --dart-define=RAFIQ_APP_VERSION=$ver
 
       - name: Publish debug APK as a release asset
         # Artifact storage is over the account cap; release assets are not.
@@ -127,6 +135,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Free runner disk space
+        # The APK bundles native LLM/Isar libraries; the default runner image
+        # leaves too little room to package them.
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/local/lib/node_modules /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          df -h /
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -142,7 +158,7 @@ jobs:
 
       - name: Build release APK
         run: |
-          flutter build apk --release \
+          flutter build apk --release --target-platform android-arm64 \
             --dart-define=RAFIQ_AD_UNIT_ID="$RAFIQ_AD_UNIT_ID" \
             --dart-define=RAFIQ_PREMIUM_PRODUCT_ID="$RAFIQ_PREMIUM_PRODUCT_ID" \
             --dart-define=RAFIQ_MONTHLY_PRODUCT_ID="$RAFIQ_MONTHLY_PRODUCT_ID"
