@@ -69,6 +69,45 @@ void main() {
     expect(File('${dir.path}/habits.json').existsSync(), isFalse);
   });
 
+  group('walks from the step counter', () {
+    test('the first reading of a day is only a baseline', () async {
+      final s = store();
+      expect(await s.recordStepCounter(50000), 0);
+      expect(s.stepsToday, 0);
+    });
+
+    test('every 1000 steps earns one walk, once', () async {
+      final s = store();
+      await s.recordStepCounter(10000);
+      expect(await s.recordStepCounter(10600), 0);
+      expect(await s.recordStepCounter(11050), 1);
+      expect(await s.recordStepCounter(11100), 0, reason: 'already credited');
+      expect(await s.recordStepCounter(13200), 2);
+      expect(s.stepsToday, 3200);
+      expect(s.walksToday, 3);
+    });
+
+    test('a reboot mid-day keeps the steps already counted', () async {
+      final s = store();
+      await s.recordStepCounter(20000);
+      await s.recordStepCounter(20800);
+      // Phone restarted: the counter starts again from zero.
+      expect(await s.recordStepCounter(400), 1);
+      expect(s.stepsToday, 1200);
+    });
+
+    test('walks are capped per day and reset tomorrow', () async {
+      final s = store();
+      await s.recordStepCounter(0);
+      expect(await s.recordStepCounter(25000), HabitsStore.maxWalksPerDay);
+      expect(await s.recordStepCounter(40000), 0);
+      now = now.add(const Duration(days: 1));
+      expect(s.stepsToday, 0);
+      expect(await s.recordStepCounter(40500), 0, reason: 'new baseline');
+      expect(await s.recordStepCounter(41600), 1);
+    });
+  });
+
   test('nextOccurrence rolls over to tomorrow once the time has passed', () {
     final at = nextOccurrence(9 * 60, DateTime(2026, 10, 4, 10));
     expect(at, DateTime(2026, 10, 5, 9));

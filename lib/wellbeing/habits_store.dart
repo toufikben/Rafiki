@@ -36,6 +36,18 @@ class HabitsStore extends ChangeNotifier {
 
   static const int waterGoal = 8;
 
+  /// Steps that make one walk with the pet, and the most walks per day.
+  static const int stepsPerWalk = 1000;
+  static const int maxWalksPerDay = 10;
+
+  String _stepsDay = '';
+  int _stepsToday = 0;
+  int? _lastCounter;
+  int _walksCredited = 0;
+
+  /// The user turned on walks from the step counter.
+  bool stepsEnabled = false;
+
   String _waterDay = '';
   int _waterCount = 0;
   final List<MoodEntry> _moods = <MoodEntry>[];
@@ -54,6 +66,35 @@ class HabitsStore extends ChangeNotifier {
   int get waterToday => _waterDay == _dayKey(_clock()) ? _waterCount : 0;
 
   List<MoodEntry> get moods => List.unmodifiable(_moods);
+
+  int get stepsToday => _stepsDay == _dayKey(_clock()) ? _stepsToday : 0;
+
+  int get walksToday => _stepsDay == _dayKey(_clock()) ? _walksCredited : 0;
+
+  /// Feeds a reading of the phone's step counter (steps since boot) and
+  /// returns how many new walks with the pet were earned. The first reading
+  /// of a day only sets the baseline; a reboot (the counter going backwards)
+  /// keeps the steps already counted today.
+  Future<int> recordStepCounter(int counter) async {
+    await load();
+    final key = _dayKey(_clock());
+    if (_stepsDay != key) {
+      _stepsDay = key;
+      _stepsToday = 0;
+      _walksCredited = 0;
+      _lastCounter = counter;
+      await _save();
+      return 0;
+    }
+    final last = _lastCounter;
+    final delta = last == null ? 0 : (counter >= last ? counter - last : counter);
+    _lastCounter = counter;
+    _stepsToday += delta;
+    final earned = (_stepsToday ~/ stepsPerWalk).clamp(0, maxWalksPerDay) - _walksCredited;
+    if (earned > 0) _walksCredited += earned;
+    await _save();
+    return earned > 0 ? earned : 0;
+  }
 
   int? get moodToday {
     final key = _dayKey(_clock());
@@ -97,6 +138,11 @@ class HabitsStore extends ChangeNotifier {
           bedtimeMinutes = (j['bedtime'] as num?)?.toInt();
           suhoorMinutes = (j['suhoor'] as num?)?.toInt();
           iftarMinutes = (j['iftar'] as num?)?.toInt();
+          _stepsDay = '${j['stepsDay'] ?? ''}';
+          _stepsToday = (j['stepsToday'] as num?)?.toInt() ?? 0;
+          _lastCounter = (j['stepsCounter'] as num?)?.toInt();
+          _walksCredited = (j['walks'] as num?)?.toInt() ?? 0;
+          stepsEnabled = j['stepsEnabled'] == true;
           _moods
             ..clear()
             ..addAll((j['moods'] as List? ?? const [])
@@ -123,6 +169,11 @@ class HabitsStore extends ChangeNotifier {
         'bedtime': bedtimeMinutes,
         'suhoor': suhoorMinutes,
         'iftar': iftarMinutes,
+        'stepsDay': _stepsDay,
+        'stepsToday': _stepsToday,
+        'stepsCounter': _lastCounter,
+        'walks': _walksCredited,
+        'stepsEnabled': stepsEnabled,
         'moods': _moods.map((m) => m.toJson()).toList(),
       }));
     } catch (error) {
@@ -159,6 +210,11 @@ class HabitsStore extends ChangeNotifier {
     await _save();
   }
 
+  Future<void> setStepsEnabled(bool value) async {
+    stepsEnabled = value;
+    await _save();
+  }
+
   Future<void> setBedtime(int? minutes) async {
     bedtimeMinutes = minutes;
     await _save();
@@ -178,6 +234,11 @@ class HabitsStore extends ChangeNotifier {
     bedtimeMinutes = null;
     suhoorMinutes = null;
     iftarMinutes = null;
+    _stepsDay = '';
+    _stepsToday = 0;
+    _lastCounter = null;
+    _walksCredited = 0;
+    stepsEnabled = false;
     notifyListeners();
     try {
       final file = await _file();

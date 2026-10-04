@@ -96,6 +96,7 @@ class LearningProfile {
     'drink': {BehaviorType.walking: 0.2},
     'clean': {BehaviorType.walking: 0.2, BehaviorType.idle: 0.1},
     'chat': {BehaviorType.followingCursor: 0.5, BehaviorType.idle: 0.3},
+    'walk': {BehaviorType.walking: 1.0, BehaviorType.running: 0.3},
   };
 
   String preferredInteraction() {

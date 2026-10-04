@@ -1,6 +1,8 @@
 package com.animai.rafiq
 
+import android.Manifest
 import android.content.ContentValues
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
 import android.os.Handler
@@ -17,6 +19,9 @@ import java.util.concurrent.Executors
 class MainActivity : FlutterActivity() {
     private val vaultChannel = "rafiq/model_vault"
     private val vaultDir = "RafiqModels"
+    private val permissionsChannel = "rafiq/permissions"
+    private var pendingActivityResult: MethodChannel.Result? = null
+    private val activityRequestCode = 4711
 
     /// Copying a 500 MB+ model takes many seconds: it must never run on the
     /// main thread (that is an ANR). One background thread, results posted
@@ -35,6 +40,44 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, permissionsChannel)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "activityRecognition" -> requestActivityRecognition(result)
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    /// Step counting needs ACTIVITY_RECOGNITION on Android 10+; asked only
+    /// when the user turns on walks with the pet.
+    private fun requestActivityRecognition(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            result.success(true)
+            return
+        }
+        val permission = Manifest.permission.ACTIVITY_RECOGNITION
+        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+            result.success(true)
+            return
+        }
+        pendingActivityResult?.success(false)
+        pendingActivityResult = result
+        requestPermissions(arrayOf(permission), activityRequestCode)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == activityRequestCode) {
+            val granted = grantResults.isNotEmpty() &&
+                grantResults[0] == PackageManager.PERMISSION_GRANTED
+            pendingActivityResult?.success(granted)
+            pendingActivityResult = null
+        }
     }
 
     override fun onDestroy() {

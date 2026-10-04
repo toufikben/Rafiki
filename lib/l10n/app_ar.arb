@@ -292,5 +292,11 @@
   "ramadanIftar": "تذكير الإفطار",
   "ramadanSuhoorNotif": "{name}: حان وقت السحور! 🌙",
   "ramadanIftarNotif": "{name}: حان وقت الإفطار، صحتين! 🏮",
-  "setTime": "اختر الوقت"
+  "setTime": "اختر الوقت",
+  "stepsTitle": "نزهات معاً",
+  "stepsDesc": "كل 1000 خطوة تمشيها هي نزهة مع رفيقك. يستخدم مستشعر الخطوات في الهاتف.",
+  "stepsProgress": "{steps} خطوة اليوم · {walks} نزهات",
+  "stepsEnable": "احسب نزهاتي",
+  "stepsWalkEarned": "نزهة مع {name}! 🐾",
+  "stepsPermissionDenied": "احتساب الخطوات يحتاج إذن النشاط البدني."
 }

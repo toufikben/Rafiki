@@ -715,5 +715,26 @@
       "name": {}
     }
   },
-  "setTime": "Set time"
+  "setTime": "Set time",
+  "stepsTitle": "Walks together",
+  "stepsDesc": "Every 1,000 steps you take is a walk with your pet. Uses the phone's step sensor.",
+  "stepsProgress": "{steps} steps today · {walks} walks",
+  "@stepsProgress": {
+    "placeholders": {
+      "steps": {
+        "type": "int"
+      },
+      "walks": {
+        "type": "int"
+      }
+    }
+  },
+  "stepsEnable": "Count my walks",
+  "stepsWalkEarned": "A walk with {name}! 🐾",
+  "@stepsWalkEarned": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "stepsPermissionDenied": "Step counting needs the physical activity permission."
 }

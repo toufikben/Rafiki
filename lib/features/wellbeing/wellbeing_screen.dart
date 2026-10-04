@@ -11,6 +11,7 @@ import '../../providers/habits_provider.dart';
 import '../../providers/pet_provider.dart';
 import '../../services/notification_service.dart';
 import '../../wellbeing/habits_store.dart';
+import '../../wellbeing/steps_service.dart';
 import 'focus_screen.dart';
 
 /// "My day": the small real-life habits the user shares with the pet.
@@ -132,6 +133,15 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen> {
     );
   }
 
+  Future<void> _toggleSteps(bool on) async {
+    final l10n = AppLocalizations.of(context)!;
+    if (on && !await StepsService.requestPermission()) {
+      if (mounted) _snack(l10n.stepsPermissionDenied);
+      return;
+    }
+    await _habits.setStepsEnabled(on);
+  }
+
   String _fmt(int? minutes, AppLocalizations l10n) {
     if (minutes == null) return l10n.bedtimeOff;
     return TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60).format(context);
@@ -232,6 +242,32 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen> {
                         ),
                     ],
                   ),
+                ),
+              ],
+            ),
+          ),
+
+          // Walks from real steps.
+          _Card(
+            icon: Icons.directions_walk_rounded,
+            color: const Color(0xFFFFB25B),
+            title: l10n.stepsTitle,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.stepsDesc),
+                if (h.stepsEnabled) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.stepsProgress(h.stepsToday, h.walksToday),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ],
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.stepsEnable),
+                  value: h.stepsEnabled,
+                  onChanged: _toggleSteps,
                 ),
               ],
             ),

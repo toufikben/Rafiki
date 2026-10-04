@@ -26,7 +26,9 @@ import '../../render/pet_2d/pet_speech_bubble.dart';
 import '../../render/pet_painter.dart';
 import '../../services/ad_service.dart';
 import '../../services/audio_service.dart';
+import '../../providers/habits_provider.dart';
 import '../../services/home_widget_service.dart';
+import '../../wellbeing/steps_service.dart';
 import '../../services/interaction_sounds.dart';
 import '../../services/notification_service.dart';
 import '../../services/remark_ticker.dart';
@@ -82,6 +84,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   final List<_Toast> _toasts = <_Toast>[];
   StreamSubscription<PetEvent>? _events;
   StreamSubscription<Uri?>? _widgetClicks;
+  StreamSubscription<Object?>? _steps;
   bool _active = true;
   bool _ramadan = false;
   final FetchGame _fetch = FetchGame();
@@ -106,6 +109,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _remarks.start();
     _startLegacyIfNeeded();
     unawaited(_handleWidgetLaunch());
+    unawaited(_startSteps());
     _widgetClicks = HomeWidgetService.clicks.listen((uri) {
       if (uri?.host == HomeWidgetService.feedHost) _perform('feed');
     });
@@ -151,9 +155,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
   }
 
+  /// Real steps become walks with the pet, when the user turned it on.
+  Future<void> _startSteps() async {
+    final habits = ref.read(habitsProvider);
+    await habits.load();
+    if (!habits.stepsEnabled || _steps != null) return;
+    _steps = StepsService.listen((counter) async {
+      final earned = await habits.recordStepCounter(counter);
+      if (earned <= 0 || !mounted) return;
+      ref.read(petProvider.notifier).shareHabit(
+        'walk',
+        xp: 5 * earned,
+        change: (p) {
+          p.happiness = math.min(1.0, p.happiness + 0.05 * earned);
+          p.affection = math.min(1.0, p.affection + 0.04 * earned);
+        },
+      );
+      final pet = ref.read(petProvider);
+      if (pet != null && mounted) {
+        _speech.say(AppLocalizations.of(context)!.stepsWalkEarned(pet.name));
+      }
+    });
+  }
+
   @override
   void resumeWork() {
     setState(() => _active = true);
+    unawaited(_startSteps());
     _remarks.start();
     _startLegacyIfNeeded();
   }
@@ -169,6 +197,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void dispose() {
     _events?.cancel();
     _widgetClicks?.cancel();
+    _steps?.cancel();
     _legacyTimer?.cancel();
     _legacyClock.dispose();
     _remarks.stop();
@@ -298,6 +327,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           }
         case 'clean':
           _engine.force(BehaviorType.idle, const Duration(seconds: 2));
+        case 'walk':
+          _engine.force(BehaviorType.walking, const Duration(seconds: 5));
       }
       if (outcome.xp > 0) _showToast('+${outcome.xp} XP');
     }
