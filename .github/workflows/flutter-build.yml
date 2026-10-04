@@ -91,7 +91,9 @@ jobs:
         # screenshot proves exactly which commit an installed APK came from.
         env:
           RAFIQ_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: flutter build apk --debug --dart-define=RAFIQ_BUILD_TAG=${RAFIQ_SOURCE_SHA::7}
+        run: |
+          ver=$(grep '^version:' pubspec.yaml | cut -d' ' -f2)
+          flutter build apk --debug --dart-define=RAFIQ_BUILD_TAG=${RAFIQ_SOURCE_SHA::7} --dart-define=RAFIQ_APP_VERSION=$ver
 
       - name: Publish debug APK as a release asset
         # Artifact storage is over the account cap; release assets are not.

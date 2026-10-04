@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../core/models/app_settings.dart';
 import '../../core/models/app_settings.dart';
@@ -25,6 +24,9 @@ import 'legal_information_screen.dart';
 /// CI build identifier shown in Settings > Version.
 const _buildTag = String.fromEnvironment('RAFIQ_BUILD_TAG', defaultValue: 'dev');
 
+/// App version, injected by CI from pubspec.yaml (`--dart-define=RAFIQ_APP_VERSION`).
+const _appVersion = String.fromEnvironment('RAFIQ_APP_VERSION', defaultValue: '2.0.0');
+
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key, this.openBrain = false});
 
@@ -41,7 +43,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   bool _soundTouched = false;
   bool _floatingEnabled = false;
   bool _ramadan = false;
-  String _version = '';
 
   @override
   void initState() {
@@ -49,9 +50,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     WidgetsBinding.instance.addObserver(this);
     unawaited(_loadFloatingStatus());
     unawaited(_loadSettings());
-    PackageInfo.fromPlatform().then((info) {
-      if (mounted) setState(() => _version = '${info.version}+${info.buildNumber}');
-    }).catchError((_) {});
     if (widget.openBrain) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _openBrain());
     }
@@ -333,7 +331,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: Text(l10n.version),
-            subtitle: Text('${_version.isEmpty ? '…' : _version} ($_buildTag)'),
+            subtitle: const Text('$_appVersion ($_buildTag)'),
           ),
           ListTile(
             leading: const Icon(Icons.bug_report_outlined),

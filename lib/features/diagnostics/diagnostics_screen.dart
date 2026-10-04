@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 
 /// CI build identifier, same source as Settings > Version.
 const _buildTag = String.fromEnvironment('RAFIQ_BUILD_TAG', defaultValue: 'dev');
+const _appVersion = String.fromEnvironment('RAFIQ_APP_VERSION', defaultValue: '2.0.0');
 
 /// On-device diagnostics: shows the recorded framework error (if any),
 /// a breadcrumb timeline of suspicious spots, and model/storage state,
@@ -58,7 +59,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
 
   String _buildReport() {
     final buffer = StringBuffer()
-      ..writeln('AnimAi diagnostics — 1.0.0 ($_buildTag)')
+      ..writeln('AnimAi diagnostics — $_appVersion ($_buildTag)')
       ..writeln('Captured: ${DateTime.now().toIso8601String()}')
       ..writeln()
       ..writeln('--- model ---')
@@ -135,7 +136,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                 const SizedBox(height: 12),
                 Text(l10n.diagnosticsBuild,
                     style: const TextStyle(fontWeight: FontWeight.bold)),
-                SelectableText('${l10n.version} 1.0.0 ($_buildTag)'),
+                SelectableText('${l10n.version} $_appVersion ($_buildTag)'),
                 const SizedBox(height: 12),
                 Text(l10n.diagnosticsModel,
                     style: const TextStyle(fontWeight: FontWeight.bold)),
