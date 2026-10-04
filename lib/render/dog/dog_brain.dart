@@ -114,27 +114,27 @@ class _PostureTargets {
 
   static const Map<DogPosture, _PostureTargets> table = {
     DogPosture.stand: _PostureTargets(
-      hipH: 53, shoulderH: 55, hipX: -38, shoulderX: 36, arch: 0.0,
+      hipH: 53, shoulderH: 55, hipX: -30, shoulderX: 30, arch: 0.0,
       headX: 20, headH: 30, headPitch: 0.0, backPawX: -2, frontPawX: 3,
-      frontPawH: 0, tail: 0.45, ears: 0.0, eyes: 1,
+      frontPawH: 0, tail: 0.75, ears: 0.0, eyes: 1,
     ),
     DogPosture.sit: _PostureTargets(
-      hipH: 18, shoulderH: 50, hipX: -26, shoulderX: 28, arch: 0.25,
+      hipH: 18, shoulderH: 50, hipX: -22, shoulderX: 24, arch: 0.25,
       headX: 16, headH: 38, headPitch: -0.05, backPawX: 22, frontPawX: 2,
       frontPawH: 0, tail: -0.2, ears: 0.0, eyes: 1,
     ),
     DogPosture.lie: _PostureTargets(
-      hipH: 16, shoulderH: 20, hipX: -36, shoulderX: 30, arch: 0.05,
+      hipH: 16, shoulderH: 20, hipX: -30, shoulderX: 28, arch: 0.05,
       headX: 24, headH: 22, headPitch: 0.08, backPawX: 26, frontPawX: 34,
       frontPawH: 0, tail: -0.35, ears: 0.15, eyes: 1,
     ),
     DogPosture.sleep: _PostureTargets(
-      hipH: 14, shoulderH: 15, hipX: -30, shoulderX: 24, arch: 0.85,
+      hipH: 14, shoulderH: 15, hipX: -26, shoulderX: 22, arch: 0.85,
       headX: -6, headH: 2, headPitch: 0.7, backPawX: 22, frontPawX: 10,
       frontPawH: 0, tail: -0.9, ears: 0.35, eyes: 0,
     ),
     DogPosture.bow: _PostureTargets(
-      hipH: 56, shoulderH: 22, hipX: -38, shoulderX: 34, arch: -0.45,
+      hipH: 56, shoulderH: 22, hipX: -32, shoulderX: 30, arch: -0.45,
       headX: 26, headH: 16, headPitch: -0.15, backPawX: -4, frontPawX: 30,
       frontPawH: 0, tail: 1.05, ears: -0.2, eyes: 1,
     ),
@@ -144,7 +144,7 @@ class _PostureTargets {
       frontPawH: 46, tail: 0.3, ears: -0.15, eyes: 1,
     ),
     DogPosture.crouch: _PostureTargets(
-      hipH: 30, shoulderH: 28, hipX: -36, shoulderX: 32, arch: 0.35,
+      hipH: 30, shoulderH: 28, hipX: -30, shoulderX: 28, arch: 0.35,
       headX: 22, headH: 10, headPitch: 0.25, backPawX: 6, frontPawX: 8,
       frontPawH: 0, tail: -1.0, ears: 0.8, eyes: 0.7,
     ),
@@ -796,7 +796,10 @@ class DogBrain {
         legs.add(LegPose(root: socket, knee: r.joint, paw: r.end));
       } else {
         // Hind leg: thigh + shin by IK down to the hock, foot to the paw.
-        final hockTarget = paw + const Offset(-7, -DogProportions.backFoot + 1);
+        // Exactly one foot length up and back from the paw, so the foot bone
+        // lands the paw on the ground instead of just above it.
+        final hockTarget = paw +
+            const Offset(-0.5, -0.866) * DogProportions.backFoot;
         final r = solveTwoBone(
           root: socket,
           target: hockTarget,
@@ -832,12 +835,15 @@ class DogBrain {
     var angle = math.pi;
     for (var i = 0; i < _tail.length; i++) {
       final wave = math.sin(_time * math.pi * 2 * wagHz - i * 0.55) * wagAmp;
-      final curl = _posture == DogPosture.sleep ? -0.32 : 0.10;
+      // A happy puppy tail curls up toward the back; asleep it wraps round.
+      final curl = _posture == DogPosture.sleep ? -0.32 : 0.22 + carriage.wag * 0.04;
       _tail[i].target = (i == 0 ? base : curl) + wave + spin * 0.3;
       _tail[i].step(dt);
       angle -= i == 0 ? _tail[i].value : _tail[i].value * 0.6;
       final dir = Offset(math.cos(angle), -math.sin(angle));
-      tailPoints.add(tailPoints.last + dir * DogProportions.tailSegment);
+      final next = tailPoints.last + dir * DogProportions.tailSegment;
+      // The tail lies on the floor at most; it never sinks into it.
+      tailPoints.add(Offset(next.dx, math.min(next.dy, -1.5)));
     }
 
     // --- Ears ----------------------------------------------------------------
@@ -906,7 +912,7 @@ class DogBrain {
       headCenter: headCenter,
       headPitch: headPitch + tilt * 0.0,
       headTurn: _headTurn.value.clamp(0.0, 1.0),
-      headScale: 1.0,
+      headScale: 1.12,
       frontNear: legs[1],
       frontFar: legs[3],
       backNear: legs[0],

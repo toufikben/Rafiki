@@ -110,7 +110,7 @@ class DogPainter extends CustomPainter {
       canvas.scale(scale * s.facing, scale);
     }
 
-    _drawShadow(canvas, s);
+    _paintContactShadow(canvas, s);
     if (s.prop != DogProp.none) _drawProp(canvas, s, behind: true);
 
     canvas.save();
@@ -135,7 +135,7 @@ class DogPainter extends CustomPainter {
 
   // --- Pieces ------------------------------------------------------------------
 
-  void _drawShadow(Canvas canvas, DogSkeleton s) {
+  void _paintContactShadow(Canvas canvas, DogSkeleton s) {
     final airborne = (-math.min(s.hip.dy + 54, 0)).clamp(0.0, 60.0);
     final width = (s.shoulder.dx - s.hip.dx + 90) * (1 - airborne / 140);
     canvas.save();
@@ -172,39 +172,39 @@ class DogPainter extends CustomPainter {
       // Outline pass for the whole leg first so the joints fuse.
       _stroke
         ..color = coat.outline
-        ..strokeWidth = 19 + _outlineW * 2;
+        ..strokeWidth = 22 + _outlineW * 2;
       canvas.drawLine(leg.root, leg.knee, _stroke);
-      _stroke.strokeWidth = 11 + _outlineW * 2;
+      _stroke.strokeWidth = 13 + _outlineW * 2;
       canvas.drawLine(leg.knee, hock, _stroke);
-      _stroke.strokeWidth = 10 + _outlineW * 2;
+      _stroke.strokeWidth = 12 + _outlineW * 2;
       canvas.drawLine(hock, leg.paw, _stroke);
       _stroke
         ..color = fur
-        ..strokeWidth = 19;
+        ..strokeWidth = 22;
       canvas.drawLine(leg.root, leg.knee, _stroke);
-      _stroke.strokeWidth = 11;
+      _stroke.strokeWidth = 13;
       canvas.drawLine(leg.knee, hock, _stroke);
       _stroke
         ..color = sock
-        ..strokeWidth = 10;
+        ..strokeWidth = 12;
       canvas.drawLine(hock, leg.paw, _stroke);
       // Big round thigh: what makes a hind leg read as a dog's.
       _fill.color = fur;
-      canvas.drawCircle(Offset.lerp(leg.root, leg.knee, 0.35)!, 12, _fill);
+      canvas.drawCircle(Offset.lerp(leg.root, leg.knee, 0.35)!, 14, _fill);
     } else {
       _stroke
         ..color = coat.outline
-        ..strokeWidth = 13 + _outlineW * 2;
+        ..strokeWidth = 16 + _outlineW * 2;
       canvas.drawLine(leg.root, leg.knee, _stroke);
-      _stroke.strokeWidth = 11 + _outlineW * 2;
+      _stroke.strokeWidth = 14 + _outlineW * 2;
       canvas.drawLine(leg.knee, leg.paw, _stroke);
       _stroke
         ..color = fur
-        ..strokeWidth = 13;
+        ..strokeWidth = 16;
       canvas.drawLine(leg.root, leg.knee, _stroke);
       _stroke
         ..color = fur
-        ..strokeWidth = 11;
+        ..strokeWidth = 14;
       canvas.drawLine(leg.knee, Offset.lerp(leg.knee, leg.paw, 0.55)!, _stroke);
       _stroke.color = sock;
       canvas.drawLine(Offset.lerp(leg.knee, leg.paw, 0.5)!, leg.paw, _stroke);
@@ -234,7 +234,7 @@ class DogPainter extends CustomPainter {
     // Tapered: thick root, thin tip, cream tip.
     for (var i = 0; i < pts.length - 1; i++) {
       final t = i / (pts.length - 1);
-      final w = 11 - t * 6;
+      final w = 12 - t * 7;
       _stroke
         ..color = coat.outline
         ..strokeWidth = w + _outlineW * 2;
@@ -242,7 +242,7 @@ class DogPainter extends CustomPainter {
     }
     for (var i = 0; i < pts.length - 1; i++) {
       final t = i / (pts.length - 1);
-      final w = 11 - t * 6;
+      final w = 12 - t * 7;
       _stroke
         ..color = t > 0.65 ? coat.cream : coat.fur
         ..strokeWidth = w;
@@ -276,9 +276,9 @@ class DogPainter extends CustomPainter {
     }
 
     // Back (above spine) and belly (below) half-thickness along the body.
-    double back(double t) => 13 + 3 * math.sin(math.pi * t) + grow;
+    double back(double t) => 15 + 3 * math.sin(math.pi * t) + grow;
     double belly(double t) =>
-        18 + 4 * math.sin(math.pi * (t * 0.9 + 0.05)) + t * 7 + grow;
+        20 + 5 * math.sin(math.pi * (t * 0.9 + 0.05)) + t * 6 + grow;
 
     const n = 10;
     final top = <Offset>[];
@@ -410,7 +410,8 @@ class DogPainter extends CustomPainter {
     // Far ear sits behind the skull in profile; both ears frame the face when
     // the dog looks at the viewer.
     final farEarRoot = Offset(_lerp(r * 0.25, r * 0.78, t), -r * 0.62);
-    _drawEar(canvas, farEarRoot, -0.35 + s.earFar * 0.8 - t * 0.5, r, far: true);
+    // Facing the viewer, both ears hang down the sides of the head.
+    _drawEar(canvas, farEarRoot, _lerp(-0.35, -0.12, t) + s.earFar * 0.8, r, far: true);
 
     // Skull.
     final skull = Rect.fromCenter(
@@ -550,7 +551,7 @@ class DogPainter extends CustomPainter {
 
     // Near ear hangs over the side of the head.
     final nearEarRoot = Offset(_lerp(-r * 0.35, -r * 0.78, t), -r * 0.6);
-    _drawEar(canvas, nearEarRoot, 0.25 + s.earNear * 0.8 + t * 0.35, r, far: false);
+    _drawEar(canvas, nearEarRoot, _lerp(0.25, 0.12, t) + s.earNear * 0.8, r, far: false);
 
     canvas.restore();
   }

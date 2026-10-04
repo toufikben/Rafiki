@@ -218,9 +218,9 @@ class DogProportions {
   static const double hipHeight = 54;
 
   /// Socket x positions, relative to the dog's centre.
-  static const double shoulderX = 36;
-  static const double hipX = -38;
+  static const double shoulderX = 30;
+  static const double hipX = -30;
 
-  static const double tailSegment = 9.5;
+  static const double tailSegment = 7.5;
   static const int tailSegments = 6;
 }
