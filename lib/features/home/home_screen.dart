@@ -33,6 +33,7 @@ import '../chat/chat_screen.dart';
 import '../settings/settings_screen.dart';
 import '../wellbeing/wellbeing_screen.dart';
 import 'care_reminders.dart';
+import 'fetch_game.dart';
 import 'manual_test_controls.dart';
 import 'pet_status_hud.dart';
 
@@ -81,6 +82,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   StreamSubscription<PetEvent>? _events;
   bool _active = true;
   bool _ramadan = false;
+  final FetchGame _fetch = FetchGame();
+  final ValueNotifier<int> _ballTick = ValueNotifier<int>(0);
   bool _manualControlsEnabled = false;
   String _manualMood = 'neutral';
   Size _viewport = Size.zero;
@@ -148,6 +151,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _legacyClock.dispose();
     _remarks.stop();
     _motion.dispose();
+    _ballTick.dispose();
     _petHitRegion.dispose();
     _speech.dispose();
     _dogAudio.dispose();
@@ -181,6 +185,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
     _dogAudio.tick(behavior: decision.type, speed: decision.speed);
     ref.read(petProvider.notifier).movePet(decision, delta);
+    _stepFetch(dt, pet);
+  }
+
+  /// Fetch overrides where the dog is heading until the ball is back.
+  void _stepFetch(double dt, PetState pet) {
+    if (!_fetch.active) return;
+    final target = _fetch.step(
+      dt,
+      Offset(pet.posX, pet.posY),
+      onPhase: (phase) {
+        switch (phase) {
+          case FetchPhase.lying:
+            _dogAudio.cue(DogCue.bark, 0);
+          case FetchPhase.carried:
+            _dogAudio.cue(DogCue.yip, 0);
+          case FetchPhase.dropped:
+            _brain.react('pet');
+            ref.read(petProvider.notifier).applyHabit((p) {
+              p.happiness = math.min(1.0, p.happiness + 0.05);
+              p.experiencePoints += 2;
+            });
+            _showToast('+2 XP');
+          default:
+            break;
+        }
+      },
+    );
+    if (target != null) {
+      _cursorWorld = target;
+      _engine.force(
+        BehaviorType.followingCursor,
+        const Duration(milliseconds: 400),
+      );
+    }
+    _ballTick.value++;
   }
 
   Offset _worldNormalized(PetState pet) => Offset(
@@ -225,7 +264,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         case 'drink':
           _engine.force(BehaviorType.eating, const Duration(seconds: 3));
         case 'play':
-          _engine.force(BehaviorType.playing, const Duration(seconds: 5));
+          final p = ref.read(petProvider);
+          if (p != null && p.species == PetSpecies.dog && !_fetch.active) {
+            // Playing is a real game of fetch for the dog.
+            _fetch.throwBall(
+              worldWidth: BehaviorEngine.worldWidth,
+              worldHeight: BehaviorEngine.worldHeight,
+            );
+          } else {
+            _engine.force(BehaviorType.playing, const Duration(seconds: 5));
+          }
         case 'clean':
           _engine.force(BehaviorType.idle, const Duration(seconds: 2));
       }
@@ -496,6 +544,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 )
               else
                 _LegacyPet(pet: pet, clock: _legacyClock, motion: _motion),
+              IgnorePointer(
+                child: CustomPaint(
+                  painter: FetchBallPainter(
+                    game: _fetch,
+                    facingLeft: () => _brain.facing < 0,
+                    repaint: _ballTick,
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              ),
               Positioned(
                 top: 10,
                 left: 12,
