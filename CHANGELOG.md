@@ -1,6 +1,32 @@
 # Changelog
 
-## Unreleased — Android vertical slice
+## 2.0.0 — Rafiki v2
+
+### Fixed
+
+- Needs now decay while the app is open (live 1 s ticks were truncated to zero minutes).
+- Energy recovers through a real sleep cycle; the pet sleeps through the night; offline catch-up is capped at 48 h.
+- Learned interactions now change behaviour (action and behaviour keys never matched).
+- Model export no longer blocks the Android main thread (ANR); partial exports are cleaned up.
+- Release builds: signing from key.properties/env, R8 keep rules, versionCode from pubspec.
+- Removed the untrusted `us.aws.cdn.co` model redirect host; downloads are SHA-256 verified.
+
+### Added
+
+- New procedural dog: IK legs with planted feet, walk/trot/gallop, postures (sit, lie, sleep, play bow, beg, crouch, dangle), idle habits, eating/drinking with bowls, touch reactions, fetch.
+- Synthesized foley sound set and gait-synced footsteps.
+- Chat screen: streaming replies, long-term memory, voice input and spoken replies.
+- Pet brain page (LFM2.5 1.2B default, Gemma 4 E2B, LFM2.5 230M, Qwen3 0.6B).
+- AI-written jokes with an offline fallback.
+- My day: water with the pet, mood check-in, focus sessions, bedtime; Arabic-only Ramadan mode.
+- Floating pet that walks across the screen and peeks from edges; home-screen widget.
+- Premium paywall with restore; UMP consent; rewarded ads only; smart care reminders.
+
+### Removed
+
+- The old flat dog renderer and the retired 3D documentation.
+
+## 1.0.0 — Android vertical slice
 
 ### Added
 
