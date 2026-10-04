@@ -127,7 +127,24 @@ class AudioService {
 
   static Future<void> playDogBark({double pan = 0}) async {
     if (!_cooldowns.allow('bark', _minBarkGap)) return;
-    await _playOneShot('sounds/dog_bark.mp3', volume: 0.8, pan: pan);
+    // Four real barks (CC0 recordings), never the same one twice in a row.
+    await _playOneShot(_variant('bark', 4), volume: 0.8, pan: pan);
+  }
+
+  static final Map<String, int> _lastVariant = <String, int>{};
+
+  /// One of [count] numbered recordings, avoiding an immediate repeat.
+  static String _variant(String name, int count) {
+    var pick = 1 + _rng.nextInt(count);
+    if (count > 1 && pick == _lastVariant[name]) pick = pick % count + 1;
+    _lastVariant[name] = pick;
+    return 'sounds/dog/${name}_$pick.wav';
+  }
+
+  /// A short playful growl: irritation, never menace.
+  static Future<void> playDogGrowl({double pan = 0}) async {
+    if (!_cooldowns.allow('growl', _minBarkGap)) return;
+    await _playOneShot('sounds/dog/growl.wav', volume: 0.6, pan: pan);
   }
 
   static Future<void> playDogTouch() async {
@@ -145,7 +162,7 @@ class AudioService {
 
   static Future<void> playDogWhine({double pan = 0}) async {
     if (!_cooldowns.allow('whine', _minWhineGap)) return;
-    await _playOneShot('sounds/dog_whine.mp3', volume: 0.55, pan: pan);
+    await _playOneShot('sounds/dog/howl.wav', volume: 0.5, pan: pan);
   }
 
   static Future<void> playDogSteps({required bool running}) async {
@@ -179,7 +196,7 @@ class AudioService {
         return playDogBark(pan: pan);
       case DogCue.yip:
         if (!_cooldowns.allow('yip', const Duration(milliseconds: 900))) return;
-        return _playOneShot('sounds/dog/yip.wav', volume: 0.6, pan: pan);
+        return _playOneShot(_variant('yip', 3), volume: 0.6, pan: pan);
       case DogCue.whine:
         return playDogWhine(pan: pan);
       case DogCue.happy:
@@ -210,11 +227,11 @@ class AudioService {
         return _playOneShot('sounds/dog/boop.wav', volume: 0.5, pan: pan,
             pitchJitter: 0.15);
       case DogCue.pantOn:
-        return _startBodyLoop('sounds/dog_panting.mp3', volume: 0.32);
+        return _startBodyLoop('sounds/dog/pant.wav', volume: 0.32);
       case DogCue.snoreOn:
         return _startBodyLoop('sounds/dog/snore.wav', volume: 0.3);
       case DogCue.pantOff:
-        if (_bodyLoop == 'sounds/dog_panting.mp3') return _stopBodyLoop();
+        if (_bodyLoop == 'sounds/dog/pant.wav') return _stopBodyLoop();
       case DogCue.snoreOff:
         if (_bodyLoop == 'sounds/dog/snore.wav') return _stopBodyLoop();
     }
@@ -291,7 +308,9 @@ class DogAudioController {
 
     switch (emotion.voice) {
       case PetVocalization.bark:
-        unawaited(AudioService.playDogBark());
+        unawaited(emotion == PetEmotion.anger
+            ? AudioService.playDogGrowl()
+            : AudioService.playDogBark());
       case PetVocalization.whine:
         unawaited(AudioService.playDogWhine());
       case PetVocalization.happy:

@@ -1,15 +1,32 @@
-# Dog interactive sound assets
+# Dog sound assets
 
-The dog sound assets in this directory were generated as original non-musical sound effects for this application. They are used as short Foley clips and a pair of loopable body-sound beds. The app does not treat them as speech or music.
+All dog sounds live in `assets/sounds/dog/`. They come from two places.
 
-| File | Runtime role | Playback policy |
+## Real recordings (CC0 1.0 — public domain)
+
+Recorded by **Joseph Sardin** and published on **BigSoundBank** under CC0.
+No attribution is required; it is given here as a courtesy. The files were cut
+into single sounds, resampled to 22.05 kHz mono and normalised with
+`tool/wavlib.js`.
+
+| App file | Source recording | Use |
 |---|---|---|
-| `dog_breathing.mp3` | Calm breathing during idle, walking, and sleep | Dedicated looping body channel with low volume |
-| `dog_panting.mp3` | Excited breathing during play and running | Dedicated looping body channel; volume follows movement speed |
-| `dog_bark.mp3` | Friendly bark on celebration and selected interactions | One-shot channel with a three-second cooldown |
-| `dog_whine.mp3` | Gentle emotional response during begging, hiding, or clean interaction | One-shot channel with a five-second cooldown |
-| `dog_steps.mp3` | Small paw-step group for walking and running | Dedicated step channel with cadence throttling |
+| `bark_1.wav` … `bark_4.wav` | [Small dog barking (0612)](https://bigsoundbank.com/small-dog-barking-s0612.html) | Barks; a random one each time, never twice in a row |
+| `yip_1.wav` … `yip_3.wav` | [Small dog barking (0612)](https://bigsoundbank.com/small-dog-barking-s0612.html) | Short yaps (jumps, picking up the ball) |
+| `growl.wav` | [Barking of a Spitz (0682)](https://bigsoundbank.com/barking-of-a-spitz-s0682.html) | Playful irritation |
+| `howl.wav` | [Dog singing #1 (2450)](https://bigsoundbank.com/dog-singing-1-s2450.html) | Sadness, longing (the whine cue) |
+| `pant.wav` | [Dogs Breathing (1547)](https://bigsoundbank.com/dogs-breathing-s1547.html) | Panting loop after running and play |
 
-The audio mixer intentionally keeps body loops, steps, and one-shot reactions on separate `audioplayers` instances. This prevents a bark or step clip from cutting off breathing. Sounds are enabled only when the pet species is identified as dog, puppy, or the Arabic equivalent `كلب`; other pets keep the existing generic purr/meow/happy sounds.
+## Synthesized foley (original, no third-party rights)
 
-All playback is local and offline. The generated assets are application sound effects, not claims of recordings from a named animal or a licensed third-party library.
+Generated from oscillators and filtered noise by `tool/gen_sounds.js`:
+`step_1..3`, `happy_huff`, `sniff`, `crunch`, `lap`, `shake`, `yawn`, `thud`,
+`sparkle`, `boop`, `snore`.
+
+## Playback policy
+
+Body loops (panting, snoring), footsteps and one-shots use separate
+`audioplayers` instances; one-shots rotate through a pool of three players so
+they do not cut each other off. Each one-shot gets a slight random pitch and
+is panned to where the dog stands. Footsteps are triggered by the gait itself,
+one per paw contact.
