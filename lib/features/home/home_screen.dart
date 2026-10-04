@@ -28,6 +28,7 @@ import '../../services/ad_service.dart';
 import '../../services/audio_service.dart';
 import '../../providers/habits_provider.dart';
 import '../../services/home_widget_service.dart';
+import '../../services/purchase_service.dart';
 import '../../wellbeing/steps_service.dart';
 import '../../services/interaction_sounds.dart';
 import '../../services/notification_service.dart';
@@ -484,6 +485,50 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
   }
 
+  /// Golden treat: free once a day with AnimAi+, otherwise for a rewarded
+  /// video the user chooses to watch. Never shown unasked.
+  Future<void> _goldenTreat() async {
+    final l10n = AppLocalizations.of(context)!;
+    final habits = ref.read(habitsProvider);
+    await habits.load();
+    if (!mounted) return;
+    if (PurchaseService.isPremium) {
+      if (habits.treatUsedToday) return;
+      await habits.markTreat();
+      _giveTreat();
+      return;
+    }
+    final watch = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.auto_awesome, color: Color(0xFFFFC94A), size: 40),
+        title: Text(l10n.rewardTreat),
+        content: Text(l10n.rewardTreatDesc),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.notNow),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.allow),
+          ),
+        ],
+      ),
+    );
+    if (watch == true) AdService.showRewarded(onReward: _giveTreat);
+  }
+
+  void _giveTreat() {
+    if (!mounted) return;
+    giveGoldenTreat(ref);
+    _brain.react('feed');
+    _brain.particles.sparkles(_brain.skeleton.headCenter, count: 12);
+    _engine.force(BehaviorType.eating, const Duration(seconds: 4));
+    _showToast('+15 XP');
+    setState(() {});
+  }
+
   void _openChat() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const ChatScreen()),
@@ -631,6 +676,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         )
                       : region,
                   viewport: _viewport,
+                ),
+              ),
+              Positioned(
+                right: 12,
+                bottom: 12,
+                child: _GoldenTreatButton(
+                  premiumAvailable: PurchaseService.isPremium &&
+                      !ref.read(habitsProvider).treatUsedToday,
+                  onTap: _goldenTreat,
                 ),
               ),
               for (final toast in _toasts)
@@ -1123,6 +1177,42 @@ class _FloatingToastState extends State<_FloatingToast>
                   fontSize: 16,
                   shadows: [Shadow(blurRadius: 4, color: Colors.black54)],
                 ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// A small golden bone: appears only when a treat can actually be given.
+class _GoldenTreatButton extends StatelessWidget {
+  const _GoldenTreatButton({required this.premiumAvailable, required this.onTap});
+
+  final bool premiumAvailable;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: AdService.rewardReady,
+      builder: (context, adReady, _) {
+        if (!premiumAvailable && !adReady) return const SizedBox.shrink();
+        return Semantics(
+          button: true,
+          label: AppLocalizations.of(context)!.rewardTreat,
+          child: Material(
+            color: const Color(0x33FFC94A),
+            shape: const CircleBorder(
+              side: BorderSide(color: Color(0xAAFFC94A)),
+            ),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: const Padding(
+                padding: EdgeInsets.all(10),
+                child: Icon(Icons.auto_awesome, color: Color(0xFFFFC94A)),
               ),
             ),
           ),

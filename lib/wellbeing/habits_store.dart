@@ -45,6 +45,17 @@ class HabitsStore extends ChangeNotifier {
   int? _lastCounter;
   int _walksCredited = 0;
 
+  String _treatDay = '';
+
+  /// Premium includes one free golden treat a day.
+  bool get treatUsedToday => _treatDay == _dayKey(_clock());
+
+  Future<void> markTreat() async {
+    await load();
+    _treatDay = _dayKey(_clock());
+    await _save();
+  }
+
   /// The user turned on walks from the step counter.
   bool stepsEnabled = false;
 
@@ -143,6 +154,7 @@ class HabitsStore extends ChangeNotifier {
           _lastCounter = (j['stepsCounter'] as num?)?.toInt();
           _walksCredited = (j['walks'] as num?)?.toInt() ?? 0;
           stepsEnabled = j['stepsEnabled'] == true;
+          _treatDay = '${j['treatDay'] ?? ''}';
           _moods
             ..clear()
             ..addAll((j['moods'] as List? ?? const [])
@@ -174,6 +186,7 @@ class HabitsStore extends ChangeNotifier {
         'stepsCounter': _lastCounter,
         'walks': _walksCredited,
         'stepsEnabled': stepsEnabled,
+        'treatDay': _treatDay,
         'moods': _moods.map((m) => m.toJson()).toList(),
       }));
     } catch (error) {
@@ -239,6 +252,7 @@ class HabitsStore extends ChangeNotifier {
     _lastCounter = null;
     _walksCredited = 0;
     stepsEnabled = false;
+    _treatDay = '';
     notifyListeners();
     try {
       final file = await _file();
