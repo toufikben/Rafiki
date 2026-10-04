@@ -156,8 +156,25 @@ class DogStageState extends State<DogStage>
       }
     }
 
-    widget.hitRegion.value = layout.bodyRect.shift(Offset(0, -_height));
+    widget.hitRegion.value = _skeletonRect(layout).shift(Offset(0, -_height));
     _frame.value++;
+  }
+
+  /// The touch box from the skeleton actually drawn this frame (sitting,
+  /// lying, jumping, carried), with a fingertip's worth of padding.
+  Rect _skeletonRect(FlatPetLayout layout) {
+    final b = widget.brain.skeleton.bounds;
+    final scale = layout.bodyWidth / FlatPetLayout.designWidth;
+    final facing = widget.brain.facing;
+    final x1 = layout.feet.dx + b.left * scale * facing;
+    final x2 = layout.feet.dx + b.right * scale * facing;
+    final rect = Rect.fromLTRB(
+      math.min(x1, x2),
+      layout.feet.dy + b.top * scale,
+      math.max(x1, x2),
+      layout.feet.dy + b.bottom * scale,
+    );
+    return rect.inflate(math.max(8.0, 14 * scale));
   }
 
   Offset _toLocal(Offset viewportPoint) {
