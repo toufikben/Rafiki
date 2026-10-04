@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Your companion on the home screen</string>
+    <string name="widget_feed">Feed</string>
+    <string name="widget_pet_image">Your pet</string>
+</resources>

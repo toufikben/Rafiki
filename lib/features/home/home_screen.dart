@@ -26,6 +26,7 @@ import '../../render/pet_2d/pet_speech_bubble.dart';
 import '../../render/pet_painter.dart';
 import '../../services/ad_service.dart';
 import '../../services/audio_service.dart';
+import '../../services/home_widget_service.dart';
 import '../../services/interaction_sounds.dart';
 import '../../services/notification_service.dart';
 import '../../services/remark_ticker.dart';
@@ -80,6 +81,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// Floating "+5 XP" labels.
   final List<_Toast> _toasts = <_Toast>[];
   StreamSubscription<PetEvent>? _events;
+  StreamSubscription<Uri?>? _widgetClicks;
   bool _active = true;
   bool _ramadan = false;
   final FetchGame _fetch = FetchGame();
@@ -103,6 +105,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _events = ref.read(petProvider.notifier).events.listen(_onPetEvent);
     _remarks.start();
     _startLegacyIfNeeded();
+    unawaited(_handleWidgetLaunch());
+    _widgetClicks = HomeWidgetService.clicks.listen((uri) {
+      if (uri?.host == HomeWidgetService.feedHost) _perform('feed');
+    });
     Database.getSettings().then((s) {
       if (mounted) setState(() => _ramadan = s.ramadanMode);
     }).catchError((_) {});
@@ -127,7 +133,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _legacyClock.stop();
     unawaited(AudioService.stopAll());
     final pet = ref.read(petProvider);
-    if (pet != null) unawaited(_scheduleReminders(pet));
+    if (pet != null) {
+      unawaited(_scheduleReminders(pet));
+      unawaited(_updateWidget(pet, force: true));
+    }
+  }
+
+  Future<void> _updateWidget(PetState pet, {bool force = false}) async {
+    final l10n = await ref.read(petProvider.notifier).localizations();
+    await HomeWidgetService.update(pet, l10n, force: force);
+  }
+
+  /// Opened from the widget's Feed button: feed once the screen is up.
+  Future<void> _handleWidgetLaunch() async {
+    if (await HomeWidgetService.launchedToFeed() && mounted) {
+      await _perform('feed');
+    }
   }
 
   @override
@@ -147,6 +168,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   void dispose() {
     _events?.cancel();
+    _widgetClicks?.cancel();
     _legacyTimer?.cancel();
     _legacyClock.dispose();
     _remarks.stop();
@@ -282,6 +304,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     unawaited(_say(outcome.action, outcome));
     unawaited(_maybeAskForNotifications());
     unawaited(_refreshOverlay());
+    final pet = ref.read(petProvider);
+    if (pet != null) unawaited(_updateWidget(pet));
   }
 
   /// The floating pet re-reads the saved pet when told to.
