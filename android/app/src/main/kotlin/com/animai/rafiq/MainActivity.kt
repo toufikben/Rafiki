@@ -1,7 +1,10 @@
 package com.animai.rafiq
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.ContentValues
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
@@ -20,6 +23,7 @@ class MainActivity : FlutterActivity() {
     private val vaultChannel = "rafiq/model_vault"
     private val vaultDir = "RafiqModels"
     private val permissionsChannel = "rafiq/permissions"
+    private val systemChannel = "rafiq/system"
     private var pendingActivityResult: MethodChannel.Result? = null
     private val activityRequestCode = 4711
 
@@ -47,6 +51,31 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, systemChannel)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    // ACTION_DIAL only opens the dialer with the number typed
+                    // in; the user presses call. No CALL_PHONE permission.
+                    "dial" -> startSafely(
+                        Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + (call.argument<String>("number") ?: ""))),
+                        result,
+                    )
+                    "openUrl" -> startSafely(
+                        Intent(Intent.ACTION_VIEW, Uri.parse(call.argument<String>("url") ?: "")),
+                        result,
+                    )
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun startSafely(intent: Intent, result: MethodChannel.Result) {
+        try {
+            startActivity(intent)
+            result.success(true)
+        } catch (e: ActivityNotFoundException) {
+            result.success(false)
+        }
     }
 
     /// Step counting needs ACTIVITY_RECOGNITION on Android 10+; asked only

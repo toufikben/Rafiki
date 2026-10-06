@@ -282,6 +282,15 @@ class DogBrain {
 
   void feel(PetEmotion value) => _emotion = value;
 
+  /// No fidgeting on its own (breathing together, calm corner).
+  bool quiet = false;
+
+  /// Settles into [posture] for [seconds] while idle.
+  void settle(DogPosture posture, {double seconds = 20}) {
+    _idlePosture = posture;
+    _idlePostureLeft = seconds;
+  }
+
   void flash(PetEmotion value, {double seconds = 2.0}) {
     _flash = value;
     _flashLeft = seconds;
@@ -521,7 +530,7 @@ class DogBrain {
       return;
     }
     // Only an idle dog fidgets on its own.
-    final idle = _behavior == BehaviorType.idle && !_pickedUp;
+    final idle = _behavior == BehaviorType.idle && !_pickedUp && !quiet;
     if (!idle) {
       _nextIdleAction = math.max(_nextIdleAction, 2.5);
       return;

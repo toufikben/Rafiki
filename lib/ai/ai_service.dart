@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:math';
 
 import '../core/models/pet_state.dart';
 import '../l10n/app_localizations.dart';
 import 'chat_language.dart';
 import 'chat_memory.dart';
+import 'joke_book.dart';
 import 'learning_profile.dart';
 import 'local_chat_service.dart';
 
@@ -13,13 +15,17 @@ import 'local_chat_service.dart';
 /// model when there is one; long-term memory and AI-written jokes sit on top.
 /// Nothing here talks to a server.
 class AIService {
-  AIService({ChatMemory? memory, LocalChatService? chat})
+  AIService({ChatMemory? memory, LocalChatService? chat, JokeBook? jokes})
       : memory = memory ?? ChatMemory(),
+        jokes = jokes ?? JokeBook(),
         _localChat = chat ?? LocalChatService();
 
   final Random _random = Random();
   final LocalChatService _localChat;
   final ChatMemory memory;
+
+  /// Every joke told, so none is told twice.
+  final JokeBook jokes;
   bool _ready = false;
 
   /// AI joke cache: one line generated in the background, served once.
@@ -28,7 +34,7 @@ class AIService {
 
   /// Minimum spacing between two AI-generated jokes. Generation runs on the
   /// CPU and competes with the animation, so it is rationed.
-  static const Duration jokeInterval = Duration(minutes: 8);
+  static const Duration jokeInterval = Duration(minutes: 3);
 
   bool get isReady => _ready;
   LocalChatService get localChat => _localChat;
@@ -39,6 +45,7 @@ class AIService {
     // loading can only fail by killing the process (uncatchable), so it
     // must never run at startup. The first chat message opens the session.
     await memory.load();
+    await jokes.load();
   }
 
   bool get localModelAvailable => _localChat.hasActiveModel;
@@ -53,6 +60,17 @@ class AIService {
   }) async* {
     await memory.load();
     await memory.add(ChatMessage(fromUser: true, text: text));
+    // A joke request is answered by the joke book, so the joke is new.
+    if (JokeBook.asksForJoke(text)) {
+      final detected = ChatLanguageDetector.detect(text);
+      final arabic = detected == ChatLanguage.unknown
+          ? userLanguage == 'ar'
+          : detected == ChatLanguage.arabic;
+      final joke = await tellJoke(pet: pet, arabic: arabic, preferGpu: preferGpu);
+      yield joke;
+      await memory.add(ChatMessage(fromUser: false, text: joke));
+      return;
+    }
     var last = '';
     await for (final value in _localChat.stream(
       pet: pet,
@@ -222,7 +240,38 @@ class AIService {
   String? takeAiJoke() {
     final joke = _pendingJoke;
     _pendingJoke = null;
+    if (joke != null) unawaited(jokes.remember(joke));
     return joke;
+  }
+
+  /// A joke never told before: the ready AI one, a fresh one from the model,
+  /// or the next one from the built-in bank.
+  Future<String> tellJoke({
+    required PetState pet,
+    required bool arabic,
+    bool preferGpu = false,
+  }) async {
+    await jokes.load();
+    final ready = takeAiJoke();
+    if (ready != null) return ready;
+    if (_localChat.hasActiveModel && !_localChat.isGenerating) {
+      for (var attempt = 0; attempt < 2; attempt++) {
+        final joke = await _localChat.oneShot(
+          instruction: jokes.aiInstruction(
+            petName: pet.name,
+            arabic: arabic,
+            userName: memory.userName,
+          ),
+          language: arabic ? ChatLanguage.arabic : ChatLanguage.english,
+          preferGpu: preferGpu,
+        );
+        if (joke != null && jokes.isFresh(joke)) {
+          await jokes.remember(joke);
+          return joke;
+        }
+      }
+    }
+    return jokes.tellFromBank(arabic: arabic);
   }
 
   /// Generates the next joke in the background when allowed: a model is
@@ -238,26 +287,18 @@ class AIService {
     final last = _lastJokeAttempt;
     if (last != null && now.difference(last) < jokeInterval) return;
     _lastJokeAttempt = now;
-    final user = memory.userName;
-    final topics = arabic
-        ? ['الطعام', 'النوم', 'القطط', 'المدرسة', 'الهاتف', 'المطر', 'العظام', 'الكرة']
-        : ['food', 'naps', 'cats', 'school', 'phones', 'rain', 'bones', 'balls'];
-    final topic = topics[_random.nextInt(topics.length)];
-    final instruction = arabic
-        ? 'أنت ${pet.name}، حيوان أليف مرح. قل نكتة قصيرة جداً ولطيفة '
-            'ومناسبة للأطفال عن $topic، بالعربية الفصحى البسيطة، في جملة '
-            'أو جملتين فقط${user != null ? '، وخاطب صاحبك $user' : ''}. '
-            'اكتب النكتة فقط.'
-        : 'You are ${pet.name}, a playful pet. Tell one very short, cute, '
-            'child-friendly joke about $topic in English, one or two '
-            'sentences${user != null ? ', addressed to your person $user' : ''}. '
-            'Write only the joke.';
+    await jokes.load();
     final joke = await _localChat.oneShot(
-      instruction: instruction,
+      instruction: jokes.aiInstruction(
+        petName: pet.name,
+        arabic: arabic,
+        userName: memory.userName,
+      ),
       language: arabic ? ChatLanguage.arabic : ChatLanguage.english,
       preferGpu: preferGpu,
     );
-    if (joke != null) _pendingJoke = joke;
+    // A joke too close to one already told is thrown away.
+    if (joke != null && jokes.isFresh(joke)) _pendingJoke = joke;
   }
 
   Future<void> dispose() async {

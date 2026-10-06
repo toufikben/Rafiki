@@ -217,6 +217,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       final notifier = ref.read(petProvider.notifier);
       await notifier.ai.memory.clear();
       await ref.read(habitsProvider).clear();
+      await ref.read(plannerProvider).clear();
+      await notifier.ai.jokes.clear();
       await notifier.deleteAllData();
       if (context.mounted) {
         Navigator.of(context).popUntil((route) => route.isFirst);

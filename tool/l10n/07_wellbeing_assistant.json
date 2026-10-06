@@ -1,0 +1,312 @@
+{
+  "supportTitle": {
+    "en": "You are not alone",
+    "ar": "لست وحدك"
+  },
+  "supportSubtitle": {
+    "en": "People who can help, right now",
+    "ar": "أشخاص يمكنهم المساعدة الآن"
+  },
+  "supportIntro": {
+    "en": "What you feel matters, and so do you. {name} is right here with you, but a real person can help in ways a little pet cannot. Please reach out to someone you trust, or to one of these lines.",
+    "ar": "ما تشعر به مهم، وأنت مهم جداً. {name} هنا بجانبك، لكن الإنسان يستطيع أن يساعدك بطرق لا يقدر عليها حيوان صغير. تواصل من فضلك مع شخص تثق به، أو مع أحد هذه الأرقام.",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "supportEmergency": {
+    "en": "If you might hurt yourself or you are in danger now, call {number}.",
+    "ar": "إذا كنت قد تؤذي نفسك أو كنت في خطر الآن، اتصل بالرقم {number}.",
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "supportCall": {
+    "en": "Call {number}",
+    "ar": "اتصل بـ {number}",
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "supportDirectory": {
+    "en": "Find a free helpline in your country",
+    "ar": "ابحث عن خط مساعدة مجاني في بلدك"
+  },
+  "supportTrusted": {
+    "en": "You can also call or message a friend or family member and simply say: I'm not okay, can we talk?",
+    "ar": "يمكنك أيضاً أن تتصل بصديق أو أحد أفراد عائلتك أو تراسله وتقول ببساطة: لست بخير، هل يمكننا أن نتحدث؟"
+  },
+  "supportDisclaimer": {
+    "en": "{name} is a friendly companion, not a doctor or a therapist, and cannot replace professional help.",
+    "ar": "{name} للرفقة والمرح، وهذا التطبيق ليس طبيباً ولا معالجاً نفسياً، ولا يغني عن المساعدة المتخصصة.",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "supportCardText": {
+    "en": "I'm here with you. Would you like some help?",
+    "ar": "أنا هنا معك. هل تريد بعض المساعدة؟"
+  },
+  "supportGetHelp": {
+    "en": "Get support",
+    "ar": "اطلب الدعم"
+  },
+  "crisisReplyDanger": {
+    "en": "Thank you for telling me. You matter so much to me. I'm only a little pet and I can't keep you safe the way a person can, so please talk to someone right now. I've opened a page with people who can help. {name} is staying right here with you. 💛",
+    "ar": "شكراً لأنك أخبرتني. أنت مهم جداً بالنسبة لي. أنا مجرد حيوان صغير ولا أستطيع حمايتك كما يستطيع إنسان، لذلك تحدث من فضلك مع شخص الآن. فتحت لك صفحة فيها من يستطيع المساعدة، و{name} هنا بجانبك دائماً. 💛",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "crisisReplyDistress": {
+    "en": "That sounds really heavy. {name} is right here with you. Do you want to breathe together for a minute, or tell me what happened?",
+    "ar": "يبدو هذا ثقيلاً جداً. {name} هنا بجانبك. هل تريد أن نتنفس معاً دقيقة، أو تحكي لي ما حدث؟",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "calmTitle": {
+    "en": "Calm down together",
+    "ar": "لنهدأ معاً"
+  },
+  "calmNow": {
+    "en": "I feel anxious right now",
+    "ar": "أشعر بالقلق الآن"
+  },
+  "calmNowDesc": {
+    "en": "Breathe with {name} or come back to the present, in one minute.",
+    "ar": "تنفّس مع {name} أو عُد إلى اللحظة الحاضرة، في دقيقة واحدة.",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "breathTitle": {
+    "en": "Breathe with {name}",
+    "ar": "تنفّس مع {name}",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "breathSubtitle": {
+    "en": "Slow breathing calms the body in about a minute",
+    "ar": "التنفس البطيء يهدّئ الجسم في دقيقة تقريباً"
+  },
+  "breathShort": {
+    "en": "Breathe",
+    "ar": "لنتنفس"
+  },
+  "breathIn": {
+    "en": "Breathe in",
+    "ar": "شهيق"
+  },
+  "breathHold": {
+    "en": "Hold",
+    "ar": "احبس"
+  },
+  "breathOut": {
+    "en": "Breathe out",
+    "ar": "زفير"
+  },
+  "breathCalm": {
+    "en": "Calm (4·6)",
+    "ar": "هدوء (4·6)"
+  },
+  "breathBox": {
+    "en": "Box (4·4·4·4)",
+    "ar": "مربع (4·4·4·4)"
+  },
+  "breath478": {
+    "en": "Sleep (4·7·8)",
+    "ar": "نوم (4·7·8)"
+  },
+  "breathReady": {
+    "en": "Ready when you are",
+    "ar": "جاهز عندما تكون جاهزاً"
+  },
+  "breathStart": {
+    "en": "Start",
+    "ar": "ابدأ"
+  },
+  "breathStop": {
+    "en": "Stop",
+    "ar": "توقف"
+  },
+  "breathCycle": {
+    "en": "breath {current} of {total}",
+    "ar": "النَّفَس {current} من {total}",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "breathDone": {
+    "en": "Well done. {name} feels calmer too.",
+    "ar": "أحسنت. أنتما الآن أهدأ، أنت و{name}.",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "groundTitle": {
+    "en": "Here and now",
+    "ar": "هنا والآن"
+  },
+  "groundSubtitle": {
+    "en": "5-4-3-2-1: bring your mind back to the room",
+    "ar": "5-4-3-2-1: أعِد ذهنك إلى المكان الذي أنت فيه"
+  },
+  "groundSee": {
+    "en": "Name 5 things you can see",
+    "ar": "اذكر 5 أشياء تراها"
+  },
+  "groundTouch": {
+    "en": "Name 4 things you can touch",
+    "ar": "اذكر 4 أشياء يمكنك لمسها"
+  },
+  "groundHear": {
+    "en": "Name 3 things you can hear",
+    "ar": "اذكر 3 أشياء تسمعها"
+  },
+  "groundSmell": {
+    "en": "Name 2 things you can smell",
+    "ar": "اذكر شيئين يمكنك شمّهما"
+  },
+  "groundTaste": {
+    "en": "Name 1 thing you can taste",
+    "ar": "اذكر شيئاً واحداً تتذوقه"
+  },
+  "groundTapHint": {
+    "en": "Say each one in your head and tap a paw. {name} is counting with you.",
+    "ar": "قل كل واحد في سرّك واضغط على بصمة، و{name} معك في العدّ.",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "groundDone": {
+    "en": "You're here, right now, with {name}. Well done.",
+    "ar": "أنت هنا الآن مع {name}. أحسنت.",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "tasksTitle": {
+    "en": "Today with {name}",
+    "ar": "اليوم مع {name}",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "tasksEmpty": {
+    "en": "No tasks yet. Add one small thing for today.",
+    "ar": "لا مهام بعد. أضف شيئاً صغيراً لليوم."
+  },
+  "tasksHint": {
+    "en": "Add a small task…",
+    "ar": "أضف مهمة صغيرة…"
+  },
+  "taskDoneCheer": {
+    "en": "{name} is proud of you! +5 XP",
+    "ar": "أحسنت! {name} في غاية الفخر بك! +5 XP",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "taskAdded": {
+    "en": "Added to today's list: {what} ✅",
+    "ar": "أضفتها إلى قائمة اليوم: {what} ✅",
+    "placeholders": {
+      "what": {}
+    }
+  },
+  "remindersTitle": {
+    "en": "Reminders",
+    "ar": "التذكيرات"
+  },
+  "remindersHowTo": {
+    "en": "Tip: in the chat, say \"Remind me in 20 minutes to drink water\" or \"Add task call grandma\".",
+    "ar": "نصيحة: في الدردشة قل \"ذكرني بعد 20 دقيقة بشرب الماء\" أو \"أضف مهمة الاتصال بجدتي\"."
+  },
+  "reminderNotifTitle": {
+    "en": "{name} reminds you 🐾",
+    "ar": "تذكير من {name} 🐾",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "reminderSet": {
+    "en": "Got it! I'll remind you {when}: {what} ⏰",
+    "ar": "حسناً! سأذكّرك {when}: {what} ⏰",
+    "placeholders": {
+      "when": {},
+      "what": {}
+    }
+  },
+  "reminderTomorrowAt": {
+    "en": "tomorrow at {time}",
+    "ar": "غداً الساعة {time}",
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "chatSuggestRemind": {
+    "en": "Remind me in 10 minutes to stretch",
+    "ar": "ذكرني بعد 10 دقائق بالتمدد"
+  },
+  "chatSuggestTask": {
+    "en": "Add task ",
+    "ar": "أضف مهمة "
+  },
+  "gratitudeTitle": {
+    "en": "Gratitude bones",
+    "ar": "عظام الامتنان"
+  },
+  "gratitudeDesc": {
+    "en": "Write one good thing from today. {name} buries it like a treasure bone and digs it up for you on a hard day.",
+    "ar": "اكتب شيئاً جميلاً حدث اليوم. سيُدفن كعظمة ثمينة في حديقة {name}، ويخرج لك في يوم صعب.",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "gratitudeHint": {
+    "en": "Something good today…",
+    "ar": "شيء جميل اليوم…"
+  },
+  "gratitudeBury": {
+    "en": "Bury it",
+    "ar": "ادفنها"
+  },
+  "gratitudeBuried": {
+    "en": "{name} buried it carefully 🦴",
+    "ar": "عظمة جديدة في حديقة {name} 🦴",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "gratitudeCount": {
+    "en": "Bones buried: {count}",
+    "ar": "العظام المدفونة: {count}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gratitudeDig": {
+    "en": "Dig one up",
+    "ar": "احفر واحدة"
+  },
+  "gratitudeDugTitle": {
+    "en": "{name} dug up a memory for you",
+    "ar": "ذكرى جميلة من حديقة {name}",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "gratitudeThanks": {
+    "en": "Thank you",
+    "ar": "شكراً"
+  }
+}

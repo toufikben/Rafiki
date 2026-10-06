@@ -349,7 +349,10 @@ class LocalChatService {
             'person. Speak as the pet, in first person, in 1-2 short '
             'sentences. Never say you are an AI or a language model. ')
         ..write('Always reply in the same language the user writes in. ')
-        ..write('Keep it kind and safe for children. ');
+        ..write('Keep it kind and safe for children. ')
+        ..write('If your person is sad or stressed, listen, comfort them and '
+            'ask gently what happened; you may suggest breathing together or '
+            'talking to someone they trust. Never give medical advice. ');
       if (user != null) buffer.write('Your person is called $user. ');
       if (facts.isNotEmpty) buffer.write('Things you remember: $facts. ');
     } else {
@@ -360,7 +363,10 @@ class LocalChatService {
             'كحيوان أليف، بجملة أو جملتين قصيرتين فقط. لا تقل أبداً أنك '
             'ذكاء اصطناعي. ')
         ..write('رد دائماً بنفس لغة المستخدم، وبالعربية البسيطة إن كتب '
-            'بالعربية. كن لطيفاً ومناسباً للأطفال. ');
+            'بالعربية. كن لطيفاً ومناسباً للأطفال. ')
+        ..write('إذا كان صاحبك حزيناً أو متوتراً فاستمع إليه وواسِه واسأله '
+            'بلطف عما حدث، ويمكنك أن تقترح أن تتنفسا معاً أو أن يتحدث مع شخص '
+            'يثق به. لا تقدم نصائح طبية أبداً. ');
       if (user != null) buffer.write('اسم صاحبك $user. ');
       if (facts.isNotEmpty) buffer.write('أشياء تتذكرها عنه: $facts. ');
     }

@@ -449,7 +449,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       now: DateTime.now(),
       roll: roll,
     );
-    // When the pet chose to joke, an AI-written joke beats the canned one.
+    // When the pet chose to joke, it tells one it has never told: the
+    // model's if one is ready, otherwise the next from the joke bank.
     final isJoke = line != null &&
         (line == l10n.remarkJokeOne(pet.name) ||
             line == l10n.remarkJokeTwo(pet.name) ||
@@ -458,6 +459,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (isJoke) {
       final aiJoke = ai.takeAiJoke();
       if (aiJoke != null) return aiJoke;
+      if (ai.jokes.isLoaded) {
+        final joke = ai.jokes.nextFromBank(arabic: arabic);
+        unawaited(ai.jokes.remember(joke));
+        return joke;
+      }
     }
     return line;
   }

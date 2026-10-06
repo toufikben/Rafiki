@@ -5,11 +5,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ai/chat_memory.dart';
+import '../../assistant/reminder_parser.dart';
 import '../../data/database.dart';
 import '../../l10n/app_localizations.dart';
+import '../../providers/habits_provider.dart';
 import '../../providers/pet_provider.dart';
+import '../../services/notification_service.dart';
 import '../../services/voice_service.dart';
+import '../../wellbeing/crisis_guard.dart';
 import '../settings/settings_screen.dart';
+import '../wellbeing/breathing_screen.dart';
+import '../wellbeing/support_screen.dart';
 
 /// A real conversation with the pet: history that survives restarts, the
 /// reply appearing as it is written, voice in and out, and a view of what the
@@ -30,7 +36,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   bool _busy = false;
   bool _speak = true;
 
-  ChatMemory get _memory => ref.read(petProvider.notifier).ai.memory;
+  /// Set when a message sounded like distress or danger: the support card
+  /// stays above the input until the user closes it.
+  CrisisLevel _support = CrisisLevel.none;
+
+  /// Read once (first used in initState): `ref` may not be used in dispose,
+  /// and a throw there leaves this screen's provider subscriptions alive.
+  late final ChatMemory _memory = ref.read(petProvider.notifier).ai.memory;
 
   @override
   void initState() {
@@ -71,6 +83,62 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
   }
 
+  /// Answers without the model: safety replies and assistant commands.
+  Future<void> _answerLocally(String text, String reply) async {
+    await _memory.add(ChatMessage(fromUser: true, text: text));
+    await _memory.add(ChatMessage(fromUser: false, text: reply));
+    if (_speak) unawaited(_voice.speak(reply, arabic: _arabic));
+  }
+
+  /// Safety first, then reminders and tasks; true when handled here.
+  Future<bool> _handleLocally(String text, String name) async {
+    final l10n = AppLocalizations.of(context)!;
+    final crisis = CrisisGuard.detect(text);
+    if (crisis != CrisisLevel.none) {
+      final danger = crisis == CrisisLevel.danger;
+      await _answerLocally(
+        text,
+        danger ? l10n.crisisReplyDanger(name) : l10n.crisisReplyDistress(name),
+      );
+      if (!mounted) return true;
+      setState(() => _support = crisis);
+      if (danger) {
+        unawaited(Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const SupportScreen()),
+        ));
+      }
+      return true;
+    }
+    final command = AssistantParser.parse(text, DateTime.now());
+    switch (command) {
+      case ReminderCommand(:final at, :final what):
+        final reminder = await ref.read(plannerProvider).addReminder(at, what);
+        await NotificationService.requestPermission();
+        await NotificationService.scheduleOnce(
+          id: reminder.notificationId,
+          at: at,
+          title: l10n.reminderNotifTitle(name),
+          body: what,
+        );
+        if (!mounted) return true;
+        final now = DateTime.now();
+        final time = TimeOfDay.fromDateTime(at).format(context);
+        final sameDay =
+            at.year == now.year && at.month == now.month && at.day == now.day;
+        await _answerLocally(
+          text,
+          l10n.reminderSet(sameDay ? time : l10n.reminderTomorrowAt(time), what),
+        );
+        return true;
+      case TaskCommand(:final what):
+        await ref.read(plannerProvider).addTask(what);
+        await _answerLocally(text, l10n.taskAdded(what));
+        return true;
+      case null:
+        return false;
+    }
+  }
+
   Future<void> _send([String? preset]) async {
     final text = (preset ?? _input.text).trim();
     final pet = ref.read(petProvider);
@@ -78,6 +146,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     HapticFeedback.lightImpact();
     _input.clear();
     await _voice.stopSpeaking();
+    if (await _handleLocally(text, pet.name)) {
+      unawaited(ref.read(petProvider.notifier).stroke());
+      return;
+    }
     setState(() {
       _busy = true;
       _streaming = '';
@@ -305,15 +377,38 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 padding: const EdgeInsets.all(12),
                 child: Text(l10n.chatEmpty, textAlign: TextAlign.center),
               ),
+            if (_support != CrisisLevel.none)
+              _SupportCard(
+                text: l10n.supportCardText,
+                supportLabel: l10n.supportGetHelp,
+                breatheLabel: l10n.breathTitle(name),
+                onSupport: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const SupportScreen()),
+                ),
+                onBreathe: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const BreathingScreen()),
+                ),
+                onClose: () => setState(() => _support = CrisisLevel.none),
+              ),
             _Suggestions(
               enabled: !_busy,
               items: [
-                l10n.chatSuggestHowAreYou,
                 l10n.chatSuggestJoke,
+                l10n.chatSuggestHowAreYou,
+                l10n.chatSuggestRemind,
+                l10n.chatSuggestTask,
                 l10n.chatSuggestHungry,
                 l10n.chatSuggestLove,
               ],
-              onTap: _send,
+              onTap: (s) {
+                // Examples of commands go into the box to be edited first.
+                if (s == l10n.chatSuggestRemind || s == l10n.chatSuggestTask) {
+                  _input.text = s;
+                  _input.selection = TextSelection.collapsed(offset: s.length);
+                  return;
+                }
+                _send(s);
+              },
             ),
             _InputBar(
               controller: _input,
@@ -376,6 +471,66 @@ class _Bubble extends StatelessWidget {
                 ],
               )
             : Text(text, style: TextStyle(color: fg, fontSize: 15, height: 1.35)),
+      ),
+    );
+  }
+}
+
+class _SupportCard extends StatelessWidget {
+  const _SupportCard({
+    required this.text,
+    required this.supportLabel,
+    required this.breatheLabel,
+    required this.onSupport,
+    required this.onBreathe,
+    required this.onClose,
+  });
+  final String text;
+  final String supportLabel;
+  final String breatheLabel;
+  final VoidCallback onSupport;
+  final VoidCallback onBreathe;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+      color: const Color(0xFF3B2F55),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 6, 6, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.favorite_rounded, color: Color(0xFFFF8FA3), size: 20),
+                const SizedBox(width: 8),
+                Expanded(child: Text(text)),
+                IconButton(
+                  icon: const Icon(Icons.close, size: 18),
+                  onPressed: onClose,
+                ),
+              ],
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                FilledButton.tonalIcon(
+                  icon: const Icon(Icons.support_agent_rounded),
+                  label: Text(supportLabel),
+                  onPressed: onSupport,
+                ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.air_rounded),
+                  label: Text(breatheLabel),
+                  onPressed: onBreathe,
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

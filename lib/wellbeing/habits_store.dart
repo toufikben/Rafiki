@@ -21,6 +21,23 @@ class MoodEntry {
   }
 }
 
+/// One good thing the user wrote down: a "bone" the pet buries.
+class GratitudeEntry {
+  const GratitudeEntry(this.day, this.text);
+  final DateTime day;
+  final String text;
+
+  Map<String, dynamic> toJson() => {'d': day.toIso8601String(), 't': text};
+
+  static GratitudeEntry? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final d = DateTime.tryParse('${raw['d']}');
+    final t = raw['t'];
+    if (d == null || t is! String || t.trim().isEmpty) return null;
+    return GratitudeEntry(d, t);
+  }
+}
+
 String _dayKey(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
@@ -62,7 +79,9 @@ class HabitsStore extends ChangeNotifier {
   String _waterDay = '';
   int _waterCount = 0;
   final List<MoodEntry> _moods = <MoodEntry>[];
+  final List<GratitudeEntry> _gratitude = <GratitudeEntry>[];
   int focusSessions = 0;
+  int breathingSessions = 0;
 
   /// Minutes after midnight, or null when off.
   int? bedtimeMinutes;
@@ -77,6 +96,41 @@ class HabitsStore extends ChangeNotifier {
   int get waterToday => _waterDay == _dayKey(_clock()) ? _waterCount : 0;
 
   List<MoodEntry> get moods => List.unmodifiable(_moods);
+
+  List<GratitudeEntry> get gratitude => List.unmodifiable(_gratitude);
+
+  /// How many good things were written today.
+  int get gratitudeToday {
+    final key = _dayKey(_clock());
+    return _gratitude.where((g) => _dayKey(g.day) == key).length;
+  }
+
+  /// Buries a good thing; keeps the last 365.
+  Future<void> addGratitude(String text) async {
+    await load();
+    final t = text.trim();
+    if (t.isEmpty) return;
+    _gratitude.add(GratitudeEntry(_clock(), t));
+    if (_gratitude.length > 365) {
+      _gratitude.removeRange(0, _gratitude.length - 365);
+    }
+    await _save();
+  }
+
+  /// A past good thing to dig up, preferring ones not from today.
+  GratitudeEntry? digUp(int seed) {
+    if (_gratitude.isEmpty) return null;
+    final today = _dayKey(_clock());
+    final older = _gratitude.where((g) => _dayKey(g.day) != today).toList();
+    final pool = older.isEmpty ? _gratitude : older;
+    return pool[seed.abs() % pool.length];
+  }
+
+  Future<void> completeBreathing() async {
+    await load();
+    breathingSessions++;
+    await _save();
+  }
 
   int get stepsToday => _stepsDay == _dayKey(_clock()) ? _stepsToday : 0;
 
@@ -155,6 +209,12 @@ class HabitsStore extends ChangeNotifier {
           _walksCredited = (j['walks'] as num?)?.toInt() ?? 0;
           stepsEnabled = j['stepsEnabled'] == true;
           _treatDay = '${j['treatDay'] ?? ''}';
+          breathingSessions = (j['breathing'] as num?)?.toInt() ?? 0;
+          _gratitude
+            ..clear()
+            ..addAll((j['gratitude'] as List? ?? const [])
+                .map(GratitudeEntry.fromJson)
+                .whereType<GratitudeEntry>());
           _moods
             ..clear()
             ..addAll((j['moods'] as List? ?? const [])
@@ -188,6 +248,8 @@ class HabitsStore extends ChangeNotifier {
         'stepsEnabled': stepsEnabled,
         'treatDay': _treatDay,
         'moods': _moods.map((m) => m.toJson()).toList(),
+        'gratitude': _gratitude.map((g) => g.toJson()).toList(),
+        'breathing': breathingSessions,
       }));
     } catch (error) {
       debugPrint('Habits save failed: $error');
@@ -243,6 +305,8 @@ class HabitsStore extends ChangeNotifier {
     _waterDay = '';
     _waterCount = 0;
     _moods.clear();
+    _gratitude.clear();
+    breathingSessions = 0;
     focusSessions = 0;
     bedtimeMinutes = null;
     suhoorMinutes = null;

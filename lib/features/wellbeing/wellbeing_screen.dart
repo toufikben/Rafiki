@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../assistant/planner_store.dart';
 import '../../data/database.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/habits_provider.dart';
@@ -12,7 +13,10 @@ import '../../providers/pet_provider.dart';
 import '../../services/notification_service.dart';
 import '../../wellbeing/habits_store.dart';
 import '../../wellbeing/steps_service.dart';
+import 'breathing_screen.dart';
 import 'focus_screen.dart';
+import 'grounding_screen.dart';
+import 'support_screen.dart';
 
 /// "My day": the small real-life habits the user shares with the pet.
 class WellbeingScreen extends ConsumerStatefulWidget {
@@ -24,14 +28,22 @@ class WellbeingScreen extends ConsumerStatefulWidget {
 
 class _WellbeingScreenState extends ConsumerState<WellbeingScreen> {
   bool _ramadan = false;
+  final TextEditingController _gratitudeInput = TextEditingController();
+  final TextEditingController _taskInput = TextEditingController();
 
-  HabitsStore get _habits => ref.read(habitsProvider);
+  // Read once, in initState: `ref` may not be used in dispose, and a throw
+  // there left this screen's provider subscriptions alive (the "defunct
+  // element" assertion on every pet tick).
+  late final HabitsStore _habits = ref.read(habitsProvider);
+  late final PlannerStore _planner = ref.read(plannerProvider);
 
   @override
   void initState() {
     super.initState();
     _habits.addListener(_changed);
+    _planner.addListener(_changed);
     unawaited(_habits.load());
+    unawaited(_planner.load());
     Database.getSettings().then((s) {
       if (mounted) setState(() => _ramadan = s.ramadanMode);
     }).catchError((_) {});
@@ -44,7 +56,126 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen> {
   @override
   void dispose() {
     _habits.removeListener(_changed);
+    _planner.removeListener(_changed);
+    _gratitudeInput.dispose();
+    _taskInput.dispose();
     super.dispose();
+  }
+
+  void _open(Widget screen) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => screen));
+
+  Future<void> _buryGratitude() async {
+    final l10n = AppLocalizations.of(context)!;
+    final text = _gratitudeInput.text.trim();
+    if (text.isEmpty) return;
+    final pet = ref.read(petProvider);
+    HapticFeedback.lightImpact();
+    _gratitudeInput.clear();
+    FocusScope.of(context).unfocus();
+    final first = _habits.gratitudeToday == 0;
+    await _habits.addGratitude(text);
+    ref.read(petProvider.notifier).shareHabit(
+          'pet',
+          xp: first ? 4 : 1,
+          change: (p) => p.happiness = math.min(1.0, p.happiness + 0.04),
+        );
+    if (mounted && pet != null) _snack(l10n.gratitudeBuried(pet.name));
+  }
+
+  Future<void> _digUp() async {
+    final l10n = AppLocalizations.of(context)!;
+    final pet = ref.read(petProvider);
+    final entry = _habits.digUp(DateTime.now().millisecondsSinceEpoch);
+    if (entry == null || pet == null) return;
+    HapticFeedback.selectionClick();
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Text('🦴', style: TextStyle(fontSize: 40)),
+        title: Text(l10n.gratitudeDugTitle(pet.name)),
+        content: Text(
+          '“${entry.text}”\n\n${MaterialLocalizations.of(ctx).formatMediumDate(entry.day)}',
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.gratitudeThanks),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _addTask() async {
+    final text = _taskInput.text.trim();
+    if (text.isEmpty) return;
+    HapticFeedback.lightImpact();
+    _taskInput.clear();
+    await _planner.addTask(text);
+  }
+
+  Future<void> _completeTask(PlannerTask task) async {
+    final l10n = AppLocalizations.of(context)!;
+    final pet = ref.read(petProvider);
+    if (!await _planner.completeTask(task.id)) return;
+    HapticFeedback.mediumImpact();
+    ref.read(petProvider.notifier).shareHabit(
+          'play',
+          xp: 5,
+          change: (p) => p.happiness = math.min(1.0, p.happiness + 0.05),
+        );
+    if (mounted && pet != null) _snack(l10n.taskDoneCheer(pet.name));
+  }
+
+  Future<void> _cancelReminder(PlannerReminder r) async {
+    await NotificationService.cancel(r.notificationId);
+    await _planner.removeReminder(r.id);
+  }
+
+  void _calmSheet() {
+    final l10n = AppLocalizations.of(context)!;
+    final name = ref.read(petProvider)?.name ?? '';
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.air_rounded, color: Color(0xFF6EC6FF)),
+              title: Text(l10n.breathTitle(name)),
+              subtitle: Text(l10n.breathSubtitle),
+              onTap: () {
+                Navigator.pop(ctx);
+                _open(const BreathingScreen());
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.spa_rounded, color: Color(0xFF9BE15D)),
+              title: Text(l10n.groundTitle),
+              subtitle: Text(l10n.groundSubtitle),
+              onTap: () {
+                Navigator.pop(ctx);
+                _open(const GroundingScreen());
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.support_agent_rounded, color: Color(0xFFFF8FA3)),
+              title: Text(l10n.supportTitle),
+              subtitle: Text(l10n.supportSubtitle),
+              onTap: () {
+                Navigator.pop(ctx);
+                _open(const SupportScreen());
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
   }
 
   bool get _arabic => Localizations.localeOf(context).languageCode == 'ar';
@@ -80,11 +211,23 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen> {
           change: (p) => p.affection = math.min(1.0, p.affection + 0.05),
         );
     if (!mounted || pet == null) return;
-    _snack(mood >= 3
-        ? l10n.moodReplyGreat(pet.name)
-        : mood == 2
-            ? l10n.moodReplyOk(pet.name)
-            : l10n.moodReplyLow(pet.name));
+    if (mood <= 1) {
+      // A hard day: a good memory if there is one, or breathing together.
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text(l10n.moodReplyLow(pet.name)),
+          duration: const Duration(seconds: 8),
+          action: _habits.gratitude.isNotEmpty
+              ? SnackBarAction(label: l10n.gratitudeDig, onPressed: _digUp)
+              : SnackBarAction(
+                  label: l10n.breathShort,
+                  onPressed: () => _open(const BreathingScreen()),
+                ),
+        ));
+      return;
+    }
+    _snack(mood >= 3 ? l10n.moodReplyGreat(pet.name) : l10n.moodReplyOk(pet.name));
   }
 
   Future<int?> _pickTime(int? current) async {
@@ -151,6 +294,8 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final h = _habits;
+    final planner = _planner;
+    final pet = ref.read(petProvider);
     final water = h.waterToday;
     final week = h.moodWeek();
     const faces = ['😢', '🙁', '😐', '🙂', '😄'];
@@ -162,6 +307,168 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen> {
         children: [
           Text(l10n.dailySubtitle),
           const SizedBox(height: 12),
+
+          // Calm corner: always one tap away.
+          Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            color: const Color(0xFF2E3A5C),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: _calmSheet,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    const Icon(Icons.self_improvement_rounded,
+                        size: 36, color: Color(0xFF6EC6FF)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l10n.calmNow,
+                              style: const TextStyle(
+                                  fontSize: 17, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 2),
+                          Text(l10n.calmNowDesc(pet?.name ?? ''),
+                              style: const TextStyle(color: Colors.white70)),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Today's tasks with the pet.
+          _Card(
+            icon: Icons.checklist_rounded,
+            color: const Color(0xFFFFB25B),
+            title: l10n.tasksTitle(pet?.name ?? ''),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (planner.tasks.isEmpty)
+                  Text(l10n.tasksEmpty, style: const TextStyle(color: Colors.white70)),
+                for (final task in planner.tasks)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: task.done,
+                    onChanged: task.done ? null : (_) => _completeTask(task),
+                    title: Text(
+                      task.text,
+                      style: TextStyle(
+                        decoration: task.done ? TextDecoration.lineThrough : null,
+                        color: task.done ? Colors.white54 : null,
+                      ),
+                    ),
+                    secondary: IconButton(
+                      icon: const Icon(Icons.close, size: 18),
+                      tooltip: l10n.delete,
+                      onPressed: () => _planner.removeTask(task.id),
+                    ),
+                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _taskInput,
+                        maxLength: 80,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _addTask(),
+                        decoration: InputDecoration(
+                          hintText: l10n.tasksHint,
+                          counterText: '',
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.add_circle_rounded),
+                      onPressed: _addTask,
+                    ),
+                  ],
+                ),
+                if (planner.upcoming.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(l10n.remindersTitle,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  for (final r in planner.upcoming)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      leading: const Icon(Icons.alarm_rounded),
+                      title: Text(r.text),
+                      subtitle: Text(
+                          '${MaterialLocalizations.of(context).formatShortDate(r.at)} · ${TimeOfDay.fromDateTime(r.at).format(context)}'),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.close, size: 18),
+                        tooltip: l10n.delete,
+                        onPressed: () => _cancelReminder(r),
+                      ),
+                    ),
+                ],
+                const SizedBox(height: 4),
+                Text(l10n.remindersHowTo,
+                    style: const TextStyle(color: Colors.white54, fontSize: 12)),
+              ],
+            ),
+          ),
+
+          // Gratitude bones.
+          _Card(
+            icon: Icons.favorite_rounded,
+            color: const Color(0xFFFF8FA3),
+            title: l10n.gratitudeTitle,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(l10n.gratitudeDesc(pet?.name ?? '')),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _gratitudeInput,
+                        maxLength: 140,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _buryGratitude(),
+                        decoration: InputDecoration(
+                          hintText: l10n.gratitudeHint,
+                          counterText: '',
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: l10n.gratitudeBury,
+                      icon: const Text('🦴', style: TextStyle(fontSize: 22)),
+                      onPressed: _buryGratitude,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.gratitudeCount(h.gratitude.length),
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                    ),
+                    if (h.gratitude.isNotEmpty)
+                      TextButton.icon(
+                        icon: const Icon(Icons.pets_rounded),
+                        label: Text(l10n.gratitudeDig),
+                        onPressed: _digUp,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
 
           // Water.
           _Card(

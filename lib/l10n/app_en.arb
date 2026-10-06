@@ -736,5 +736,182 @@
       "name": {}
     }
   },
-  "stepsPermissionDenied": "Step counting needs the physical activity permission."
+  "stepsPermissionDenied": "Step counting needs the physical activity permission.",
+  "supportTitle": "You are not alone",
+  "supportSubtitle": "People who can help, right now",
+  "supportIntro": "What you feel matters, and so do you. {name} is right here with you, but a real person can help in ways a little pet cannot. Please reach out to someone you trust, or to one of these lines.",
+  "@supportIntro": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "supportEmergency": "If you might hurt yourself or you are in danger now, call {number}.",
+  "@supportEmergency": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "supportCall": "Call {number}",
+  "@supportCall": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "supportDirectory": "Find a free helpline in your country",
+  "supportTrusted": "You can also call or message a friend or family member and simply say: I'm not okay, can we talk?",
+  "supportDisclaimer": "{name} is a friendly companion, not a doctor or a therapist, and cannot replace professional help.",
+  "@supportDisclaimer": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "supportCardText": "I'm here with you. Would you like some help?",
+  "supportGetHelp": "Get support",
+  "crisisReplyDanger": "Thank you for telling me. You matter so much to me. I'm only a little pet and I can't keep you safe the way a person can, so please talk to someone right now. I've opened a page with people who can help. {name} is staying right here with you. 💛",
+  "@crisisReplyDanger": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "crisisReplyDistress": "That sounds really heavy. {name} is right here with you. Do you want to breathe together for a minute, or tell me what happened?",
+  "@crisisReplyDistress": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "calmTitle": "Calm down together",
+  "calmNow": "I feel anxious right now",
+  "calmNowDesc": "Breathe with {name} or come back to the present, in one minute.",
+  "@calmNowDesc": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "breathTitle": "Breathe with {name}",
+  "@breathTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "breathSubtitle": "Slow breathing calms the body in about a minute",
+  "breathShort": "Breathe",
+  "breathIn": "Breathe in",
+  "breathHold": "Hold",
+  "breathOut": "Breathe out",
+  "breathCalm": "Calm (4·6)",
+  "breathBox": "Box (4·4·4·4)",
+  "breath478": "Sleep (4·7·8)",
+  "breathReady": "Ready when you are",
+  "breathStart": "Start",
+  "breathStop": "Stop",
+  "breathCycle": "breath {current} of {total}",
+  "@breathCycle": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "breathDone": "Well done. {name} feels calmer too.",
+  "@breathDone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "groundTitle": "Here and now",
+  "groundSubtitle": "5-4-3-2-1: bring your mind back to the room",
+  "groundSee": "Name 5 things you can see",
+  "groundTouch": "Name 4 things you can touch",
+  "groundHear": "Name 3 things you can hear",
+  "groundSmell": "Name 2 things you can smell",
+  "groundTaste": "Name 1 thing you can taste",
+  "groundTapHint": "Say each one in your head and tap a paw. {name} is counting with you.",
+  "@groundTapHint": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "groundDone": "You're here, right now, with {name}. Well done.",
+  "@groundDone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "tasksTitle": "Today with {name}",
+  "@tasksTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "tasksEmpty": "No tasks yet. Add one small thing for today.",
+  "tasksHint": "Add a small task…",
+  "taskDoneCheer": "{name} is proud of you! +5 XP",
+  "@taskDoneCheer": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "taskAdded": "Added to today's list: {what} ✅",
+  "@taskAdded": {
+    "placeholders": {
+      "what": {}
+    }
+  },
+  "remindersTitle": "Reminders",
+  "remindersHowTo": "Tip: in the chat, say \"Remind me in 20 minutes to drink water\" or \"Add task call grandma\".",
+  "reminderNotifTitle": "{name} reminds you 🐾",
+  "@reminderNotifTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "reminderSet": "Got it! I'll remind you {when}: {what} ⏰",
+  "@reminderSet": {
+    "placeholders": {
+      "when": {},
+      "what": {}
+    }
+  },
+  "reminderTomorrowAt": "tomorrow at {time}",
+  "@reminderTomorrowAt": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "chatSuggestRemind": "Remind me in 10 minutes to stretch",
+  "chatSuggestTask": "Add task ",
+  "gratitudeTitle": "Gratitude bones",
+  "gratitudeDesc": "Write one good thing from today. {name} buries it like a treasure bone and digs it up for you on a hard day.",
+  "@gratitudeDesc": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "gratitudeHint": "Something good today…",
+  "gratitudeBury": "Bury it",
+  "gratitudeBuried": "{name} buried it carefully 🦴",
+  "@gratitudeBuried": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "gratitudeCount": "Bones buried: {count}",
+  "@gratitudeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gratitudeDig": "Dig one up",
+  "gratitudeDugTitle": "{name} dug up a memory for you",
+  "@gratitudeDugTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "gratitudeThanks": "Thank you"
 }

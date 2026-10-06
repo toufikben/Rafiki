@@ -137,6 +137,47 @@ class NotificationService {
     }
   }
 
+  static const _reminderDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'rafiq_reminders',
+      'Reminders',
+      channelDescription: 'Reminders you asked your pet for',
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+    iOS: DarwinNotificationDetails(),
+  );
+
+  /// A one-time reminder the user asked for, at the time they said (quiet
+  /// hours do not apply: they chose it).
+  static Future<void> scheduleOnce({
+    required int id,
+    required DateTime at,
+    required String title,
+    required String body,
+  }) async {
+    try {
+      await init();
+      await _plugin.zonedSchedule(
+        id: id,
+        scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
+        notificationDetails: _reminderDetails,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        title: title,
+        body: body,
+      );
+    } catch (error) {
+      debugPrint('Reminder failed: $error');
+    }
+  }
+
+  static Future<void> cancel(int id) async {
+    try {
+      await init();
+      await _plugin.cancel(id: id);
+    } catch (_) {}
+  }
+
   /// Notification text arrives already translated: callers hold the app
   /// locale, this service only owns channels and ids. Channel names stay
   /// English because Android caches them at first creation.
