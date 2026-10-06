@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.1.0 — Companion for real life
+
+### Added
+
+- Calm corner: breathe with the pet (calm 4-6, box, 4-7-8) while it lies beside you and breathes along; 5-4-3-2-1 grounding.
+- Safety layer: fixed rules (English, Arabic MSA and dialects) recognise danger or deep distress before the model sees a message; the pet answers with care and opens a support page with the local emergency number, vetted helplines and findahelpline.com. The app never presents itself as a therapist.
+- Gratitude bones: write one good thing a day; the pet digs one up on a hard day.
+- Jokes that do not repeat: a built-in bank walked in a per-install order, and AI jokes from random topics and styles checked against every joke already told.
+- Assistant: "remind me in 20 minutes to…", "ذكرني الساعة 8 مساءً بـ…", "add task…" understood offline; one-time reminders; today's tasks give the pet XP.
+
+### Fixed
+
+- A screen that read providers while closing left a subscription on a dead widget: an assertion on every pet tick.
+- The floating pet stayed empty (the overlay could not open the database), was half its size (the plugin takes pixels) and never moved (it measured its own window as the screen).
+- Bigger dog on the home screen; its shadow stays on the ground when carried; touching it stops it.
+- Test builds are signed with one fixed debug key so they install over each other.
+
 ## 2.0.0 — Rafiki v2
 
 ### Fixed

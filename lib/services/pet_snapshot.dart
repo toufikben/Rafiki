@@ -116,15 +116,25 @@ class PetSnapshot {
     return view.physicalSize / view.devicePixelRatio;
   }
 
-  static Future<void> write(PetState pet, {required String languageMode}) async {
+  static Future<void> _writing = Future.value();
+  static int _sequence = 0;
+
+  /// Writes are queued: two saves in the same moment used to race on one
+  /// temp file and the second rename failed.
+  static Future<void> write(PetState pet, {required String languageMode}) {
+    final json = jsonEncode(encode(
+      pet,
+      languageMode: languageMode,
+      screen: currentScreen(),
+    ));
+    return _writing = _writing.then((_) => _writeNow(json));
+  }
+
+  static Future<void> _writeNow(String json) async {
     try {
       final file = await _file();
-      final tmp = File('${file.path}.tmp');
-      await tmp.writeAsString(jsonEncode(encode(
-        pet,
-        languageMode: languageMode,
-        screen: currentScreen(),
-      )));
+      final tmp = File('${file.path}.${_sequence++}.tmp');
+      await tmp.writeAsString(json);
       await tmp.rename(file.path);
     } catch (error) {
       debugPrint('Pet snapshot write failed: $error');

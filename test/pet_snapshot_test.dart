@@ -52,7 +52,13 @@ void main() {
     final data = await PetSnapshot.read();
     expect(data?.pet.name, 'رفيق');
     expect(data?.languageMode, 'en');
-    expect(File('${dir.path}/${PetSnapshot.fileName}.tmp').existsSync(), isFalse);
+    // Two saves at once are queued, and no temp file is left behind.
+    await Future.wait([
+      PetSnapshot.write(pet(), languageMode: 'ar'),
+      PetSnapshot.write(pet(), languageMode: 'en'),
+    ]);
+    expect((await PetSnapshot.read())?.languageMode, 'en');
+    expect(dir.listSync().where((f) => f.path.endsWith('.tmp')), isEmpty);
     await PetSnapshot.delete();
     expect(await PetSnapshot.read(), isNull);
     await dir.delete(recursive: true);

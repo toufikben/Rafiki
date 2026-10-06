@@ -53,4 +53,12 @@ class FloatingService {
   }
 
   static Future<bool> isActive() => FlutterOverlayWindow.isActive();
+
+  static Future<void> share(String json) async {
+    try {
+      if (await FlutterOverlayWindow.isActive()) {
+        await FlutterOverlayWindow.shareData(json);
+      }
+    } catch (_) {}
+  }
 }

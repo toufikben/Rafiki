@@ -79,8 +79,18 @@ class _OverlayPetAppState extends State<OverlayPetApp> {
     }
   }
 
+  int _retries = 0;
+
   void _apply(PetSnapshotData? data) {
-    if (data == null || !mounted) return;
+    if (!mounted) return;
+    if (data == null) {
+      // The window can open a moment before the main app has written the
+      // snapshot: try again shortly instead of staying empty for a minute.
+      if (_pet == null && _retries++ < 30) {
+        Timer(const Duration(seconds: 2), _load);
+      }
+      return;
+    }
     setState(() {
       _pet = data.pet;
       _languageMode = data.languageMode;

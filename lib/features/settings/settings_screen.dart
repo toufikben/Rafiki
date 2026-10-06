@@ -25,7 +25,7 @@ import 'legal_information_screen.dart';
 const _buildTag = String.fromEnvironment('RAFIQ_BUILD_TAG', defaultValue: 'dev');
 
 /// App version, injected by CI from pubspec.yaml (`--dart-define=RAFIQ_APP_VERSION`).
-const _appVersion = String.fromEnvironment('RAFIQ_APP_VERSION', defaultValue: '2.0.0');
+const _appVersion = String.fromEnvironment('RAFIQ_APP_VERSION', defaultValue: '2.1.0');
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key, this.openBrain = false});
@@ -174,8 +174,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         );
         return;
       }
-      await ref.read(petProvider.notifier).saveNow();
+      final notifier = ref.read(petProvider.notifier);
+      await notifier.saveNow();
       await FloatingService.showPet();
+      // Hand the new window the pet directly as soon as it can listen.
+      Future<void>.delayed(const Duration(milliseconds: 1500), () {
+        final json = notifier.overlaySnapshot();
+        if (json != null) FloatingService.share(json);
+      });
       if (mounted) setState(() => _floatingEnabled = true);
     } else {
       await FloatingService.hidePet();

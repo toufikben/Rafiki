@@ -8,7 +8,7 @@ import '../../l10n/app_localizations.dart';
 
 /// CI build identifier, same source as Settings > Version.
 const _buildTag = String.fromEnvironment('RAFIQ_BUILD_TAG', defaultValue: 'dev');
-const _appVersion = String.fromEnvironment('RAFIQ_APP_VERSION', defaultValue: '2.0.0');
+const _appVersion = String.fromEnvironment('RAFIQ_APP_VERSION', defaultValue: '2.1.0');
 
 /// On-device diagnostics: shows the recorded framework error (if any),
 /// a breadcrumb timeline of suspicious spots, and model/storage state,

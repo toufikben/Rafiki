@@ -153,7 +153,7 @@ class FloatingPetView extends StatefulWidget {
   /// Window size in dp (the service converts to pixels).
   static const double windowWidth = 150;
   static const double windowHeight = 180;
-  static const double petScale = 0.7;
+  static const double petScale = 0.85;
 
   @override
   State<FloatingPetView> createState() => FloatingPetViewState();

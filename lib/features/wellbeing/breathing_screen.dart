@@ -135,7 +135,8 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
     });
     HapticFeedback.mediumImpact();
     _brain.react('pet');
-    await ref.read(habitsProvider).completeBreathing();
+    // Everything from `ref` before the await: the user may leave meanwhile.
+    final habits = ref.read(habitsProvider);
     ref.read(petProvider.notifier).shareHabit(
           'pet',
           xp: 4,
@@ -144,6 +145,7 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
             p.affection = math.min(1.0, p.affection + 0.04);
           },
         );
+    await habits.completeBreathing();
   }
 
   String _phaseLabel(AppLocalizations l10n, BreathPhase phase) => switch (phase) {
