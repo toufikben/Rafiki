@@ -174,6 +174,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         );
         return;
       }
+      await ref.read(petProvider.notifier).saveNow();
       await FloatingService.showPet();
       if (mounted) setState(() => _floatingEnabled = true);
     } else {
@@ -253,7 +254,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           ListTile(
             leading: const Icon(Icons.edit_outlined),
             title: Text(l10n.renamePet),
-            subtitle: Text(ref.watch(petProvider)?.name ?? ''),
+            subtitle: Text(
+                ref.watch(petProvider.select((p) => p?.name)) ?? ''),
             onTap: () => _rename(l10n),
           ),
           ListTile(

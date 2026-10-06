@@ -47,7 +47,13 @@ class FloatingRoamer {
   /// Horizontal speed in dp per second (signed), for the legs.
   double speed = 0;
 
+  /// The phone's screen in dp, handed over by the main app. The overlay's
+  /// own view is only the size of its window, so it cannot be measured here.
+  Size? screenSize;
+
   Size _screen() {
+    final known = screenSize;
+    if (known != null) return known;
     final views = ui.PlatformDispatcher.instance.views;
     if (views.isEmpty) return const Size(400, 800);
     final view = views.first;
@@ -131,6 +137,7 @@ class FloatingPetView extends StatefulWidget {
     this.speech,
     this.roam = true,
     this.roamer,
+    this.screen,
   });
 
   final PetState pet;
@@ -140,9 +147,13 @@ class FloatingPetView extends StatefulWidget {
   final bool roam;
   final FloatingRoamer? roamer;
 
-  static const double windowWidth = 170;
-  static const double windowHeight = 200;
-  static const double petScale = 0.62;
+  /// The phone's screen in dp, from the main app.
+  final Size? screen;
+
+  /// Window size in dp (the service converts to pixels).
+  static const double windowWidth = 150;
+  static const double windowHeight = 180;
+  static const double petScale = 0.7;
 
   @override
   State<FloatingPetView> createState() => FloatingPetViewState();
@@ -166,6 +177,7 @@ class FloatingPetViewState extends State<FloatingPetView>
   @override
   void initState() {
     super.initState();
+    _roamer.screenSize = widget.screen;
     _applyMood();
     if (widget.pet.species != PetSpecies.dog) _legacyClock.repeat();
     if (widget.roam) {
@@ -186,6 +198,7 @@ class FloatingPetViewState extends State<FloatingPetView>
   @override
   void didUpdateWidget(FloatingPetView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.screen != null) _roamer.screenSize = widget.screen;
     if (oldWidget.pet.mood != widget.pet.mood ||
         oldWidget.pet.stress != widget.pet.stress) {
       _applyMood();
@@ -253,11 +266,21 @@ class FloatingPetViewState extends State<FloatingPetView>
           );
         }
         final speech = widget.speech;
-        if (speech == null) return stage;
+        // The user can drag the whole window; afterwards the pet stays where
+        // it was put instead of snapping back to its old plan.
+        final touchable = Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerUp: (_) => Future<void>.delayed(
+            const Duration(milliseconds: 120),
+            _syncPosition,
+          ),
+          child: stage,
+        );
+        if (speech == null) return touchable;
         return Stack(
           fit: StackFit.expand,
           children: [
-            stage,
+            touchable,
             ValueListenableBuilder<Rect>(
               valueListenable: _hitRegion,
               builder: (context, region, _) => SpeechBubbleLayer(

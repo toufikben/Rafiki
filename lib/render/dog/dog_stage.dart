@@ -34,6 +34,7 @@ class DogStage extends StatefulWidget {
     this.onStroke,
     this.onDragX,
     this.onDropped,
+    this.onTouch,
     this.active = true,
   });
 
@@ -63,6 +64,10 @@ class DogStage extends StatefulWidget {
   /// While carried: the new normalised x under the finger.
   final ValueChanged<double>? onDragX;
   final VoidCallback? onDropped;
+
+  /// A finger came down on the dog: the owner should stop it walking, so it
+  /// is easy to stroke or pick up.
+  final VoidCallback? onTouch;
 
   /// False pauses the ticker (app in background, screen covered).
   final bool active;
@@ -191,7 +196,9 @@ class DogStageState extends State<DogStage>
         _viewport = Size(constraints.maxWidth, constraints.maxHeight);
         return PetHitRegion(
           region: widget.hitRegion,
-          child: GestureDetector(
+          child: Listener(
+            onPointerDown: (_) => widget.onTouch?.call(),
+            child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapUp: (d) {
               widget.brain.tap(_toLocal(d.localPosition));
@@ -245,6 +252,7 @@ class DogStageState extends State<DogStage>
               ),
             ),
           ),
+          ),
         );
       },
     );
@@ -260,14 +268,12 @@ class _StagePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final brain = state.widget.brain;
     final layout = state._layout(size);
-    canvas.save();
-    canvas.translate(0, -state._height);
     DogPainter(
       skeleton: brain.skeleton,
       particles: brain.particles.items,
       layout: layout,
+      lift: state._height,
     ).paint(canvas, size);
-    canvas.restore();
   }
 
   @override

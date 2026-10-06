@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -14,6 +15,7 @@ import '../data/database.dart';
 import '../l10n/app_localizations.dart';
 import '../services/ad_service.dart';
 import '../services/notification_service.dart';
+import '../services/pet_snapshot.dart';
 import '../services/purchase_service.dart';
 import 'app_language.dart';
 
@@ -191,6 +193,9 @@ class PetNotifier extends StateNotifier<PetState?> {
       unawaited(_onEvolution(pet.name, before, pet.evolutionStage));
     }
   }
+
+  /// Saves now (and refreshes the floating companion's snapshot).
+  Future<void> saveNow() => _flush();
 
   Future<void> _flush() async {
     final pet = state;
@@ -391,6 +396,28 @@ class PetNotifier extends StateNotifier<PetState?> {
     } catch (error) {
       debugPrint('Pet save failed: $error');
     }
+    // The floating companion reads this file instead of opening Isar.
+    await PetSnapshot.write(pet, languageMode: _languageMode());
+  }
+
+  String _languageMode() {
+    try {
+      return _ref.read(appLanguageModeProvider);
+    } catch (_) {
+      return 'system';
+    }
+  }
+
+  /// The current pet as the floating companion's JSON, sent with each
+  /// refresh so the stamp never waits on a file write.
+  String? overlaySnapshot() {
+    final pet = state;
+    if (pet == null) return null;
+    return jsonEncode(PetSnapshot.encode(
+      pet,
+      languageMode: _languageMode(),
+      screen: PetSnapshot.currentScreen(),
+    ));
   }
 
   /// The reaction line for an interaction outcome (or a plain context).
@@ -491,6 +518,7 @@ class PetNotifier extends StateNotifier<PetState?> {
     try {
       await NotificationService.cancelAll();
     } catch (_) {}
+    await PetSnapshot.delete();
     state = null;
     AdService.setPremium(PurchaseService.isPremium);
     _setStatus(PetLoadStatus.empty);

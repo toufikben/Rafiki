@@ -340,11 +340,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (pet != null) unawaited(_updateWidget(pet));
   }
 
-  /// The floating pet re-reads the saved pet when told to.
+  /// Hands the floating pet its fresh state directly.
   Future<void> _refreshOverlay() async {
     try {
-      if (await FlutterOverlayWindow.isActive()) {
-        await FlutterOverlayWindow.shareData('refresh');
+      final json = ref.read(petProvider.notifier).overlaySnapshot();
+      if (json != null && await FlutterOverlayWindow.isActive()) {
+        await FlutterOverlayWindow.shareData(json);
       }
     } catch (_) {}
   }
@@ -624,6 +625,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       _velocityNormalized(ref.read(petProvider) ?? pet),
                   behavior: () => _motion.value,
                   hitRegion: _petHitRegion,
+                  // A puppy fills about 40% of the width, an adult ~60%.
+                  scale: 0.55,
                   sizeScale: 0.75 + growth * 0.35,
                   onTick: _simulate,
                   onCue: _dogAudio.cue,
@@ -635,6 +638,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     }
                   },
                   onStroke: () => ref.read(petProvider.notifier).stroke(),
+                  onTouch: () {
+                    // Stop under the finger so it can be stroked or lifted.
+                    final p = ref.read(petProvider);
+                    if (p == null || p.asleep) return;
+                    p.velocityX = 0;
+                    p.velocityY = 0;
+                    _engine.force(BehaviorType.idle, const Duration(seconds: 3));
+                  },
                   onDragX: (x) {
                     final p = ref.read(petProvider);
                     if (p == null) return;
@@ -764,33 +775,33 @@ class _TitleWithLevel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(pet.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text(
+          pet.name,
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+          overflow: TextOverflow.ellipsis,
+        ),
+        // Level on its own line so it is never cut off by the actions.
+        Text(
+          isMax
+              ? l10n.levelMax(name)
+              : l10n.levelProgress(name, pet.experiencePoints, next),
+          style: const TextStyle(fontSize: 11, color: Colors.white70),
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.fade,
+        ),
         const SizedBox(height: 3),
-        Row(
-          children: [
-            SizedBox(
-              width: 90,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 5,
-                  backgroundColor: Colors.white12,
-                  color: const Color(0xFFFFC94A),
-                ),
-              ),
+        SizedBox(
+          width: 120,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 4,
+              backgroundColor: Colors.white12,
+              color: const Color(0xFFFFC94A),
             ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                isMax
-                    ? l10n.levelMax(name)
-                    : l10n.levelProgress(name, pet.experiencePoints, next),
-                style: const TextStyle(fontSize: 11, color: Colors.white70),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+          ),
         ),
       ],
     );

@@ -67,6 +67,7 @@ class DogPainter extends CustomPainter {
     this.layout,
     this.coat = DogCoat.caramel,
     this.sizeScale = 1.0,
+    this.lift = 0,
     super.repaint,
   });
 
@@ -77,6 +78,10 @@ class DogPainter extends CustomPainter {
 
   /// Growth stage scale (a puppy is smaller than an adult).
   final double sizeScale;
+
+  /// Height above the ground in viewport pixels while carried or falling.
+  /// The body rises; the shadow stays on the ground and shrinks.
+  final double lift;
 
   static const double _outlineW = 2.2;
 
@@ -110,7 +115,13 @@ class DogPainter extends CustomPainter {
       canvas.scale(scale * s.facing, scale);
     }
 
-    _paintContactShadow(canvas, s);
+    final liftDesign = lift <= 0
+        ? 0.0
+        : lift / (l != null
+            ? l.bodyWidth / FlatPetLayout.designWidth * sizeScale
+            : math.min(size.width / 230, size.height / 200) * sizeScale);
+    _paintContactShadow(canvas, s, liftDesign);
+    if (liftDesign > 0) canvas.translate(0, -liftDesign);
     if (s.prop != DogProp.none) _drawProp(canvas, s, behind: true);
 
     canvas.save();
@@ -135,8 +146,9 @@ class DogPainter extends CustomPainter {
 
   // --- Pieces ------------------------------------------------------------------
 
-  void _paintContactShadow(Canvas canvas, DogSkeleton s) {
-    final airborne = (-math.min(s.hip.dy + 54, 0)).clamp(0.0, 60.0);
+  void _paintContactShadow(Canvas canvas, DogSkeleton s, [double lift = 0]) {
+    final airborne =
+        ((-math.min(s.hip.dy + 54, 0)) + lift * 0.5).clamp(0.0, 100.0);
     final width = (s.shoulder.dx - s.hip.dx + 90) * (1 - airborne / 140);
     canvas.save();
     canvas.translate((s.hip.dx + s.shoulder.dx) / 2, 2);

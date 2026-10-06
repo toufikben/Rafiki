@@ -77,8 +77,8 @@ Future<void> _initializeCommerceServices() async {
 ///
 /// `flutter_overlay_window` builds this engine whenever the activity attaches,
 /// even if the stamp is never shown. Nothing heavy may run here before the
-/// window is actually on screen: the database is opened by the overlay app
-/// itself, lazily, the first time it has something to draw.
+/// window is actually on screen. The overlay never opens the database: it
+/// reads the small snapshot file the main app writes (`PetSnapshot`).
 @pragma('vm:entry-point')
 void overlayMain() {
   WidgetsFlutterBinding.ensureInitialized();

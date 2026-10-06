@@ -28,7 +28,9 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
 
   @override
   Widget build(BuildContext context) {
-    final pet = ref.watch(petProvider);
+    // Only whether a pet exists matters here; watching the whole state
+    // rebuilt the MaterialApp on every one-second vitals tick.
+    final hasPet = ref.watch(petProvider.select((p) => p != null));
     final loadStatus = ref.watch(petLoadStatusProvider);
     final languageMode = ref.watch(appLanguageModeProvider);
     return MaterialApp(
@@ -56,7 +58,7 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
         Locale('en'),
         Locale('ar'),
       ],
-      home: pet != null
+      home: hasPet
           ? const HomeScreen()
           : loadStatus == PetLoadStatus.loading
               ? const _StartupSplash()

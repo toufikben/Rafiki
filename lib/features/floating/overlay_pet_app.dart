@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,10 +8,10 @@ import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import '../../ai/pet_remarks.dart';
 import '../../core/models/pet_state.dart';
 import '../../core/utils/app_locale.dart';
-import '../../data/database.dart';
 import '../../l10n/app_localizations.dart';
 import '../../render/pet_2d/floating_pet_view.dart';
 import '../../render/pet_2d/pet_speech_bubble.dart';
+import '../../services/pet_snapshot.dart';
 import '../../services/remark_ticker.dart';
 
 /// The whole of the floating window: the pet, its words, and the language the
@@ -30,10 +31,10 @@ class OverlayPetApp extends StatefulWidget {
     this.listenToHost = true,
   });
 
-  /// The saved companion. Defaults to the shared database, opened lazily.
+  /// The saved companion. Defaults to the snapshot the main app writes.
   final Future<PetState?> Function()? loadPet;
 
-  /// `AppSettings.languageMode`. Defaults to the shared database.
+  /// `AppSettings.languageMode`. Defaults to the snapshot.
   final Future<String> Function()? loadLanguage;
 
   final Duration refreshEvery;
@@ -48,18 +49,9 @@ class OverlayPetApp extends StatefulWidget {
 class _OverlayPetAppState extends State<OverlayPetApp> {
   PetState? _pet;
   String _languageMode = kLanguageSystem;
+  Size? _screen;
   Timer? _refresh;
   StreamSubscription<dynamic>? _host;
-
-  static Future<PetState?> _dbPet() async {
-    if (!Database.isReady) await Database.init();
-    return Database.getPet();
-  }
-
-  static Future<String> _dbLanguage() async {
-    if (!Database.isReady) await Database.init();
-    return (await Database.getSettings()).languageMode;
-  }
 
   @override
   void initState() {
@@ -73,16 +65,38 @@ class _OverlayPetAppState extends State<OverlayPetApp> {
     if (widget.listenToHost) {
       try {
         _host = FlutterOverlayWindow.overlayListener.listen((message) {
-          if (message == 'refresh') _load();
+          // The main app sends the pet itself as JSON; a bare 'refresh'
+          // means "re-read the snapshot file".
+          if (message is String && message.startsWith('{')) {
+            try {
+              _apply(PetSnapshot.decode(jsonDecode(message)));
+            } catch (_) {}
+          } else if (message == 'refresh') {
+            _load();
+          }
         });
       } catch (_) {}
     }
   }
 
+  void _apply(PetSnapshotData? data) {
+    if (data == null || !mounted) return;
+    setState(() {
+      _pet = data.pet;
+      _languageMode = data.languageMode;
+      _screen = data.screen ?? _screen;
+    });
+  }
+
   Future<void> _load() async {
     try {
-      final pet = await (widget.loadPet ?? _dbPet)();
-      final language = await (widget.loadLanguage ?? _dbLanguage)();
+      if (widget.loadPet == null) {
+        _apply(await PetSnapshot.read());
+        return;
+      }
+      final pet = await widget.loadPet!();
+      final language =
+          await (widget.loadLanguage ?? () async => kLanguageSystem)();
       if (!mounted) return;
       setState(() {
         _pet = pet;
@@ -108,7 +122,9 @@ class _OverlayPetAppState extends State<OverlayPetApp> {
       locale: resolveAppLocale(_languageMode),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: pet == null ? const SizedBox.shrink() : _SpeakingPet(pet: pet),
+      home: pet == null
+          ? const SizedBox.shrink()
+          : _SpeakingPet(pet: pet, screen: _screen),
     );
   }
 }
@@ -116,9 +132,10 @@ class _OverlayPetAppState extends State<OverlayPetApp> {
 /// The stamp's own life: the bubble it speaks through and the schedule that
 /// decides when to use it.
 class _SpeakingPet extends StatefulWidget {
-  const _SpeakingPet({required this.pet});
+  const _SpeakingPet({required this.pet, this.screen});
 
   final PetState pet;
+  final Size? screen;
 
   @override
   State<_SpeakingPet> createState() => _SpeakingPetState();
@@ -163,7 +180,11 @@ class _SpeakingPetState extends State<_SpeakingPet> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: FloatingPetView(pet: widget.pet, speech: _speech),
+      body: FloatingPetView(
+        pet: widget.pet,
+        speech: _speech,
+        screen: widget.screen,
+      ),
     );
   }
 }
