@@ -30,13 +30,19 @@ void main() {
     expect(_run(c, [..._silence(30), ..._whistle(3), ..._silence(30)]), isEmpty);
   });
 
-  test('speech-like sound (spread harmonics, jumping pitch) is not a whistle', () {
+  test('speech (spread harmonics, jumping pitch) is a voice, not a whistle', () {
     final c = CallInterpreter();
     final speech = [
       for (var i = 0; i < 40; i++)
         CallFrame(rms: 0.06, hz: i.isEven ? 700 : 1900, tonality: 0.3, flatness: 0.2),
     ];
-    expect(_run(c, [..._silence(30), ...speech, ..._silence(30)]), isEmpty);
+    expect(_run(c, [..._silence(30), ...speech, ..._silence(30)]), [CallKind.voice]);
+  });
+
+  test('a hiss (flat noise) is not a voice', () {
+    final c = CallInterpreter();
+    final hiss = List.filled(40, const CallFrame(rms: 0.05, hz: 3000, tonality: 0.05, flatness: 0.8));
+    expect(_run(c, [..._silence(30), ...hiss, ..._silence(30)]), isEmpty);
   });
 
   test('a sharp burst is a clap; two close together a double clap', () {
@@ -50,9 +56,9 @@ void main() {
     );
   });
 
-  test('a long loud noise is not a clap', () {
+  test('a long shout is a voice, not a clap', () {
     final c = CallInterpreter();
     final shout = List.filled(20, const CallFrame(rms: 0.3, hz: 900, tonality: 0.1, flatness: 0.4));
-    expect(_run(c, [..._silence(30), ...shout, ..._silence(40)]), isEmpty);
+    expect(_run(c, [..._silence(30), ...shout, ..._silence(40)]), [CallKind.voice]);
   });
 }

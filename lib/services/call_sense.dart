@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// A sound that is not a word, heard by the pet.
-enum CallKind { whistle, clap, doubleClap }
+enum CallKind { whistle, clap, doubleClap, voice }
 
 /// One analysed 32 ms hop of microphone audio from the native side.
 class CallFrame {
@@ -54,7 +54,13 @@ class CallInterpreter {
   double _lastClap = -10;
   bool _clapPending = false;
 
-  static const int _whistleFrames = 6;
+  // Voice state: voiced frames in a row (short gaps between syllables allowed).
+  int _voiceFrames = 0;
+  int _voiceGap = 0;
+  double _voiceQuietUntil = 0;
+
+  static const int _whistleFrames = 5;
+  static const int _voiceFramesNeeded = 6;
 
   /// Feeds one frame; returns what it completes, if anything.
   CallKind? feed(CallFrame f) {
@@ -70,8 +76,8 @@ class CallInterpreter {
     final loud = f.rms > math.max(_floor * 3, 0.006);
 
     // --- whistle -------------------------------------------------------
-    final tonal = loud && f.tonality >= 0.45 && f.hz >= 600 && f.hz <= 4000;
-    if (tonal && (_toneFrames == 0 || (f.hz - _toneHz).abs() <= _toneHz * 0.15)) {
+    final tonal = loud && f.tonality >= 0.4 && f.hz >= 600 && f.hz <= 4000;
+    if (tonal && (_toneFrames == 0 || (f.hz - _toneHz).abs() <= _toneHz * 0.2)) {
       _toneFrames++;
       _toneHz = f.hz;
       if (_toneFrames == _whistleFrames && _time >= _quietUntil) {
@@ -114,6 +120,27 @@ class CallInterpreter {
         f.tonality < 0.35) {
       _burstPeak = f.rms;
       _burstFrames = 1;
+    }
+
+    // --- voice -----------------------------------------------------------
+    // Someone talking: a fifth of a second of loud, non-tonal, non-noise
+    // sound (speech has harmonics and formants, not one pure peak and not
+    // a flat hiss). It only wakes the recogniser; words decide the rest.
+    final voiced = f.rms > math.max(_floor * 4, 0.012) &&
+        f.tonality < 0.4 &&
+        f.flatness < 0.5 &&
+        _toneFrames == 0;
+    if (voiced) {
+      _voiceFrames++;
+      _voiceGap = 0;
+      if (_voiceFrames == _voiceFramesNeeded && _time >= _voiceQuietUntil && _time >= _quietUntil) {
+        _voiceQuietUntil = _time + 1.5;
+        _prevRms = f.rms;
+        return CallKind.voice;
+      }
+    } else if (_voiceFrames > 0 && ++_voiceGap > 2) {
+      _voiceFrames = 0;
+      _voiceGap = 0;
     }
 
     // The noise floor follows quiet frames slowly and loud ones barely.

@@ -167,40 +167,42 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       });
       _startNameLoop();
     } else {
-      _nameLoopRunning = false;
-      _stopCalls();
-      VoiceService.instance.listening.removeListener(_onListeningChanged);
-      await VoiceService.instance.stopListening();
+      _stopNameLoop();
     }
   }
 
   void _startNameLoop() {
     if (_nameLoopRunning) return;
     _nameLoopRunning = true;
-    VoiceService.instance.listening.addListener(_onListeningChanged);
     // The sound analysis starts once the screen has settled, so it never
     // competes with the first frames.
     Future<void>.delayed(const Duration(seconds: 2), () {
-      if (_nameLoopRunning && mounted && _active) _startCalls();
+      if (_nameLoopRunning && mounted && _active && !_windowOpen) _startCalls();
     });
-    unawaited(_listenOnce());
   }
 
   void _stopNameLoop() {
     _nameLoopRunning = false;
     _stopCalls();
-    VoiceService.instance.listening.removeListener(_onListeningChanged);
     unawaited(VoiceService.instance.stopListening());
   }
 
-  // --- Whistles and claps ---------------------------------------------------
+  // --- The ear: sounds first, words on demand ---------------------------------
+  //
+  // Android gives the microphone to one app at a time: while the app on
+  // screen records, the speech recogniser (another app) hears silence. So
+  // the ear does not keep the recogniser open. The app's own sound analysis
+  // listens all the time (no internet, no beep) and notices a voice, a
+  // whistle or a clap; only then does it hand the microphone to the
+  // recogniser for one short sentence, and take it back after.
 
-  /// The phone's own sound analysis (no recogniser, no internet, no beep)
-  /// runs alongside the name loop and hears what words cannot carry.
   StreamSubscription<CallKind>? _calls;
 
+  /// True while the recogniser has the microphone.
+  bool _windowOpen = false;
+
   void _startCalls() {
-    if (_calls != null) return;
+    if (_calls != null || _windowOpen) return;
     _calls = CallSense.events().listen(
       _onCall,
       onError: (Object error) {
@@ -221,20 +223,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _calls = null;
   }
 
-  /// A whistle brings the dog running, happy; a clap makes it look and
-  /// listen; a double clap gets it excited. Each opens the same short
-  /// window as its name, so a whistle and then "sit!" works without the name.
+  /// A voice makes the dog prick its ears and listen; a whistle brings it
+  /// running, happy; a clap makes it look; a double clap gets it excited.
+  /// Each then opens a short listening window for a command.
   void _onCall(CallKind kind) {
-    if (!mounted || !_active) return;
+    if (!mounted || !_active || _windowOpen) return;
     final pet = ref.read(petProvider);
     if (pet == null) return;
     final l10n = AppLocalizations.of(context)!;
-    _onCalled();
-    unawaited(ref.read(diaryProvider).count('voice'));
     switch (kind) {
+      case CallKind.voice:
+        // Its own voice from the speaker is not someone talking to it.
+        if (VoiceService.instance.speaking.value) return;
+        _brain.lookAt(const Offset(0, -170), hold: 4);
+        _brain.flash(PetEmotion.surprise, seconds: 0.6);
+        unawaited(_openWindow(trusted: false));
+        return;
       case CallKind.whistle:
+        _onCalled();
         _brain.flash(PetEmotion.joy, seconds: 2);
         _brain.perform(DogAction.wiggle);
+        _brain.bark();
         _cursorWorld = const Offset(BehaviorEngine.worldWidth / 2, 0);
         _engine.force(BehaviorType.followingCursor, const Duration(seconds: 3));
         ref.read(petProvider.notifier).shareHabit('pet', xp: 1, change: (p) {
@@ -242,57 +251,86 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         });
         _speech.say(l10n.whistleCome(pet.name), seconds: 3);
       case CallKind.clap:
+        _onCalled();
         _brain.perform(DogAction.headTilt);
         _speech.say(l10n.clapLook(pet.name), seconds: 2.5);
       case CallKind.doubleClap:
+        _onCalled();
         _brain.flash(PetEmotion.joy, seconds: 2);
         _brain.perform(DogAction.jump);
+        _brain.bark();
         _brain.particles.hearts(_brain.skeleton.headCenter, count: 5);
         _speech.say(l10n.clapLook(pet.name), seconds: 2.5);
     }
-  }
-
-  /// The recogniser stopped (silence, a sentence, an error): listen again
-  /// shortly, unless the dog is talking or the screen is away. Without a
-  /// network (and no offline pack) it waits longer instead of beeping on.
-  void _onListeningChanged() {
-    final voice = VoiceService.instance;
-    if (!_nameLoopRunning || voice.listening.value) return;
-    final error = voice.lastError.value ?? '';
-    final offline = error.contains('network') || error.contains('server');
-    Future<void>.delayed(Duration(milliseconds: offline ? 8000 : 700), () {
-      if (_nameLoopRunning && mounted && _active && !voice.listening.value) {
-        unawaited(_listenOnce());
-      }
+    unawaited(ref.read(diaryProvider).count('voice'));
+    // After the bark, listen for what comes next ("…sit!").
+    Future<void>.delayed(const Duration(milliseconds: 900), () {
+      if (mounted && _active) unawaited(_openWindow(trusted: true));
     });
   }
 
-  Future<void> _listenOnce() async {
-    final voice = VoiceService.instance;
-    if (!_nameLoopRunning || !mounted || !_active) return;
-    if (voice.speaking.value) {
-      // Wait for the dog to finish talking, then listen.
-      Future<void>.delayed(const Duration(milliseconds: 800), _listenOnce);
-      return;
-    }
+  /// Hands the microphone to the recogniser for one sentence, shows what it
+  /// hears, acts on it, and gives the microphone back to the sound analysis.
+  ///
+  /// [trusted]: the person clearly addressed the dog (a whistle, a clap, the
+  /// mic button), so a bare command counts. A window opened by any voice
+  /// accepts a command only with the name or as a short order ("sit!",
+  /// "اقفز"), so a television talking does not boss the dog around.
+  Future<bool> _openWindow({required bool trusted}) async {
+    if (_windowOpen || !mounted) return false;
     final pet = ref.read(petProvider);
-    if (pet == null) return;
+    if (pet == null) return false;
+    final voice = VoiceService.instance;
+    _windowOpen = true;
+    _stopCalls();
+    if (trusted) _calledAt = DateTime.now();
+    // Let the recorder release the microphone first.
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    if (!mounted) return false;
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
-    var heardName = false;
-    await voice.listen(
+    final l10n = AppLocalizations.of(context)!;
+    var heardWords = false;
+    void finish() {
+      if (!_windowOpen) return;
+      _windowOpen = false;
+      Future<void>.delayed(const Duration(milliseconds: 300), () {
+        if (_nameLoopRunning && mounted && _active) _startCalls();
+      });
+    }
+
+    final ok = await voice.listen(
       arabic: arabic,
+      command: true,
       onPartial: (words) {
-        if (!mounted || words.isEmpty) return;
-        if (!heardName && VoiceCommands.mentions(words, pet.name)) {
-          heardName = true;
-          _onCalled();
-        }
-        // The listening bubble shows what the dog is hearing, so it is
-        // clear that it hears you even before you say its name.
-        _speech.say('👂 $words…', seconds: 3);
+        if (!mounted || words.trim().isEmpty) return;
+        heardWords = true;
+        if (VoiceCommands.mentions(words, pet.name) && !_recentlyCalled) _onCalled();
+        _speech.say(l10n.voiceHeard(words.trim()), seconds: 3);
       },
-      onFinal: (words) => _onHeard(words),
+      onFinal: (words) {
+        if (words.isNotEmpty) {
+          heardWords = true;
+          unawaited(_onHeard(words, direct: trusted, shortOrder: true));
+        }
+      },
     );
+    if (!ok) {
+      finish();
+      return false;
+    }
+    void watch() {
+      if (voice.listening.value) return;
+      voice.listening.removeListener(watch);
+      finish();
+    }
+
+    if (voice.listening.value) {
+      voice.listening.addListener(watch);
+    } else {
+      finish();
+    }
+    if (trusted) _explainSilence(() => heardWords);
+    return true;
   }
 
   bool get _recentlyCalled =>
@@ -312,14 +350,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     HapticFeedback.selectionClick();
   }
 
-  Future<void> _onHeard(String words, {bool direct = false}) async {
+  Future<void> _onHeard(String words, {bool direct = false, bool shortOrder = false}) async {
     if (!mounted || words.isEmpty) return;
     final l10n = AppLocalizations.of(context)!;
     final pet = ref.read(petProvider);
     if (pet == null) return;
     final heard = VoiceCommands.understand(words, pet.name);
     if (heard.calledByName && _calledAt == null) _onCalled();
-    if (!heard.calledByName && !_recentlyCalled) return;
+    // A short order ("sit!", "اقفز") counts even when the recogniser
+    // caught the sentence after the name had already been said.
+    final order = shortOrder &&
+        heard.command != null &&
+        words.trim().split(RegExp(r'\s+')).length <= 3;
+    if (!heard.calledByName && !_recentlyCalled && !direct && !order) return;
+    if (order && !heard.calledByName && !_recentlyCalled) _onCalled();
     _calledAt = DateTime.now();
     final command = heard.command;
     if (command == null) {
@@ -482,10 +526,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (pet == null) return;
     if (pet.asleep) ref.read(petProvider.notifier).wake();
     if (_nameLoopRunning) {
-      // The ear is already open: the tap counts as calling the dog, and
-      // the running session takes the command.
+      // The ear is open: the tap calls the dog and opens a window at once.
+      if (_windowOpen) return;
       _onCalled();
-      _speech.say(l10n.voiceYes(pet.name), seconds: 2.5);
+      if (!await _openWindow(trusted: true) && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.micUnavailable)),
+        );
+      }
       return;
     }
     if (voice.listening.value) {
@@ -757,7 +805,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _stopSense();
     _stopCalls();
     _nameLoopRunning = false;
-    VoiceService.instance.listening.removeListener(_onListeningChanged);
     _events?.cancel();
     _widgetClicks?.cancel();
     _steps?.cancel();
