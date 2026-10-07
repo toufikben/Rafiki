@@ -1,0 +1,17 @@
+{
+  "diaryTitle": { "en": "{name}'s diary", "ar": "يوميات {name}", "placeholders": { "name": {} } },
+  "diaryCardDesc": {
+    "en": "Every day {name} writes a page about your day together.",
+    "ar": "كل يوم يكتب {name} صفحة عن يومكما معاً.",
+    "placeholders": { "name": {} }
+  },
+  "diaryWrite": { "en": "Write today's page", "ar": "اكتب صفحة اليوم" },
+  "diaryRewrite": { "en": "Rewrite today", "ar": "أعد كتابة اليوم" },
+  "diaryEmpty": {
+    "en": "No pages yet. Spend some time with {name}, then ask for today's page!",
+    "ar": "لا صفحات بعد. اقضِ بعض الوقت مع {name} ثم اطلب صفحة اليوم!",
+    "placeholders": { "name": {} }
+  },
+  "diaryShare": { "en": "Share", "ar": "مشاركة" },
+  "diaryShareLine": { "en": "Written by my pet in AnimAi 🐾", "ar": "كتبها حيواني الأليف في تطبيق AnimAi 🐾" }
+}

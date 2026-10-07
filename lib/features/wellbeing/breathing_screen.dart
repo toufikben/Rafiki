@@ -139,6 +139,7 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
     _brain.react('pet');
     // Everything from `ref` before the await: the user may leave meanwhile.
     final habits = ref.read(habitsProvider);
+    unawaited(ref.read(diaryProvider).count('breathe'));
     ref.read(petProvider.notifier).shareHabit(
           'pet',
           xp: 4,

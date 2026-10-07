@@ -224,6 +224,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     HapticFeedback.lightImpact();
     _input.clear();
     await _voice.stopSpeaking();
+    unawaited(ref.read(diaryProvider).count('chat'));
     if (await _handleLocally(text, pet.name)) {
       unawaited(ref.read(petProvider.notifier).stroke());
       return;

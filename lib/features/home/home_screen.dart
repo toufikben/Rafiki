@@ -41,6 +41,8 @@ import 'fetch_game.dart';
 import 'manual_test_controls.dart';
 import 'pet_status_hud.dart';
 import '../../services/world_sense.dart';
+import '../../services/voice_service.dart';
+import '../../engine/trick_book.dart';
 import '../wardrobe/wardrobe_screen.dart';
 import '../../render/dog/pet_look.dart';
 
@@ -170,6 +172,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _steps = StepsService.listen((counter) async {
       final earned = await habits.recordStepCounter(counter);
       if (earned <= 0 || !mounted) return;
+      unawaited(ref.read(diaryProvider).count('walk', earned));
       ref.read(petProvider.notifier).shareHabit(
         'walk',
         xp: 5 * earned,
@@ -198,6 +201,165 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final l10n = await ref.read(petProvider.notifier).localizations();
     await NotificationService.scheduleCare(
       careRemindersFor(pet, l10n, DateTime.now()),
+    );
+  }
+
+  // --- Tricks by voice -----------------------------------------------------------
+
+  bool _trickHintShown = false;
+
+  /// Listens for one command ("sit", "اجلس"…) or praise ("good boy",
+  /// "شاطر") and lets the dog try.
+  Future<void> _trainByVoice() async {
+    final voice = VoiceService.instance;
+    final l10n = AppLocalizations.of(context)!;
+    final pet = ref.read(petProvider);
+    if (pet == null) return;
+    if (voice.listening.value) {
+      await voice.stopListening();
+      return;
+    }
+    if (pet.asleep) ref.read(petProvider.notifier).wake();
+    if (!_trickHintShown) {
+      _trickHintShown = true;
+      _speech.say(l10n.trickHint(pet.name), seconds: 3);
+    }
+    _brain.lookAt(const Offset(60, -120), hold: 6);
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    final ok = await voice.listen(
+      arabic: arabic,
+      onPartial: (_) {},
+      onFinal: (heard) => _onCommand(heard),
+    );
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.micUnavailable)),
+      );
+    }
+  }
+
+  Future<void> _onCommand(String heard) async {
+    if (!mounted || heard.isEmpty) return;
+    final l10n = AppLocalizations.of(context)!;
+    final pet = ref.read(petProvider);
+    if (pet == null) return;
+    final book = ref.read(trickProvider);
+    if (TrickBook.isPraise(heard)) {
+      await _praiseTrick();
+      return;
+    }
+    final trick = TrickBook.parse(heard);
+    if (trick == null) {
+      _brain.perform(DogAction.headTilt);
+      _speech.say(l10n.trickUnknown(pet.name, heard), seconds: 3.5);
+      return;
+    }
+    final wasMastered = book.mastered(trick);
+    final result = await book.attempt(trick);
+    unawaited(ref.read(diaryProvider).count('trick'));
+    if (!mounted) return;
+    _engine.force(BehaviorType.idle, const Duration(seconds: 6));
+    if (result == TrickResult.confused) {
+      _brain.perform(DogAction.headTilt);
+      _brain.flash(PetEmotion.surprise, seconds: 1.5);
+      _speech.say(l10n.trickConfused(pet.name), seconds: 3);
+      return;
+    }
+    switch (trick) {
+      case Trick.sit:
+        _brain.settle(DogPosture.sit, seconds: 6);
+      case Trick.lieDown:
+        _brain.settle(DogPosture.lie, seconds: 7);
+      case Trick.paw:
+        _brain.settle(DogPosture.beg, seconds: 3.5);
+      case Trick.spin:
+        _brain.perform(DogAction.chaseTail);
+      case Trick.speak:
+        _brain.bark();
+      case Trick.jump:
+        _brain.perform(DogAction.jump);
+    }
+    if (!wasMastered && book.mastered(trick)) {
+      _brain.particles.sparkles(_brain.skeleton.headCenter, count: 16);
+      ref.read(petProvider.notifier).shareHabit('play', xp: 20, change: (p) {
+        p.happiness = math.min(1.0, p.happiness + 0.1);
+      });
+      _speech.say(l10n.trickMastered(pet.name, _trickName(l10n, trick)), seconds: 4);
+      _showToast('+20 XP');
+    } else {
+      _speech.say(l10n.trickDone(pet.name), seconds: 3);
+    }
+  }
+
+  /// A pat, a stroke or "good boy" just after a trick: the lesson sticks.
+  Future<void> _praiseTrick() async {
+    final trick = await ref.read(trickProvider).praise();
+    if (trick == null || !mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final pet = ref.read(petProvider);
+    _brain.react('pet');
+    ref.read(petProvider.notifier).shareHabit('play', xp: 3, change: (p) {
+      p.affection = math.min(1.0, p.affection + 0.03);
+    });
+    _showToast('+3 XP');
+    if (pet != null) _speech.say(l10n.trickPraised(pet.name), seconds: 2.5);
+  }
+
+  String _trickName(AppLocalizations l10n, Trick t) => switch (t) {
+        Trick.sit => l10n.trickSit,
+        Trick.lieDown => l10n.trickLieDown,
+        Trick.paw => l10n.trickPaw,
+        Trick.spin => l10n.trickSpin,
+        Trick.speak => l10n.trickSpeak,
+        Trick.jump => l10n.trickJump,
+      };
+
+  void _showTricks() {
+    final l10n = AppLocalizations.of(context)!;
+    final book = ref.read(trickProvider);
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          children: [
+            Text(l10n.trickBookTitle, style: Theme.of(ctx).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(l10n.trickBookHelp, style: const TextStyle(color: Colors.white70)),
+            const SizedBox(height: 12),
+            for (final t in Trick.values)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(_trickName(l10n, t)),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '"${TrickBook.words[t]!.firstWhere(
+                        (w) => arabic == RegExp('[؀-ۿ]').hasMatch(w),
+                        orElse: () => TrickBook.words[t]!.first,
+                      )}"',
+                      style: const TextStyle(color: Colors.white60),
+                    ),
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(
+                      value: book.skill(t),
+                      minHeight: 6,
+                      borderRadius: BorderRadius.circular(4),
+                      color: book.mastered(t) ? const Color(0xFF9BE15D) : const Color(0xFFFFB870),
+                    ),
+                  ],
+                ),
+                trailing: book.mastered(t)
+                    ? const Icon(Icons.emoji_events_rounded, color: Color(0xFFFFC94A))
+                    : Text('${(book.skill(t) * 100).round()}%'),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -380,6 +542,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (!outcome.accepted) {
       _brain.react('refuse');
     } else {
+      unawaited(ref.read(diaryProvider).count(outcome.action));
       _brain.react(outcome.action);
       switch (outcome.action) {
         case 'feed':
@@ -528,6 +691,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             line == l10n.remarkJokeThree(pet.name) ||
             line == l10n.remarkJokeFour(pet.name));
     if (isJoke) {
+      unawaited(ref.read(diaryProvider).count('joke'));
       final aiJoke = ai.takeAiJoke();
       if (aiJoke != null) return aiJoke;
       if (ai.jokes.isLoaded) {
@@ -722,8 +886,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     if (p != null && p.asleep) {
                       ref.read(petProvider.notifier).wake();
                     }
+                    unawaited(_praiseTrick());
                   },
-                  onStroke: () => ref.read(petProvider.notifier).stroke(),
+                  onStroke: () {
+                    ref.read(petProvider.notifier).stroke();
+                    unawaited(_praiseTrick());
+                  },
                   onTouch: () {
                     // Stop under the finger so it can be stroked or lifted.
                     final p = ref.read(petProvider);
@@ -775,6 +943,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   viewport: _viewport,
                 ),
               ),
+              if (pet.species == PetSpecies.dog)
+                Positioned(
+                  left: 12,
+                  bottom: 12,
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: VoiceService.instance.listening,
+                    builder: (context, listening, _) => GestureDetector(
+                      onLongPress: _showTricks,
+                      child: FloatingActionButton.small(
+                        heroTag: 'train',
+                        tooltip: l10n.trickTrain,
+                        backgroundColor:
+                            listening ? Colors.redAccent : const Color(0xFF34365C),
+                        onPressed: _trainByVoice,
+                        child: Icon(listening ? Icons.mic : Icons.record_voice_over_rounded),
+                      ),
+                    ),
+                  ),
+                ),
               Positioned(
                 right: 12,
                 bottom: 12,

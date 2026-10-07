@@ -1,0 +1,82 @@
+{
+  "trickTrain": {
+    "en": "Teach a trick by voice (hold: trick book)",
+    "ar": "علّمه حركة بصوتك (اضغط مطولاً: دفتر الحركات)"
+  },
+  "trickHint": {
+    "en": "{name}: Say a command like \"sit\" or \"jump\"! I'm listening 👂",
+    "ar": "{name}: قل أمراً مثل \"اجلس\" أو \"اقفز\"! أنا أسمعك 👂",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "trickUnknown": {
+    "en": "{name}: \"{heard}\"? I haven't learned that one yet 🤔",
+    "ar": "{name}: \"{heard}\"؟ لم أتعلم هذا الأمر بعد 🤔",
+    "placeholders": {
+      "name": {},
+      "heard": {}
+    }
+  },
+  "trickConfused": {
+    "en": "{name}: I'm trying to understand… try again!",
+    "ar": "{name}: أحاول أن أفهم… أعد المحاولة!",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "trickDone": {
+    "en": "{name}: Did I do it right? Pat me if I did! 🐾",
+    "ar": "{name}: هل فعلتها صحيحاً؟ ربّت عليّ إن كان كذلك! 🐾",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "trickPraised": {
+    "en": "{name}: Yay! I'll remember that! 💛",
+    "ar": "{name}: يااي! سأتذكر ذلك! 💛",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "trickMastered": {
+    "en": "{name} has mastered \"{trick}\"! 🏆",
+    "ar": "أتقن {name} حركة \"{trick}\"! 🏆",
+    "placeholders": {
+      "name": {},
+      "trick": {}
+    }
+  },
+  "trickBookTitle": {
+    "en": "Trick book",
+    "ar": "دفتر الحركات"
+  },
+  "trickBookHelp": {
+    "en": "Tap the mic and say the command. Pat or stroke the dog right after it gets it right: that's how it learns.",
+    "ar": "اضغط الميكروفون وقل الأمر. ربّت على الكلب أو داعبه مباشرة بعد أن ينجح: هكذا يتعلم."
+  },
+  "trickSit": {
+    "en": "Sit",
+    "ar": "اجلس"
+  },
+  "trickLieDown": {
+    "en": "Lie down",
+    "ar": "تمدد"
+  },
+  "trickPaw": {
+    "en": "Paw",
+    "ar": "هات يدك"
+  },
+  "trickSpin": {
+    "en": "Spin",
+    "ar": "دُر"
+  },
+  "trickSpeak": {
+    "en": "Speak",
+    "ar": "انبح"
+  },
+  "trickJump": {
+    "en": "Jump",
+    "ar": "اقفز"
+  }
+}

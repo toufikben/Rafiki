@@ -302,6 +302,14 @@ class DogBrain {
     _cues.add(DogCue.whine);
   }
 
+  /// A happy bark (or two), on command.
+  void bark({int times = 2}) {
+    for (var i = 0; i < times; i++) {
+      _cues.add(DogCue.bark);
+    }
+    flash(PetEmotion.joy, seconds: 1.5);
+  }
+
   /// Dances on the spot for [seconds] (bobbing, wagging, little hops).
   void dance({double seconds = 8}) {
     _dance = seconds;

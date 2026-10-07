@@ -1016,5 +1016,167 @@
     "placeholders": {
       "name": {}
     }
+  },
+  "trickTrain": "Teach a trick by voice (hold: trick book)",
+  "trickHint": "{name}: Say a command like \"sit\" or \"jump\"! I'm listening 👂",
+  "@trickHint": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "trickUnknown": "{name}: \"{heard}\"? I haven't learned that one yet 🤔",
+  "@trickUnknown": {
+    "placeholders": {
+      "name": {},
+      "heard": {}
+    }
+  },
+  "trickConfused": "{name}: I'm trying to understand… try again!",
+  "@trickConfused": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "trickDone": "{name}: Did I do it right? Pat me if I did! 🐾",
+  "@trickDone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "trickPraised": "{name}: Yay! I'll remember that! 💛",
+  "@trickPraised": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "trickMastered": "{name} has mastered \"{trick}\"! 🏆",
+  "@trickMastered": {
+    "placeholders": {
+      "name": {},
+      "trick": {}
+    }
+  },
+  "trickBookTitle": "Trick book",
+  "trickBookHelp": "Tap the mic and say the command. Pat or stroke the dog right after it gets it right: that's how it learns.",
+  "trickSit": "Sit",
+  "trickLieDown": "Lie down",
+  "trickPaw": "Paw",
+  "trickSpin": "Spin",
+  "trickSpeak": "Speak",
+  "trickJump": "Jump",
+  "diaryTitle": "{name}'s diary",
+  "@diaryTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "diaryCardDesc": "Every day {name} writes a page about your day together.",
+  "@diaryCardDesc": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "diaryWrite": "Write today's page",
+  "diaryRewrite": "Rewrite today",
+  "diaryEmpty": "No pages yet. Spend some time with {name}, then ask for today's page!",
+  "@diaryEmpty": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "diaryShare": "Share",
+  "diaryShareLine": "Written by my pet in AnimAi 🐾",
+  "alarmCardTitle": "Wake up with your pet",
+  "alarmCardDesc": "{name} barks and jumps until you give five pats. No more endless snoozing!",
+  "@alarmCardDesc": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "alarmTry": "Try it now",
+  "alarmTitle": "{name} is waking you up! ⏰",
+  "@alarmTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "alarmBody": "Good morning! Come and pat me 🐾",
+  "alarmPatToStop": "Pat {name} {count} more times to wake up",
+  "@alarmPatToStop": {
+    "placeholders": {
+      "name": {},
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alarmSnooze": "Snooze 9 min",
+  "alarmGoodMorning": "Good morning! ☀️ {name} is so happy you're up!",
+  "@alarmGoodMorning": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "alarmTasksToday": "You have {count} things to do today. You've got this!",
+  "@alarmTasksToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alarmStartDay": "Start my day",
+  "storyTitle": "A bedtime story with {name}",
+  "@storyTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "storyGoodNight": "Good night… 🌙",
+  "screenBreak": "{name}: We've been on the phone for {minutes} minutes… shall we rest our eyes for a moment? 👀",
+  "@screenBreak": {
+    "placeholders": {
+      "name": {},
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "screenTitle": "Screen time",
+  "screenDesc": "Let {name} see how long you use your phone each day, to remind you to take breaks. Allow usage access for AnimAi.",
+  "@screenDesc": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "screenAllow": "Allow in Settings",
+  "screenToday": "Today: {hours} h {minutes} min",
+  "@screenToday": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "screenLow": "{name}: Nice balance today! 🌿",
+  "@screenLow": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "screenMid": "{name}: How about a little walk together? 🐾",
+  "@screenMid": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "screenHigh": "{name}: That's a lot of screen today… let's put the phone down for a bit 💛",
+  "@screenHigh": {
+    "placeholders": {
+      "name": {}
+    }
   }
 }

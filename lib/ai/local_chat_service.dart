@@ -264,6 +264,8 @@ class LocalChatService {
     required String instruction,
     required ChatLanguage language,
     bool preferGpu = false,
+    int maxOutputTokens = 80,
+    int maxChars = 180,
   }) async {
     if (!hasActiveModel || _generating) return null;
     final previous = _lock;
@@ -283,7 +285,7 @@ class LocalChatService {
         topK: 64,
         topP: 0.95,
         randomSeed: DateTime.now().microsecondsSinceEpoch & 0x7fffffff,
-        maxOutputTokens: 80,
+        maxOutputTokens: maxOutputTokens,
         isThinking: false,
         modelType: FlutterGemma.activeModelSpec?.modelType,
       );
@@ -291,9 +293,9 @@ class LocalChatService {
       final buffer = StringBuffer();
       await for (final response in chat.generateChatResponseAsync()) {
         if (response is TextResponse) buffer.write(response.token);
-        if (ReplyGuard.isTooLong(buffer.toString())) break;
+        if (buffer.length > maxChars * 2) break;
       }
-      return ReplyGuard.finish(buffer.toString(), language, maxChars: 180);
+      return ReplyGuard.finish(buffer.toString(), language, maxChars: maxChars);
     } catch (error) {
       DiagLog.event('one-shot failed (${_short(error)})');
       return null;

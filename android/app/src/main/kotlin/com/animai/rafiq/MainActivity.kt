@@ -75,6 +75,12 @@ class MainActivity : FlutterActivity() {
                         Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + (call.argument<String>("number") ?: ""))),
                         result,
                     )
+                    "shareImage" -> shareImage(call, result)
+                    "screenTimeToday" -> background(result) { screenTimeToday() }
+                    "openUsageAccess" -> startSafely(
+                        Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS),
+                        result,
+                    )
                     "openUrl" -> startSafely(
                         Intent(Intent.ACTION_VIEW, Uri.parse(call.argument<String>("url") ?: "")),
                         result,
@@ -84,10 +90,69 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    override fun onDestroy() {
-        sense?.stop()
-        sense = null
-        super.onDestroy()
+    /// Minutes the phone was used today (all apps in the foreground), or -1
+    /// when the user has not allowed usage access.
+    private fun screenTimeToday(): Int {
+        val ops = getSystemService(APP_OPS_SERVICE) as android.app.AppOpsManager
+        @Suppress("DEPRECATION")
+        val mode = ops.checkOpNoThrow(
+            android.app.AppOpsManager.OPSTR_GET_USAGE_STATS,
+            android.os.Process.myUid(),
+            packageName,
+        )
+        if (mode != android.app.AppOpsManager.MODE_ALLOWED) return -1
+        val usage = getSystemService(USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
+        val start = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val now = System.currentTimeMillis()
+        // Foreground time per app from today's events; the launcher is not
+        // "using the phone".
+        val launcher = packageManager.resolveActivity(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0,
+        )?.activityInfo?.packageName
+        val events = usage.queryEvents(start, now)
+        val event = android.app.usage.UsageEvents.Event()
+        val open = HashMap<String, Long>()
+        var total = 0L
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            val pkg = event.packageName ?: continue
+            if (pkg == launcher) continue
+            when (event.eventType) {
+                android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED -> open[pkg] = event.timeStamp
+                android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED -> {
+                    val from = open.remove(pkg)
+                    if (from != null) total += event.timeStamp - from
+                }
+            }
+        }
+        for (from in open.values) total += now - from
+        return (total / 60000L).toInt()
+    }
+
+    /// Shares a PNG from the app's cache through the system share sheet.
+    private fun shareImage(call: MethodCall, result: MethodChannel.Result) {
+        try {
+            val path = call.argument<String>("path") ?: return result.success(false)
+            val text = call.argument<String>("text")
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                this, "$packageName.share", File(path),
+            )
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                if (text != null) putExtra(Intent.EXTRA_TEXT, text)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(send, null))
+            result.success(true)
+        } catch (e: Exception) {
+            result.success(false)
+        }
     }
 
     private fun startSafely(intent: Intent, result: MethodChannel.Result) {
@@ -131,6 +196,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        sense?.stop()
+        sense = null
         io.shutdown()
         super.onDestroy()
     }

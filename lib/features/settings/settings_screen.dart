@@ -223,6 +223,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       await notifier.ai.memory.clear();
       await ref.read(habitsProvider).clear();
       await ref.read(plannerProvider).clear();
+      await ref.read(trickProvider).clear();
+      await ref.read(diaryProvider).clear();
       await notifier.ai.jokes.clear();
       await notifier.deleteAllData();
       if (context.mounted) {
