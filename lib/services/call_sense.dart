@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// A sound that is not a word, heard by the pet.
@@ -133,12 +134,36 @@ class CallSense {
 
   static Stream<CallKind> events() {
     final interpreter = CallInterpreter();
+    var frames = 0;
+    var maxRms = 0.0;
+    var maxTone = 0.0;
+    var toneHz = 0.0;
     // Frames arrive in small batches; each is fed in order.
     return _channel
         .receiveBroadcastStream()
         .expand((e) => e is List ? e : [e])
         .where((e) => e is Map)
-        .map((e) => interpreter.feed(CallFrame.fromMap(e as Map<Object?, Object?>)))
+        .map((e) {
+          final f = CallFrame.fromMap(e as Map<Object?, Object?>);
+          if (kDebugMode) {
+            // A summary every ~3 s, to tune the thresholds on real phones.
+            frames++;
+            maxRms = math.max(maxRms, f.rms);
+            if (f.tonality > maxTone) {
+              maxTone = f.tonality;
+              toneHz = f.hz;
+            }
+            if (frames % 94 == 0) {
+              debugPrint('Call sense: rms<=${maxRms.toStringAsFixed(3)} '
+                  'tone<=${maxTone.toStringAsFixed(2)} @${toneHz.round()}Hz');
+              maxRms = 0;
+              maxTone = 0;
+            }
+          }
+          final kind = interpreter.feed(f);
+          if (kind != null) debugPrint('Call sense: heard ${kind.name}');
+          return kind;
+        })
         .where((k) => k != null)
         .cast<CallKind>();
   }

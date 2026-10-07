@@ -36,6 +36,28 @@ class VoiceService {
 
   final Map<bool, String?> _bestLocale = <bool, String?>{};
 
+  static const Set<String> _arabCountries = {
+    'DZ', 'MA', 'TN', 'LY', 'EG', 'SD', 'MR', 'SA', 'AE', 'QA', 'KW', 'BH',
+    'OM', 'YE', 'IQ', 'SY', 'JO', 'LB', 'PS',
+  };
+
+  /// For people who speak both languages (an Arabic app, or an English app
+  /// in an Arab country), the recogniser language the next session uses.
+  /// A phone set to English in Algeria still gets spoken to in Arabic, and
+  /// an English recogniser returns nothing for "رفيق اقفز"; so Arabic comes
+  /// first, and a session that heard sound but no words switches language
+  /// for the next one.
+  bool? _nextArabic;
+  bool _bilingualSession = false;
+
+  /// Which recogniser to use, given the app's language.
+  bool _voiceArabic(bool uiArabic) {
+    final country = PlatformDispatcher.instance.locale.countryCode ?? '';
+    _bilingualSession = uiArabic || _arabCountries.contains(country);
+    if (!_bilingualSession) return false;
+    return _nextArabic ??= true;
+  }
+
   /// The recogniser locale that fits best: the exact Arabic of this country
   /// (ar-DZ, ar-SA…) or US English, from what the phone actually offers.
   /// A bare "ar" made some recognisers return nothing.
@@ -73,6 +95,9 @@ class VoiceService {
         onError: (error) {
           listening.value = false;
           lastError.value = error.errorMsg;
+          if (_bilingualSession && error.errorMsg == 'error_no_match') {
+            _nextArabic = !(_nextArabic ?? true);
+          }
           debugPrint('Speech error: ${error.errorMsg}');
         },
       );
@@ -106,7 +131,8 @@ class VoiceService {
     if (!await _initStt()) return false;
     await stopSpeaking();
     lastError.value = null;
-    final locale = await _localeFor(arabic);
+    final locale = await _localeFor(_voiceArabic(arabic));
+    debugPrint('Speech: listening in $locale');
     var finished = false;
     await _stt.listen(
       onResult: (SpeechRecognitionResult result) {

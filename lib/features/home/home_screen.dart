@@ -204,8 +204,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _calls = CallSense.events().listen(
       _onCall,
       onError: (Object error) {
+        // Usually the microphone permission was still being asked: try
+        // again shortly while the ear is open.
         debugPrint('Call sense: $error');
         _calls = null;
+        Future<void>.delayed(const Duration(seconds: 4), () {
+          if (_nameLoopRunning && mounted && _active) _startCalls();
+        });
       },
       cancelOnError: true,
     );
@@ -282,10 +287,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           heardName = true;
           _onCalled();
         }
-        if (heardName || _recentlyCalled) {
-          // The listening bubble shows what the dog is hearing.
-          _speech.say('👂 $words…', seconds: 3);
-        }
+        // The listening bubble shows what the dog is hearing, so it is
+        // clear that it hears you even before you say its name.
+        _speech.say('👂 $words…', seconds: 3);
       },
       onFinal: (words) => _onHeard(words),
     );
