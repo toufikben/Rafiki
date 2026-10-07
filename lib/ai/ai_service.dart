@@ -63,6 +63,7 @@ class AIService {
     String? userLanguage,
     bool preferGpu = false,
     ChatContext? context,
+    bool useModel = true,
   }) async* {
     await memory.load();
     await memory.add(ChatMessage(fromUser: true, text: text));
@@ -73,7 +74,9 @@ class AIService {
     // A joke request is answered by the joke book, so the joke is new.
     if (JokeBook.asksForJoke(text)) {
       riddles.stop();
-      final joke = await tellJoke(pet: pet, arabic: arabic, preferGpu: preferGpu);
+      final joke = useModel
+          ? await tellJoke(pet: pet, arabic: arabic, preferGpu: preferGpu)
+          : await jokes.tellFromBank(arabic: arabic);
       yield joke;
       await memory.add(ChatMessage(fromUser: false, text: joke));
       return;
@@ -114,6 +117,7 @@ class AIService {
       userLanguage: userLanguage,
       preferGpu: preferGpu,
       notes: notes,
+      useModel: useModel,
     )) {
       last = value;
       yield value;

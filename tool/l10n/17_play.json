@@ -1,0 +1,106 @@
+{
+  "playTitle": {
+    "en": "Play-dates",
+    "ar": "مواعيد اللعب"
+  },
+  "playCardDesc": {
+    "en": "Invite a friend's dog to play with {name}, no internet needed.",
+    "ar": "ادعُ كلب صديقك ليلعب مع {name}، دون إنترنت.",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "playIntro": {
+    "en": "Let a friend scan {name}'s code with their phone camera, or send it in any chat. Paste their code below and their dog comes to play!",
+    "ar": "دع صديقك يمسح رمز {name} بكاميرا هاتفه، أو أرسله في أي محادثة. والصق رمزه في الأسفل ليأتي كلبه ويلعب!",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "playScanHint": {
+    "en": "Scan with the phone camera to visit",
+    "ar": "امسحه بكاميرا الهاتف للزيارة"
+  },
+  "playShareCode": {
+    "en": "Send code",
+    "ar": "أرسل الرمز"
+  },
+  "playCopyCode": {
+    "en": "Copy code",
+    "ar": "انسخ الرمز"
+  },
+  "playCopied": {
+    "en": "Code copied",
+    "ar": "تم نسخ الرمز"
+  },
+  "playShareText": {
+    "en": "{name} wants to play with your dog in AnimAi! 🐾 Open this link on your phone: {link}",
+    "ar": "{name} في انتظار كلبك ليلعبا معاً في AnimAi! 🐾 افتح هذا الرابط على هاتفك: {link}",
+    "placeholders": {
+      "name": {},
+      "link": {}
+    }
+  },
+  "playVisitTitle": {
+    "en": "A friend's code",
+    "ar": "رمز صديق"
+  },
+  "playPasteHint": {
+    "en": "Paste the code or link here",
+    "ar": "الصق الرمز أو الرابط هنا"
+  },
+  "playCodeInvalid": {
+    "en": "This doesn't look like a dog code",
+    "ar": "هذا لا يبدو رمز كلب"
+  },
+  "playFriends": {
+    "en": "Friends",
+    "ar": "الأصدقاء"
+  },
+  "playVisits": {
+    "en": "{count} play-dates",
+    "ar": "مواعيد اللعب: {count}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playAgain": {
+    "en": "Play again",
+    "ar": "العبا مجدداً"
+  },
+  "playSceneTitle": {
+    "en": "{mine} & {friend}",
+    "ar": "{mine} و{friend}",
+    "placeholders": {
+      "mine": {},
+      "friend": {}
+    }
+  },
+  "playPlaying": {
+    "en": "Playing together! 🐾",
+    "ar": "يلعبان معاً! 🐾"
+  },
+  "playFriendsNow": {
+    "en": "Best friends! 💛",
+    "ar": "أصدقاء مقرّبون! 💛"
+  },
+  "playNewFriend": {
+    "en": "{name} is a new friend! +15 XP",
+    "ar": "{name} صديق جديد! +15 XP",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "playWelcomeBack": {
+    "en": "{name} again! Play-date number {count}",
+    "ar": "{name} مجدداً! موعد اللعب رقم {count}",
+    "placeholders": {
+      "name": {},
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}

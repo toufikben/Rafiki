@@ -76,14 +76,14 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
     final ai = ref.read(petProvider.notifier).ai;
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
     final open = planner.tasks.where((t) => !t.done).length;
-    await ai.jokes.load();
-    final joke = ai.jokes.nextFromBank(arabic: arabic);
-    unawaited(ai.jokes.remember(joke));
     if (pet != null) {
       ref.read(petProvider.notifier).shareHabit('pet', xp: 5, change: (p) {
         p.happiness = math.min(1.0, p.happiness + 0.05);
       });
     }
+    await ai.jokes.load();
+    final joke = ai.jokes.nextFromBank(arabic: arabic);
+    unawaited(ai.jokes.remember(joke));
     _brain.perform(DogAction.wiggle);
     if (!mounted) return;
     setState(() {

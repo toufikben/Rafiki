@@ -41,6 +41,33 @@ class SystemService {
     }
   }
 
+  /// A visit link (animai://…) that opened the app, once.
+  static Future<String?> takeLink() async {
+    try {
+      return await _channel.invokeMethod<String>('takeLink');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Links that arrive while the app is already open.
+  static void listenForLinks(void Function(String link) onLink) {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'link' && call.arguments is String) {
+        onLink(call.arguments as String);
+      }
+      return null;
+    });
+  }
+
+  static Future<bool> shareText(String text) async {
+    try {
+      return await _channel.invokeMethod<bool>('shareText', {'text': text}) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Minutes the phone was used today, or null without usage access.
   static Future<int?> screenTimeToday() async {
     try {

@@ -28,4 +28,11 @@ class AppSettings {
   /// The user turned on the floating pet. It is shown only while the app is
   /// in the background, never on top of the app itself.
   bool floatingPet = false;
+
+  /// Kids mode: parent PIN (salted hash), daily limit and today's usage.
+  bool kidsMode = false;
+  String parentPinHash = '';
+  int kidsLimitMinutes = 0;
+  String kidsDay = '';
+  int kidsMinutes = 0;
 }

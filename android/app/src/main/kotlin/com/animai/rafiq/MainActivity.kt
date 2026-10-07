@@ -27,6 +27,20 @@ class MainActivity : FlutterActivity() {
     private val systemChannel = "rafiq/system"
     private val senseChannel = "rafiq/sense"
     private var sense: WorldSense? = null
+    private var systemMethods: MethodChannel? = null
+
+    /// A visit link that opened the app, kept until Flutter asks for it.
+    private var pendingLink: String? = null
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val link = intent.dataString ?: return
+        if (link.startsWith("animai://")) {
+            pendingLink = link
+            systemMethods?.invokeMethod("link", link)
+        }
+    }
     private var pendingActivityResult: MethodChannel.Result? = null
     private val activityRequestCode = 4711
 
@@ -66,9 +80,25 @@ class MainActivity : FlutterActivity() {
                     sense = null
                 }
             })
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, systemChannel)
+        intent?.dataString?.takeIf { it.startsWith("animai://") }?.let { pendingLink = it }
+        systemMethods = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, systemChannel)
+        systemMethods!!
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "takeLink" -> {
+                        result.success(pendingLink)
+                        pendingLink = null
+                    }
+                    "shareText" -> startSafely(
+                        Intent.createChooser(
+                            Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, call.argument<String>("text") ?: "")
+                            },
+                            null,
+                        ),
+                        result,
+                    )
                     // ACTION_DIAL only opens the dialer with the number typed
                     // in; the user presses call. No CALL_PHONE permission.
                     "dial" -> startSafely(

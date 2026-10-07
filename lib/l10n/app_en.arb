@@ -1178,5 +1178,122 @@
     "placeholders": {
       "name": {}
     }
+  },
+  "kidsMode": "Kids mode",
+  "kidsModeDesc": "Parent PIN for settings, no ads or purchases, a simple safe chat and an optional daily play limit.",
+  "kidsModeOnNoLimit": "On · no daily limit",
+  "kidsModeOn": "On · {limit} min a day ({used} used today)",
+  "@kidsModeOn": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      },
+      "used": {
+        "type": "int"
+      }
+    }
+  },
+  "kidsLimitTitle": "Daily play time",
+  "kidsNoLimit": "No limit",
+  "kidsMinutes": "{minutes} minutes",
+  "@kidsMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "kidsResting": "{name} is sleeping now. Playtime is over for today: see you tomorrow! 🌙",
+  "@kidsResting": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "kidsMoreTime": "Parent: 15 more minutes",
+  "pinCreate": "Create a parent PIN",
+  "pinForParents": "Parent PIN",
+  "pinEnter": "4-digit PIN",
+  "pinRepeat": "Repeat the PIN",
+  "pinMismatch": "The PINs don't match",
+  "pinWrong": "Wrong PIN",
+  "learnTitle": "Learn words with {name}",
+  "@learnTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "learnCardDesc": "A picture game: learn English or Arabic words while {name} cheers you on.",
+  "@learnCardDesc": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "learnLanguage": "Learn:",
+  "learnListen": "Listen",
+  "learnAnimals": "Animals",
+  "learnFruits": "Fruits",
+  "learnColors": "Colours",
+  "learnHome": "Home",
+  "learnNumbers": "Numbers",
+  "playTitle": "Play-dates",
+  "playCardDesc": "Invite a friend's dog to play with {name}, no internet needed.",
+  "@playCardDesc": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "playIntro": "Let a friend scan {name}'s code with their phone camera, or send it in any chat. Paste their code below and their dog comes to play!",
+  "@playIntro": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "playScanHint": "Scan with the phone camera to visit",
+  "playShareCode": "Send code",
+  "playCopyCode": "Copy code",
+  "playCopied": "Code copied",
+  "playShareText": "{name} wants to play with your dog in AnimAi! 🐾 Open this link on your phone: {link}",
+  "@playShareText": {
+    "placeholders": {
+      "name": {},
+      "link": {}
+    }
+  },
+  "playVisitTitle": "A friend's code",
+  "playPasteHint": "Paste the code or link here",
+  "playCodeInvalid": "This doesn't look like a dog code",
+  "playFriends": "Friends",
+  "playVisits": "{count} play-dates",
+  "@playVisits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playAgain": "Play again",
+  "playSceneTitle": "{mine} & {friend}",
+  "@playSceneTitle": {
+    "placeholders": {
+      "mine": {},
+      "friend": {}
+    }
+  },
+  "playPlaying": "Playing together! 🐾",
+  "playFriendsNow": "Best friends! 💛",
+  "playNewFriend": "{name} is a new friend! +15 XP",
+  "@playNewFriend": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "playWelcomeBack": "{name} again! Play-date number {count}",
+  "@playWelcomeBack": {
+    "placeholders": {
+      "name": {},
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -52,6 +52,13 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- A friend's dog visiting: animai://visit/<card> (from a QR code). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="animai" android:host="visit" />
+            </intent-filter>
         </activity>
 
         <!-- Floating companion window (flutter_overlay_window). -->

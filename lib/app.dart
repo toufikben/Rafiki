@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,7 +7,12 @@ import 'core/constants/app_colors.dart';
 import 'core/utils/app_locale.dart';
 import 'features/alarm/alarm_screen.dart';
 import 'features/alarm/story_screen.dart';
+import 'core/kids_mode.dart';
 import 'features/home/home_screen.dart';
+import 'features/kids/kids_rest_screen.dart';
+import 'features/social/play_date_screens.dart';
+import 'services/system_service.dart';
+import 'social/friend_card.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/app_language.dart';
@@ -25,6 +32,8 @@ class RafiqApp extends ConsumerStatefulWidget {
 
 class _RafiqAppState extends ConsumerState<RafiqApp> {
   AppLifecycleListener? _life;
+  Timer? _kidsTimer;
+  bool _foreground = true;
 
   @override
   void initState() {
@@ -41,14 +50,37 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
         _openFromNotification(payload);
       });
     });
+    // A friend's dog visiting from a QR code link.
+    SystemService.listenForLinks(_openVisit);
+    SystemService.takeLink().then((link) {
+      if (link == null) return;
+      Future<void>.delayed(const Duration(milliseconds: 1200), () => _openVisit(link));
+    });
     // The floating pet lives outside the app only.
     FloatingService.onAppForeground();
     _life = AppLifecycleListener(
-      onResume: FloatingService.onAppForeground,
-      onHide: () => FloatingService.onAppBackground(
-        ref.read(petProvider.notifier).overlaySnapshot(),
-      ),
+      onResume: () {
+        _foreground = true;
+        FloatingService.onAppForeground();
+      },
+      onHide: () {
+        _foreground = false;
+        FloatingService.onAppBackground(
+          ref.read(petProvider.notifier).overlaySnapshot(),
+        );
+      },
     );
+    // Kids mode counts play time, a minute at a time, while on screen.
+    _kidsTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (_foreground) ref.read(kidsModeProvider).tickMinute();
+    });
+  }
+
+  void _openVisit(String link) {
+    final card = FriendCard.parse(link);
+    final nav = rootNavigatorKey.currentState;
+    if (card == null || nav == null || ref.read(petProvider) == null) return;
+    nav.push(MaterialPageRoute<void>(builder: (_) => PlayDateScene(friend: card)));
   }
 
   void _openFromNotification(String? payload) {
@@ -67,6 +99,7 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
   @override
   void dispose() {
     _life?.dispose();
+    _kidsTimer?.cancel();
     super.dispose();
   }
 
@@ -77,6 +110,7 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
     final hasPet = ref.watch(petProvider.select((p) => p != null));
     final loadStatus = ref.watch(petLoadStatusProvider);
     final languageMode = ref.watch(appLanguageModeProvider);
+    final resting = ref.watch(kidsModeProvider.select((k) => k.resting));
     return MaterialApp(
       title: 'AnimAi',
       navigatorKey: rootNavigatorKey,
@@ -104,7 +138,7 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
         Locale('ar'),
       ],
       home: hasPet
-          ? const HomeScreen()
+          ? (resting ? const KidsRestScreen() : const HomeScreen())
           : loadStatus == PetLoadStatus.loading
               ? const _StartupSplash()
               : const OnboardingScreen(),

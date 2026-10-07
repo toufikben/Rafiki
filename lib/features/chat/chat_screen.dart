@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ai/chat_context.dart';
 import '../../ai/chat_memory.dart';
+import '../../core/kids_mode.dart';
 import '../../core/constants/pet_species.dart';
 import '../../core/models/behavior_type.dart';
 import '../../render/dog/dog_brain.dart';
@@ -259,6 +260,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           userLanguage: _arabic ? 'ar' : 'en',
           preferGpu: pet.preferGpuChat,
           context: dayContext,
+          useModel: !ref.read(kidsModeProvider).enabled,
         )
         .listen(
       (value) {
@@ -472,7 +474,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            if (!hasModel)
+            if (!hasModel && !ref.read(kidsModeProvider).enabled)
               MaterialBanner(
                 content: Text(l10n.chatBasicBrain),
                 leading: const Icon(Icons.smart_toy_outlined),

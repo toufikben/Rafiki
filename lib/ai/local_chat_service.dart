@@ -134,6 +134,7 @@ class LocalChatService {
     String? userLanguage,
     bool preferGpu = false,
     List<String> notes = const <String>[],
+    bool useModel = true,
   }) {
     final controller = StreamController<String>();
     final previous = _lock;
@@ -150,6 +151,7 @@ class LocalChatService {
           userLanguage: userLanguage,
           preferGpu: preferGpu,
           notes: notes,
+          useModel: useModel,
         );
       } finally {
         _generating = false;
@@ -189,7 +191,13 @@ class LocalChatService {
     String? userLanguage,
     required bool preferGpu,
     List<String> notes = const <String>[],
+    bool useModel = true,
   }) async {
+    // Kids mode: the simple built-in brain only, never the model.
+    if (!useModel) {
+      controller.add(ChatFallbackPolicy.respond(pet: pet, text: text, memory: memory));
+      return;
+    }
     final detected = ChatLanguageDetector.detect(text);
     final language = detected == ChatLanguage.unknown
         ? (userLanguage == 'ar' ? ChatLanguage.arabic : ChatLanguage.english)

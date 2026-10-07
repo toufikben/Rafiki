@@ -41,6 +41,8 @@ import 'fetch_game.dart';
 import 'manual_test_controls.dart';
 import 'pet_status_hud.dart';
 import '../../services/world_sense.dart';
+import '../../core/kids_mode.dart';
+import '../kids/parent_pin.dart';
 import '../../services/voice_service.dart';
 import '../../engine/trick_book.dart';
 import '../wardrobe/wardrobe_screen.dart';
@@ -256,8 +258,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
     final wasMastered = book.mastered(trick);
     final result = await book.attempt(trick);
-    unawaited(ref.read(diaryProvider).count('trick'));
     if (!mounted) return;
+    unawaited(ref.read(diaryProvider).count('trick'));
     _engine.force(BehaviorType.idle, const Duration(seconds: 6));
     if (result == TrickResult.confused) {
       _brain.perform(DogAction.headTilt);
@@ -671,12 +673,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (pet == null || l10n == null || pet.asleep) return null;
     final ai = ref.read(petProvider.notifier).ai;
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
-    // Ask the model for the next joke in the background, when it may.
-    unawaited(ai.prepareAiJoke(
-      pet: pet,
-      arabic: arabic,
-      preferGpu: pet.preferGpuChat,
-    ));
+    // Ask the model for the next joke in the background, when it may (never
+    // in kids mode: the built-in jokes only).
+    final kids = ref.read(kidsModeProvider).enabled;
+    if (!kids) {
+      unawaited(ai.prepareAiJoke(
+        pet: pet,
+        arabic: arabic,
+        preferGpu: pet.preferGpuChat,
+      ));
+    }
     final line = spontaneousRemark(
       pet: pet,
       l10n: l10n,
@@ -692,7 +698,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             line == l10n.remarkJokeFour(pet.name));
     if (isJoke) {
       unawaited(ref.read(diaryProvider).count('joke'));
-      final aiJoke = ai.takeAiJoke();
+      final aiJoke = kids ? null : ai.takeAiJoke();
       if (aiJoke != null) return aiJoke;
       if (ai.jokes.isLoaded) {
         final joke = ai.jokes.nextFromBank(arabic: arabic);
@@ -820,10 +826,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           IconButton(
             icon: const Icon(Icons.settings_rounded),
             tooltip: l10n.settings,
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SettingsScreen()),
-            ),
+            onPressed: () async {
+              // In kids mode, settings are for parents.
+              final kids = ref.read(kidsModeProvider);
+              if (kids.enabled) {
+                final pin = await askParentPin(context, title: l10n.pinForParents);
+                if (pin == null || !context.mounted) return;
+                if (!kids.verify(pin)) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(l10n.pinWrong)));
+                  return;
+                }
+              }
+              if (!context.mounted) return;
+              await Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+              );
+            },
           ),
         ],
       ),
@@ -953,7 +973,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       onLongPress: _showTricks,
                       child: FloatingActionButton.small(
                         heroTag: 'train',
-                        tooltip: l10n.trickTrain,
+                        tooltip: AppLocalizations.of(context)!.trickTrain,
                         backgroundColor:
                             listening ? Colors.redAccent : const Color(0xFF34365C),
                         onPressed: _trainByVoice,
@@ -962,6 +982,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     ),
                   ),
                 ),
+              if (!ref.read(kidsModeProvider).enabled)
               Positioned(
                 right: 12,
                 bottom: 12,

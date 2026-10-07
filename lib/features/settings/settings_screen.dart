@@ -5,7 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import '../../core/kids_mode.dart';
 import '../../core/models/app_settings.dart';
+import '../kids/parent_pin.dart';
+import '../learn/learn_screen.dart';
+import '../social/play_date_screens.dart';
 import '../../core/utils/app_locale.dart';
 import '../../data/database.dart';
 import '../../l10n/app_localizations.dart';
@@ -188,6 +192,39 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     }
   }
 
+  Future<void> _toggleKids(bool on) async {
+    final l10n = AppLocalizations.of(context)!;
+    final kids = ref.read(kidsModeProvider);
+    if (on) {
+      final pin = await askParentPin(context, title: l10n.pinCreate, confirm: true);
+      if (pin == null || !mounted) return;
+      final limit = await showDialog<int>(
+        context: context,
+        builder: (ctx) => SimpleDialog(
+          title: Text(l10n.kidsLimitTitle),
+          children: [
+            for (final m in const [0, 30, 60, 90, 120])
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(ctx, m),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(m == 0 ? l10n.kidsNoLimit : l10n.kidsMinutes(m)),
+                ),
+              ),
+          ],
+        ),
+      );
+      if (limit == null) return;
+      await kids.enable(pin: pin, limitMinutes: limit);
+    } else {
+      final pin = await askParentPin(context, title: l10n.pinForParents);
+      if (pin == null || !mounted) return;
+      if (!await kids.disable(pin) && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.pinWrong)));
+      }
+    }
+  }
+
   Future<void> _privacyChoices() async {
     // Forget the stored consent so the form appears on next launch.
     try {
@@ -225,6 +262,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       await ref.read(plannerProvider).clear();
       await ref.read(trickProvider).clear();
       await ref.read(diaryProvider).clear();
+      await ref.read(learnGameProvider).clear();
+      await ref.read(friendsProvider).clear();
       await notifier.ai.jokes.clear();
       await notifier.deleteAllData();
       if (context.mounted) {
@@ -259,6 +298,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             subtitle: Text(l10n.localAiModelDesc),
             onTap: _openBrain,
           ),
+          Consumer(builder: (context, ref, _) {
+            final kids = ref.watch(kidsModeProvider);
+            return SwitchListTile(
+              secondary: const Icon(Icons.child_care_rounded, color: Color(0xFF9BE15D)),
+              title: Text(l10n.kidsMode),
+              subtitle: Text(!kids.enabled
+                  ? l10n.kidsModeDesc
+                  : kids.limitMinutes == 0
+                      ? l10n.kidsModeOnNoLimit
+                      : l10n.kidsModeOn(kids.limitMinutes, kids.minutesToday)),
+              value: kids.enabled,
+              onChanged: _toggleKids,
+            );
+          }),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.edit_outlined),

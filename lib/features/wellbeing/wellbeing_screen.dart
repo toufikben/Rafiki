@@ -17,6 +17,8 @@ import '../../wellbeing/steps_service.dart';
 import '../alarm/alarm_screen.dart';
 import '../alarm/story_screen.dart';
 import '../diary/diary_screen.dart';
+import '../learn/learn_screen.dart';
+import '../social/play_date_screens.dart';
 import 'breathing_screen.dart';
 import 'focus_screen.dart';
 import 'grounding_screen.dart';
@@ -406,6 +408,37 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
               subtitle: Text(l10n.diaryCardDesc(pet?.name ?? '')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _open(const DiaryScreen()),
+            ),
+          ),
+
+          // Learn words together (great with children).
+          Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            color: const Color(0xFF2C4A3A),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              leading: const Text('🔤', style: TextStyle(fontSize: 30)),
+              title: Text(l10n.learnTitle(pet?.name ?? ''),
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(l10n.learnCardDesc(pet?.name ?? '')),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _open(const LearnScreen()),
+            ),
+          ),
+
+          // Play-dates with friends' dogs.
+          Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            color: const Color(0xFF3A2C4A),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              leading: const Text('🐕', style: TextStyle(fontSize: 30)),
+              title: Text(l10n.playTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(l10n.playCardDesc(pet?.name ?? '')),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _open(const PlayDateHub()),
             ),
           ),
 
