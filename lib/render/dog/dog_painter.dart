@@ -137,7 +137,7 @@ class DogPainter extends CustomPainter {
     }
     if (liftDesign > 0) canvas.translate(0, -liftDesign);
     // On its bed the pet rests on the cushion, not the floor.
-    if (showBed) canvas.translate(0, -7 * s.bed.clamp(0.0, 1.0));
+    if (showBed) canvas.translate(0, -10 * s.bed.clamp(0.0, 1.0));
     if (s.prop != DogProp.none) _drawProp(canvas, s, behind: true);
 
     canvas.save();
@@ -164,9 +164,9 @@ class DogPainter extends CustomPainter {
 
     if (s.prop != DogProp.none) _drawProp(canvas, s, behind: false);
     if (showBed) {
-      canvas.translate(0, 7 * s.bed.clamp(0.0, 1.0));
+      canvas.translate(0, 10 * s.bed.clamp(0.0, 1.0));
       _drawBed(canvas, s, bed, front: true);
-      canvas.translate(0, -7 * s.bed.clamp(0.0, 1.0));
+      canvas.translate(0, -10 * s.bed.clamp(0.0, 1.0));
     }
     _drawParticles(canvas, s);
     canvas.restore();

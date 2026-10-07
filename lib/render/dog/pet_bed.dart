@@ -90,7 +90,9 @@ class BedPainter {
   }
 
   static void _shade(Canvas canvas, Path path, Rect bounds, Color top, Color bottom) {
-    _p.shader = Gradient.linear(bounds.topCenter, bounds.bottomCenter, [top, bottom]);
+    _p
+      ..color = const Color(0xFFFFFFFF)
+      ..shader = Gradient.linear(bounds.topCenter, bounds.bottomCenter, [top, bottom]);
     canvas.drawPath(path, _p);
     _p.shader = null;
   }
@@ -150,7 +152,7 @@ class BedPainter {
   // --- free beds ------------------------------------------------------------
 
   static void _cushion(Canvas canvas, double w) {
-    const h = 17.0;
+    const h = 21.0;
     final path = _pillow(w, h);
     final b = path.getBounds();
     _shade(canvas, path, b, const Color(0xFF9CC7FF), const Color(0xFF5B8FD9));
@@ -165,7 +167,7 @@ class BedPainter {
   }
 
   static void _plaid(Canvas canvas, double w) {
-    const h = 17.0;
+    const h = 21.0;
     final path = _pillow(w, h);
     final b = path.getBounds();
     _shade(canvas, path, b, const Color(0xFFE5675F), const Color(0xFFB83F3A));
@@ -251,7 +253,9 @@ class BedPainter {
       return;
     }
     // Soft glow.
-    _p.shader = Gradient.radial(
+    _p
+      ..color = const Color(0xFFFFFFFF)
+      ..shader = Gradient.radial(
       const Offset(0, -4), w * 1.25,
       [const Color(0x55BFD8FF), const Color(0x00BFD8FF)],
     );
@@ -285,7 +289,7 @@ class BedPainter {
   }
 
   static void _royal(Canvas canvas, double w, double time, bool front) {
-    const h = 18.0;
+    const h = 22.0;
     const gold = Color(0xFFFFC94A), goldDark = Color(0xFFB8862A);
     if (front) {
       // Gold tassels on the two front corners.
@@ -310,7 +314,9 @@ class BedPainter {
     final path = _pillow(w, h);
     final b = path.getBounds();
     // Velvet: a sheen across deep purple.
-    _p.shader = Gradient.linear(
+    _p
+      ..color = const Color(0xFFFFFFFF)
+      ..shader = Gradient.linear(
       b.topLeft, b.bottomRight,
       [const Color(0xFF8E4BD6), const Color(0xFFB57CFF), const Color(0xFF5A2A99)],
       [0.0, 0.35, 1.0],
@@ -337,14 +343,16 @@ class BedPainter {
   }
 
   static void _nightSky(Canvas canvas, double w, double time, bool front) {
-    const h = 17.0;
+    const h = 21.0;
     if (front) {
       _sparkle(canvas, Offset(w * 0.8, -h - 10), 5, time, 0.5, const Color(0xFFFFE9A8));
       _sparkle(canvas, Offset(-w * 0.85, -h - 4), 3.5, time, 1.9, const Color(0xFFFFE9A8));
       return;
     }
     // A soft moonlit halo.
-    _p.shader = Gradient.radial(const Offset(0, -6), w * 1.2, [const Color(0x334E6BFF), const Color(0x004E6BFF)]);
+    _p
+      ..color = const Color(0xFFFFFFFF)
+      ..shader = Gradient.radial(const Offset(0, -6), w * 1.2, [const Color(0x334E6BFF), const Color(0x004E6BFF)]);
     canvas.drawCircle(const Offset(0, -6), w * 1.2, _p);
     _p.shader = null;
     final path = _pillow(w, h);
