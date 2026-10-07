@@ -104,7 +104,8 @@ class MainActivity : FlutterActivity() {
                     val listener = call
                     val locale = request.argument<String>("locale") ?: "ar-SA"
                     val seconds = request.argument<Int>("seconds") ?: 7
-                    result.success(listener != null && hear?.start(listener, locale, seconds) == true)
+                    val also = request.argument<List<String>>("also") ?: emptyList()
+                    result.success(listener != null && hear?.start(listener, locale, seconds, also) == true)
                 }
                 "stop" -> {
                     hear?.stop()

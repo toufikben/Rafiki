@@ -35,6 +35,10 @@ class AppSettings {
   /// Joke style: kids, witty or sarcastic (kids mode always uses kids).
   String jokeLevel = 'kids';
 
+  /// Language of spoken commands: auto (Arabic and English together), ar
+  /// or en. Empty (settings saved before this existed) means auto.
+  String voiceLanguage = 'auto';
+
   /// Kids mode: parent PIN (salted hash), daily limit and today's usage.
   bool kidsMode = false;
   String parentPinHash = '';

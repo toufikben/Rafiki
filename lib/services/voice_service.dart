@@ -51,9 +51,29 @@ class VoiceService {
   bool? _nextArabic;
   bool _bilingualSession = false;
 
+  /// The user's choice for spoken commands: auto, ar or en.
+  String voiceLanguage = 'auto';
+
+  bool _primaryArabic(bool uiArabic) => switch (voiceLanguage) {
+        'ar' => true,
+        'en' => false,
+        _ => _voiceArabic(uiArabic),
+      };
+
   /// The recogniser locale for the next listening window.
-  Future<String> recognizerLocale(bool uiArabic) async =>
-      await _localeFor(_voiceArabic(uiArabic)) ?? (uiArabic ? 'ar-SA' : 'en-US');
+  Future<String> recognizerLocale(bool uiArabic) async {
+    final arabic = _primaryArabic(uiArabic);
+    return await _localeFor(arabic) ?? (arabic ? 'ar-SA' : 'en-US');
+  }
+
+  /// In auto mode, the other language the recogniser should also expect,
+  /// so "Rafiq, jump!" and "رفيق اقفز" both come out right.
+  Future<List<String>> extraLanguages(bool uiArabic) async {
+    if (voiceLanguage == 'ar' || voiceLanguage == 'en') return const [];
+    final other = !_primaryArabic(uiArabic);
+    final locale = await _localeFor(other);
+    return [locale ?? (other ? 'ar-SA' : 'en-US')];
+  }
 
 
   /// Which recogniser to use, given the app's language.
@@ -135,7 +155,7 @@ class VoiceService {
     if (!await _initStt()) return false;
     await stopSpeaking();
     lastError.value = null;
-    final locale = await _localeFor(_voiceArabic(arabic));
+    final locale = await recognizerLocale(arabic);
     debugPrint('Speech: listening in $locale');
     var finished = false;
     await _stt.listen(

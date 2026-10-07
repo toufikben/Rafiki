@@ -42,7 +42,7 @@ class HearWindow(private val context: Context, private val channel: MethodChanne
     private var session = 0
     private var readEnd: ParcelFileDescriptor? = null
 
-    fun start(listener: CallListener, locale: String, seconds: Int): Boolean {
+    fun start(listener: CallListener, locale: String, seconds: Int, also: List<String> = emptyList()): Boolean {
         if (Build.VERSION.SDK_INT < 33 || !SpeechRecognizer.isRecognitionAvailable(context)) return false
         stop(notify = false)
         val pipe = try {
@@ -74,6 +74,11 @@ class HearWindow(private val context: Context, private val channel: MethodChanne
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale)
+            if (also.isNotEmpty()) {
+                // Google's recogniser listens for these too (the extra
+                // Gboard uses for bilingual typing); others ignore it.
+                putExtra("android.speech.extra.EXTRA_ADDITIONAL_LANGUAGES", also.toTypedArray())
+            }
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)

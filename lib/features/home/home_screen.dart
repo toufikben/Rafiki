@@ -135,6 +135,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       setState(() {
         _ramadan = s.ramadanMode;
         _listenForName = s.listenForName;
+        VoiceService.instance.voiceLanguage = s.voiceLanguage.isEmpty ? 'auto' : s.voiceLanguage;
       });
       if (_listenForName) _startNameLoop();
     }).catchError((_) {});
@@ -291,11 +292,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     // running throughout.
     if (_calls != null && PetHearing.supported) {
       final locale = await voice.recognizerLocale(arabicNow);
+      final also = await voice.extraLanguages(arabicNow);
       var heard = false;
       var acted = false;
       var lastPartial = '';
       final ok = await PetHearing.listen(
         locale: locale,
+        alsoLanguages: also,
         onPartial: (words) {
           if (!mounted || words.trim().isEmpty) return;
           heard = true;
@@ -336,7 +339,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         },
       );
       if (ok) {
-        debugPrint('Hear: window in $locale (own audio)');
+        debugPrint('Hear: window in $locale +$also (own audio)');
         return true;
       }
     }

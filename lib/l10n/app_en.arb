@@ -1394,5 +1394,9 @@
   "voiceAwake": "{name}: *stretch* I'm up, I'm up! ☀️",
   "@voiceAwake": {"placeholders":{"name":{"type":"String"}}},
   "voiceStay": "{name}: Staying right here. 🐾",
-  "@voiceStay": {"placeholders":{"name":{"type":"String"}}}
+  "@voiceStay": {"placeholders":{"name":{"type":"String"}}},
+  "voiceLanguage": "Voice command language",
+  "voiceLangAuto": "Automatic: Arabic and English together",
+  "voiceLangAr": "Arabic only",
+  "voiceLangEn": "English only"
 }

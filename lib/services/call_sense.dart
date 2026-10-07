@@ -185,6 +185,7 @@ class PetHearing {
     required ValueChanged<int> onError,
     required VoidCallback onEnd,
     int seconds = 7,
+    List<String> alsoLanguages = const [],
   }) async {
     if (!supported) return false;
     if (!_handlerSet) {
@@ -196,7 +197,11 @@ class PetHearing {
     _onError = onError;
     _onEnd = onEnd;
     try {
-      return await _channel.invokeMethod<bool>('start', {'locale': locale, 'seconds': seconds}) ?? false;
+      return await _channel.invokeMethod<bool>(
+            'start',
+            {'locale': locale, 'seconds': seconds, 'also': alsoLanguages},
+          ) ??
+          false;
     } catch (error) {
       debugPrint('Hear: $error');
       return false;

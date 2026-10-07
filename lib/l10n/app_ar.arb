@@ -533,5 +533,9 @@
   "bedNightSky": "ليلة النجوم",
   "bedStrawberry": "فراولة",
   "voiceAwake": "{name}: *تمطّط* صحوت، صحوت! ☀️",
-  "voiceStay": "{name}: سأبقى هنا مكاني. 🐾"
+  "voiceStay": "{name}: سأبقى هنا مكاني. 🐾",
+  "voiceLanguage": "لغة الأوامر الصوتية",
+  "voiceLangAuto": "تلقائي: العربية والإنجليزية معاً",
+  "voiceLangAr": "العربية فقط",
+  "voiceLangEn": "الإنجليزية فقط"
 }
