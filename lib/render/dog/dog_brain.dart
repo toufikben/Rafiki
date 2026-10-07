@@ -383,6 +383,17 @@ class DogBrain {
       SpringDamper(target: 0, stiffness: 140, dampingRatio: 0.6);
   double _liftPrev = 0;
 
+  // The authored jump: has it left the ground, has it landed yet.
+  bool _jumpTookOff = true;
+  bool _jumpLanded = true;
+
+  /// How high a jump goes, in design units (a cat springs highest).
+  double get _jumpHeight => switch (kind) {
+        PetKind.cat => 62,
+        PetKind.bunny => 46,
+        PetKind.dog => 54,
+      };
+
   /// Where the user's finger is, in design space relative to the dog's feet,
   /// or null when there is nothing to look at.
   Offset? _lookTarget;
@@ -526,7 +537,8 @@ class DogBrain {
     _actionLength = seconds ?? _defaultLength(action);
     switch (action) {
       case DogAction.jump:
-        _lift.impulse(-260);
+        _jumpTookOff = false;
+        _jumpLanded = false;
         _cues.add(DogCue.yip);
       case DogAction.shake:
         _cues.add(DogCue.shake);
@@ -980,7 +992,44 @@ class DogBrain {
       _cues.add(DogCue.thud);
     }
     _liftPrev = _lift.value;
-    final lift = math.min(0.0, _lift.value);
+
+    // An authored jump, timed on the action: gather into a crouch, spring
+    // up in an arc (nose up rising, nose down falling, front paws tucked,
+    // hind legs trailing then drawn in), and land into a squash.
+    var jumpH = 0.0;
+    var crouch = 0.0;
+    var pitch = 0.0;
+    var tuck = 0.0;
+    var airU = 0.0;
+    if (_action == DogAction.jump && _actionLength > 0) {
+      const takeoff = 0.22, touchdown = 0.8;
+      final t = (_actionTime / _actionLength).clamp(0.0, 1.0);
+      if (t < takeoff) {
+        crouch = math.sin(t / takeoff * math.pi / 2);
+      } else if (t < touchdown) {
+        final u = (t - takeoff) / (touchdown - takeoff);
+        airU = u;
+        jumpH = _jumpHeight * 4 * u * (1 - u);
+        pitch = math.cos(math.pi * u);
+        tuck = math.sin(math.pi * u);
+        crouch = math.max(0.0, 1 - u * 5);
+        if (!_jumpTookOff) {
+          _jumpTookOff = true;
+          // The ears lag behind the spring upward.
+          _earNear.impulse(16);
+          _earFar.impulse(14);
+        }
+      } else {
+        if (!_jumpLanded) {
+          _jumpLanded = true;
+          _squash.impulse(1.6);
+          _earNear.impulse(-10);
+          _earFar.impulse(-9);
+          _cues.add(DogCue.thud);
+        }
+      }
+    }
+    final lift = math.min(0.0, _lift.value) - jumpH;
 
     // Shake-off and chase-tail spin are whole-body motions.
     final shake = act(DogAction.shake) * math.sin(_time * 32) * 0.12;
@@ -993,9 +1042,10 @@ class DogBrain {
 
     final squashAmt = _squash.value.clamp(0.0, 0.3);
     final drop = carriage.drop * 18;
-    final hipH = _p(0) - drop - squashAmt * 20 + bob - gallopFlex * 3;
-    final shoulderH =
-        _p(1) - drop * 0.7 - squashAmt * 16 + bob * 0.8 + gallopFlex * 3;
+    final hipH = _p(0) - drop - squashAmt * 20 + bob - gallopFlex * 3 -
+        crouch * 13 - pitch * tuck * 4;
+    final shoulderH = _p(1) - drop * 0.7 - squashAmt * 16 + bob * 0.8 +
+        gallopFlex * 3 - crouch * 8 + pitch * tuck * 7;
     final hip = Offset(_p(2) - gallopFlex * 4, -hipH + lift);
     final shoulder = Offset(_p(3) + gallopFlex * 4, -shoulderH + lift);
     final arch = _p(4) + act(DogAction.stretch) * -0.4 + gallopFlex * 0.25;
@@ -1029,6 +1079,8 @@ class DogBrain {
       headPitch += (rel.dy / 160).clamp(-0.35, 0.35);
     }
     headPitch += act(DogAction.yawn) * -0.25 + act(DogAction.scratch) * 0.2;
+    // Crouching it eyes the spot; in the air it looks up, then ahead.
+    headPitch += crouch * 0.12 - pitch * tuck * 0.15;
     final headCenter = shoulder +
         Offset(headX + act(DogAction.scratch) * -4, -headH) +
         Offset(0, breath * 0.6 + shake * 30);
@@ -1064,6 +1116,15 @@ class DogBrain {
         final down = phase < g.duty;
         if (down && !_footDown[i] && gaitAmp > 0.5) _cues.add(DogCue.footstep);
         _footDown[i] = down;
+      }
+
+      // In a jump the front paws tuck under the chest and the hind legs
+      // trail back on take-off, then draw forward for the landing.
+      if (tuck > 0.01) {
+        final tucked = isFront
+            ? socket + const Offset(14, 24)
+            : socket + Offset(-20 + 18 * airU, 32);
+        paw = Offset.lerp(paw, tucked, tuck * (isFront ? 0.85 : 0.7))!;
       }
 
       // Begging lifts the front paws; dangling lets every leg hang.

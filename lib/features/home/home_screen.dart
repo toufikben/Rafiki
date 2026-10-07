@@ -172,7 +172,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
   }
 
+  /// Another screen (the chat's mic) borrowed the microphone.
+  bool _micLent = false;
+
+  void _registerMicSharing() {
+    final voice = VoiceService.instance;
+    voice.onMicNeeded = () {
+      _micLent = true;
+      _stopCalls();
+    };
+    voice.onMicFree = () {
+      _micLent = false;
+      Future<void>.delayed(const Duration(milliseconds: 300), () {
+        if (_nameLoopRunning && mounted && _active && !_windowOpen) _startCalls();
+      });
+    };
+  }
+
   void _startNameLoop() {
+    _registerMicSharing();
     if (_nameLoopRunning) return;
     _nameLoopRunning = true;
     // The sound analysis starts once the screen has settled, so it never
@@ -203,7 +221,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   bool _windowOpen = false;
 
   void _startCalls() {
-    if (_calls != null || _windowOpen) return;
+    if (_calls != null || _windowOpen || _micLent) return;
     _calls = CallSense.events().listen(
       _onCall,
       onError: (Object error) {
@@ -229,6 +247,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// Each then opens a short listening window for a command.
   void _onCall(CallKind kind) {
     if (!mounted || !_active || _windowOpen) return;
+    // Another screen is on top (chat, wardrobe): the dog is not listening.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
     final pet = ref.read(petProvider);
     if (pet == null) return;
     final l10n = AppLocalizations.of(context)!;
@@ -899,6 +919,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void dispose() {
     _stopSense();
     _stopCalls();
+    VoiceService.instance
+      ..onMicNeeded = null
+      ..onMicFree = null;
     _nameLoopRunning = false;
     _events?.cancel();
     _widgetClicks?.cancel();

@@ -144,6 +144,26 @@ class VoiceService {
   /// Whether speech recognition exists on this phone at all.
   Future<bool> get canListen => _initStt();
 
+  /// Whoever else records the microphone (the home screen's whistle and
+  /// clap ear) registers here to step aside: Android gives the microphone to
+  /// one recorder at a time, and the system recogniser would hear silence.
+  VoidCallback? onMicNeeded;
+  VoidCallback? onMicFree;
+
+  void _micFreeWhenDone() {
+    void done() {
+      if (listening.value) return;
+      listening.removeListener(done);
+      onMicFree?.call();
+    }
+
+    if (listening.value) {
+      listening.addListener(done);
+    } else {
+      onMicFree?.call();
+    }
+  }
+
   /// Listens once. [onPartial] receives the words as they are recognised,
   /// [onFinal] the finished sentence (possibly empty when nothing was heard).
   Future<bool> listen({
@@ -154,6 +174,11 @@ class VoiceService {
   }) async {
     if (!await _initStt()) return false;
     await stopSpeaking();
+    if (onMicNeeded != null) {
+      onMicNeeded!.call();
+      // Give the other recorder a moment to release the microphone.
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
     lastError.value = null;
     final locale = await recognizerLocale(arabic);
     debugPrint('Speech: listening in $locale');
@@ -185,6 +210,7 @@ class VoiceService {
     // An error during start (no network, busy recogniser) already reported
     // the session as over; do not mark it open again.
     if (lastError.value == null) listening.value = true;
+    _micFreeWhenDone();
     return true;
   }
 

@@ -163,6 +163,13 @@ void main() {
           behavior: BehaviorType.walking, speed: 55, seconds: 1.37,
           look: DogLook.fromSeed(1234 + i, outfit: o));
     }
+    // The jump, frame by frame: crouch, rise, peak, fall, land.
+    for (final kind in PetKind.values) {
+      for (final t in const [0.12, 0.3, 0.45, 0.6, 0.72]) {
+        await render(tester, '${i++}_jump_${kind.name}_${(t * 100).round()}', (b) => b.perform(DogAction.jump),
+            seconds: t, look: DogLook.fromSeed(77, kind: kind));
+      }
+    }
     // Every bed under every kind of pet, asleep.
     for (final bed in DogBed.values.skip(1)) {
       for (final kind in PetKind.values) {
