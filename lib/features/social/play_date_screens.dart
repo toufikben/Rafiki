@@ -204,11 +204,12 @@ class _PlayDateSceneState extends ConsumerState<PlayDateScene> {
       targetTheirs = Offset(0.5 + math.cos(a) * 0.32, 0.3 + math.sin(a) * 0.25);
       targetMine = Offset(0.5 + math.cos(a - 0.7) * 0.32, 0.3 + math.sin(a - 0.7) * 0.25);
     } else if (_t < 18) {
-      targetMine = const Offset(0.38, 0.2);
-      targetTheirs = const Offset(0.62, 0.2);
+      targetMine = const Offset(0.3, 0.2);
+      targetTheirs = const Offset(0.7, 0.2);
     } else {
-      targetMine = const Offset(0.44, 0.1);
-      targetTheirs = const Offset(0.56, 0.1);
+      // Side by side, close but not on top of each other.
+      targetMine = const Offset(0.33, 0.1);
+      targetTheirs = const Offset(0.67, 0.1);
     }
     Offset step(Offset pos, Offset target, void Function(Offset v) setVel) {
       final d = target - pos;

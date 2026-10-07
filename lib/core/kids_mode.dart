@@ -53,9 +53,11 @@ class KidsMode extends ChangeNotifier {
       final s = await Database.getSettings();
       _enabled = s.kidsMode;
       _pinHash = s.parentPinHash;
-      _limitMinutes = s.kidsLimitMinutes;
+      // Fields added after the settings row was saved read back as the
+      // minimum integer in Isar: treat anything negative as unset.
+      _limitMinutes = s.kidsLimitMinutes < 0 ? 0 : s.kidsLimitMinutes;
       _day = s.kidsDay;
-      _minutes = s.kidsMinutes;
+      _minutes = s.kidsMinutes < 0 ? 0 : s.kidsMinutes;
     } catch (error) {
       debugPrint('Kids mode load failed: $error');
     }

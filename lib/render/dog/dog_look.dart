@@ -223,9 +223,11 @@ class DogLook {
   static DogCoatStyle coatById(String id) =>
       coats.where((c) => c.id == id).firstOrNull ?? coats.first;
 
-  /// The dog for [seed]. Seed 0 is the classic puppy.
+  /// The dog for [seed]. Seed 0 (or any non-positive value) is the classic
+  /// puppy: Isar reads a field added after a pet was saved as the minimum
+  /// 64-bit integer, not 0, and an old pet must keep the look it always had.
   static DogLook fromSeed(int seed, {DogOutfit outfit = const DogOutfit()}) {
-    if (seed == 0) return classic.withOutfit(outfit);
+    if (seed <= 0) return classic.withOutfit(outfit);
     final rng = math.Random(seed);
     final style = coats[rng.nextInt(coats.length)];
     final markRoll = rng.nextDouble();
