@@ -59,6 +59,10 @@ void main() {
       expect(VoiceCommands.understand('رفيق سيت داون', 'Rafiq').command?.trick, Trick.sit);
       expect(VoiceCommands.understand('رفيق رول اوفر', 'Rafiq').command?.trick, Trick.rollOver);
       expect(VoiceCommands.understand('إقفز', 'Rafiq').command?.trick, Trick.jump);
+      // Heard on a real phone: English and slips, as the recogniser wrote them.
+      expect(VoiceCommands.understand('رفيق جبر', 'Rafiq').command?.trick, Trick.jump);
+      expect(VoiceCommands.understand('رفيق سته', 'Rafiq').command?.trick, Trick.sit);
+      expect(VoiceCommands.understand('رفيق تجدحرج', 'Rafiq').command?.trick, Trick.rollOver);
     });
   });
 
