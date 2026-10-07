@@ -358,7 +358,9 @@ class DogBrain {
     _prop.tailSegments,
     (i) => SpringDamper(
       target: 0,
-      stiffness: 260 - i * 34,
+      // Stiff at the root, loose at the tip, whatever the tail's length (a
+      // fixed step per segment went negative on a cat's long tail).
+      stiffness: 260 - i * (170 / math.max(1, _prop.tailSegments - 1)),
       dampingRatio: 0.42 + i * 0.03,
     ),
   );
