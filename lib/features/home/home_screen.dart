@@ -300,11 +300,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         locale: locale,
         alsoLanguages: also,
         onPartial: (words) {
-          if (!mounted || words.trim().isEmpty) return;
+          if (!mounted || words.trim().isEmpty || acted) return;
           heard = true;
           lastPartial = words.trim();
-          if (VoiceCommands.mentions(words, pet.name) && !_recentlyCalled) _onCalled();
+          final understood = VoiceCommands.understand(words, pet.name);
+          if (understood.calledByName && !_recentlyCalled) _onCalled();
           _speech.say(l10nNow.voiceHeard(words.trim()), seconds: 3);
+          // Act the moment a command is clear. Google often holds the final
+          // result until the window times out, which made the dog react
+          // seconds late, as if it had not obeyed.
+          final short = words.trim().split(RegExp(r'\s+')).length <= 3;
+          if (understood.command != null &&
+              (understood.calledByName || trusted || _recentlyCalled || short)) {
+            acted = true;
+            unawaited(_onHeard(words.trim(), direct: trusted, shortOrder: true));
+            unawaited(PetHearing.stop());
+          }
         },
         onFinal: (words) {
           // Some recognisers end with an empty final after good partials:

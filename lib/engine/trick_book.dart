@@ -149,9 +149,9 @@ class TrickBook extends ChangeNotifier {
     await load();
     final s = _skill[trick]!;
     _attempts[trick] = _attempts[trick]! + 1;
-    // Even a beginner gets it more often than not: a dog that ignores most
-    // commands feels broken, not untrained. Practice makes it near certain.
-    final success = _random.nextDouble() < 0.6 + s * 0.4;
+    // A beginner already gets it most of the time: a dog that ignores
+    // commands feels broken, not untrained. Practice makes it certain.
+    final success = _random.nextDouble() < 0.8 + s * 0.2;
     if (success) {
       _skill[trick] = s + (1 - s) * 0.05;
       _awaitingPraise = trick;
