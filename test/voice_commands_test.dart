@@ -63,6 +63,9 @@ void main() {
       expect(VoiceCommands.understand('رفيق جبر', 'Rafiq').command?.trick, Trick.jump);
       expect(VoiceCommands.understand('رفيق سته', 'Rafiq').command?.trick, Trick.sit);
       expect(VoiceCommands.understand('رفيق تجدحرج', 'Rafiq').command?.trick, Trick.rollOver);
+      expect(VoiceCommands.understand('رفيق ست', 'Rafiq').command?.trick, Trick.sit);
+      expect(VoiceCommands.understand('رفيق ترينك', 'Rafiq').command?.intent, VoiceIntent.drink);
+      expect(VoiceCommands.understand('رفيق كلين', 'Rafiq').command?.intent, VoiceIntent.bath);
     });
   });
 

@@ -131,19 +131,32 @@ class VoiceCommands {
     VoiceIntent.eat: [
       'eat', 'food', 'hungry', 'dinner', 'breakfast', 'كل', 'كول', 'تاكل', 'تأكل', 'ناكل', 'جوعان',
       'جائع', 'جيعان', 'الاكل', 'الأكل', 'اكل', 'طعام', 'غداء', 'عشاء', 'فطور',
+      // English as an Arabic recogniser writes it.
+      'ايت', 'إيت', 'فود', 'هنقري', 'هانجري',
     ],
-    VoiceIntent.drink: ['drink', 'water', 'thirsty', 'اشرب', 'شرب', 'تشرب', 'عطشان', 'ماء', 'الماء'],
+    VoiceIntent.drink: [
+      'drink', 'water', 'thirsty', 'اشرب', 'شرب', 'تشرب', 'عطشان', 'ماء', 'الماء',
+      'درينك', 'ترينك', 'درنك', 'ووتر', 'واتر',
+    ],
     VoiceIntent.bath: [
       'bath', 'wash', 'shower', 'clean', 'حمام', 'الحمام', 'استحم', 'دوش', 'نظف', 'تنظف', 'اغسل', 'غسيل',
+      'كلين', 'باث', 'شاور', 'واش',
     ],
-    VoiceIntent.wake: ['wake', 'wake up', 'get up', 'استيقظ', 'اصحى', 'اصحا', 'انهض', 'ناض', 'نوض', 'فيق', 'قوم'],
+    VoiceIntent.wake: [
+      'wake', 'wake up', 'get up', 'استيقظ', 'اصحى', 'اصحا', 'انهض', 'ناض', 'نوض', 'فيق', 'قوم',
+      'ويك اب', 'ويك', 'قيت اب',
+    ],
     VoiceIntent.stop: [
       'stop', 'stay', 'wait', 'freeze', 'quiet', 'توقف', 'قف', 'اوقف', 'أوقف', 'اسكت', 'هدوء', 'بركا',
-      'يكفي', 'خلاص', 'انتظر', 'استنى', 'ابق', 'ابقى', 'ستوب',
+      'يكفي', 'خلاص', 'انتظر', 'استنى', 'ابق', 'ابقى', 'ستوب', 'ستاي', 'ويت',
     ],
-    VoiceIntent.sleep: ['good night', 'تصبح على خير', 'نوم', 'روح تنام'],
+    VoiceIntent.sleep: ['good night', 'تصبح على خير', 'نوم', 'روح تنام', 'سليب', 'قود نايت', 'جود نايت'],
     VoiceIntent.dance: ['دانس', 'شطح'],
-    VoiceIntent.love: ['bisou', 'بوسه', 'بوسة', 'عانقني', 'حضن', 'نبغيك', 'لاف يو'],
+    VoiceIntent.love: ['bisou', 'بوسه', 'بوسة', 'عانقني', 'حضن', 'نبغيك', 'لاف يو', 'اي لاف يو'],
+    VoiceIntent.come: ['كم هير', 'كام', 'كمون', 'كم اون'],
+    VoiceIntent.play: ['بلاي', 'بول', 'فتش'],
+    VoiceIntent.hello: ['هلو', 'هالو', 'هاي'],
+    VoiceIntent.joke: ['جوك', 'تل مي اجوك'],
   };
 
   static VoiceIntent? _care(String sentence) {
