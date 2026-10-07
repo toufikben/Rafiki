@@ -451,6 +451,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void _simulate(double dt) {
     final pet = ref.read(petProvider);
     if (pet == null) return;
+    _brain.personality = pet.personality;
     _dogAudio.setSpecies(pet.species);
     final delta = Duration(microseconds: (dt * 1e6).round());
     final decision = _engine.tick(

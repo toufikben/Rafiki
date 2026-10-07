@@ -125,6 +125,14 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
     );
   }
 
+  String _traitName(AppLocalizations l10n, String id) => switch (id) {
+        'playful' => l10n.traitPlayful,
+        'shy' => l10n.traitShy,
+        'lazy' => l10n.traitLazy,
+        'curious' => l10n.traitCurious,
+        _ => l10n.traitCheeky,
+      };
+
   String _coatName(AppLocalizations l10n, String id) => switch (id) {
         'chocolate' => l10n.coatChocolate,
         'snow' => l10n.coatSnow,
@@ -201,6 +209,15 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
               onTapPet: () => _brain.react('pet'),
             ),
           ),
+          if (pet.personality.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: Text(
+                l10n.personalityLine(pet.name, _traitName(l10n, pet.personality)),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Color(0xFFFFC94A), fontWeight: FontWeight.w600),
+              ),
+            ),
           _section(l10n.wardrobeCoat, [
             for (final c in DogLook.coats)
               _chip(

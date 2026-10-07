@@ -1295,5 +1295,18 @@
         "type": "int"
       }
     }
-  }
+  },
+  "personalityLine": "{name} is {trait}",
+  "@personalityLine": {
+    "placeholders": {
+      "name": {},
+      "trait": {}
+    }
+  },
+  "traitPlayful": "playful 🎾",
+  "traitShy": "a little shy 🙈",
+  "traitLazy": "lazy and cuddly 😴",
+  "traitCurious": "curious 🔍",
+  "traitCheeky": "cheeky 😜",
+  "anotherPuppy": "Show me another puppy"
 }

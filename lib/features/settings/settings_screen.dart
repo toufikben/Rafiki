@@ -29,7 +29,7 @@ import 'legal_information_screen.dart';
 const _buildTag = String.fromEnvironment('RAFIQ_BUILD_TAG', defaultValue: 'dev');
 
 /// App version, injected by CI from pubspec.yaml (`--dart-define=RAFIQ_APP_VERSION`).
-const _appVersion = String.fromEnvironment('RAFIQ_APP_VERSION', defaultValue: '2.1.0');
+const _appVersion = String.fromEnvironment('RAFIQ_APP_VERSION', defaultValue: '3.0.0');
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key, this.openBrain = false});

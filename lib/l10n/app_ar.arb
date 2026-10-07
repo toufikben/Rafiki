@@ -485,5 +485,12 @@
   "playPlaying": "يلعبان معاً! 🐾",
   "playFriendsNow": "أصدقاء مقرّبون! 💛",
   "playNewFriend": "{name} صديق جديد! +15 XP",
-  "playWelcomeBack": "{name} مجدداً! موعد اللعب رقم {count}"
+  "playWelcomeBack": "{name} مجدداً! موعد اللعب رقم {count}",
+  "personalityLine": "شخصية {name}: {trait}",
+  "traitPlayful": "مرحة 🎾",
+  "traitShy": "خجولة قليلاً 🙈",
+  "traitLazy": "كسولة ومحبة للدلال 😴",
+  "traitCurious": "فضولية 🔍",
+  "traitCheeky": "مشاغبة 😜",
+  "anotherPuppy": "أرني جرواً آخر"
 }

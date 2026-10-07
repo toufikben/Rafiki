@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.0.0 — One of a kind
+
+### Added
+
+- **Unique dog**: every new dog has its own coat (6), marks, ears and personality (playful, shy, lazy, curious, cheeky) that shows in its habits and its words; pick another puppy at adoption.
+- **Wardrobe**: hats, bandana, bow tie, scarf, glasses and collar colours, earned by growing up and time together (some with AnimAi+).
+- **Feels the phone**: shake it and the dog gets dizzy, tilt it and it trots downhill, it yawns in the dark, snacks when charging, and dances to music in headphones.
+- **Tricks by voice**: sit, lie down, paw, spin, speak, jump; learned by repetition and praise, in English and Arabic dialects.
+- **Smarter chat**: knows your day, hears how you feel, remembers older conversations, greets you first, plays riddles, hands-free voice conversation, a live mini dog in the header.
+- **Diary**: the dog writes a page about your day together; share it as a card.
+- **Alarm**: the dog wakes you and stops when you pat it five times; then today's plan and a joke. **Bedtime stories** read softly until it falls asleep.
+- **Screen-time buddy**: a gentle break suggestion after long phone use, and today's screen time.
+- **Play-dates**: share your dog's QR code or link; a friend's dog visits and they play together, no internet needed.
+- **Learn words**: a picture game in English and Arabic for children.
+- **Kids mode**: parent PIN, daily play limit, simple safe chat, no paid offers.
+
 ## 2.1.0 — Companion for real life
 
 ### Added

@@ -1,0 +1,12 @@
+{
+  "personalityLine": {
+    "en": "{name} is {trait}",
+    "ar": "شخصية {name}: {trait}",
+    "placeholders": { "name": {}, "trait": {} }
+  },
+  "traitPlayful": { "en": "playful 🎾", "ar": "مرحة 🎾" },
+  "traitShy": { "en": "a little shy 🙈", "ar": "خجولة قليلاً 🙈" },
+  "traitLazy": { "en": "lazy and cuddly 😴", "ar": "كسولة ومحبة للدلال 😴" },
+  "traitCurious": { "en": "curious 🔍", "ar": "فضولية 🔍" },
+  "traitCheeky": { "en": "cheeky 😜", "ar": "مشاغبة 😜" }
+}

@@ -367,6 +367,8 @@ class LocalChatService {
             'ask gently what happened; you may suggest breathing together or '
             'talking to someone they trust. Never give medical advice. ');
       if (user != null) buffer.write('Your person is called $user. ');
+      final trait = _traitWords(pet.personality, true);
+      if (trait != null) buffer.write('Your personality: $trait. ');
       if (facts.isNotEmpty) buffer.write('Things you remember: $facts. ');
       final recent = _recentConversation(memory, true);
       if (recent.isNotEmpty) buffer.write('Your conversation so far: $recent ');
@@ -385,6 +387,8 @@ class LocalChatService {
             'بلطف عما حدث، ويمكنك أن تقترح أن تتنفسا معاً أو أن يتحدث مع شخص '
             'يثق به. لا تقدم نصائح طبية أبداً. ');
       if (user != null) buffer.write('اسم صاحبك $user. ');
+      final trait = _traitWords(pet.personality, false);
+      if (trait != null) buffer.write('شخصيتك: $trait. ');
       if (facts.isNotEmpty) buffer.write('أشياء تتذكرها عنه: $facts. ');
       final recent = _recentConversation(memory, false);
       if (recent.isNotEmpty) buffer.write('حديثكما حتى الآن: $recent ');
@@ -392,6 +396,15 @@ class LocalChatService {
     }
     return buffer.toString();
   }
+
+  static String? _traitWords(String personality, bool english) => switch (personality) {
+        'playful' => english ? 'super playful, always wants a game' : 'مرح جداً وتريد اللعب دائماً',
+        'shy' => english ? 'a little shy and very sweet' : 'خجول قليلاً ولطيف جداً',
+        'lazy' => english ? 'lazy and cuddly, loves naps' : 'كسول وتحب الدلال والقيلولة',
+        'curious' => english ? 'curious, asks lots of questions' : 'فضولي وتسأل أسئلة كثيرة',
+        'cheeky' => english ? 'cheeky and mischievous, loves teasing' : 'مشاغب وتحب المزاح',
+        _ => null,
+      };
 
   /// The last few lines before the current message, so a rebuilt session
   /// still remembers what was just said.

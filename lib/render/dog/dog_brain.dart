@@ -285,6 +285,9 @@ class DogBrain {
   /// No fidgeting on its own (breathing together, calm corner).
   bool quiet = false;
 
+  /// playful, shy, lazy, curious, cheeky, or empty for none.
+  String personality = '';
+
   /// Seconds of dizziness left after the phone was shaken.
   double _dizzy = 0;
   bool get dizzy => _dizzy > 0;
@@ -580,26 +583,56 @@ class DogBrain {
     }
     _nextIdleAction -= dt;
     if (_nextIdleAction > 0) return;
-    _nextIdleAction = 4 + _rng.nextDouble() * 7;
+    // Character shows in the little things: how often it fidgets, how often
+    // it settles down, and what it does when it is bored.
+    final pace = switch (personality) {
+      'lazy' => 1.5,
+      'playful' || 'cheeky' => 0.75,
+      _ => 1.0,
+    };
+    _nextIdleAction = (4 + _rng.nextDouble() * 7) * pace;
 
     final roll = _rng.nextDouble();
     final mood = emotion;
-    if (_idlePosture == null && roll < 0.28) {
+    final settleChance = switch (personality) {
+      'lazy' => 0.5,
+      'shy' => 0.38,
+      'playful' => 0.18,
+      _ => 0.28,
+    };
+    if (_idlePosture == null && roll < settleChance) {
       // Settle down for a while.
-      _idlePosture = _rng.nextDouble() < 0.55 ? DogPosture.sit : DogPosture.lie;
-      _idlePostureLeft = 8 + _rng.nextDouble() * 14;
+      final lieChance = personality == 'lazy' ? 0.8 : 0.45;
+      _idlePosture = _rng.nextDouble() < lieChance ? DogPosture.lie : DogPosture.sit;
+      _idlePostureLeft = (8 + _rng.nextDouble() * 14) * (personality == 'lazy' ? 1.6 : 1.0);
       return;
     }
-    final choice = switch (_rng.nextDouble()) {
-      < 0.2 => DogAction.sniff,
-      < 0.34 => DogAction.lookAround,
-      < 0.46 => DogAction.headTilt,
-      < 0.58 => DogAction.scratch,
-      < 0.7 => DogAction.yawn,
-      < 0.8 => DogAction.stretch,
-      < 0.9 => mood == PetEmotion.joy ? DogAction.chaseTail : DogAction.shake,
-      _ => DogAction.lick,
-    };
+    final r = _rng.nextDouble();
+    final DogAction choice;
+    switch (personality) {
+      case 'playful' when r < 0.3:
+        choice = r < 0.15 ? DogAction.chaseTail : DogAction.wiggle;
+      case 'curious' when r < 0.4:
+        choice = r < 0.2 ? DogAction.sniff : (r < 0.3 ? DogAction.lookAround : DogAction.headTilt);
+      case 'cheeky' when r < 0.25:
+        _cues.add(DogCue.bark);
+        choice = r < 0.12 ? DogAction.jump : DogAction.wiggle;
+      case 'shy' when r < 0.3:
+        choice = DogAction.lookAround;
+      case 'lazy' when r < 0.35:
+        choice = r < 0.2 ? DogAction.yawn : DogAction.stretch;
+      default:
+        choice = switch (_rng.nextDouble()) {
+          < 0.2 => DogAction.sniff,
+          < 0.34 => DogAction.lookAround,
+          < 0.46 => DogAction.headTilt,
+          < 0.58 => DogAction.scratch,
+          < 0.7 => DogAction.yawn,
+          < 0.8 => DogAction.stretch,
+          < 0.9 => mood == PetEmotion.joy ? DogAction.chaseTail : DogAction.shake,
+          _ => DogAction.lick,
+        };
+    }
     if (_idlePosture == DogPosture.lie &&
         (choice == DogAction.chaseTail || choice == DogAction.stretch)) {
       return;
