@@ -2,6 +2,10 @@
 
 This document records the implementation state at the time of the GitHub upload. Statuses describe the repository, not a promise of store approval or a completed visual asset pipeline. Last repository sync review: 2026-10-02. The newest CI verdicts are recorded under [*Latest verification*](#latest-verification).
 
+## Rafiki v2 (2026-10-04)
+
+The v2 overhaul (PR #11) fixes the simulation (needs decay, sleep, learning), replaces the dog with a procedural IK rig, adds voice chat with memory, the Pet brain page, wellbeing habits, fetch, the roaming floating pet and the home-screen widget. The audit that drove it is summarised in [CHANGELOG.md](CHANGELOG.md). Cat and bunny are intentionally unchanged until the new dog is approved on a device.
+
 ## Completed batches
 
 ### Batch 1 — Flutter foundation and core pet loop
@@ -40,11 +44,9 @@ This document records the implementation state at the time of the GitHub upload.
 
 **Remaining work:** replace or extend the prototype with a licensed production-quality dog based on the approved visual references; add a named skeleton, optimized texture maps, and authored clips `Idle`, `Walk`, `Run`, `Play`, `Sleep`, `Eat`, `Drink`, `Happy`, and `Sad`; then validate animation blending and frame time on Android hardware.
 
-**Current acceptance:** The Batch 8 implementation gate is closed: GLB loading, ground placement, environment rendering, fallback behavior, static material rendering, touch interaction, audio callbacks, clip-selection policy, runtime clip binding/crossfade and manifest-name validation are implemented. Flutter analysis, automated tests and debug APK builds are verified in the current environment. Android visual QA, authored locomotion, production rig validation and final visual matching remain the explicit production-asset gate. See [`BATCH_8_CLOSEOUT.md`](BATCH_8_CLOSEOUT.md).
+**Current acceptance:** The Batch 8 implementation gate is closed: GLB loading, ground placement, environment rendering, fallback behavior, static material rendering, touch interaction, audio callbacks, clip-selection policy, runtime clip binding/crossfade and manifest-name validation are implemented. Flutter analysis, automated tests and debug APK builds are verified in the current environment. Android visual QA, authored locomotion, production rig validation and final visual matching remain the explicit production-asset gate.
 
-The detailed production sequence, rig contract, animation list, validation gates and commit plan are documented in [`FINAL_3D_MODEL_ANIMATION_PLAN.md`](FINAL_3D_MODEL_ANIMATION_PLAN.md).
 
-The Android-focused bone-weight, PBR material, texture, memory and GPU budget is documented in [`3D_RIG_MATERIALS_ANDROID_SPEC.md`](3D_RIG_MATERIALS_ANDROID_SPEC.md).
 
 **Execution decision:** Continue with Batch 9 while the production-asset gate for Batch 8 proceeds in parallel. Batch 9 is code-complete enough to improve offline privacy, model lifecycle and fallback behavior without depending on a final GLB. Do not block the application roadmap on the art asset, but do not mark the visual release gate green until the rigged GLB, authored clips and Android visual/performance checks are complete.
 

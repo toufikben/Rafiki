@@ -593,4 +593,96 @@ class AppLocalizationsEn extends AppLocalizations {
   String reactionLearned(Object name, Object action) {
     return '$name seems especially engaged when you pick $action.';
   }
+
+  @override
+  String get sleep => 'Sleep';
+
+  @override
+  String reactionSleep(Object name, String gender) {
+    String _temp0 = intl.Intl.selectLogic(
+      gender,
+      {
+        'f': 'her',
+        'other': 'his',
+      },
+    );
+    return '$name curls up and closes $_temp0 eyes… zzz';
+  }
+
+  @override
+  String reactionStrokeOne(Object name, String gender) {
+    return '$name leans into your hand and wags happily.';
+  }
+
+  @override
+  String reactionStrokeTwo(Object name, String gender) {
+    String _temp0 = intl.Intl.selectLogic(
+      gender,
+      {
+        'f': 'her',
+        'other': 'his',
+      },
+    );
+    return '$name closes $_temp0 eyes: more, please!';
+  }
+
+  @override
+  String reactionRefuseFull(Object name, String gender) {
+    return '$name sniffs the bowl and turns away: “I’m full!”';
+  }
+
+  @override
+  String reactionRefuseTired(Object name, String gender) {
+    return '$name yawns: too tired to play right now… maybe a nap first?';
+  }
+
+  @override
+  String reactionRefuseClean(Object name, String gender) {
+    return '$name is already spotless and shiny!';
+  }
+
+  @override
+  String reactionRefuseNotThirsty(Object name, String gender) {
+    return '$name takes one polite sip and walks away.';
+  }
+
+  @override
+  String reactionRefuseNotTired(Object name, String gender) {
+    return '$name is way too excited to sleep — let’s play!';
+  }
+
+  @override
+  String xpGained(int xp) {
+    return '+$xp XP';
+  }
+
+  @override
+  String get stageBaby => 'Baby';
+
+  @override
+  String get stageChild => 'Puppy';
+
+  @override
+  String get stageTeen => 'Teen';
+
+  @override
+  String get stageAdult => 'Adult';
+
+  @override
+  String levelProgress(Object stage, int xp, int next) {
+    return '$stage · $xp/$next XP';
+  }
+
+  @override
+  String levelMax(Object stage) {
+    return '$stage · fully grown';
+  }
+
+  @override
+  String evolvedTitle(Object name, Object stage, String gender) {
+    return '$name grew into a $stage!';
+  }
+
+  @override
+  String get asleepTapToWake => 'Sleeping… tap to wake';
 }

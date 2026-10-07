@@ -1,41 +1,109 @@
+import 'dart:async';
 import 'dart:math';
 
 import '../core/models/pet_state.dart';
 import '../l10n/app_localizations.dart';
+import 'chat_language.dart';
+import 'chat_memory.dart';
+import 'joke_book.dart';
 import 'learning_profile.dart';
 import 'local_chat_service.dart';
 
 /// Lightweight on-device pet intelligence.
 ///
-/// It is intentionally offline: needs, mood, trust, species, and a small
-/// stochastic response policy are enough to make the companion feel alive
-/// without shipping a large language model or exposing an API key.
+/// Reactions are instant and local; conversation goes through the installed
+/// model when there is one; long-term memory and AI-written jokes sit on top.
+/// Nothing here talks to a server.
 class AIService {
+  AIService({ChatMemory? memory, LocalChatService? chat, JokeBook? jokes})
+      : memory = memory ?? ChatMemory(),
+        jokes = jokes ?? JokeBook(),
+        _localChat = chat ?? LocalChatService();
+
   final Random _random = Random();
-  final LocalChatService _localChat = LocalChatService();
+  final LocalChatService _localChat;
+  final ChatMemory memory;
+
+  /// Every joke told, so none is told twice.
+  final JokeBook jokes;
   bool _ready = false;
 
+  /// AI joke cache: one line generated in the background, served once.
+  String? _pendingJoke;
+  DateTime? _lastJokeAttempt;
+
+  /// Minimum spacing between two AI-generated jokes. Generation runs on the
+  /// CPU and competes with the animation, so it is rationed.
+  static const Duration jokeInterval = Duration(minutes: 3);
+
   bool get isReady => _ready;
+  LocalChatService get localChat => _localChat;
 
   Future<void> init() async {
     _ready = true;
     // The chat engine is intentionally NOT initialized here: native model
     // loading can only fail by killing the process (uncatchable), so it
-    // must never run at startup. The first chat message triggers
-    // LocalChatService.ensureSession (with cooldown + diagnostics) instead.
+    // must never run at startup. The first chat message opens the session.
+    await memory.load();
+    await jokes.load();
   }
 
-  bool get localModelAvailable => _localChat.isModelAvailable;
+  bool get localModelAvailable => _localChat.hasActiveModel;
+
+  /// Streams the reply (whole text so far per event) and records both sides
+  /// of the exchange in memory once it is finished.
+  Stream<String> chatStream({
+    required PetState pet,
+    required String text,
+    String? userLanguage,
+    bool preferGpu = false,
+  }) async* {
+    await memory.load();
+    await memory.add(ChatMessage(fromUser: true, text: text));
+    // A joke request is answered by the joke book, so the joke is new.
+    if (JokeBook.asksForJoke(text)) {
+      final detected = ChatLanguageDetector.detect(text);
+      final arabic = detected == ChatLanguage.unknown
+          ? userLanguage == 'ar'
+          : detected == ChatLanguage.arabic;
+      final joke = await tellJoke(pet: pet, arabic: arabic, preferGpu: preferGpu);
+      yield joke;
+      await memory.add(ChatMessage(fromUser: false, text: joke));
+      return;
+    }
+    var last = '';
+    await for (final value in _localChat.stream(
+      pet: pet,
+      text: text,
+      memory: memory,
+      userLanguage: userLanguage,
+      preferGpu: preferGpu,
+    )) {
+      last = value;
+      yield value;
+    }
+    if (last.isNotEmpty) {
+      await memory.add(ChatMessage(fromUser: false, text: last));
+    }
+  }
 
   Future<String> chat({
     required PetState pet,
     required String text,
     bool preferGpu = false,
-  }) {
-    return _localChat.send(pet: pet, text: text, preferGpu: preferGpu);
+  }) async {
+    var last = '';
+    await for (final value
+        in chatStream(pet: pet, text: text, preferGpu: preferGpu)) {
+      last = value;
+    }
+    return last;
   }
 
   Future<void> cancelChat() => _localChat.cancelGeneration();
+
+  /// Called after a model is installed, removed or the backend changes.
+  Future<void> modelChanged() => _localChat.invalidate();
 
   Future<String> generateReaction({
     required PetState pet,
@@ -43,24 +111,21 @@ class AIService {
     required AppLocalizations l10n,
   }) async {
     if (!_ready) await init();
-    return _localReaction(pet, context, l10n);
+    return localReaction(pet, context, l10n);
   }
 
-  /// Idempotent readiness gate. Callers that must mutate shared state
-  /// without an intervening await should hoist this to the top of the
-  /// operation so the only real async gap happens before they capture it.
+  /// Idempotent readiness gate.
   Future<void> ensureReady() async {
     if (!_ready) await init();
   }
 
-  /// Learns from a local interaction outcome. The reward is deliberately
-  /// explicit and bounded so one accidental tap cannot permanently change
-  /// the pet's personality.
+  /// Learns from a local interaction outcome. The reward is explicit and
+  /// bounded so one accidental tap cannot permanently change the pet's
+  /// personality.
   ///
-  /// This is synchronous on purpose: it mutates [pet] in place with no
-  /// await, so a caller can capture state, apply needs, record the
-  /// interaction, and publish a clone as one uninterruptible step. Use
-  /// [ensureReady] beforehand if initialization may still be pending.
+  /// Synchronous on purpose: it mutates [pet] in place with no await, so a
+  /// caller can capture state, apply needs, record the interaction, and
+  /// publish a clone as one uninterruptible step.
   void recordInteractionSync({
     required PetState pet,
     required String action,
@@ -73,8 +138,13 @@ class AIService {
     pet.lastInteraction = DateTime.now();
   }
 
-  String _localReaction(PetState pet, String context, AppLocalizations l10n) {
+  String _pick(List<String> options) =>
+      options[_random.nextInt(options.length)];
+
+  /// The instant, offline line for an interaction or context.
+  String localReaction(PetState pet, String context, AppLocalizations l10n) {
     final name = pet.name;
+    final g = pet.gender == 'f' ? 'f' : 'm';
     final profile = LearningProfile.fromPet(pet);
     final hungry = pet.hunger < 0.3;
     final tired = pet.energy < 0.25;
@@ -116,6 +186,11 @@ class AIService {
           l10n.reactionPetTwo(name),
           l10n.reactionPetThree(name),
         ],
+      'stroke' => <String>[
+          l10n.reactionStrokeOne(name, g),
+          l10n.reactionStrokeTwo(name, g),
+          l10n.reactionPetOne(name),
+        ],
       'clean' => <String>[
           l10n.reactionCleanOne(name),
           l10n.reactionCleanTwo(name),
@@ -124,6 +199,12 @@ class AIService {
           l10n.reactionDrinkOne(name),
           l10n.reactionDrinkTwo(name),
         ],
+      'sleep' => <String>[l10n.reactionSleep(name, g)],
+      'refuse_full' => <String>[l10n.reactionRefuseFull(name, g)],
+      'refuse_tired' => <String>[l10n.reactionRefuseTired(name, g)],
+      'refuse_clean' => <String>[l10n.reactionRefuseClean(name, g)],
+      'refuse_notThirsty' => <String>[l10n.reactionRefuseNotThirsty(name, g)],
+      'refuse_notTired' => <String>[l10n.reactionRefuseNotTired(name, g)],
       'evolution' => <String>[
           l10n.reactionEvolvedOne(name),
           l10n.reactionEvolvedTwo(name),
@@ -135,24 +216,90 @@ class AIService {
         ],
     };
 
+    // The "I noticed you like this" line is a rare treat, not a refrain.
     final learnedHint = profile.preferredInteraction();
-    if (context == learnedHint && profile.samples >= 3) {
+    if (context == learnedHint &&
+        profile.samples >= 5 &&
+        _random.nextDouble() < 0.15) {
       return l10n.reactionLearned(name, _actionWord(l10n, context));
     }
-    return options[_random.nextInt(options.length)];
+    return _pick(options);
   }
 
-  /// The learned line names the interaction the pet came to prefer, and only
-  /// the words the app carries know what that interaction is called in the
-  /// language the user reads.
   String _actionWord(AppLocalizations l10n, String action) => switch (action) {
         'feed' => l10n.feed,
         'play' => l10n.play,
-        'pet' => l10n.pet,
+        'pet' || 'stroke' => l10n.pet,
         'clean' => l10n.clean,
         'drink' => l10n.drink,
         _ => action,
       };
+
+  /// An AI-written joke if one is ready, otherwise null (the caller then uses
+  /// the built-in jokes). Consuming it schedules the next one.
+  String? takeAiJoke() {
+    final joke = _pendingJoke;
+    _pendingJoke = null;
+    if (joke != null) unawaited(jokes.remember(joke));
+    return joke;
+  }
+
+  /// A joke never told before: the ready AI one, a fresh one from the model,
+  /// or the next one from the built-in bank.
+  Future<String> tellJoke({
+    required PetState pet,
+    required bool arabic,
+    bool preferGpu = false,
+  }) async {
+    await jokes.load();
+    final ready = takeAiJoke();
+    if (ready != null) return ready;
+    if (_localChat.hasActiveModel && !_localChat.isGenerating) {
+      for (var attempt = 0; attempt < 2; attempt++) {
+        final joke = await _localChat.oneShot(
+          instruction: jokes.aiInstruction(
+            petName: pet.name,
+            arabic: arabic,
+            userName: memory.userName,
+          ),
+          language: arabic ? ChatLanguage.arabic : ChatLanguage.english,
+          preferGpu: preferGpu,
+        );
+        if (joke != null && jokes.isFresh(joke)) {
+          await jokes.remember(joke);
+          return joke;
+        }
+      }
+    }
+    return jokes.tellFromBank(arabic: arabic);
+  }
+
+  /// Generates the next joke in the background when allowed: a model is
+  /// installed, no chat is in flight, and enough time has passed.
+  Future<void> prepareAiJoke({
+    required PetState pet,
+    required bool arabic,
+    bool preferGpu = false,
+  }) async {
+    if (_pendingJoke != null || !_localChat.hasActiveModel) return;
+    if (_localChat.isGenerating) return;
+    final now = DateTime.now();
+    final last = _lastJokeAttempt;
+    if (last != null && now.difference(last) < jokeInterval) return;
+    _lastJokeAttempt = now;
+    await jokes.load();
+    final joke = await _localChat.oneShot(
+      instruction: jokes.aiInstruction(
+        petName: pet.name,
+        arabic: arabic,
+        userName: memory.userName,
+      ),
+      language: arabic ? ChatLanguage.arabic : ChatLanguage.english,
+      preferGpu: preferGpu,
+    );
+    // A joke too close to one already told is thrown away.
+    if (joke != null && jokes.isFresh(joke)) _pendingJoke = joke;
+  }
 
   Future<void> dispose() async {
     await _localChat.dispose();

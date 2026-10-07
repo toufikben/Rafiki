@@ -1,0 +1,226 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
+/// The dog's skeleton for one frame, in design space.
+///
+/// Design space: the dog stands on the ground line `y = 0`, faces `+x`, and
+/// "up" is **negative y** (canvas convention). One design unit is one logical
+/// pixel at scale 1; a standing dog is about 150 units long and 120 tall.
+///
+/// The skeleton is pure data: [DogBrain] decides it, [DogPainter] draws it,
+/// and tests can check it (feet on the ground, legs the right length) without
+/// a canvas.
+class DogSkeleton {
+  DogSkeleton({
+    required this.hip,
+    required this.shoulder,
+    required this.arch,
+    required this.headCenter,
+    required this.headPitch,
+    required this.headTurn,
+    required this.headScale,
+    required this.frontNear,
+    required this.frontFar,
+    required this.backNear,
+    required this.backFar,
+    required this.tail,
+    required this.earNear,
+    required this.earFar,
+    required this.eyeOpen,
+    required this.happyEyes,
+    required this.gazeX,
+    required this.gazeY,
+    required this.eyeWide,
+    required this.brow,
+    required this.mouthOpen,
+    required this.mouthCurve,
+    required this.tongue,
+    required this.blush,
+    required this.squash,
+    required this.bodyRoll,
+    required this.facing,
+    required this.prop,
+    required this.propAmount,
+  });
+
+  /// Hip and shoulder joints (spine ends).
+  final Offset hip;
+  final Offset shoulder;
+
+  /// Spine curvature: positive rounds the back (curl, crouch), negative
+  /// dips it (play bow, stretch).
+  final double arch;
+
+  final Offset headCenter;
+
+  /// Head rotation in radians, positive tips the nose down.
+  final double headPitch;
+
+  /// 0 = profile, 1 = looking straight at the viewer.
+  final double headTurn;
+
+  /// Puppies have big heads; adults slightly smaller relative to the body.
+  final double headScale;
+
+  final LegPose frontNear;
+  final LegPose frontFar;
+  final LegPose backNear;
+  final LegPose backFar;
+
+  /// Tail joint positions, root first.
+  final List<Offset> tail;
+
+  /// Ear angles in radians from hanging straight down; positive swings back.
+  final double earNear;
+  final double earFar;
+
+  final double eyeOpen;
+
+  /// 0..1: eyes drawn as happy upward arcs (^ ^) — bliss, laughing.
+  final double happyEyes;
+  final double gazeX;
+  final double gazeY;
+  final double eyeWide;
+  final double brow;
+  final double mouthOpen;
+  final double mouthCurve;
+
+  /// 0..1 how far the tongue hangs out (panting, lapping, licking).
+  final double tongue;
+  final double blush;
+
+  /// Landing compression, 0..0.3.
+  final double squash;
+
+  /// Whole-body rotation in radians (dangling when picked up, shaking).
+  final double bodyRoll;
+
+  /// 1 faces right, -1 is mirrored.
+  final double facing;
+
+  /// A prop drawn in front of the dog (food bowl, water bowl), or none.
+  final DogProp prop;
+  final double propAmount;
+
+  bool get isFinite {
+    bool ok(Offset o) => o.dx.isFinite && o.dy.isFinite;
+    return ok(hip) &&
+        ok(shoulder) &&
+        ok(headCenter) &&
+        arch.isFinite &&
+        headPitch.isFinite &&
+        frontNear.isFinite &&
+        frontFar.isFinite &&
+        backNear.isFinite &&
+        backFar.isFinite &&
+        tail.every(ok) &&
+        earNear.isFinite &&
+        earFar.isFinite &&
+        eyeOpen.isFinite &&
+        mouthOpen.isFinite;
+  }
+
+  /// Rough axis-aligned bounds of the body (for hit testing and tests).
+  Rect get bounds {
+    final points = <Offset>[
+      hip,
+      shoulder,
+      headCenter,
+      frontNear.paw,
+      backNear.paw,
+      ...tail,
+    ];
+    var r = Rect.fromPoints(points.first, points.first);
+    for (final p in points) {
+      r = r.expandToInclude(Rect.fromPoints(p, p));
+    }
+    return r.inflate(18);
+  }
+}
+
+enum DogProp { none, foodBowl, waterBowl, ball }
+
+/// One leg: root (hip/shoulder socket), middle joint, and paw.
+/// Hind legs also carry the hock, between knee and paw.
+class LegPose {
+  const LegPose({
+    required this.root,
+    required this.knee,
+    required this.paw,
+    this.hock,
+  });
+
+  final Offset root;
+  final Offset knee;
+  final Offset? hock;
+  final Offset paw;
+
+  bool get isFinite =>
+      root.dx.isFinite &&
+      root.dy.isFinite &&
+      knee.dx.isFinite &&
+      knee.dy.isFinite &&
+      paw.dx.isFinite &&
+      paw.dy.isFinite;
+}
+
+/// Two-bone inverse kinematics.
+///
+/// Places the middle joint so that `|root→joint| == upper` and
+/// `|joint→end| == lower`, bending toward [bendSign] (+1 bends the joint to
+/// the dog's front, -1 to its back). If [target] is out of reach the limb is
+/// straightened toward it and the end lands as close as it can.
+({Offset joint, Offset end}) solveTwoBone({
+  required Offset root,
+  required Offset target,
+  required double upper,
+  required double lower,
+  required double bendSign,
+}) {
+  var toTarget = target - root;
+  var distance = toTarget.distance;
+  final reach = upper + lower;
+  if (distance < 1e-6) {
+    toTarget = const Offset(0, 1);
+    distance = 1e-6;
+  }
+  final minReach = (upper - lower).abs() + 1e-3;
+  final d = distance.clamp(minReach, reach - 1e-3);
+  final dir = toTarget / distance;
+  // Law of cosines: angle at the root between the target line and the upper
+  // bone.
+  final cosA = ((upper * upper + d * d - lower * lower) / (2 * upper * d))
+      .clamp(-1.0, 1.0);
+  final a = math.acos(cosA);
+  // Rotate dir by ±a. In canvas space (y down) a positive rotation is
+  // clockwise; for a leg pointing down, clockwise swings the joint toward -x.
+  final angle = -bendSign * a;
+  final c = math.cos(angle);
+  final s = math.sin(angle);
+  final upperDir = Offset(dir.dx * c - dir.dy * s, dir.dx * s + dir.dy * c);
+  final joint = root + upperDir * upper;
+  final end = root + dir * d;
+  return (joint: joint, end: end);
+}
+
+/// Leg lengths and attachment, shared by the brain and the painter.
+class DogProportions {
+  const DogProportions._();
+
+  static const double frontUpper = 27;
+  static const double frontLower = 29;
+  static const double backThigh = 26;
+  static const double backShin = 24;
+  static const double backFoot = 13;
+
+  /// Standing socket heights above the ground.
+  static const double shoulderHeight = 54;
+  static const double hipHeight = 54;
+
+  /// Socket x positions, relative to the dog's centre.
+  static const double shoulderX = 30;
+  static const double hipX = -30;
+
+  static const double tailSegment = 7.5;
+  static const int tailSegments = 6;
+}

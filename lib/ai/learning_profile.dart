@@ -71,10 +71,33 @@ class LearningProfile {
   /// dominate, so learning can shape personality but cannot override hunger or
   /// exhaustion safety rules.
   double behaviorBonus(BehaviorType behavior) {
-    final key = behavior.name;
-    final learned = rewardFor(key);
-    return learned * (0.18 + math.min(samples, 30) / 150.0);
+    // A behaviour can be rewarded directly (keyed by its own name) or through
+    // the interactions that express it: a pet that is played with a lot
+    // learns to offer play, one that is stroked a lot learns to seek the hand.
+    var learned = rewardFor(behavior.name);
+    for (final entry in actionToBehavior.entries) {
+      final weight = entry.value[behavior];
+      if (weight != null) learned += weight * rewardFor(entry.key);
+    }
+    final scale = 0.18 + math.min(samples, 30) / 150.0;
+    return (learned.clamp(-1.0, 1.0) * scale).toDouble();
   }
+
+  /// Which behaviours each interaction teaches, and how strongly.
+  static const Map<String, Map<BehaviorType, double>> actionToBehavior = {
+    'play': {
+      BehaviorType.playing: 1.0,
+      BehaviorType.running: 0.5,
+      BehaviorType.celebrating: 0.3,
+    },
+    'pet': {BehaviorType.followingCursor: 0.8, BehaviorType.idle: 0.3},
+    'stroke': {BehaviorType.followingCursor: 1.0, BehaviorType.idle: 0.4},
+    'feed': {BehaviorType.celebrating: 0.4, BehaviorType.followingCursor: 0.2},
+    'drink': {BehaviorType.walking: 0.2},
+    'clean': {BehaviorType.walking: 0.2, BehaviorType.idle: 0.1},
+    'chat': {BehaviorType.followingCursor: 0.5, BehaviorType.idle: 0.3},
+    'walk': {BehaviorType.walking: 1.0, BehaviorType.running: 0.3},
+  };
 
   String preferredInteraction() {
     if (values.isEmpty) return 'play';

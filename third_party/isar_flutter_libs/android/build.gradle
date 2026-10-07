@@ -23,7 +23,8 @@ apply plugin: 'com.android.library'
 
 android {
     namespace 'dev.isar.isar_flutter_libs'
-    compileSdkVersion 30
+    // 31+ is required by androidx resources (android:attr/lStar) in release.
+    compileSdkVersion 36
 
     defaultConfig {
         minSdkVersion 16

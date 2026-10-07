@@ -592,4 +592,145 @@ class AppLocalizationsAr extends AppLocalizations {
   String reactionLearned(Object name, Object action) {
     return 'يبدو $name أكثر حماسًا عندما تختار «$action».';
   }
+
+  @override
+  String get sleep => 'نوم';
+
+  @override
+  String reactionSleep(Object name, String gender) {
+    String _temp0 = intl.Intl.selectLogic(
+      gender,
+      {
+        'f': '$name تتكور وتغمض عينيها… zzz',
+        'other': '$name يتكور ويغمض عينيه… zzz',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reactionStrokeOne(Object name, String gender) {
+    String _temp0 = intl.Intl.selectLogic(
+      gender,
+      {
+        'f': '$name تميل نحو يدك وتهز ذيلها بسعادة.',
+        'other': '$name يميل نحو يدك ويهز ذيله بسعادة.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reactionStrokeTwo(Object name, String gender) {
+    String _temp0 = intl.Intl.selectLogic(
+      gender,
+      {
+        'f': '$name تغمض عينيها: المزيد من فضلك!',
+        'other': '$name يغمض عينيه: المزيد من فضلك!',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reactionRefuseFull(Object name, String gender) {
+    String _temp0 = intl.Intl.selectLogic(
+      gender,
+      {
+        'f': '$name تشم الوعاء وتبتعد: «أنا شبعانة!»',
+        'other': '$name يشم الوعاء ويبتعد: «أنا شبعان!»',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reactionRefuseTired(Object name, String gender) {
+    String _temp0 = intl.Intl.selectLogic(
+      gender,
+      {
+        'f': '$name تتثاءب: متعبة جداً للعب الآن… قيلولة أولاً؟',
+        'other': '$name يتثاءب: متعب جداً للعب الآن… قيلولة أولاً؟',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reactionRefuseClean(Object name, String gender) {
+    String _temp0 = intl.Intl.selectLogic(
+      gender,
+      {
+        'f': '$name نظيفة ولامعة بالفعل!',
+        'other': '$name نظيف ولامع بالفعل!',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reactionRefuseNotThirsty(Object name, String gender) {
+    String _temp0 = intl.Intl.selectLogic(
+      gender,
+      {
+        'f': '$name ترشف رشفة واحدة بأدب وتبتعد.',
+        'other': '$name يرشف رشفة واحدة بأدب ويبتعد.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reactionRefuseNotTired(Object name, String gender) {
+    String _temp0 = intl.Intl.selectLogic(
+      gender,
+      {
+        'f': '$name متحمسة جداً للنوم — هيا نلعب!',
+        'other': '$name متحمس جداً للنوم — هيا نلعب!',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String xpGained(int xp) {
+    return '+$xp خبرة';
+  }
+
+  @override
+  String get stageBaby => 'رضيع';
+
+  @override
+  String get stageChild => 'صغير';
+
+  @override
+  String get stageTeen => 'يافع';
+
+  @override
+  String get stageAdult => 'بالغ';
+
+  @override
+  String levelProgress(Object stage, int xp, int next) {
+    return '$stage · $xp/$next خبرة';
+  }
+
+  @override
+  String levelMax(Object stage) {
+    return '$stage · اكتمل النمو';
+  }
+
+  @override
+  String evolvedTitle(Object name, Object stage, String gender) {
+    String _temp0 = intl.Intl.selectLogic(
+      gender,
+      {
+        'f': '$name أصبحت $stage!',
+        'other': '$name أصبح $stage!',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get asleepTapToWake => 'نائم… المس للإيقاظ';
 }

@@ -82,30 +82,37 @@ void main() {
       ..lastUpdated = DateTime(2026, 1, 1)
       ..mood = 'neutral';
 
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 6; i++) {
       ai.recordInteractionSync(pet: pet, action: 'play', reward: 0.9);
     }
 
-    final english = await ai.generateReaction(
-      pet: pet,
-      context: 'play',
-      l10n: AppLocalizationsEn(),
-    );
-    expect(
-      english,
-      AppLocalizationsEn().reactionLearned('Rafi', AppLocalizationsEn().play),
-    );
+    // The "I noticed you like this" line is a rare treat, not a refrain: over
+    // many draws it appears, in the right language, but not every time.
+    final learnedEn =
+        AppLocalizationsEn().reactionLearned('Rafi', AppLocalizationsEn().play);
+    final english = <String>[
+      for (var i = 0; i < 200; i++)
+        await ai.generateReaction(
+          pet: pet,
+          context: 'play',
+          l10n: AppLocalizationsEn(),
+        ),
+    ];
+    expect(english, contains(learnedEn));
+    expect(english.where((l) => l == learnedEn).length, lessThan(120));
 
     final petInArabic = pet.clone()..name = 'رفيق';
-    final arabic = await ai.generateReaction(
-      pet: petInArabic,
-      context: 'play',
-      l10n: AppLocalizationsAr(),
-    );
-    expect(
-      arabic,
-      AppLocalizationsAr().reactionLearned('رفيق', AppLocalizationsAr().play),
-    );
+    final learnedAr =
+        AppLocalizationsAr().reactionLearned('رفيق', AppLocalizationsAr().play);
+    final arabic = <String>[
+      for (var i = 0; i < 200; i++)
+        await ai.generateReaction(
+          pet: petInArabic,
+          context: 'play',
+          l10n: AppLocalizationsAr(),
+        ),
+    ];
+    expect(arabic, contains(learnedAr));
   });
 
   test('the pet never answers a feeding with the wrong interaction', () async {

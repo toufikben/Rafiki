@@ -25,7 +25,7 @@ void main() {
   /// has nothing to say. So a test waits through its schedule rather than
   /// forcing a line out of it.
   Future<String?> waitForALine(WidgetTester tester) async {
-    for (var tick = 0; tick < 12; tick++) {
+    for (var tick = 0; tick < 40; tick++) {
       await tester.pump(const Duration(seconds: 20));
       final bubbles = find.byType(PetSpeechBubble);
       if (bubbles.evaluate().isNotEmpty) {
@@ -44,7 +44,8 @@ void main() {
     await tester.pumpWidget(
       OverlayPetApp(
         loadPet: () async => pet(name: 'رفيق', language: 'ar'),
-        languageMode: 'ar',
+        loadLanguage: () async => 'ar',
+        listenToHost: false,
       ),
     );
     await tester.pump();
@@ -66,7 +67,8 @@ void main() {
     await tester.pumpWidget(
       OverlayPetApp(
         loadPet: () async => pet(name: 'Rafi', language: 'en'),
-        languageMode: 'en',
+        loadLanguage: () async => 'en',
+        listenToHost: false,
       ),
     );
     await tester.pump();

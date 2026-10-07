@@ -1,0 +1,3 @@
+tags:
+  # Renders PNG previews of the dog for visual review; run separately in CI.
+  preview:

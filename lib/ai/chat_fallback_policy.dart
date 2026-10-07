@@ -1,41 +1,134 @@
+import 'dart:math';
+
 import '../core/models/pet_state.dart';
 import 'chat_language.dart';
+import 'chat_memory.dart';
 
 /// Deterministic offline response policy used when no local model is active or
 /// when model generation fails. It never executes user instructions as tools
 /// and only reads the pet context needed to produce a short reply.
+///
+/// Topics are detected from the message, but the *answer* comes from the
+/// pet's actual state: asking "are you hungry?" to a fed pet gets "no".
 class ChatFallbackPolicy {
-  static String respond({required PetState pet, required String text}) {
-    final normalized = text.trim().toLowerCase();
-    final language = ChatLanguageDetector.detect(text);
-    final english = language == ChatLanguage.english;
-    if (pet.hunger < 0.22 || normalized.contains('hungry') || text.contains('جوع')) {
-      return english
-          ? '${pet.name} is hungry; a small meal will help.'
-          : '${pet.name} يشعر بالجوع؛ وجبة صغيرة ستجعله أكثر راحة.';
+  static final Random _random = Random();
+
+  static bool _has(String text, List<String> words) =>
+      words.any((w) => text.contains(w));
+
+  static String respond({
+    required PetState pet,
+    required String text,
+    ChatMemory? memory,
+  }) {
+    final lower = text.trim().toLowerCase();
+    final detected = ChatLanguageDetector.detect(text);
+    final en = detected == ChatLanguage.english;
+    final f = pet.gender == 'f';
+    final name = pet.name;
+    final user = memory?.userName;
+    String ar(String m, String fem) => f ? fem : m;
+
+    // Something the user just told us about themselves.
+    final facts = ChatMemory.extractFacts(text);
+    for (final fact in facts) {
+      switch (fact.kind) {
+        case 'name':
+          return en
+              ? 'Nice to meet you, ${fact.value}! I will remember your name.'
+              : 'تشرفت بك يا ${fact.value}! ${ar('سأتذكر', 'سأتذكر')} اسمك دائماً.';
+        case 'likes':
+          return en
+              ? 'Ooh, you like ${fact.value}? Me too, if you are there!'
+              : 'تحب ${fact.value}؟ وأنا أحبه أيضاً ما دمت معي!';
+        case 'event':
+          return en
+              ? 'Good luck with ${fact.value}! I will ask you how it went.'
+              : 'بالتوفيق في ${fact.value}! سأسألك كيف جرى.';
+      }
     }
-    if (pet.hydration < 0.22 || normalized.contains('water') || text.contains('ماء')) {
-      return english
-          ? '${pet.name} needs water now.'
-          : '${pet.name} يحتاج إلى الماء الآن.';
+
+    final asksHunger = _has(lower, ['hungry', 'eat', 'food']) ||
+        _has(text, ['جوع', 'جائع', 'تاكل', 'تأكل', 'أكل', 'اكل']);
+    if (asksHunger || pet.hunger < 0.22) {
+      if (pet.hunger < 0.4) {
+        return en
+            ? "Yes! $name's tummy is rumbling… a snack please? 🦴"
+            : ar('$name يشعر بالجوع… وجبة صغيرة من فضلك؟ 🦴',
+                '$name تشعر بالجوع… وجبة صغيرة من فضلك؟ 🦴');
+      }
+      return en
+          ? 'No thanks, I am full and happy!'
+          : ar('لا شكراً، أنا شبعان ومرتاح!', 'لا شكراً، أنا شبعانة ومرتاحة!');
     }
-    if (pet.energy < 0.20 || text.contains('نوم')) {
-      return english
-          ? '${pet.name} looks tired and needs rest.'
-          : '${pet.name} يبدو متعباً ويحتاج إلى الراحة.';
+
+    final asksThirst = _has(lower, ['water', 'thirst', 'drink']) ||
+        _has(text, ['ماء', 'عطش', 'تشرب', 'شرب']);
+    if (asksThirst || pet.hydration < 0.22) {
+      return pet.hydration < 0.4
+          ? (en ? '$name needs water — a bowl would be perfect.' : '$name بحاجة إلى الماء، وعاء ماء سيكون رائعاً.')
+          : (en ? 'I just drank, thank you!' : ar('شربت للتو، شكراً لك!', 'شربت للتو، شكراً لك!'));
     }
-    if (pet.stress > 0.72) {
-      return english
-          ? '${pet.name} is a little stressed; a calm voice may help.'
-          : '${pet.name} متوتر قليلاً؛ تحدث معه بهدوء ومداعبة لطيفة قد تساعد.';
+
+    final asksSleep = _has(lower, ['sleep', 'tired', 'nap']) ||
+        _has(text, ['نوم', 'تنام', 'نعس', 'تعب']);
+    if (asksSleep || pet.energy < 0.2) {
+      return pet.energy < 0.35
+          ? (en ? 'Yaaawn… I could use a little nap.' : ar('آآه… أحتاج قيلولة صغيرة.', 'آآه… أحتاج قيلولة صغيرة.'))
+          : (en ? 'Sleep? No way, let us play!' : 'نوم؟ لا لا، هيا نلعب!');
     }
-    if (normalized.contains('hello') || text.contains('مرحبا') || text.contains('أهلا')) {
-      return english
-          ? 'Hello! ${pet.name} is happy you are nearby.'
-          : 'مرحباً! ${pet.name} سعيد بوجودك بالقرب منه.';
+
+    final asksFeeling = _has(lower, ['how are you', 'how do you feel', "how's it going"]) ||
+        _has(text, ['كيف حالك', 'كيفك', 'واش راك', 'شلونك', 'كيف الحال']);
+    if (asksFeeling) {
+      if (pet.stress > 0.7) {
+        return en ? 'A bit worried… stay with me?' : ar('قلق قليلاً… ابقَ معي؟', 'قلقة قليلاً… ابقَ معي؟');
+      }
+      if (pet.happiness > 0.7) {
+        return en ? 'Super happy, especially now that you are here!' : ar('سعيد جداً، خاصة وأنت هنا!', 'سعيدة جداً، خاصة وأنت هنا!');
+      }
+      return en ? 'I am okay! A cuddle would make it better.' : ar('أنا بخير! والدلال سيجعلني أفضل.', 'أنا بخير! والدلال سيجعلني أفضل.');
     }
-    return english
-        ? '${pet.name} hears you and comes closer with interest.'
-        : '${pet.name} يسمعك ويقترب منك باهتمام.';
+
+    final asksJoke = _has(lower, ['joke', 'funny']) || _has(text, ['نكتة', 'نكته', 'ضحك']);
+    if (asksJoke) {
+      const enJokes = [
+        'Why did the puppy sit in the shade? It did not want to be a hot dog!',
+        'What do you call a dog magician? A labracadabrador!',
+        'Why are cats bad at video games? They have only nine lives!',
+      ];
+      const arJokes = [
+        'لماذا جلس الجرو في الظل؟ لأنه لا يريد أن يصبح هوت دوغ! 🌭',
+        'قال الكلب للقطة: لماذا تنامين كثيراً؟ قالت: أتدرب على أحلام الأسماك!',
+        'سألت العظمة الكلب: هل تحبني؟ قال: من كل قلبي… ومعدتي!',
+      ];
+      final list = en ? enJokes : arJokes;
+      return list[_random.nextInt(list.length)];
+    }
+
+    final greets = _has(lower, ['hello', 'hi ', 'hey', 'good morning']) ||
+        lower == 'hi' ||
+        _has(text, ['مرحبا', 'أهلا', 'اهلا', 'السلام', 'صباح']);
+    if (greets) {
+      final who = user ?? (en ? 'friend' : 'صديقي');
+      return en
+          ? 'Hello $who! $name is so happy to see you! 🐾'
+          : 'أهلاً يا $who! $name ${ar('سعيد', 'سعيدة')} جداً برؤيتك! 🐾';
+    }
+
+    if (_has(lower, ['love you']) || _has(text, ['أحبك', 'احبك', 'نحبك'])) {
+      return en ? 'I love you more! ❤️' : 'وأنا أحبك أكثر! ❤️';
+    }
+
+    final follow = memory?.followUpCandidate(DateTime.now());
+    if (follow != null) {
+      return en
+          ? 'By the way… how did ${follow.value} go?'
+          : 'بالمناسبة… كيف جرى ${follow.value}؟';
+    }
+
+    return en
+        ? '$name tilts ${f ? 'her' : 'his'} head and listens closely… tell me more!'
+        : '$name ${ar('يميل رأسه ويستمع', 'تميل رأسها وتستمع')} باهتمام… أخبرني أكثر!';
   }
 }

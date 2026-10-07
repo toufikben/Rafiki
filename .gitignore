@@ -15,6 +15,7 @@ android/local.properties
 android/key.properties
 *.jks
 *.keystore
+!android/app/ci-debug.keystore
 *.pem
 *.p12
 *.env

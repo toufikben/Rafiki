@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">رفيقك على الشاشة الرئيسية</string>
+    <string name="widget_feed">إطعام</string>
+    <string name="widget_pet_image">رفيقك</string>
+</resources>

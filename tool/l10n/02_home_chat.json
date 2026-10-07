@@ -1,0 +1,83 @@
+{
+  "statFood": { "en": "Food", "ar": "الشبع" },
+  "statWater": { "en": "Water", "ar": "الماء" },
+  "statEnergy": { "en": "Energy", "ar": "الطاقة" },
+  "statHappy": { "en": "Joy", "ar": "السعادة" },
+  "statClean": { "en": "Clean", "ar": "النظافة" },
+  "statLove": { "en": "Love", "ar": "الحب" },
+  "statCalm": { "en": "Calm", "ar": "الهدوء" },
+  "statSemantics": {
+    "en": "{label} {percent} percent",
+    "ar": "{label} {percent} بالمئة",
+    "placeholders": { "label": {}, "percent": { "type": "int" } }
+  },
+  "dragHint": { "en": "Tip: drag food or water onto your pet", "ar": "تلميح: اسحب الطعام أو الماء إلى رفيقك" },
+  "chatTitle": {
+    "en": "Chat with {name}",
+    "ar": "دردشة مع {name}",
+    "placeholders": { "name": {} }
+  },
+  "chatTyping": {
+    "en": "{name} is typing…",
+    "ar": "{name} يكتب…",
+    "placeholders": { "name": {} }
+  },
+  "chatListening": { "en": "Listening… speak now", "ar": "أستمع… تكلم الآن" },
+  "chatMic": { "en": "Speak to your pet", "ar": "تحدث إلى رفيقك" },
+  "chatSpeakReplies": { "en": "Read replies aloud", "ar": "قراءة الردود بصوت" },
+  "chatClearMemory": { "en": "Forget everything", "ar": "مسح الذاكرة" },
+  "chatClearConfirm": {
+    "en": "Your pet will forget the conversation and everything it learned about you.",
+    "ar": "سينسى رفيقك المحادثة وكل ما تعلمه عنك."
+  },
+  "chatSuggestHowAreYou": { "en": "How are you?", "ar": "كيف حالك؟" },
+  "chatSuggestJoke": { "en": "Tell me a joke", "ar": "احكِ لي نكتة" },
+  "chatSuggestHungry": { "en": "Are you hungry?", "ar": "هل أنت جائع؟" },
+  "chatSuggestLove": { "en": "I love you!", "ar": "أحبك!" },
+  "chatBasicBrain": {
+    "en": "Basic brain: simple replies. Install a smart brain for real conversations.",
+    "ar": "العقل الأساسي: ردود بسيطة. ثبّت عقلاً ذكياً لمحادثات حقيقية."
+  },
+  "chatInstallBrain": { "en": "Get smart brain", "ar": "احصل على العقل الذكي" },
+  "chatMemoryTitle": { "en": "What I remember", "ar": "ما أتذكره" },
+  "chatMemoryEmpty": {
+    "en": "Nothing yet. Tell me your name, what you like, or what is coming up!",
+    "ar": "لا شيء بعد. أخبرني باسمك وبما تحب وبما ينتظرك!"
+  },
+  "memoryKindName": { "en": "Your name", "ar": "اسمك" },
+  "memoryKindLikes": { "en": "You like", "ar": "تحب" },
+  "memoryKindDislikes": { "en": "You dislike", "ar": "لا تحب" },
+  "memoryKindEvent": { "en": "Coming up", "ar": "قادم" },
+  "memoryKindBirthday": { "en": "Birthday", "ar": "عيد ميلادك" },
+  "micUnavailable": {
+    "en": "Speech recognition is not available on this phone.",
+    "ar": "التعرف على الكلام غير متاح على هذا الهاتف."
+  },
+  "notifHungryTitle": {
+    "en": "{name} is hungry",
+    "ar": "{name} جائع",
+    "placeholders": { "name": {} }
+  },
+  "notifThirstyTitle": {
+    "en": "{name} is thirsty",
+    "ar": "{name} عطشان",
+    "placeholders": { "name": {} }
+  },
+  "notifTiredBody": {
+    "en": "{name} would love a cuddle before bed.",
+    "ar": "{name} يحب بعض الدلال قبل النوم.",
+    "placeholders": { "name": {} }
+  },
+  "notifAskTitle": { "en": "Stay in touch?", "ar": "نبقى على تواصل؟" },
+  "notifAskBody": {
+    "en": "Your pet can send a gentle note when it is hungry or misses you. Never at night.",
+    "ar": "يستطيع رفيقك إرسال تنبيه لطيف عندما يجوع أو يشتاق إليك. أبداً ليلاً."
+  },
+  "allow": { "en": "Allow", "ar": "سماح" },
+  "notNow": { "en": "Not now", "ar": "ليس الآن" },
+  "rewardTreat": { "en": "Golden treat", "ar": "مكافأة ذهبية" },
+  "rewardTreatDesc": {
+    "en": "Watch a short video to give a golden treat (+happiness, +XP)",
+    "ar": "شاهد فيديو قصيراً لتقديم مكافأة ذهبية (+سعادة، +خبرة)"
+  }
+}

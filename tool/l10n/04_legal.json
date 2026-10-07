@@ -1,0 +1,33 @@
+{
+  "legalTitle": { "en": "Privacy and terms", "ar": "الخصوصية والشروط" },
+  "legalOnDeviceTitle": { "en": "What stays on your phone", "ar": "ما يبقى على هاتفك" },
+  "legalOnDeviceBody": {
+    "en": "Your pet, its learned habits, your chat history and what the pet remembers about you are stored only on this device. They are never uploaded. Conversations with the smart brain run entirely on your phone.",
+    "ar": "رفيقك وعاداته المتعلَّمة وسجل محادثاتك وما يتذكره عنك تُحفظ على هذا الجهاز فقط ولا تُرفع أبداً. المحادثات مع العقل الذكي تعمل بالكامل على هاتفك."
+  },
+  "legalVoiceTitle": { "en": "Voice", "ar": "الصوت" },
+  "legalVoiceBody": {
+    "en": "When you tap the microphone, your phone's own speech recognition service turns your voice into text. Depending on your phone, that service may process audio on the device or send it to its provider.",
+    "ar": "عند الضغط على الميكروفون، تحوّل خدمة التعرف على الكلام في هاتفك صوتك إلى نص. حسب هاتفك قد تعالج هذه الخدمة الصوت على الجهاز أو ترسله إلى مزوّدها."
+  },
+  "legalAdsTitle": { "en": "Ads and purchases", "ar": "الإعلانات والمشتريات" },
+  "legalAdsBody": {
+    "en": "Optional rewarded videos are provided by Google AdMob, which may use your device's advertising ID. You are asked for consent where the law requires it, ads are family-safe and non-personalised, and AnimAi+ removes them. Purchases are handled by Google Play.",
+    "ar": "مقاطع الفيديو الاختيارية ذات المكافأة يقدمها Google AdMob الذي قد يستخدم معرّف الإعلانات في جهازك. نطلب موافقتك حيث يفرض القانون ذلك، والإعلانات آمنة للعائلة وغير مخصصة، وAnimAi+ يزيلها. المشتريات تتم عبر Google Play."
+  },
+  "legalModelsTitle": { "en": "Smart brain downloads", "ar": "تنزيل العقل الذكي" },
+  "legalModelsBody": {
+    "en": "A model is downloaded only when you tap Install, from Hugging Face, and is checked against its published fingerprint before use. Each model has its own license, shown before download.",
+    "ar": "لا يُنزَّل أي نموذج إلا عند الضغط على تثبيت، من Hugging Face، ويُتحقق منه بمطابقة بصمته المنشورة قبل الاستخدام. لكل نموذج ترخيصه الخاص ويظهر قبل التنزيل."
+  },
+  "legalDeleteTitle": { "en": "Deleting your data", "ar": "حذف بياناتك" },
+  "legalDeleteBody": {
+    "en": "Settings › Delete all data removes your pet, the chat history and everything the pet remembers. Installed brains are removed from the Pet brain page.",
+    "ar": "الإعدادات › حذف جميع البيانات يزيل رفيقك وسجل المحادثات وكل ما يتذكره. تُحذف العقول المثبتة من صفحة عقل الرفيق."
+  },
+  "legalTermsTitle": { "en": "Terms", "ar": "الشروط" },
+  "legalTermsBody": {
+    "en": "AnimAi is a companion for fun and wellbeing. It does not give medical, legal, financial or emergency advice.",
+    "ar": "AnimAi رفيق للمتعة والعافية. لا يقدم نصائح طبية أو قانونية أو مالية أو طارئة."
+  }
+}

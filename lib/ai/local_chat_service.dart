@@ -1,200 +1,418 @@
+import 'dart:async';
+
 import 'package:flutter_gemma/flutter_gemma.dart';
 
 import '../core/models/pet_state.dart';
 import '../core/utils/diag_log.dart';
-import 'chat_language.dart';
 import 'chat_fallback_policy.dart';
+import 'chat_language.dart';
+import 'chat_memory.dart';
+import 'reply_guard.dart';
 
 /// On-device chat adapter backed by a small LiteRT-LM model when installed.
 ///
-/// The app remains usable without a model file: [send] falls back to a local
-/// deterministic companion response. This is important because model files
-/// are large binary assets and should be installed explicitly rather than
-/// silently downloaded on first launch.
+/// The app remains usable without a model file: the stream falls back to a
+/// local deterministic companion response.
+///
+/// Design notes, each one a bug the previous version had:
+/// - replies **stream** token by token, so the user sees the pet "typing";
+/// - stopping uses the engine's own `stopGeneration`, keeps the session, and
+///   never puts the next message on a 30-second fallback cooldown;
+/// - the persona and what the pet remembers live in the system instruction,
+///   and the vitals are sent only when they changed, so the context window is
+///   spent on conversation instead of a status line repeated every turn;
+/// - the session is rebuilt when the context budget is spent, the backend
+///   changes, or a different model is installed;
+/// - thinking is turned off and any `<think>` block is stripped, so a
+///   reasoning model never shows its scratchpad as the pet's words;
+/// - one generation at a time: a second send waits for the first.
 class LocalChatService {
-  LocalChatService({this.maxTurns = 12});
+  LocalChatService({
+    this.maxTokens = 2048,
+    this.contextBudgetChars = 4200,
+    this.failedInitCooldown = const Duration(seconds: 20),
+  });
 
-  final int maxTurns;
+  final int maxTokens;
+
+  /// Roughly 3.5 characters per token for mixed Arabic/English: past this many
+  /// characters of conversation the session is rebuilt from memory.
+  final int contextBudgetChars;
+  final Duration failedInitCooldown;
+
   InferenceChat? _chat;
-  bool _initialized = false;
   bool _modelAvailable = false;
   bool _sessionIsGpu = false;
-  int _turns = 0;
+  String? _sessionModel;
+  int _sessionChars = 0;
+  String? _lastStatus;
+  DateTime? _lastFailedInit;
   bool _cancelRequested = false;
-  DateTime? _lastInitAttempt;
+  bool _generating = false;
+  Future<void> _lock = Future.value();
 
-  bool get isInitialized => _initialized;
   bool get isModelAvailable => _modelAvailable;
+  bool get isGenerating => _generating;
+
+  /// True when a model is installed and selected, whether or not a session
+  /// is open yet.
+  bool get hasActiveModel => FlutterGemma.activeModelSpec != null;
 
   static String _short(Object error) {
     final text = '$error'.replaceAll(RegExp(r'\s+'), ' ');
     return text.length <= 160 ? text : '${text.substring(0, 160)}…';
   }
 
-  Future<void> init({bool preferGpu = false}) async {
-    if (_initialized) return;
-    _initialized = true;
-    _lastInitAttempt = DateTime.now();
+  /// Forgets the open session (after a model install/uninstall or a backend
+  /// switch) and lets the next message build a fresh one immediately.
+  Future<void> invalidate() async {
     await _closeChat();
+    _lastFailedInit = null;
+  }
+
+  Future<bool> _ensureSession({
+    required bool preferGpu,
+    required String systemInstruction,
+  }) async {
+    final activeName = FlutterGemma.activeModelSpec?.name;
+    final reusable = _chat != null &&
+        _sessionIsGpu == preferGpu &&
+        _sessionModel == activeName &&
+        _sessionChars < contextBudgetChars;
+    if (reusable) return true;
+    await _closeChat();
+    if (activeName == null) return false;
+    final failed = _lastFailedInit;
+    if (failed != null &&
+        DateTime.now().difference(failed) < failedInitCooldown) {
+      return false;
+    }
     try {
       // CPU by default: the OpenCL GPU accelerator segfaults (SIGSEGV in
       // libLiteRtOpenClAccelerator.so) during engine creation on several
       // Mali/Adreno devices — verified via on-device tombstone. GPU stays
       // available as an explicit opt-in for phones whose drivers cope.
       final model = await FlutterGemma.getActiveModel(
-        maxTokens: 1024,
+        maxTokens: maxTokens,
         preferredBackend:
             preferGpu ? PreferredBackend.gpu : PreferredBackend.cpu,
       );
       _chat = await model.createChat(
-        temperature: 0.72,
-        topK: 32,
-        maxOutputTokens: 96,
-        systemInstruction: 'You are a warm, concise virtual pet companion. '
-            'Reply in the user language. Never claim to be human. '
-            'Use the pet status as context and keep replies under 2 short sentences.',
+        temperature: 0.8,
+        topK: 40,
+        topP: 0.95,
+        randomSeed: DateTime.now().millisecondsSinceEpoch & 0x7fffffff,
+        maxOutputTokens: 120,
+        isThinking: false,
+        modelType: FlutterGemma.activeModelSpec?.modelType,
+        systemInstruction: systemInstruction,
       );
       _modelAvailable = true;
       _sessionIsGpu = preferGpu;
+      _sessionModel = activeName;
+      _sessionChars = systemInstruction.length;
+      _lastStatus = null;
       DiagLog.event(
-          'chat-engine: model session ready (${preferGpu ? 'gpu' : 'cpu'})');
+        'chat-engine: session ready ($activeName, ${preferGpu ? 'gpu' : 'cpu'})',
+      );
+      return true;
     } catch (error) {
-      // No active model yet, or native engine unavailable on this device.
-      // The local fallback is the supported first-run experience.
       _chat = null;
       _modelAvailable = false;
+      _lastFailedInit = DateTime.now();
       DiagLog.event('chat-engine: fallback (${_short(error)})');
+      return false;
     }
   }
 
-  /// Retries engine init when there is no live session (e.g. the model was
-  /// installed while the app was already running, or a transient native
-  /// failure cleared the session). Cooldown-guarded so a broken engine
-  /// cannot stall every message.
-  Future<void> ensureSession({bool preferGpu = false}) async {
-    if (_initialized && _chat != null && _sessionIsGpu == preferGpu) return;
-    final now = DateTime.now();
-    final last = _lastInitAttempt;
-    if (last != null &&
-        now.difference(last) < const Duration(seconds: 30)) {
-      return;
-    }
-    _initialized = false;
-    await init(preferGpu: preferGpu);
+  /// Streams the pet's reply. Each event is the whole reply so far (not a
+  /// delta), already cleaned, so the UI can simply show the latest value.
+  Stream<String> stream({
+    required PetState pet,
+    required String text,
+    ChatMemory? memory,
+    String? userLanguage,
+    bool preferGpu = false,
+  }) {
+    final controller = StreamController<String>();
+    final previous = _lock;
+    final done = Completer<void>();
+    _lock = done.future;
+    () async {
+      await previous;
+      try {
+        await _run(
+          controller: controller,
+          pet: pet,
+          text: text,
+          memory: memory,
+          userLanguage: userLanguage,
+          preferGpu: preferGpu,
+        );
+      } finally {
+        _generating = false;
+        done.complete();
+        await controller.close();
+      }
+    }();
+    return controller.stream;
   }
 
+  /// Convenience for callers that want the final text only.
   Future<String> send({
     required PetState pet,
     required String text,
+    ChatMemory? memory,
+    String? userLanguage,
     bool preferGpu = false,
   }) async {
-    await ensureSession(preferGpu: preferGpu);
-    if (_turns >= maxTurns && _chat != null) {
-      await _resetChat();
+    var last = '';
+    await for (final value in stream(
+      pet: pet,
+      text: text,
+      memory: memory,
+      userLanguage: userLanguage,
+      preferGpu: preferGpu,
+    )) {
+      last = value;
     }
+    return last;
+  }
+
+  Future<void> _run({
+    required StreamController<String> controller,
+    required PetState pet,
+    required String text,
+    ChatMemory? memory,
+    String? userLanguage,
+    required bool preferGpu,
+  }) async {
+    final detected = ChatLanguageDetector.detect(text);
+    final language = detected == ChatLanguage.unknown
+        ? (userLanguage == 'ar' ? ChatLanguage.arabic : ChatLanguage.english)
+        : detected;
+    final ready = await _ensureSession(
+      preferGpu: preferGpu,
+      systemInstruction: systemInstruction(pet, memory, language),
+    );
     final chat = _chat;
-    if (chat == null) {
+    if (!ready || chat == null) {
       DiagLog.event('chat: fallback (no session)');
-      return ChatFallbackPolicy.respond(pet: pet, text: text);
+      controller.add(
+        ChatFallbackPolicy.respond(pet: pet, text: text, memory: memory),
+      );
+      return;
     }
 
+    _cancelRequested = false;
+    _generating = true;
+    final turn = _turnText(pet, text, language);
+    final buffer = StringBuffer();
+    var shown = '';
     try {
-      _cancelRequested = false;
-      final prompt = _contextPrompt(pet, text);
-      await chat.addQueryChunk(Message(text: prompt, isUser: true));
-      final response = await chat.generateChatResponse();
-      if (_cancelRequested) return '';
-      final value = switch (response) {
-        TextResponse(:final token) => token.trim(),
-        ThinkingResponse(:final content) => content.trim(),
-        _ => '',
-      };
-      _turns++;
-      if (value.isEmpty) {
-        DiagLog.event('chat: empty model reply, fallback used');
-        return ChatFallbackPolicy.respond(pet: pet, text: text);
+      await chat.addQueryChunk(Message(text: turn, isUser: true));
+      await for (final response in chat.generateChatResponseAsync()) {
+        if (_cancelRequested) break;
+        if (response is TextResponse) {
+          buffer.write(response.token);
+          final cleaned = ReplyGuard.clean(buffer.toString());
+          if (cleaned != shown && cleaned.isNotEmpty) {
+            shown = cleaned;
+            controller.add(shown);
+          }
+          if (ReplyGuard.isTooLong(buffer.toString())) {
+            await _stop(chat);
+            break;
+          }
+        }
+        // ThinkingResponse is deliberately ignored: the scratchpad is not
+        // the pet's voice.
       }
+      _sessionChars += turn.length + buffer.length;
+      final finalText = ReplyGuard.finish(buffer.toString(), language);
+      if (_cancelRequested) {
+        if (shown.isNotEmpty) controller.add(ReplyGuard.trimToSentence(shown));
+        return;
+      }
+      if (finalText == null) {
+        DiagLog.event('chat: unusable model reply, fallback used');
+        controller.add(
+          ChatFallbackPolicy.respond(pet: pet, text: text, memory: memory),
+        );
+        return;
+      }
+      if (finalText != shown) controller.add(finalText);
       DiagLog.event('chat: model reply sent');
-      return value;
     } catch (error) {
-      if (_cancelRequested) return '';
+      if (_cancelRequested) return;
       DiagLog.event('chat: fallback after error (${_short(error)})');
-      return ChatFallbackPolicy.respond(pet: pet, text: text);
+      // A failed turn may have poisoned the session; rebuild next time.
+      await _closeChat();
+      controller.add(
+        ChatFallbackPolicy.respond(pet: pet, text: text, memory: memory),
+      );
     }
   }
 
-  /// Cancels an in-flight native generation by closing its session. The next
-  /// message lazily creates a fresh session, preventing an unbounded history
-  /// or a poisoned native request from blocking the chat UI.
+  /// Asks the model for one short line on its own (a joke, a thought) in a
+  /// throwaway session, so the conversation history is not disturbed.
+  /// Returns null when no model is available or the line is unusable.
+  Future<String?> oneShot({
+    required String instruction,
+    required ChatLanguage language,
+    bool preferGpu = false,
+  }) async {
+    if (!hasActiveModel || _generating) return null;
+    final previous = _lock;
+    final done = Completer<void>();
+    _lock = done.future;
+    await previous;
+    InferenceChat? chat;
+    try {
+      _generating = true;
+      final model = await FlutterGemma.getActiveModel(
+        maxTokens: 768,
+        preferredBackend:
+            preferGpu ? PreferredBackend.gpu : PreferredBackend.cpu,
+      );
+      chat = await model.createChat(
+        temperature: 1.0,
+        topK: 64,
+        topP: 0.95,
+        randomSeed: DateTime.now().microsecondsSinceEpoch & 0x7fffffff,
+        maxOutputTokens: 80,
+        isThinking: false,
+        modelType: FlutterGemma.activeModelSpec?.modelType,
+      );
+      await chat.addQueryChunk(Message(text: instruction, isUser: true));
+      final buffer = StringBuffer();
+      await for (final response in chat.generateChatResponseAsync()) {
+        if (response is TextResponse) buffer.write(response.token);
+        if (ReplyGuard.isTooLong(buffer.toString())) break;
+      }
+      return ReplyGuard.finish(buffer.toString(), language, maxChars: 180);
+    } catch (error) {
+      DiagLog.event('one-shot failed (${_short(error)})');
+      return null;
+    } finally {
+      try {
+        await chat?.close();
+      } catch (_) {}
+      _generating = false;
+      done.complete();
+    }
+  }
+
+  /// Stops an in-flight generation. The session survives and the next
+  /// message goes straight back to the model.
   Future<void> cancelGeneration() async {
     _cancelRequested = true;
-    await _closeChat();
-    _initialized = false;
-    _modelAvailable = false;
+    final chat = _chat;
+    if (chat != null) await _stop(chat);
   }
 
-  /// One-line acting direction derived from live vitals, in the user's
-  /// language, so the same small model role-plays hunger, sleepiness,
-  /// stress and joy instead of answering flatly.
-  String _moodDirective(PetState pet, ChatLanguage language) {
-    final english = language == ChatLanguage.english;
-    if (pet.hunger < 0.3) {
-      return english
-          ? 'You are very hungry: beg for a snack adorably.'
-          : 'أنت جائع جداً: توسل للحصول على وجبة بلطافة.';
+  Future<void> _stop(InferenceChat chat) async {
+    try {
+      await chat.stopGeneration();
+    } catch (_) {
+      // Older engines cannot stop mid-stream; drop the session instead.
+      await _closeChat();
     }
-    if (pet.energy < 0.25) {
-      return english
-          ? 'You are sleepy: reply drowsily and ask for rest.'
-          : 'أنت نعسان: رد بنعاس واطلب الراحة.';
+  }
+
+  static String _genderWord(PetState pet, bool english) => english
+      ? (pet.gender == 'f' ? 'female' : 'male')
+      : (pet.gender == 'f' ? 'أنثى' : 'ذكر');
+
+  static String _speciesWord(String species, bool english) =>
+      switch (species) {
+        'cat' => english ? 'cat' : 'قطة',
+        'bunny' => english ? 'bunny' : 'أرنب',
+        _ => english ? 'puppy' : 'جرو',
+      };
+
+  /// The pet's persona and memory. Rebuilt only when a session is created.
+  static String systemInstruction(
+    PetState pet,
+    ChatMemory? memory,
+    ChatLanguage language,
+  ) {
+    final english = language != ChatLanguage.arabic;
+    final user = memory?.userName;
+    final facts = memory?.factsSummary() ?? '';
+    final buffer = StringBuffer();
+    if (english) {
+      buffer
+        ..write('You are ${pet.name}, a cute ${_speciesWord(pet.species, true)} '
+            '(${_genderWord(pet, true)}) living in the user\'s phone. ')
+        ..write('You are playful, warm, a little funny, and you love your '
+            'person. Speak as the pet, in first person, in 1-2 short '
+            'sentences. Never say you are an AI or a language model. ')
+        ..write('Always reply in the same language the user writes in. ')
+        ..write('Keep it kind and safe for children. ')
+        ..write('If your person is sad or stressed, listen, comfort them and '
+            'ask gently what happened; you may suggest breathing together or '
+            'talking to someone they trust. Never give medical advice. ');
+      if (user != null) buffer.write('Your person is called $user. ');
+      if (facts.isNotEmpty) buffer.write('Things you remember: $facts. ');
+    } else {
+      buffer
+        ..write('أنت ${pet.name}، ${_speciesWord(pet.species, false)} لطيف '
+            '(${_genderWord(pet, false)}) تعيش في هاتف صاحبك. ')
+        ..write('أنت مرح ودافئ وظريف وتحب صاحبك كثيراً. تكلم بصيغة المتكلم '
+            'كحيوان أليف، بجملة أو جملتين قصيرتين فقط. لا تقل أبداً أنك '
+            'ذكاء اصطناعي. ')
+        ..write('رد دائماً بنفس لغة المستخدم، وبالعربية البسيطة إن كتب '
+            'بالعربية. كن لطيفاً ومناسباً للأطفال. ')
+        ..write('إذا كان صاحبك حزيناً أو متوتراً فاستمع إليه وواسِه واسأله '
+            'بلطف عما حدث، ويمكنك أن تقترح أن تتنفسا معاً أو أن يتحدث مع شخص '
+            'يثق به. لا تقدم نصائح طبية أبداً. ');
+      if (user != null) buffer.write('اسم صاحبك $user. ');
+      if (facts.isNotEmpty) buffer.write('أشياء تتذكرها عنه: $facts. ');
     }
-    if (pet.stress > 0.72) {
-      return english
-          ? 'You are a little stressed: seek comfort gently.'
-          : 'أنت متوتر قليلاً: اطلب المواساة بلطف.';
+    return buffer.toString();
+  }
+
+  /// How the pet feels, in words, from its vitals.
+  static String statusLine(PetState pet, bool english) {
+    final parts = <String>[];
+    if (pet.asleep) parts.add(english ? 'just woken up, sleepy' : 'استيقظت للتو ونعسان');
+    if (pet.hunger < 0.3) parts.add(english ? 'very hungry' : 'جائع جداً');
+    if (pet.hydration < 0.3) parts.add(english ? 'thirsty' : 'عطشان');
+    if (pet.energy < 0.25) parts.add(english ? 'tired' : 'متعب');
+    if (pet.cleanliness < 0.3) parts.add(english ? 'feeling dirty' : 'متسخ');
+    if (pet.stress > 0.7) parts.add(english ? 'a bit anxious' : 'قلق قليلاً');
+    if (pet.affection < 0.3) parts.add(english ? 'missing cuddles' : 'مشتاق للدلال');
+    if (parts.isEmpty) {
+      parts.add(pet.happiness > 0.7
+          ? (english ? 'happy and playful' : 'سعيد ومرح')
+          : (english ? 'calm' : 'هادئ'));
     }
-    if (pet.happiness > 0.75) {
-      return english
-          ? 'You are joyful: celebrate playfully.'
-          : 'أنت فرح: احتفل بمرح.';
-    }
+    return parts.join(english ? ', ' : '، ');
+  }
+
+  String _turnText(PetState pet, String text, ChatLanguage language) {
+    final english = language != ChatLanguage.arabic;
+    final status = statusLine(pet, english);
+    if (status == _lastStatus) return text;
+    _lastStatus = status;
     return english
-        ? 'You are calm and affectionate.'
-        : 'أنت هادئ وحنون.';
-  }
-
-  String _contextPrompt(PetState pet, String text) {
-    final detected = ChatLanguageDetector.detect(text);
-    return 'Pet=${pet.name}; species=${pet.species}; '
-        'hunger=${pet.hunger.toStringAsFixed(2)}; '
-        'energy=${pet.energy.toStringAsFixed(2)}; '
-        'hydration=${pet.hydration.toStringAsFixed(2)}; '
-        'happiness=${pet.happiness.toStringAsFixed(2)}; '
-        'stress=${pet.stress.toStringAsFixed(2)}; mood=${pet.mood}; '
-        'reply_language=${detected.code}. '
-        '${_moodDirective(pet, detected)} '
-        'User says: $text';
+        ? '(You feel: $status.)\n$text'
+        : '(شعورك الآن: $status.)\n$text';
   }
 
   Future<void> dispose() async {
     await _closeChat();
-    _turns = 0;
-    _initialized = false;
-  }
-
-  Future<void> _resetChat() async {
-    final backendIsGpu = _sessionIsGpu;
-    await _closeChat();
-    _turns = 0;
-    _initialized = false;
-    await init(preferGpu: backendIsGpu);
   }
 
   Future<void> _closeChat() async {
-    try {
-      await _chat?.close();
-    } catch (_) {}
+    final chat = _chat;
     _chat = null;
     _modelAvailable = false;
+    _sessionChars = 0;
+    _lastStatus = null;
+    try {
+      await chat?.close();
+    } catch (_) {}
   }
 }

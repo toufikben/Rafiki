@@ -8,6 +8,7 @@ import 'features/onboarding/onboarding_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/app_language.dart';
 import 'providers/pet_provider.dart';
+import 'services/floating_service.dart';
 import 'services/notification_service.dart';
 
 class RafiqApp extends ConsumerStatefulWidget {
@@ -18,17 +19,35 @@ class RafiqApp extends ConsumerStatefulWidget {
 }
 
 class _RafiqAppState extends ConsumerState<RafiqApp> {
+  AppLifecycleListener? _life;
+
   @override
   void initState() {
     super.initState();
     NotificationService.init().catchError((Object error) {
       debugPrint('Notification init failed: $error');
     });
+    // The floating pet lives outside the app only.
+    FloatingService.onAppForeground();
+    _life = AppLifecycleListener(
+      onResume: FloatingService.onAppForeground,
+      onHide: () => FloatingService.onAppBackground(
+        ref.read(petProvider.notifier).overlaySnapshot(),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _life?.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final pet = ref.watch(petProvider);
+    // Only whether a pet exists matters here; watching the whole state
+    // rebuilt the MaterialApp on every one-second vitals tick.
+    final hasPet = ref.watch(petProvider.select((p) => p != null));
     final loadStatus = ref.watch(petLoadStatusProvider);
     final languageMode = ref.watch(appLanguageModeProvider);
     return MaterialApp(
@@ -56,7 +75,7 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
         Locale('en'),
         Locale('ar'),
       ],
-      home: pet != null
+      home: hasPet
           ? const HomeScreen()
           : loadStatus == PetLoadStatus.loading
               ? const _StartupSplash()

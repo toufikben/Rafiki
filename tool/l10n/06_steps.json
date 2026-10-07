@@ -1,0 +1,22 @@
+{
+  "stepsTitle": { "en": "Walks together", "ar": "نزهات معاً" },
+  "stepsDesc": {
+    "en": "Every 1,000 steps you take is a walk with your pet. Uses the phone's step sensor.",
+    "ar": "كل 1000 خطوة تمشيها هي نزهة مع رفيقك. يستخدم مستشعر الخطوات في الهاتف."
+  },
+  "stepsProgress": {
+    "en": "{steps} steps today · {walks} walks",
+    "ar": "{steps} خطوة اليوم · {walks} نزهات",
+    "placeholders": { "steps": { "type": "int" }, "walks": { "type": "int" } }
+  },
+  "stepsEnable": { "en": "Count my walks", "ar": "احسب نزهاتي" },
+  "stepsWalkEarned": {
+    "en": "A walk with {name}! 🐾",
+    "ar": "نزهة مع {name}! 🐾",
+    "placeholders": { "name": {} }
+  },
+  "stepsPermissionDenied": {
+    "en": "Step counting needs the physical activity permission.",
+    "ar": "احتساب الخطوات يحتاج إذن النشاط البدني."
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "sleep": { "en": "Sleep", "ar": "نوم" },
+  "reactionSleep": {
+    "en": "{name} curls up and closes {gender, select, f{her} other{his}} eyes… zzz",
+    "ar": "{gender, select, f{{name} تتكور وتغمض عينيها… zzz} other{{name} يتكور ويغمض عينيه… zzz}}",
+    "placeholders": { "name": {}, "gender": { "type": "String" } }
+  },
+  "reactionStrokeOne": {
+    "en": "{name} leans into your hand and wags happily.",
+    "ar": "{gender, select, f{{name} تميل نحو يدك وتهز ذيلها بسعادة.} other{{name} يميل نحو يدك ويهز ذيله بسعادة.}}",
+    "placeholders": { "name": {}, "gender": { "type": "String" } }
+  },
+  "reactionStrokeTwo": {
+    "en": "{name} closes {gender, select, f{her} other{his}} eyes: more, please!",
+    "ar": "{gender, select, f{{name} تغمض عينيها: المزيد من فضلك!} other{{name} يغمض عينيه: المزيد من فضلك!}}",
+    "placeholders": { "name": {}, "gender": { "type": "String" } }
+  },
+  "reactionRefuseFull": {
+    "en": "{name} sniffs the bowl and turns away: “I’m full!”",
+    "ar": "{gender, select, f{{name} تشم الوعاء وتبتعد: «أنا شبعانة!»} other{{name} يشم الوعاء ويبتعد: «أنا شبعان!»}}",
+    "placeholders": { "name": {}, "gender": { "type": "String" } }
+  },
+  "reactionRefuseTired": {
+    "en": "{name} yawns: too tired to play right now… maybe a nap first?",
+    "ar": "{gender, select, f{{name} تتثاءب: متعبة جداً للعب الآن… قيلولة أولاً؟} other{{name} يتثاءب: متعب جداً للعب الآن… قيلولة أولاً؟}}",
+    "placeholders": { "name": {}, "gender": { "type": "String" } }
+  },
+  "reactionRefuseClean": {
+    "en": "{name} is already spotless and shiny!",
+    "ar": "{gender, select, f{{name} نظيفة ولامعة بالفعل!} other{{name} نظيف ولامع بالفعل!}}",
+    "placeholders": { "name": {}, "gender": { "type": "String" } }
+  },
+  "reactionRefuseNotThirsty": {
+    "en": "{name} takes one polite sip and walks away.",
+    "ar": "{gender, select, f{{name} ترشف رشفة واحدة بأدب وتبتعد.} other{{name} يرشف رشفة واحدة بأدب ويبتعد.}}",
+    "placeholders": { "name": {}, "gender": { "type": "String" } }
+  },
+  "reactionRefuseNotTired": {
+    "en": "{name} is way too excited to sleep — let’s play!",
+    "ar": "{gender, select, f{{name} متحمسة جداً للنوم — هيا نلعب!} other{{name} متحمس جداً للنوم — هيا نلعب!}}",
+    "placeholders": { "name": {}, "gender": { "type": "String" } }
+  },
+  "xpGained": {
+    "en": "+{xp} XP",
+    "ar": "+{xp} خبرة",
+    "placeholders": { "xp": { "type": "int" } }
+  },
+  "stageBaby": { "en": "Baby", "ar": "رضيع" },
+  "stageChild": { "en": "Puppy", "ar": "صغير" },
+  "stageTeen": { "en": "Teen", "ar": "يافع" },
+  "stageAdult": { "en": "Adult", "ar": "بالغ" },
+  "levelProgress": {
+    "en": "{stage} · {xp}/{next} XP",
+    "ar": "{stage} · {xp}/{next} خبرة",
+    "placeholders": { "stage": {}, "xp": { "type": "int" }, "next": { "type": "int" } }
+  },
+  "levelMax": {
+    "en": "{stage} · fully grown",
+    "ar": "{stage} · اكتمل النمو",
+    "placeholders": { "stage": {} }
+  },
+  "evolvedTitle": {
+    "en": "{name} grew into a {stage}!",
+    "ar": "{gender, select, f{{name} أصبحت {stage}!} other{{name} أصبح {stage}!}}",
+    "placeholders": { "name": {}, "stage": {}, "gender": { "type": "String" } }
+  },
+  "asleepTapToWake": { "en": "Sleeping… tap to wake", "ar": "نائم… المس للإيقاظ" }
+}

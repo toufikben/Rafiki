@@ -1039,6 +1039,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} seems especially engaged when you pick {action}.'**
   String reactionLearned(Object name, Object action);
+
+  /// No description provided for @sleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get sleep;
+
+  /// No description provided for @reactionSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} curls up and closes {gender, select, f{her} other{his}} eyes… zzz'**
+  String reactionSleep(Object name, String gender);
+
+  /// No description provided for @reactionStrokeOne.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} leans into your hand and wags happily.'**
+  String reactionStrokeOne(Object name, String gender);
+
+  /// No description provided for @reactionStrokeTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} closes {gender, select, f{her} other{his}} eyes: more, please!'**
+  String reactionStrokeTwo(Object name, String gender);
+
+  /// No description provided for @reactionRefuseFull.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} sniffs the bowl and turns away: “I’m full!”'**
+  String reactionRefuseFull(Object name, String gender);
+
+  /// No description provided for @reactionRefuseTired.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} yawns: too tired to play right now… maybe a nap first?'**
+  String reactionRefuseTired(Object name, String gender);
+
+  /// No description provided for @reactionRefuseClean.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is already spotless and shiny!'**
+  String reactionRefuseClean(Object name, String gender);
+
+  /// No description provided for @reactionRefuseNotThirsty.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} takes one polite sip and walks away.'**
+  String reactionRefuseNotThirsty(Object name, String gender);
+
+  /// No description provided for @reactionRefuseNotTired.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is way too excited to sleep — let’s play!'**
+  String reactionRefuseNotTired(Object name, String gender);
+
+  /// No description provided for @xpGained.
+  ///
+  /// In en, this message translates to:
+  /// **'+{xp} XP'**
+  String xpGained(int xp);
+
+  /// No description provided for @stageBaby.
+  ///
+  /// In en, this message translates to:
+  /// **'Baby'**
+  String get stageBaby;
+
+  /// No description provided for @stageChild.
+  ///
+  /// In en, this message translates to:
+  /// **'Puppy'**
+  String get stageChild;
+
+  /// No description provided for @stageTeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Teen'**
+  String get stageTeen;
+
+  /// No description provided for @stageAdult.
+  ///
+  /// In en, this message translates to:
+  /// **'Adult'**
+  String get stageAdult;
+
+  /// No description provided for @levelProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{stage} · {xp}/{next} XP'**
+  String levelProgress(Object stage, int xp, int next);
+
+  /// No description provided for @levelMax.
+  ///
+  /// In en, this message translates to:
+  /// **'{stage} · fully grown'**
+  String levelMax(Object stage);
+
+  /// No description provided for @evolvedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} grew into a {stage}!'**
+  String evolvedTitle(Object name, Object stage, String gender);
+
+  /// No description provided for @asleepTapToWake.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleeping… tap to wake'**
+  String get asleepTapToWake;
 }
 
 class _AppLocalizationsDelegate

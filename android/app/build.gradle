@@ -4,6 +4,20 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+// Release signing comes from android/key.properties (never committed) or,
+// in CI, from environment variables. Without either, the release build is
+// signed with the debug key so it still builds, but it cannot be uploaded.
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withReader("UTF-8") { keystoreProperties.load(it) }
+}
+def signingValue = { String key, String env ->
+    keystoreProperties.getProperty(key) ?: System.getenv(env)
+}
+def releaseStoreFile = signingValue("storeFile", "RAFIQ_KEYSTORE_PATH")
+def hasReleaseSigning = releaseStoreFile != null && file(releaseStoreFile).exists()
+
 android {
     namespace = "com.animai.rafiq"
     compileSdk = 36
@@ -23,15 +37,41 @@ android {
         applicationId = "com.animai.rafiq"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        // From pubspec.yaml `version:`, so a store upload always increments.
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+        // The AdMob app id is injected at build time; Google's sample id is
+        // the fallback for debug builds only.
+        manifestPlaceholders += [
+            admobAppId: System.getenv("RAFIQ_ADMOB_APP_ID") ?: "ca-app-pub-3940256099942544~3347511713"
+        ]
+    }
+
+    signingConfigs {
+        // A fixed, non-secret debug key: CI runners otherwise create a new
+        // one per run and every test build refused to install over the last.
+        debug {
+            storeFile = file("ci-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+        if (hasReleaseSigning) {
+            release {
+                storeFile = file(releaseStoreFile)
+                storePassword = signingValue("storePassword", "RAFIQ_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "RAFIQ_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "RAFIQ_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.debug
+            signingConfig = hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
             minifyEnabled = true
             shrinkResources = true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
 }

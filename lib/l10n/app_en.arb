@@ -120,79 +120,799 @@
   "moodLonely": "Lonely",
   "moodStressed": "Stressed",
   "remarkHungry": "{name} looks at the empty bowl: is it dinner time already?",
-  "@remarkHungry": { "placeholders": { "name": {} } },
+  "@remarkHungry": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "remarkThirsty": "{name} pants softly: a little water, please?",
-  "@remarkThirsty": { "placeholders": { "name": {} } },
+  "@remarkThirsty": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "remarkTired": "{name} yawns: five minutes of sleep and I am lively again.",
-  "@remarkTired": { "placeholders": { "name": {} } },
+  "@remarkTired": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "remarkLonely": "{name} comes closer: you left me alone for a long time.",
-  "@remarkLonely": { "placeholders": { "name": {} } },
+  "@remarkLonely": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "remarkPlayful": "{name} jumps in place: let us play!",
-  "@remarkPlayful": { "placeholders": { "name": {} } },
+  "@remarkPlayful": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "remarkContent": "{name} is happy just sitting next to you.",
-  "@remarkContent": { "placeholders": { "name": {} } },
+  "@remarkContent": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "remarkJokeOne": "{name} says: why is a dog afraid of a computer? It is full of mice!",
-  "@remarkJokeOne": { "placeholders": { "name": {} } },
+  "@remarkJokeOne": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "remarkJokeTwo": "{name} says: what did the pen tell the paper? Forgive me, I never stop writing!",
-  "@remarkJokeTwo": { "placeholders": { "name": {} } },
+  "@remarkJokeTwo": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "remarkJokeThree": "{name} says: why does the night go to bed so early? It finished its homework!",
-  "@remarkJokeThree": { "placeholders": { "name": {} } },
+  "@remarkJokeThree": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "remarkJokeFour": "{name} says: what walks without any legs? The rain... and I hate getting wet!",
-  "@remarkJokeFour": { "placeholders": { "name": {} } },
+  "@remarkJokeFour": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionGreetWarmOne": "{name} runs over and rubs against you.",
-  "@reactionGreetWarmOne": { "placeholders": { "name": {} } },
+  "@reactionGreetWarmOne": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionGreetWarmTwo": "{name} chirps happily: I missed you!",
-  "@reactionGreetWarmTwo": { "placeholders": { "name": {} } },
+  "@reactionGreetWarmTwo": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionGreetWarmThree": "{name} looks up at you with bright eyes.",
-  "@reactionGreetWarmThree": { "placeholders": { "name": {} } },
+  "@reactionGreetWarmThree": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionGreetShyOne": "{name} watches you carefully from nearby.",
-  "@reactionGreetShyOne": { "placeholders": { "name": {} } },
+  "@reactionGreetShyOne": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionGreetShyTwo": "{name} gives a tiny welcoming sound.",
-  "@reactionGreetShyTwo": { "placeholders": { "name": {} } },
+  "@reactionGreetShyTwo": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionGreetShyThree": "{name} slowly comes closer to say hello.",
-  "@reactionGreetShyThree": { "placeholders": { "name": {} } },
+  "@reactionGreetShyThree": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionIgnoredHungry": "{name} looks at the food bowl and then at you.",
-  "@reactionIgnoredHungry": { "placeholders": { "name": {} } },
+  "@reactionIgnoredHungry": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionIgnoredWaiting": "{name} waits patiently for your attention.",
-  "@reactionIgnoredWaiting": { "placeholders": { "name": {} } },
+  "@reactionIgnoredWaiting": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionIgnoredTired": "{name} curls up while waiting for you.",
-  "@reactionIgnoredTired": { "placeholders": { "name": {} } },
+  "@reactionIgnoredTired": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionIgnoredNudge": "{name} gently nudges your hand.",
-  "@reactionIgnoredNudge": { "placeholders": { "name": {} } },
+  "@reactionIgnoredNudge": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionFeedOne": "That was delicious! {name} licks their little nose.",
-  "@reactionFeedOne": { "placeholders": { "name": {} } },
+  "@reactionFeedOne": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionFeedTwo": "{name} is quiet and content after the tasty meal.",
-  "@reactionFeedTwo": { "placeholders": { "name": {} } },
+  "@reactionFeedTwo": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionFeedThree": "{name} looks satisfied and gives you a grateful nudge.",
-  "@reactionFeedThree": { "placeholders": { "name": {} } },
+  "@reactionFeedThree": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionPlayOne": "{name} bounces forward, ready to play!",
-  "@reactionPlayOne": { "placeholders": { "name": {} } },
+  "@reactionPlayOne": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionPlayTwo": "{name} makes a playful little leap.",
-  "@reactionPlayTwo": { "placeholders": { "name": {} } },
+  "@reactionPlayTwo": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionPlayThree": "{name} watches the moving target with focused eyes.",
-  "@reactionPlayThree": { "placeholders": { "name": {} } },
+  "@reactionPlayThree": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionPetOne": "{name} relaxes into your hand.",
-  "@reactionPetOne": { "placeholders": { "name": {} } },
+  "@reactionPetOne": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionPetTwo": "{name} closes their eyes and enjoys the gentle touch.",
-  "@reactionPetTwo": { "placeholders": { "name": {} } },
+  "@reactionPetTwo": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionPetThree": "{name} leans closer: that feels nice.",
-  "@reactionPetThree": { "placeholders": { "name": {} } },
+  "@reactionPetThree": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionCleanOne": "{name} feels fresh and proud.",
-  "@reactionCleanOne": { "placeholders": { "name": {} } },
+  "@reactionCleanOne": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionCleanTwo": "{name} shakes off and looks sparkling clean.",
-  "@reactionCleanTwo": { "placeholders": { "name": {} } },
+  "@reactionCleanTwo": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionDrinkOne": "{name} takes a refreshing drink and looks more comfortable.",
-  "@reactionDrinkOne": { "placeholders": { "name": {} } },
+  "@reactionDrinkOne": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionDrinkTwo": "{name} laps the water happily.",
-  "@reactionDrinkTwo": { "placeholders": { "name": {} } },
+  "@reactionDrinkTwo": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionEvolvedOne": "{name} grew up! Look how strong they are now.",
-  "@reactionEvolvedOne": { "placeholders": { "name": {} } },
+  "@reactionEvolvedOne": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionEvolvedTwo": "{name} celebrates the next step of their journey.",
-  "@reactionEvolvedTwo": { "placeholders": { "name": {} } },
+  "@reactionEvolvedTwo": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionIdleCheerful": "{name} seems cheerful and full of energy.",
-  "@reactionIdleCheerful": { "placeholders": { "name": {} } },
+  "@reactionIdleCheerful": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionIdleClose": "{name} stays close to you.",
-  "@reactionIdleClose": { "placeholders": { "name": {} } },
+  "@reactionIdleClose": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "reactionLearned": "{name} seems especially engaged when you pick {action}.",
-  "@reactionLearned": { "placeholders": { "name": {}, "action": {} } }
+  "@reactionLearned": {
+    "placeholders": {
+      "name": {},
+      "action": {}
+    }
+  },
+  "sleep": "Sleep",
+  "reactionSleep": "{name} curls up and closes {gender, select, f{her} other{his}} eyes… zzz",
+  "@reactionSleep": {
+    "placeholders": {
+      "name": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "reactionStrokeOne": "{name} leans into your hand and wags happily.",
+  "@reactionStrokeOne": {
+    "placeholders": {
+      "name": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "reactionStrokeTwo": "{name} closes {gender, select, f{her} other{his}} eyes: more, please!",
+  "@reactionStrokeTwo": {
+    "placeholders": {
+      "name": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "reactionRefuseFull": "{name} sniffs the bowl and turns away: “I’m full!”",
+  "@reactionRefuseFull": {
+    "placeholders": {
+      "name": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "reactionRefuseTired": "{name} yawns: too tired to play right now… maybe a nap first?",
+  "@reactionRefuseTired": {
+    "placeholders": {
+      "name": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "reactionRefuseClean": "{name} is already spotless and shiny!",
+  "@reactionRefuseClean": {
+    "placeholders": {
+      "name": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "reactionRefuseNotThirsty": "{name} takes one polite sip and walks away.",
+  "@reactionRefuseNotThirsty": {
+    "placeholders": {
+      "name": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "reactionRefuseNotTired": "{name} is way too excited to sleep — let’s play!",
+  "@reactionRefuseNotTired": {
+    "placeholders": {
+      "name": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "xpGained": "+{xp} XP",
+  "@xpGained": {
+    "placeholders": {
+      "xp": {
+        "type": "int"
+      }
+    }
+  },
+  "stageBaby": "Baby",
+  "stageChild": "Puppy",
+  "stageTeen": "Teen",
+  "stageAdult": "Adult",
+  "levelProgress": "{stage} · {xp}/{next} XP",
+  "@levelProgress": {
+    "placeholders": {
+      "stage": {},
+      "xp": {
+        "type": "int"
+      },
+      "next": {
+        "type": "int"
+      }
+    }
+  },
+  "levelMax": "{stage} · fully grown",
+  "@levelMax": {
+    "placeholders": {
+      "stage": {}
+    }
+  },
+  "evolvedTitle": "{name} grew into a {stage}!",
+  "@evolvedTitle": {
+    "placeholders": {
+      "name": {},
+      "stage": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "asleepTapToWake": "Sleeping… tap to wake",
+  "statFood": "Food",
+  "statWater": "Water",
+  "statEnergy": "Energy",
+  "statHappy": "Joy",
+  "statClean": "Clean",
+  "statLove": "Love",
+  "statCalm": "Calm",
+  "statSemantics": "{label} {percent} percent",
+  "@statSemantics": {
+    "placeholders": {
+      "label": {},
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "dragHint": "Tip: drag food or water onto your pet",
+  "chatTitle": "Chat with {name}",
+  "@chatTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "chatTyping": "{name} is typing…",
+  "@chatTyping": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "chatListening": "Listening… speak now",
+  "chatMic": "Speak to your pet",
+  "chatSpeakReplies": "Read replies aloud",
+  "chatClearMemory": "Forget everything",
+  "chatClearConfirm": "Your pet will forget the conversation and everything it learned about you.",
+  "chatSuggestHowAreYou": "How are you?",
+  "chatSuggestJoke": "Tell me a joke",
+  "chatSuggestHungry": "Are you hungry?",
+  "chatSuggestLove": "I love you!",
+  "chatBasicBrain": "Basic brain: simple replies. Install a smart brain for real conversations.",
+  "chatInstallBrain": "Get smart brain",
+  "chatMemoryTitle": "What I remember",
+  "chatMemoryEmpty": "Nothing yet. Tell me your name, what you like, or what is coming up!",
+  "memoryKindName": "Your name",
+  "memoryKindLikes": "You like",
+  "memoryKindDislikes": "You dislike",
+  "memoryKindEvent": "Coming up",
+  "memoryKindBirthday": "Birthday",
+  "micUnavailable": "Speech recognition is not available on this phone.",
+  "notifHungryTitle": "{name} is hungry",
+  "@notifHungryTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "notifThirstyTitle": "{name} is thirsty",
+  "@notifThirstyTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "notifTiredBody": "{name} would love a cuddle before bed.",
+  "@notifTiredBody": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "notifAskTitle": "Stay in touch?",
+  "notifAskBody": "Your pet can send a gentle note when it is hungry or misses you. Never at night.",
+  "allow": "Allow",
+  "notNow": "Not now",
+  "rewardTreat": "Golden treat",
+  "rewardTreatDesc": "Watch a short video to give a golden treat (+happiness, +XP)",
+  "brainTitle": "Pet brain",
+  "brainSubtitle": "Give your pet a smarter on-device brain for real conversations and its own jokes. Everything stays on your phone.",
+  "brainCurrent": "Current brain: {name}",
+  "@brainCurrent": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "brainBasic": "Basic (built in)",
+  "tierLight": "Light",
+  "tierSmart": "Smart · recommended",
+  "tierGenius": "Genius",
+  "brainSize": "{mb} MB · needs {ram} GB RAM",
+  "@brainSize": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      },
+      "ram": {
+        "type": "int"
+      }
+    }
+  },
+  "brainInstall": "Install",
+  "brainInstalled": "Installed",
+  "brainActive": "Active",
+  "brainVerifying": "Checking the file…",
+  "brainDownloading": "Downloading… {percent}%",
+  "@brainDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "brainConfirmTitle": "Download {name}?",
+  "@brainConfirmTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "brainConfirmBody": "About {mb} MB. Use Wi-Fi if you can. The file is checked after download and nothing is sent anywhere.",
+  "@brainConfirmBody": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "brainDeleteConfirm": "Delete this brain from the phone?",
+  "brainAdvanced": "Advanced",
+  "errNoInternet": "No internet connection. Try again when you are online.",
+  "errIntegrity": "The downloaded file was damaged and has been removed. Please try again.",
+  "errGeneric": "Something went wrong. Please try again.",
+  "renamePet": "Rename pet",
+  "save": "Save",
+  "premiumTitle": "AnimAi+",
+  "premiumSubtitle": "No ads, golden treats every day, and support for new companions.",
+  "premiumLifetime": "Lifetime",
+  "premiumMonthly": "Monthly",
+  "premiumRestore": "Restore purchases",
+  "premiumActive": "AnimAi+ is active. Thank you!",
+  "premiumUnavailable": "The store is not available right now.",
+  "notifications": "Care reminders",
+  "notificationsDesc": "A gentle note when your pet needs you. Never at night.",
+  "ramadanMode": "Ramadan mode",
+  "ramadanModeDesc": "Lantern decorations and iftar reminders with your pet.",
+  "privacyChoices": "Privacy choices",
+  "genderMale": "Boy",
+  "genderFemale": "Girl",
+  "legalTitle": "Privacy and terms",
+  "legalOnDeviceTitle": "What stays on your phone",
+  "legalOnDeviceBody": "Your pet, its learned habits, your chat history and what the pet remembers about you are stored only on this device. They are never uploaded. Conversations with the smart brain run entirely on your phone.",
+  "legalVoiceTitle": "Voice",
+  "legalVoiceBody": "When you tap the microphone, your phone's own speech recognition service turns your voice into text. Depending on your phone, that service may process audio on the device or send it to its provider.",
+  "legalAdsTitle": "Ads and purchases",
+  "legalAdsBody": "Optional rewarded videos are provided by Google AdMob, which may use your device's advertising ID. You are asked for consent where the law requires it, ads are family-safe and non-personalised, and AnimAi+ removes them. Purchases are handled by Google Play.",
+  "legalModelsTitle": "Smart brain downloads",
+  "legalModelsBody": "A model is downloaded only when you tap Install, from Hugging Face, and is checked against its published fingerprint before use. Each model has its own license, shown before download.",
+  "legalDeleteTitle": "Deleting your data",
+  "legalDeleteBody": "Settings › Delete all data removes your pet, the chat history and everything the pet remembers. Installed brains are removed from the Pet brain page.",
+  "legalTermsTitle": "Terms",
+  "legalTermsBody": "AnimAi is a companion for fun and wellbeing. It does not give medical, legal, financial or emergency advice.",
+  "dailyTitle": "My day",
+  "dailySubtitle": "Small habits you share with your pet.",
+  "waterTitle": "Water",
+  "waterProgress": "{count} of {goal} glasses today",
+  "@waterProgress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "waterDrank": "I drank a glass",
+  "waterPetDrinks": "{name} drinks with you! 💧",
+  "@waterPetDrinks": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "moodTitle": "How are you feeling?",
+  "moodWeek": "This week",
+  "moodReplyGreat": "{name} does a happy spin with you!",
+  "@moodReplyGreat": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "moodReplyOk": "{name} sits next to you. A calm day is a good day.",
+  "@moodReplyOk": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "moodReplyLow": "{name} snuggles up close. I'm here for you. 💛",
+  "@moodReplyLow": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "focusTitle": "Focus with your pet",
+  "focusDesc": "Your pet naps beside you while you study or work. Stay in the app until the timer ends.",
+  "focusStart": "Start {minutes} min",
+  "@focusStart": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "focusStop": "Give up",
+  "focusDone": "Well done! {name} is proud of you.",
+  "@focusDone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "focusBroken": "You left early… {name} woke up alone.",
+  "@focusBroken": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "focusSessions": "{count} focus sessions done",
+  "@focusSessions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bedtimeTitle": "Bedtime",
+  "bedtimeDesc": "Your pet reminds you to put the phone down.",
+  "bedtimeOff": "Off",
+  "bedtimeNotifTitle": "{name} is getting sleepy",
+  "@bedtimeNotifTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "bedtimeNotifBody": "Time to rest. Put the phone down and sleep well! 🌙",
+  "ramadanTitle": "Ramadan",
+  "ramadanGreeting": "Ramadan Kareem!",
+  "ramadanSuhoor": "Suhoor reminder",
+  "ramadanIftar": "Iftar reminder",
+  "ramadanSuhoorNotif": "{name}: time for suhoor! 🌙",
+  "@ramadanSuhoorNotif": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "ramadanIftarNotif": "{name}: iftar time, enjoy your meal! 🏮",
+  "@ramadanIftarNotif": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setTime": "Set time",
+  "stepsTitle": "Walks together",
+  "stepsDesc": "Every 1,000 steps you take is a walk with your pet. Uses the phone's step sensor.",
+  "stepsProgress": "{steps} steps today · {walks} walks",
+  "@stepsProgress": {
+    "placeholders": {
+      "steps": {
+        "type": "int"
+      },
+      "walks": {
+        "type": "int"
+      }
+    }
+  },
+  "stepsEnable": "Count my walks",
+  "stepsWalkEarned": "A walk with {name}! 🐾",
+  "@stepsWalkEarned": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "stepsPermissionDenied": "Step counting needs the physical activity permission.",
+  "supportTitle": "You are not alone",
+  "supportSubtitle": "People who can help, right now",
+  "supportIntro": "What you feel matters, and so do you. {name} is right here with you, but a real person can help in ways a little pet cannot. Please reach out to someone you trust, or to one of these lines.",
+  "@supportIntro": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "supportEmergency": "If you might hurt yourself or you are in danger now, call {number}.",
+  "@supportEmergency": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "supportCall": "Call {number}",
+  "@supportCall": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "supportDirectory": "Find a free helpline in your country",
+  "supportTrusted": "You can also call or message a friend or family member and simply say: I'm not okay, can we talk?",
+  "supportDisclaimer": "{name} is a friendly companion, not a doctor or a therapist, and cannot replace professional help.",
+  "@supportDisclaimer": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "supportCardText": "I'm here with you. Would you like some help?",
+  "supportGetHelp": "Get support",
+  "crisisReplyDanger": "Thank you for telling me. You matter so much to me. I'm only a little pet and I can't keep you safe the way a person can, so please talk to someone right now. I've opened a page with people who can help. {name} is staying right here with you. 💛",
+  "@crisisReplyDanger": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "crisisReplyDistress": "That sounds really heavy. {name} is right here with you. Do you want to breathe together for a minute, or tell me what happened?",
+  "@crisisReplyDistress": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "calmTitle": "Calm down together",
+  "calmNow": "I feel anxious right now",
+  "calmNowDesc": "Breathe with {name} or come back to the present, in one minute.",
+  "@calmNowDesc": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "breathTitle": "Breathe with {name}",
+  "@breathTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "breathSubtitle": "Slow breathing calms the body in about a minute",
+  "breathShort": "Breathe",
+  "breathIn": "Breathe in",
+  "breathHold": "Hold",
+  "breathOut": "Breathe out",
+  "breathCalm": "Calm (4·6)",
+  "breathBox": "Box (4·4·4·4)",
+  "breath478": "Sleep (4·7·8)",
+  "breathReady": "Ready when you are",
+  "breathStart": "Start",
+  "breathStop": "Stop",
+  "breathCycle": "breath {current} of {total}",
+  "@breathCycle": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "breathDone": "Well done. {name} feels calmer too.",
+  "@breathDone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "groundTitle": "Here and now",
+  "groundSubtitle": "5-4-3-2-1: bring your mind back to the room",
+  "groundSee": "Name 5 things you can see",
+  "groundTouch": "Name 4 things you can touch",
+  "groundHear": "Name 3 things you can hear",
+  "groundSmell": "Name 2 things you can smell",
+  "groundTaste": "Name 1 thing you can taste",
+  "groundTapHint": "Say each one in your head and tap a paw. {name} is counting with you.",
+  "@groundTapHint": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "groundDone": "You're here, right now, with {name}. Well done.",
+  "@groundDone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "tasksTitle": "Today with {name}",
+  "@tasksTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "tasksEmpty": "No tasks yet. Add one small thing for today.",
+  "tasksHint": "Add a small task…",
+  "taskDoneCheer": "{name} is proud of you! +5 XP",
+  "@taskDoneCheer": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "taskAdded": "Added to today's list: {what} ✅",
+  "@taskAdded": {
+    "placeholders": {
+      "what": {}
+    }
+  },
+  "remindersTitle": "Reminders",
+  "remindersHowTo": "Tip: in the chat, say \"Remind me in 20 minutes to drink water\" or \"Add task call grandma\".",
+  "reminderNotifTitle": "{name} reminds you 🐾",
+  "@reminderNotifTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "reminderSet": "Got it! I'll remind you {when}: {what} ⏰",
+  "@reminderSet": {
+    "placeholders": {
+      "when": {},
+      "what": {}
+    }
+  },
+  "reminderTomorrowAt": "tomorrow at {time}",
+  "@reminderTomorrowAt": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "chatSuggestRemind": "Remind me in 10 minutes to stretch",
+  "chatSuggestTask": "Add task ",
+  "gratitudeTitle": "Gratitude bones",
+  "gratitudeDesc": "Write one good thing from today. {name} buries it like a treasure bone and digs it up for you on a hard day.",
+  "@gratitudeDesc": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "gratitudeHint": "Something good today…",
+  "gratitudeBury": "Bury it",
+  "gratitudeBuried": "{name} buried it carefully 🦴",
+  "@gratitudeBuried": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "gratitudeCount": "Bones buried: {count}",
+  "@gratitudeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gratitudeDig": "Dig one up",
+  "gratitudeDugTitle": "{name} dug up a memory for you",
+  "@gratitudeDugTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "gratitudeThanks": "Thank you",
+  "floatingPetOnLeave": "Your pet will join you on screen when you leave the app."
 }
