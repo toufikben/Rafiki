@@ -10,6 +10,7 @@ import '../../core/constants/pet_species.dart';
 import '../../core/models/behavior_type.dart';
 import '../../core/models/pet_state.dart';
 import '../dog/dog_brain.dart';
+import '../dog/dog_rig.dart';
 import '../dog/dog_stage.dart';
 import '../pet_painter.dart';
 import 'pet_emotion.dart';
@@ -162,7 +163,10 @@ class FloatingPetView extends StatefulWidget {
 
 class FloatingPetViewState extends State<FloatingPetView>
     with SingleTickerProviderStateMixin {
-  late final DogBrain _brain = DogBrain(seed: widget.pet.name.hashCode.abs() % 4096);
+  late final DogBrain _brain = DogBrain(
+    seed: widget.pet.name.hashCode.abs() % 4096,
+    kind: PetKind.of(widget.pet.species),
+  );
   late final FloatingRoamer _roamer = widget.roamer ??
       FloatingRoamer(
         windowWidth: FloatingPetView.windowWidth,
@@ -180,7 +184,8 @@ class FloatingPetViewState extends State<FloatingPetView>
     super.initState();
     _roamer.screenSize = widget.screen;
     _applyMood();
-    if (widget.pet.species != PetSpecies.dog) _legacyClock.repeat();
+    // Every known species lives on the procedural rig.
+    if (!PetSpecies.all.contains(widget.pet.species)) _legacyClock.repeat();
     if (widget.roam) {
       unawaited(_syncPosition());
       _roamTimer = Timer.periodic(const Duration(milliseconds: 33), (_) {
@@ -234,7 +239,7 @@ class FloatingPetViewState extends State<FloatingPetView>
       builder: (context, constraints) {
         final viewport = Size(constraints.maxWidth, constraints.maxHeight);
         final Widget stage;
-        if (pet.species != PetSpecies.dog) {
+        if (!PetSpecies.all.contains(pet.species)) {
           stage = AnimatedBuilder(
             animation: _legacyClock,
             builder: (context, _) => CustomPaint(

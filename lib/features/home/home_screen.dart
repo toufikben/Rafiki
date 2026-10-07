@@ -23,14 +23,14 @@ import '../../render/dog/dog_brain.dart';
 import '../../render/dog/dog_stage.dart';
 import '../../render/pet_2d/pet_emotion.dart';
 import '../../render/pet_2d/pet_speech_bubble.dart';
-import '../../render/pet_painter.dart';
+import '../../render/dog/dog_rig.dart';
 import '../../services/ad_service.dart';
 import '../../services/audio_service.dart';
 import '../../providers/habits_provider.dart';
 import '../../services/home_widget_service.dart';
 import '../../services/purchase_service.dart';
 import '../../wellbeing/steps_service.dart';
-import '../../services/interaction_sounds.dart';
+
 import '../../services/notification_service.dart';
 import '../../services/remark_ticker.dart';
 import '../chat/chat_screen.dart';
@@ -76,7 +76,12 @@ const _actions = <_CareAction>[
 class _HomeScreenState extends ConsumerState<HomeScreen>
     with SingleTickerProviderStateMixin, PauseInBackground {
   final BehaviorEngine _engine = BehaviorEngine();
-  final DogBrain _brain = DogBrain(seed: DateTime.now().millisecond + 1);
+  /// Dog, cat or bunny: one procedural engine with each species' body and
+  /// habits.
+  late final DogBrain _brain = DogBrain(
+    seed: DateTime.now().millisecond + 1,
+    kind: PetKind.of(ref.read(petProvider)?.species ?? 'dog'),
+  );
   final DogAudioController _dogAudio = DogAudioController();
   final LearningProfileReader _profiles = LearningProfileReader();
   final ValueNotifier<Rect> _petHitRegion = ValueNotifier<Rect>(Rect.zero);
@@ -306,8 +311,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   }
 
   void _startLegacyIfNeeded() {
+    // Every species now lives on the procedural rig: the old flat painter's
+    // clock is only kept for a pet whose species is unknown.
     final pet = ref.read(petProvider);
-    if (pet == null || pet.species == PetSpecies.dog) return;
+    if (pet == null || PetSpecies.all.contains(pet.species)) return;
     _legacyClock.repeat();
     _legacyTimer?.cancel();
     _legacyTimer = Timer.periodic(
@@ -554,7 +561,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// while this screen is on show.
   void _startSense() {
     final pet = ref.read(petProvider);
-    if (pet == null || pet.species != PetSpecies.dog || _sense != null) return;
+    if (pet == null || _sense != null) return;
     _sense = WorldSense.events().listen(_onSense);
   }
 
@@ -739,7 +746,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           _engine.force(BehaviorType.eating, const Duration(seconds: 3));
         case 'play':
           final p = ref.read(petProvider);
-          if (p != null && p.species == PetSpecies.dog && !_fetch.active) {
+          if (p != null && !_fetch.active) {
             // Playing is a real game of fetch for the dog.
             _fetch.throwBall(
               worldWidth: BehaviorEngine.worldWidth,
@@ -906,7 +913,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final pet = ref.read(petProvider);
     if (pet == null) return;
     HapticFeedback.lightImpact();
-    if (pet.species != PetSpecies.dog) playInteractionSound(pet.species, id);
+
     switch (id) {
       case 'feed':
         await notifier.feed();
@@ -994,8 +1001,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               MaterialPageRoute<void>(builder: (_) => const WellbeingScreen()),
             ),
           ),
-          if (pet.species == PetSpecies.dog)
-            IconButton(
+          IconButton(
               icon: const Icon(Icons.checkroom_rounded),
               tooltip: l10n.wardrobeTitle(pet.name),
               onPressed: () => Navigator.of(context).push(
@@ -1075,8 +1081,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       Localizations.localeOf(context).languageCode == 'ar',
                 ),
               ),
-              if (pet.species == PetSpecies.dog)
-                DogStage(
+              DogStage(
                   brain: _brain,
                   active: _active,
                   world: () => _worldNormalized(ref.read(petProvider) ?? pet),
@@ -1116,9 +1121,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     p.posX = x * BehaviorEngine.worldWidth;
                     p.velocityX = 0;
                   },
-                )
-              else
-                _LegacyPet(pet: pet, clock: _legacyClock, motion: _motion),
+                ),
               IgnorePointer(
                 child: CustomPaint(
                   painter: FetchBallPainter(
@@ -1153,8 +1156,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   viewport: _viewport,
                 ),
               ),
-              if (pet.species == PetSpecies.dog)
-                Positioned(
+              Positioned(
                   left: 68,
                   bottom: 12,
                   child: FloatingActionButton.small(
@@ -1167,8 +1169,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     child: Icon(_listenForName ? Icons.hearing_rounded : Icons.hearing_disabled_rounded),
                   ),
                 ),
-              if (pet.species == PetSpecies.dog)
-                Positioned(
+              Positioned(
                   left: 12,
                   bottom: 12,
                   child: ValueListenableBuilder<bool>(
@@ -1612,30 +1613,6 @@ class _FloorPainter extends CustomPainter {
       old.highlight != highlight || old.hour != hour || old.ramadan != ramadan;
 }
 
-class _LegacyPet extends StatelessWidget {
-  const _LegacyPet({required this.pet, required this.clock, required this.motion});
-  final PetState pet;
-  final AnimationController clock;
-  final ValueNotifier<BehaviorType> motion;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: AnimatedBuilder(
-        animation: clock,
-        builder: (context, _) => CustomPaint(
-          painter: PetPainter(
-            pet: pet,
-            behavior: motion.value,
-            animationTime: clock.value * 60,
-            scale: 1.0,
-          ),
-          child: const SizedBox.expand(),
-        ),
-      ),
-    );
-  }
-}
 
 class _Toast {
   _Toast({required this.text, required this.at, required this.key});

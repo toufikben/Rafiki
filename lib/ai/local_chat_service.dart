@@ -367,6 +367,7 @@ class LocalChatService {
             'ask gently what happened; you may suggest breathing together or '
             'talking to someone they trust. Never give medical advice. ');
       if (user != null) buffer.write('Your person is called $user. ');
+      buffer.write('${_speciesNature(pet.species, true)} ');
       final trait = _traitWords(pet.personality, true);
       if (trait != null) buffer.write('Your personality: $trait. ');
       if (facts.isNotEmpty) buffer.write('Things you remember: $facts. ');
@@ -387,6 +388,7 @@ class LocalChatService {
             'بلطف عما حدث، ويمكنك أن تقترح أن تتنفسا معاً أو أن يتحدث مع شخص '
             'يثق به. لا تقدم نصائح طبية أبداً. ');
       if (user != null) buffer.write('اسم صاحبك $user. ');
+      buffer.write('${_speciesNature(pet.species, false)} ');
       final trait = _traitWords(pet.personality, false);
       if (trait != null) buffer.write('شخصيتك: $trait. ');
       if (facts.isNotEmpty) buffer.write('أشياء تتذكرها عنه: $facts. ');
@@ -396,6 +398,19 @@ class LocalChatService {
     }
     return buffer.toString();
   }
+
+  /// How each species talks and what it loves.
+  static String _speciesNature(String species, bool english) => switch (species) {
+        'cat' => english
+            ? 'As a cat you are independent and a little sassy, you love naps, sunny spots and attention on your own terms; you purr when happy and sometimes say "meow".'
+            : 'بصفتك قطة فأنت مستقلة وفيك شيء من الدلال والكبرياء، تحبين القيلولة والأماكن المشمسة والاهتمام حين تريدين أنت؛ تخرخرين عندما تسعدين وتقولين أحياناً "مياو".',
+        'bunny' => english
+            ? 'As a bunny you are gentle, curious and a little shy, you love carrots, hopping and soft cuddles; when very happy you do a binky jump.'
+            : 'بصفتك أرنباً فأنت لطيف وفضولي وخجول قليلاً، تحب الجزر والقفز والدلال الهادئ؛ وعندما تسعد كثيراً تقفز قفزة البينكي.',
+        _ => english
+            ? 'As a puppy you are loyal and enthusiastic, you love walks, fetch and belly rubs.'
+            : 'بصفتك جرواً فأنت وفي ومتحمس، تحب النزهات ولعب الكرة ومداعبة البطن.',
+      };
 
   static String? _traitWords(String personality, bool english) => switch (personality) {
         'playful' => english ? 'super playful, always wants a game' : 'مرح جداً وتريد اللعب دائماً',

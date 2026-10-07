@@ -7,6 +7,9 @@ import 'dog_look.dart';
 import 'dog_particles.dart';
 import 'dog_rig.dart';
 
+part 'cat_parts.dart';
+part 'bunny_parts.dart';
+
 /// Colours of the puppy. One place, so a coat variant is a palette away.
 class DogCoat {
   const DogCoat({
@@ -133,14 +136,21 @@ class DogPainter extends CustomPainter {
     canvas.rotate(s.bodyRoll);
     canvas.scale(1 + s.squash * 0.6, 1 - s.squash);
 
-    _drawLeg(canvas, s.backFar, far: true, hind: true);
-    _drawLeg(canvas, s.frontFar, far: true, hind: false);
-    _drawTail(canvas, s);
-    _drawBody(canvas, s);
-    _drawLeg(canvas, s.backNear, far: false, hind: true);
-    _drawLeg(canvas, s.frontNear, far: false, hind: false);
-    _drawNeck(canvas, s);
-    _drawHead(canvas, s);
+    switch (look.kind) {
+      case PetKind.cat:
+        _paintCat(canvas, s);
+      case PetKind.bunny:
+        _paintBunny(canvas, s);
+      case PetKind.dog:
+        _drawLeg(canvas, s.backFar, far: true, hind: true);
+        _drawLeg(canvas, s.frontFar, far: true, hind: false);
+        _drawTail(canvas, s);
+        _drawBody(canvas, s);
+        _drawLeg(canvas, s.backNear, far: false, hind: true);
+        _drawLeg(canvas, s.frontNear, far: false, hind: false);
+        _drawNeck(canvas, s);
+        _drawHead(canvas, s);
+    }
     canvas.restore();
 
     if (s.prop != DogProp.none) _drawProp(canvas, s, behind: false);

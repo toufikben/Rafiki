@@ -237,6 +237,60 @@ class AudioService {
     }
   }
 
+  /// A cat's voice for the body's cues: meows instead of barks, a purr for
+  /// happiness and while asleep, no panting.
+  static Future<void> playCatCue(DogCue cue, {double pan = 0}) async {
+    switch (cue) {
+      case DogCue.bark:
+      case DogCue.yip:
+      case DogCue.whine:
+        if (!_cooldowns.allow('meow', const Duration(seconds: 3))) return;
+        return _playOneShot('sounds/meow.mp3',
+            volume: cue == DogCue.whine ? 0.45 : 0.6, pan: pan, pitchJitter: 0.15);
+      case DogCue.happy:
+        if (!_cooldowns.allow('purr', const Duration(seconds: 4))) return;
+        return _playOneShot('sounds/purr.mp3', volume: 0.55, pan: pan);
+      case DogCue.snoreOn:
+        return _startBodyLoop('sounds/purr.mp3', volume: 0.22);
+      case DogCue.snoreOff:
+        if (_bodyLoop == 'sounds/purr.mp3') return _stopBodyLoop();
+      case DogCue.pantOn:
+      case DogCue.pantOff:
+        return;
+      case DogCue.footstep:
+        // Cats walk on silent paws.
+        return;
+      default:
+        return playCue(cue, pan: pan);
+    }
+  }
+
+  /// A rabbit is nearly silent: soft squeaks for its little calls, a loud
+  /// thump of the hind foot when startled, nothing for panting or snoring.
+  static Future<void> playBunnyCue(DogCue cue, {double pan = 0}) async {
+    switch (cue) {
+      case DogCue.bark:
+      case DogCue.yip:
+      case DogCue.happy:
+        if (!_cooldowns.allow('squeak', const Duration(seconds: 2))) return;
+        return _playOneShot('sounds/dog/boop.wav', volume: 0.35, pan: pan, pitchJitter: 0.2);
+      case DogCue.thud:
+        if (!_cooldowns.allow('thump', const Duration(milliseconds: 500))) return;
+        return _playOneShot('sounds/dog/thud.wav', volume: 0.75, pan: pan);
+      case DogCue.footstep:
+        if (!_cooldowns.allow('hop', const Duration(milliseconds: 280))) return;
+        return _playOneShot('sounds/dog/thud.wav', volume: 0.18, pan: pan, pitchJitter: 0.2);
+      case DogCue.whine:
+      case DogCue.pantOn:
+      case DogCue.pantOff:
+      case DogCue.snoreOn:
+      case DogCue.snoreOff:
+        return;
+      default:
+        return playCue(cue, pan: pan);
+    }
+  }
+
   static Future<void> syncDogBehavior({
     required BehaviorType behavior,
     required double speed,
@@ -283,11 +337,14 @@ class DogAudioController {
   BehaviorType? _lastBehavior;
   PetEmotion? _lastEmotion;
   bool _isDog = false;
+  bool _isCat = false;
+  bool _isBunny = false;
 
   void setSpecies(String species) {
-    _isDog = species.toLowerCase().contains('dog') ||
-        species.toLowerCase().contains('puppy') ||
-        species.contains('كلب');
+    final s = species.toLowerCase();
+    _isDog = s.contains('dog') || s.contains('puppy') || species.contains('كلب');
+    _isCat = s.contains('cat') || species.contains('قط');
+    _isBunny = s.contains('bunny') || s.contains('rabbit') || species.contains('أرنب');
   }
 
   void tick({required BehaviorType behavior, required double speed}) {
@@ -301,6 +358,18 @@ class DogAudioController {
   /// Voices a feeling the dog just had, and returns what it let out so callers
   /// can react too. Only the change is sounded.
   PetVocalization? feel(PetEmotion emotion) {
+    if (_isCat || _isBunny) {
+      final isNew = _lastEmotion != emotion;
+      _lastEmotion = emotion;
+      if (!isNew || emotion.voice == PetVocalization.none) return null;
+      final cue = switch (emotion.voice) {
+        PetVocalization.happy => DogCue.happy,
+        PetVocalization.whine => DogCue.whine,
+        _ => DogCue.bark,
+      };
+      unawaited(_isCat ? AudioService.playCatCue(cue) : AudioService.playBunnyCue(cue));
+      return emotion.voice;
+    }
     if (!_isDog) return null;
     final isNew = _lastEmotion != emotion;
     _lastEmotion = emotion;
@@ -322,8 +391,13 @@ class DogAudioController {
   }
 
   void cue(DogCue cue, double pan) {
-    if (!_isDog) return;
-    unawaited(AudioService.playCue(cue, pan: pan));
+    if (_isCat) {
+      unawaited(AudioService.playCatCue(cue, pan: pan));
+    } else if (_isBunny) {
+      unawaited(AudioService.playBunnyCue(cue, pan: pan));
+    } else if (_isDog) {
+      unawaited(AudioService.playCue(cue, pan: pan));
+    }
   }
 
   void dispose() {

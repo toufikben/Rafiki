@@ -1308,7 +1308,7 @@
   "traitLazy": "lazy and cuddly 😴",
   "traitCurious": "curious 🔍",
   "traitCheeky": "cheeky 😜",
-  "anotherPuppy": "Show me another puppy",
+  "anotherPuppy": "Show me another one",
   "levelGrowsIn": "{stage} · grows up in {days} days",
   "@levelGrowsIn": {
     "placeholders": {
@@ -1360,5 +1360,15 @@
   "jokeKids": "For kids: sweet and silly",
   "jokeWitty": "Witty: clever wordplay for grown-ups",
   "jokeSarcastic": "Sarcastic: bold, cheeky, breaks the fourth wall",
-  "jokeKidsForced": "Kids mode keeps jokes for kids"
+  "jokeKidsForced": "Kids mode keeps jokes for kids",
+  "coatOrangeTabby": "Orange tabby",
+  "coatGrayTabby": "Gray tabby",
+  "coatCalico": "Calico",
+  "coatSiamese": "Siamese",
+  "coatDutch": "Dutch",
+  "markStripes": "Tabby stripes",
+  "markPoints": "Colour points",
+  "markPatches": "Patches",
+  "earsUpright": "Upright",
+  "earsLop": "Lop"
 }

@@ -41,7 +41,11 @@ class DogSkeleton {
     required this.facing,
     required this.prop,
     required this.propAmount,
+    this.twitch = 0,
   });
+
+  /// 0..1 nose twitch (a rabbit's nose never stops; a cat's while sniffing).
+  final double twitch;
 
   /// Hip and shoulder joints (spine ends).
   final Offset hip;
@@ -223,4 +227,82 @@ class DogProportions {
 
   static const double tailSegment = 7.5;
   static const int tailSegments = 6;
+}
+
+/// Which animal the rig is: the same skeleton, solver and springs drive all
+/// three, with each species' own proportions, postures, gait and habits.
+enum PetKind {
+  dog,
+  cat,
+  bunny;
+
+  static PetKind of(String species) => switch (species) {
+        'cat' => PetKind.cat,
+        'bunny' => PetKind.bunny,
+        _ => PetKind.dog,
+      };
+}
+
+/// Limb lengths and tail of one species, in design units.
+class SpeciesProportions {
+  const SpeciesProportions({
+    required this.frontUpper,
+    required this.frontLower,
+    required this.backThigh,
+    required this.backShin,
+    required this.backFoot,
+    required this.tailSegment,
+    required this.tailSegments,
+    required this.headScale,
+  });
+
+  final double frontUpper;
+  final double frontLower;
+  final double backThigh;
+  final double backShin;
+  final double backFoot;
+  final double tailSegment;
+  final int tailSegments;
+  final double headScale;
+
+  static const dog = SpeciesProportions(
+    frontUpper: DogProportions.frontUpper,
+    frontLower: DogProportions.frontLower,
+    backThigh: DogProportions.backThigh,
+    backShin: DogProportions.backShin,
+    backFoot: DogProportions.backFoot,
+    tailSegment: DogProportions.tailSegment,
+    tailSegments: DogProportions.tailSegments,
+    headScale: 1.12,
+  );
+
+  /// Slender legs, high hips, a long expressive tail.
+  static const cat = SpeciesProportions(
+    frontUpper: 24,
+    frontLower: 27,
+    backThigh: 25,
+    backShin: 25,
+    backFoot: 12,
+    tailSegment: 7.5,
+    tailSegments: 9,
+    headScale: 1.0,
+  );
+
+  /// Short front legs, strong haunches, long hind feet, a puff of a tail.
+  static const bunny = SpeciesProportions(
+    frontUpper: 14,
+    frontLower: 14,
+    backThigh: 20,
+    backShin: 15,
+    backFoot: 20,
+    tailSegment: 3,
+    tailSegments: 2,
+    headScale: 1.05,
+  );
+
+  static SpeciesProportions of(PetKind kind) => switch (kind) {
+        PetKind.cat => cat,
+        PetKind.bunny => bunny,
+        PetKind.dog => dog,
+      };
 }

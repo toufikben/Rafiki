@@ -9,6 +9,7 @@ import '../../core/models/behavior_type.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
 import '../../render/dog/dog_brain.dart';
+import '../../render/dog/dog_rig.dart';
 import '../../render/dog/dog_look.dart';
 import '../../render/dog/dog_stage.dart';
 import '../../render/dog/pet_look.dart';
@@ -163,8 +164,12 @@ class PlayDateScene extends ConsumerStatefulWidget {
 }
 
 class _PlayDateSceneState extends ConsumerState<PlayDateScene> {
-  final DogBrain _mine = DogBrain(seed: 23);
-  final DogBrain _theirs = DogBrain(seed: 29);
+  late final DogBrain _mine = DogBrain(
+    seed: 23,
+    kind: PetKind.of(ref.read(petProvider)?.species ?? 'dog'),
+  );
+  // A friend's cat can visit a dog, a rabbit a cat…
+  late final DogBrain _theirs = DogBrain(seed: 29, kind: widget.friend.kind);
   final ValueNotifier<Rect> _hitMine = ValueNotifier<Rect>(Rect.zero);
   final ValueNotifier<Rect> _hitTheirs = ValueNotifier<Rect>(Rect.zero);
   double _t = 0;

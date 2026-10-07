@@ -243,7 +243,8 @@ class _DiaryCard extends StatefulWidget {
 }
 
 class _DiaryCardState extends State<_DiaryCard> {
-  final DogBrain _brain = DogBrain(seed: 5)..lookAt(const Offset(60, -120), hold: 60);
+  late final DogBrain _brain = DogBrain(seed: 5, kind: widget.look.kind)
+    ..lookAt(const Offset(60, -120), hold: 60);
   final ValueNotifier<Rect> _hit = ValueNotifier<Rect>(Rect.zero);
 
   @override

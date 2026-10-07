@@ -1,0 +1,13 @@
+{
+  "anotherPuppy": { "en": "Show me another one", "ar": "أرني واحداً آخر" },
+  "coatOrangeTabby": { "en": "Orange tabby", "ar": "برتقالي مخطط" },
+  "coatGrayTabby": { "en": "Gray tabby", "ar": "رمادي مخطط" },
+  "coatCalico": { "en": "Calico", "ar": "ثلاثي الألوان" },
+  "coatSiamese": { "en": "Siamese", "ar": "سيامي" },
+  "coatDutch": { "en": "Dutch", "ar": "هولندي (أبيض وداكن)" },
+  "markStripes": { "en": "Tabby stripes", "ar": "خطوط" },
+  "markPoints": { "en": "Colour points", "ar": "أطراف داكنة" },
+  "markPatches": { "en": "Patches", "ar": "بقع ملونة" },
+  "earsUpright": { "en": "Upright", "ar": "منتصبة" },
+  "earsLop": { "en": "Lop", "ar": "متدلية" }
+}

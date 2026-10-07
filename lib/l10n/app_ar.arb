@@ -492,7 +492,7 @@
   "traitLazy": "كسولة ومحبة للدلال 😴",
   "traitCurious": "فضولية 🔍",
   "traitCheeky": "مشاغبة 😜",
-  "anotherPuppy": "أرني جرواً آخر",
+  "anotherPuppy": "أرني واحداً آخر",
   "levelGrowsIn": "{stage} · يكبر بعد {days} يوم",
   "voiceCallToggle": "النداء بالاسم",
   "voiceCallHint": "{name}: نادِ اسمي ثم قل لي ماذا أفعل! مثل \"{name} اقفز!\" 👂",
@@ -506,5 +506,15 @@
   "jokeKids": "للأطفال: لطيفة وبسيطة",
   "jokeWitty": "ذكية: تلاعب بالكلمات للكبار",
   "jokeSarcastic": "ساخرة: جريئة ووقحة بلطف وتكسر الجدار الرابع",
-  "jokeKidsForced": "وضع الأطفال يُبقي النكات للأطفال"
+  "jokeKidsForced": "وضع الأطفال يُبقي النكات للأطفال",
+  "coatOrangeTabby": "برتقالي مخطط",
+  "coatGrayTabby": "رمادي مخطط",
+  "coatCalico": "ثلاثي الألوان",
+  "coatSiamese": "سيامي",
+  "coatDutch": "هولندي (أبيض وداكن)",
+  "markStripes": "خطوط",
+  "markPoints": "أطراف داكنة",
+  "markPatches": "بقع ملونة",
+  "earsUpright": "منتصبة",
+  "earsLop": "متدلية"
 }

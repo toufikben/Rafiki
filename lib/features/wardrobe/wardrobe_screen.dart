@@ -7,6 +7,7 @@ import '../../core/models/pet_state.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
 import '../../render/dog/dog_brain.dart';
+import '../../render/dog/dog_rig.dart';
 import '../../render/dog/dog_look.dart';
 import '../../render/dog/dog_stage.dart';
 import '../../render/dog/pet_look.dart';
@@ -73,7 +74,10 @@ class WardrobeScreen extends ConsumerStatefulWidget {
 }
 
 class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
-  final DogBrain _brain = DogBrain(seed: 21);
+  late final DogBrain _brain = DogBrain(
+    seed: 21,
+    kind: PetKind.of(ref.read(petProvider)?.species ?? 'dog'),
+  );
   final ValueNotifier<Rect> _hit = ValueNotifier<Rect>(Rect.zero);
 
   @override
@@ -135,10 +139,16 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
 
   String _coatName(AppLocalizations l10n, String id) => switch (id) {
         'chocolate' => l10n.coatChocolate,
-        'snow' => l10n.coatSnow,
-        'midnight' => l10n.coatMidnight,
-        'golden' => l10n.coatGolden,
-        'ash' => l10n.coatAsh,
+        'snow' || 'snowBunny' || 'white' => l10n.coatSnow,
+        'midnight' || 'black' || 'blackBunny' => l10n.coatMidnight,
+        'golden' || 'creamBunny' => l10n.coatGolden,
+        'ash' || 'grayBunny' => l10n.coatAsh,
+        'orangeTabby' => l10n.coatOrangeTabby,
+        'grayTabby' => l10n.coatGrayTabby,
+        'calico' => l10n.coatCalico,
+        'siamese' => l10n.coatSiamese,
+        'brownBunny' => l10n.coatChocolate,
+        'dutchBunny' => l10n.coatDutch,
         _ => l10n.coatCaramel,
       };
 
@@ -146,6 +156,10 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
         DogMarking.eyePatch => l10n.markEyePatch,
         DogMarking.backSpots => l10n.markSpots,
         DogMarking.blaze => l10n.markBlaze,
+        DogMarking.stripes => l10n.markStripes,
+        DogMarking.points => l10n.markPoints,
+        DogMarking.patches => l10n.markPatches,
+        DogMarking.dutch => l10n.coatDutch,
         DogMarking.none => l10n.wardrobeNone,
       };
 
@@ -219,7 +233,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
               ),
             ),
           _section(l10n.wardrobeCoat, [
-            for (final c in DogLook.coats)
+            for (final c in DogLook.coatsFor(look.kind))
               _chip(
                 label: _coatName(l10n, c.id),
                 selected: look.coatId == c.id,
@@ -228,13 +242,15 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                 avatar: CircleAvatar(backgroundColor: c.coat.fur, radius: 9),
                 onTap: () => _setLook(DogLook.build(
                   coatId: c.id,
-                  marking: look.marking,
+                  // A tabby comes with its stripes, a siamese with its points.
+                  marking: c.marking ?? look.marking,
                   perkyEars: look.perkyEars,
+                  kind: look.kind,
                 )),
               ),
           ]),
           _section(l10n.wardrobeMarks, [
-            for (final m in DogMarking.values)
+            for (final m in DogLook.marksFor(look.kind))
               _chip(
                 label: _markName(l10n, m),
                 selected: look.marking == m,
@@ -244,23 +260,29 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                   coatId: look.coatId,
                   marking: m,
                   perkyEars: look.perkyEars,
+                  kind: look.kind,
                 )),
               ),
           ]),
-          _section(l10n.wardrobeEars, [
-            for (final perky in const [false, true])
-              _chip(
-                label: perky ? l10n.earsPerky : l10n.earsFloppy,
-                selected: look.perkyEars == perky,
-                unlock: Unlock.free,
-                pet: pet,
-                onTap: () => _setLook(DogLook.build(
-                  coatId: look.coatId,
-                  marking: look.marking,
-                  perkyEars: perky,
-                )),
-              ),
-          ]),
+          // Cats always have pointy ears; rabbits stand them up or lop them.
+          if (look.kind != PetKind.cat)
+            _section(l10n.wardrobeEars, [
+              for (final perky in const [false, true])
+                _chip(
+                  label: look.kind == PetKind.bunny
+                      ? (perky ? l10n.earsUpright : l10n.earsLop)
+                      : (perky ? l10n.earsPerky : l10n.earsFloppy),
+                  selected: look.perkyEars == perky,
+                  unlock: Unlock.free,
+                  pet: pet,
+                  onTap: () => _setLook(DogLook.build(
+                    coatId: look.coatId,
+                    marking: look.marking,
+                    perkyEars: perky,
+                    kind: look.kind,
+                  )),
+                ),
+            ]),
           _section(l10n.wardrobeHats, [
             for (final e in WardrobeItems.hats.entries)
               _chip(
