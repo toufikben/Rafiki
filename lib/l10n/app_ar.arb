@@ -522,5 +522,14 @@
   "voiceHeard": "👂 \"{words}\"",
   "whistleCome": "{name}: صفّرت لي! ها أنا قادم! 🐾",
   "clapLook": "{name}: 👀 نعم؟",
-  "whistleHint": "صفّر أو صفّق و{name} يأتي إليك راكضاً — يعمل دون إنترنت."
+  "whistleHint": "صفّر أو صفّق و{name} يأتي إليك راكضاً — يعمل دون إنترنت.",
+  "wardrobeBed": "مخدة النوم",
+  "bedCushion": "وسادة",
+  "bedPlaid": "مخدة مربعات",
+  "bedHeart": "قلب",
+  "bedDonut": "سرير دونات زغبي",
+  "bedCloud": "غيمة الأحلام",
+  "bedRoyal": "مخمل ملكي",
+  "bedNightSky": "ليلة النجوم",
+  "bedStrawberry": "فراولة"
 }

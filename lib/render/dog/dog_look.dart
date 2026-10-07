@@ -4,6 +4,9 @@ import 'dart:ui';
 
 import 'dog_painter.dart';
 import 'dog_rig.dart';
+import 'pet_bed.dart';
+
+export 'pet_bed.dart' show DogBed;
 
 /// Marks in the fur, drawn over the coat. Cats add tabby stripes, colour
 /// points (siamese) and calico patches; rabbits the dutch pattern.
@@ -22,7 +25,11 @@ class DogOutfit {
     this.neck = DogNeckwear.none,
     this.glasses = DogGlasses.none,
     this.collar = 0,
+    this.bed = DogBed.cushion,
   });
+
+  /// What it sleeps on. Every pet starts with a plain cushion.
+  final DogBed bed;
 
   final DogHat hat;
   final DogNeckwear neck;
@@ -42,12 +49,13 @@ class DogOutfit {
 
   Color get collarColor => collarColors[collar.clamp(0, collarColors.length - 1)];
 
-  DogOutfit copyWith({DogHat? hat, DogNeckwear? neck, DogGlasses? glasses, int? collar}) =>
+  DogOutfit copyWith({DogHat? hat, DogNeckwear? neck, DogGlasses? glasses, int? collar, DogBed? bed}) =>
       DogOutfit(
         hat: hat ?? this.hat,
         neck: neck ?? this.neck,
         glasses: glasses ?? this.glasses,
         collar: collar ?? this.collar,
+        bed: bed ?? this.bed,
       );
 
   String toJson() => jsonEncode({
@@ -55,6 +63,7 @@ class DogOutfit {
         'n': neck.name,
         'g': glasses.name,
         'c': collar,
+        'b': bed.name,
       });
 
   static DogOutfit fromJson(String? raw) {
@@ -69,6 +78,7 @@ class DogOutfit {
         neck: pick(DogNeckwear.values, j['n'], DogNeckwear.none),
         glasses: pick(DogGlasses.values, j['g'], DogGlasses.none),
         collar: (j['c'] as num?)?.toInt() ?? 0,
+        bed: pick(DogBed.values, j['b'], DogBed.cushion),
       );
     } catch (_) {
       return const DogOutfit();

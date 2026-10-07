@@ -42,7 +42,16 @@ class DogSkeleton {
     required this.prop,
     required this.propAmount,
     this.twitch = 0,
+    this.bed = 0,
+    this.time = 0,
   });
+
+  /// 0..1 how much the sleeping bed is out: it puffs into place when the
+  /// pet curls up to sleep and tucks away when it wakes.
+  final double bed;
+
+  /// Seconds since the brain started, for gentle decorative animation.
+  final double time;
 
   /// 0..1 nose twitch (a rabbit's nose never stops; a cat's while sniffing).
   final double twitch;

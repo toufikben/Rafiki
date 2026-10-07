@@ -9,10 +9,64 @@ import '../../providers/pet_provider.dart';
 import '../../render/dog/dog_brain.dart';
 import '../../render/dog/dog_rig.dart';
 import '../../render/dog/dog_look.dart';
+import '../../render/dog/pet_bed.dart';
 import '../../render/dog/dog_stage.dart';
 import '../../render/dog/pet_look.dart';
 import '../../services/purchase_service.dart';
 import '../home/home_screen.dart' show stageName;
+
+/// A bed drawn small and alive for the wardrobe; premium ones twinkle.
+class _BedPreview extends StatefulWidget {
+  const _BedPreview({required this.bed});
+  final DogBed bed;
+
+  @override
+  State<_BedPreview> createState() => _BedPreviewState();
+}
+
+class _BedPreviewState extends State<_BedPreview> with SingleTickerProviderStateMixin {
+  late final AnimationController _clock =
+      AnimationController(vsync: this, duration: const Duration(seconds: 60));
+
+  @override
+  void initState() {
+    super.initState();
+    if (BedPainter.isPremium(widget.bed)) _clock.repeat();
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        size: const Size(92, 52),
+        painter: _BedPreviewPainter(widget.bed, _clock),
+      );
+}
+
+class _BedPreviewPainter extends CustomPainter {
+  _BedPreviewPainter(this.bed, this.clock) : super(repaint: clock);
+  final DogBed bed;
+  final AnimationController clock;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.translate(size.width / 2, size.height * 0.62);
+    const scale = 0.38;
+    canvas.scale(scale);
+    final time = clock.value * 60;
+    BedPainter.paint(canvas, bed, halfWidth: 100, time: time);
+    BedPainter.paint(canvas, bed, halfWidth: 100, time: time, front: true);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_BedPreviewPainter old) => old.bed != bed;
+}
 
 /// What it takes to wear an item: grow up, play together, or AnimAi+.
 class Unlock {
@@ -55,6 +109,19 @@ class WardrobeItems {
   };
 
   /// Collar colours: the first three free, then earned, gold for AnimAi+.
+  /// Beds: two to start, two earned, four with AnimAi+.
+  static const Map<DogBed, Unlock> beds = {
+    DogBed.none: Unlock.free,
+    DogBed.cushion: Unlock.free,
+    DogBed.plaid: Unlock.free,
+    DogBed.heart: Unlock(interactions: 60),
+    DogBed.donut: Unlock(stage: 1),
+    DogBed.cloud: Unlock(premium: true),
+    DogBed.royal: Unlock(premium: true),
+    DogBed.nightSky: Unlock(premium: true),
+    DogBed.strawberry: Unlock(premium: true),
+  };
+
   static const List<Unlock> collars = [
     Unlock.free,
     Unlock.free,
@@ -90,6 +157,104 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
     HapticFeedback.selectionClick();
     ref.read(petProvider.notifier).setLook(outfitJson: outfit.toJson());
     _brain.perform(DogAction.wiggle);
+  }
+
+  /// Choosing a bed: the pet tries it out with a short nap.
+  void _setBed(DogOutfit outfit, DogBed bed) {
+    HapticFeedback.selectionClick();
+    ref.read(petProvider.notifier).setLook(outfitJson: outfit.copyWith(bed: bed).toJson());
+    if (bed != DogBed.none) _brain.settle(DogPosture.sleep, seconds: 4);
+  }
+
+  String _bedName(AppLocalizations l10n, DogBed bed) => switch (bed) {
+        DogBed.none => l10n.wardrobeNone,
+        DogBed.cushion => l10n.bedCushion,
+        DogBed.plaid => l10n.bedPlaid,
+        DogBed.heart => l10n.bedHeart,
+        DogBed.donut => l10n.bedDonut,
+        DogBed.cloud => l10n.bedCloud,
+        DogBed.royal => l10n.bedRoyal,
+        DogBed.nightSky => l10n.bedNightSky,
+        DogBed.strawberry => l10n.bedStrawberry,
+      };
+
+  /// A bed card: a live picture of the bed, its name, and a lock or a gold
+  /// AnimAi+ ribbon. Premium beds sparkle even in the shop window.
+  Widget _bedCard(AppLocalizations l10n, PetState pet, DogOutfit outfit, DogBed bed) {
+    final unlock = WardrobeItems.beds[bed]!;
+    final open = unlock.isOpen(pet, premiumUser: PurchaseService.isPremium);
+    final selected = outfit.bed == bed;
+    final premium = unlock.premium;
+    const gold = Color(0xFFFFC94A);
+    return GestureDetector(
+      onTap: open
+          ? () => _setBed(outfit, bed)
+          : () => ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(_lockText(l10n, unlock)))),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        width: 104,
+        padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          color: selected ? const Color(0x33FFC94A) : const Color(0x14FFFFFF),
+          border: Border.all(
+            color: selected ? gold : (premium ? const Color(0x99FFC94A) : const Color(0x22FFFFFF)),
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 52,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Opacity(
+                    opacity: open ? 1 : 0.55,
+                    child: bed == DogBed.none
+                        ? const Icon(Icons.block_rounded, color: Colors.white38)
+                        : _BedPreview(bed: bed),
+                  ),
+                  if (!open)
+                    const Positioned(
+                      right: 0,
+                      top: 0,
+                      child: Icon(Icons.lock_rounded, size: 16, color: Colors.white70),
+                    ),
+                  if (premium)
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        decoration: BoxDecoration(color: gold, borderRadius: BorderRadius.circular(6)),
+                        child: const Text('✨ +', style: TextStyle(fontSize: 10, color: Colors.black, fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              _bedName(l10n, bed),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
+            ),
+            if (!open)
+              Text(
+                _lockText(l10n, unlock),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 9.5, color: Colors.white54),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _setLook(DogLook look) {
@@ -312,6 +477,9 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                 pet: pet,
                 onTap: () => _setOutfit(outfit.copyWith(glasses: e.key)),
               ),
+          ]),
+          _section(l10n.wardrobeBed, [
+            for (final bed in DogBed.values) _bedCard(l10n, pet, outfit, bed),
           ]),
           _section(l10n.wardrobeCollar, [
             for (var i = 0; i < DogOutfit.collarColors.length; i++)

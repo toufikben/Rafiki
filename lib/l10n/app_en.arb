@@ -1381,5 +1381,14 @@
   "clapLook": "{name}: 👀 Yes?",
   "@clapLook": {"placeholders":{"name":{"type":"String"}}},
   "whistleHint": "Whistle or clap and {name} comes running — works offline.",
-  "@whistleHint": {"placeholders":{"name":{"type":"String"}}}
+  "@whistleHint": {"placeholders":{"name":{"type":"String"}}},
+  "wardrobeBed": "Bed",
+  "bedCushion": "Cushion",
+  "bedPlaid": "Plaid pillow",
+  "bedHeart": "Heart",
+  "bedDonut": "Fluffy donut",
+  "bedCloud": "Dream cloud",
+  "bedRoyal": "Royal velvet",
+  "bedNightSky": "Starry night",
+  "bedStrawberry": "Strawberry"
 }

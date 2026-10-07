@@ -337,6 +337,9 @@ class DogBrain {
   double get facing => _facing;
   final SpringDamper _turn = SpringDamper(target: 1, stiffness: 90, dampingRatio: 0.85);
 
+  /// The bed puffs out (a little overshoot) when the pet goes to sleep.
+  final SpringDamper _bed = SpringDamper(target: 0, stiffness: 70, dampingRatio: 0.6);
+
   /// How far through a turn the body is: 0 = side on, 1 = facing the viewer.
   double get _turning => (1 - _turn.value.abs()).clamp(0.0, 1.0);
 
@@ -721,6 +724,8 @@ class DogBrain {
     dt = math.min(dt, 0.05);
     _time += dt;
     _behavior = behavior;
+    _bed.target = _posture == DogPosture.sleep ? 1 : 0;
+    _bed.step(dt);
     _flashLeft = math.max(0, _flashLeft - dt);
     if (_binky > 0) _binky = math.max(0, _binky - dt);
     if (_dizzy > 0) {
@@ -1276,6 +1281,8 @@ class DogBrain {
             : (math.sin(_time * (_action == DogAction.sniff ? 34 : 22)) * 0.5 + 0.5),
         _ => _action == DogAction.sniff ? (math.sin(_time * 30) * 0.5 + 0.5) : 0.0,
       },
+      bed: _bed.value.clamp(0.0, 1.3),
+      time: _time,
     );
   }
 }

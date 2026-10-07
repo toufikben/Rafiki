@@ -163,5 +163,14 @@ void main() {
           behavior: BehaviorType.walking, speed: 55, seconds: 1.37,
           look: DogLook.fromSeed(1234 + i, outfit: o));
     }
+    // Every bed under every kind of pet, asleep.
+    for (final bed in DogBed.values.skip(1)) {
+      for (final kind in PetKind.values) {
+        await render(tester, '${i++}_bed_${bed.name}_${kind.name}', (_) {},
+            behavior: BehaviorType.sleeping,
+            seconds: 2.5,
+            look: DogLook.fromSeed(77, kind: kind).withOutfit(DogOutfit(bed: bed)));
+      }
+    }
   });
 }
