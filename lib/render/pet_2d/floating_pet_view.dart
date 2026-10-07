@@ -14,6 +14,7 @@ import '../dog/dog_stage.dart';
 import '../pet_painter.dart';
 import 'pet_emotion.dart';
 import 'pet_speech_bubble.dart';
+import '../dog/pet_look.dart';
 
 /// What the floating companion is up to on the user's screen.
 enum RoamMode { rest, walk, peek, sleep }
@@ -249,6 +250,7 @@ class FloatingPetViewState extends State<FloatingPetView>
         } else {
           stage = DogStage(
             brain: _brain,
+            look: pet.look,
             world: () => const Offset(0.5, 0),
             // The window moves, not the dog inside it: feed the legs the
             // window's own speed so the paws keep pace with the travel.

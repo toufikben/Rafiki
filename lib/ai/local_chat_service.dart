@@ -133,6 +133,8 @@ class LocalChatService {
     ChatMemory? memory,
     String? userLanguage,
     bool preferGpu = false,
+    List<String> notes = const <String>[],
+    bool useModel = true,
   }) {
     final controller = StreamController<String>();
     final previous = _lock;
@@ -148,6 +150,8 @@ class LocalChatService {
           memory: memory,
           userLanguage: userLanguage,
           preferGpu: preferGpu,
+          notes: notes,
+          useModel: useModel,
         );
       } finally {
         _generating = false;
@@ -186,7 +190,14 @@ class LocalChatService {
     ChatMemory? memory,
     String? userLanguage,
     required bool preferGpu,
+    List<String> notes = const <String>[],
+    bool useModel = true,
   }) async {
+    // Kids mode: the simple built-in brain only, never the model.
+    if (!useModel) {
+      controller.add(ChatFallbackPolicy.respond(pet: pet, text: text, memory: memory));
+      return;
+    }
     final detected = ChatLanguageDetector.detect(text);
     final language = detected == ChatLanguage.unknown
         ? (userLanguage == 'ar' ? ChatLanguage.arabic : ChatLanguage.english)
@@ -206,7 +217,7 @@ class LocalChatService {
 
     _cancelRequested = false;
     _generating = true;
-    final turn = _turnText(pet, text, language);
+    final turn = _turnText(pet, text, language, notes);
     final buffer = StringBuffer();
     var shown = '';
     try {
@@ -261,6 +272,8 @@ class LocalChatService {
     required String instruction,
     required ChatLanguage language,
     bool preferGpu = false,
+    int maxOutputTokens = 80,
+    int maxChars = 180,
   }) async {
     if (!hasActiveModel || _generating) return null;
     final previous = _lock;
@@ -280,7 +293,7 @@ class LocalChatService {
         topK: 64,
         topP: 0.95,
         randomSeed: DateTime.now().microsecondsSinceEpoch & 0x7fffffff,
-        maxOutputTokens: 80,
+        maxOutputTokens: maxOutputTokens,
         isThinking: false,
         modelType: FlutterGemma.activeModelSpec?.modelType,
       );
@@ -288,9 +301,9 @@ class LocalChatService {
       final buffer = StringBuffer();
       await for (final response in chat.generateChatResponseAsync()) {
         if (response is TextResponse) buffer.write(response.token);
-        if (ReplyGuard.isTooLong(buffer.toString())) break;
+        if (buffer.length > maxChars * 2) break;
       }
-      return ReplyGuard.finish(buffer.toString(), language, maxChars: 180);
+      return ReplyGuard.finish(buffer.toString(), language, maxChars: maxChars);
     } catch (error) {
       DiagLog.event('one-shot failed (${_short(error)})');
       return null;
@@ -354,7 +367,13 @@ class LocalChatService {
             'ask gently what happened; you may suggest breathing together or '
             'talking to someone they trust. Never give medical advice. ');
       if (user != null) buffer.write('Your person is called $user. ');
+      final trait = _traitWords(pet.personality, true);
+      if (trait != null) buffer.write('Your personality: $trait. ');
       if (facts.isNotEmpty) buffer.write('Things you remember: $facts. ');
+      final recent = _recentConversation(memory, true);
+      if (recent.isNotEmpty) buffer.write('Your conversation so far: $recent ');
+      buffer.write('Notes in parentheses are private context for you, never '
+          'repeat them word for word. ');
     } else {
       buffer
         ..write('أنت ${pet.name}، ${_speciesWord(pet.species, false)} لطيف '
@@ -368,9 +387,39 @@ class LocalChatService {
             'بلطف عما حدث، ويمكنك أن تقترح أن تتنفسا معاً أو أن يتحدث مع شخص '
             'يثق به. لا تقدم نصائح طبية أبداً. ');
       if (user != null) buffer.write('اسم صاحبك $user. ');
+      final trait = _traitWords(pet.personality, false);
+      if (trait != null) buffer.write('شخصيتك: $trait. ');
       if (facts.isNotEmpty) buffer.write('أشياء تتذكرها عنه: $facts. ');
+      final recent = _recentConversation(memory, false);
+      if (recent.isNotEmpty) buffer.write('حديثكما حتى الآن: $recent ');
+      buffer.write('الملاحظات بين قوسين معلومات خاصة لك، لا تكررها حرفياً. ');
     }
     return buffer.toString();
+  }
+
+  static String? _traitWords(String personality, bool english) => switch (personality) {
+        'playful' => english ? 'super playful, always wants a game' : 'مرح جداً وتريد اللعب دائماً',
+        'shy' => english ? 'a little shy and very sweet' : 'خجول قليلاً ولطيف جداً',
+        'lazy' => english ? 'lazy and cuddly, loves naps' : 'كسول وتحب الدلال والقيلولة',
+        'curious' => english ? 'curious, asks lots of questions' : 'فضولي وتسأل أسئلة كثيرة',
+        'cheeky' => english ? 'cheeky and mischievous, loves teasing' : 'مشاغب وتحب المزاح',
+        _ => null,
+      };
+
+  /// The last few lines before the current message, so a rebuilt session
+  /// still remembers what was just said.
+  static String _recentConversation(ChatMemory? memory, bool english) {
+    if (memory == null) return '';
+    final recent = memory.recent(9);
+    if (recent.length <= 1) return '';
+    final lines = recent.sublist(0, recent.length - 1).map((m) {
+      final who = m.fromUser
+          ? (english ? 'Person' : 'صاحبك')
+          : (english ? 'You' : 'أنت');
+      final t = m.text.length > 140 ? '${m.text.substring(0, 140)}…' : m.text;
+      return '$who: $t';
+    });
+    return lines.join(' / ');
   }
 
   /// How the pet feels, in words, from its vitals.
@@ -391,14 +440,31 @@ class LocalChatService {
     return parts.join(english ? ', ' : '، ');
   }
 
-  String _turnText(PetState pet, String text, ChatLanguage language) {
+  String _lastNotes = '';
+
+  /// The user's words, preceded by what changed since the last turn: how the
+  /// pet feels, the user's day, their mood and related memories. Unchanged
+  /// notes are not repeated, so the context window goes to conversation.
+  String _turnText(
+    PetState pet,
+    String text,
+    ChatLanguage language, [
+    List<String> notes = const <String>[],
+  ]) {
     final english = language != ChatLanguage.arabic;
+    final lines = <String>[];
     final status = statusLine(pet, english);
-    if (status == _lastStatus) return text;
-    _lastStatus = status;
-    return english
-        ? '(You feel: $status.)\n$text'
-        : '(شعورك الآن: $status.)\n$text';
+    if (status != _lastStatus) {
+      _lastStatus = status;
+      lines.add(english ? 'You feel: $status.' : 'شعورك الآن: $status.');
+    }
+    final joined = notes.join(' | ');
+    if (joined.isNotEmpty && joined != _lastNotes) {
+      lines.addAll(notes.map((n) => '$n.'));
+    }
+    _lastNotes = joined;
+    if (lines.isEmpty) return text;
+    return '(${lines.join(' ')})\n$text';
   }
 
   Future<void> dispose() async {
@@ -411,6 +477,7 @@ class LocalChatService {
     _modelAvailable = false;
     _sessionChars = 0;
     _lastStatus = null;
+    _lastNotes = '';
     try {
       await chat?.close();
     } catch (_) {}

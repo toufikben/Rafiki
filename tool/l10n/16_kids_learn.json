@@ -1,0 +1,120 @@
+{
+  "kidsMode": {
+    "en": "Kids mode",
+    "ar": "وضع الأطفال"
+  },
+  "kidsModeDesc": {
+    "en": "Parent PIN for settings, no ads or purchases, a simple safe chat and an optional daily play limit.",
+    "ar": "رمز سري للوالدين للإعدادات، بلا إعلانات أو مشتريات، محادثة بسيطة وآمنة، وحدّ يومي اختياري للعب."
+  },
+  "kidsModeOnNoLimit": {
+    "en": "On · no daily limit",
+    "ar": "مفعّل · بلا حدّ يومي"
+  },
+  "kidsModeOn": {
+    "en": "On · {limit} min a day ({used} used today)",
+    "ar": "مفعّل · {limit} دقيقة يومياً (استُعمل {used} اليوم)",
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      },
+      "used": {
+        "type": "int"
+      }
+    }
+  },
+  "kidsLimitTitle": {
+    "en": "Daily play time",
+    "ar": "وقت اللعب اليومي"
+  },
+  "kidsNoLimit": {
+    "en": "No limit",
+    "ar": "بلا حدّ"
+  },
+  "kidsMinutes": {
+    "en": "{minutes} minutes",
+    "ar": "{minutes} دقيقة",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "kidsResting": {
+    "en": "{name} is sleeping now. Playtime is over for today: see you tomorrow! 🌙",
+    "ar": "انتهى وقت اللعب لهذا اليوم و{name} في سبات عميق الآن. نلتقي غداً! 🌙",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "kidsMoreTime": {
+    "en": "Parent: 15 more minutes",
+    "ar": "للوالدين: 15 دقيقة إضافية"
+  },
+  "pinCreate": {
+    "en": "Create a parent PIN",
+    "ar": "أنشئ رمزاً سرياً للوالدين"
+  },
+  "pinForParents": {
+    "en": "Parent PIN",
+    "ar": "الرمز السري للوالدين"
+  },
+  "pinEnter": {
+    "en": "4-digit PIN",
+    "ar": "رمز من 4 أرقام"
+  },
+  "pinRepeat": {
+    "en": "Repeat the PIN",
+    "ar": "أعد كتابة الرمز"
+  },
+  "pinMismatch": {
+    "en": "The PINs don't match",
+    "ar": "الرمزان غير متطابقين"
+  },
+  "pinWrong": {
+    "en": "Wrong PIN",
+    "ar": "رمز خاطئ"
+  },
+  "learnTitle": {
+    "en": "Learn words with {name}",
+    "ar": "تعلّم الكلمات مع {name}",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "learnCardDesc": {
+    "en": "A picture game: learn English or Arabic words while {name} cheers you on.",
+    "ar": "لعبة صور: تعلّم كلمات بالإنجليزية أو العربية مع تشجيع {name}.",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "learnLanguage": {
+    "en": "Learn:",
+    "ar": "تعلّم:"
+  },
+  "learnListen": {
+    "en": "Listen",
+    "ar": "استمع"
+  },
+  "learnAnimals": {
+    "en": "Animals",
+    "ar": "الحيوانات"
+  },
+  "learnFruits": {
+    "en": "Fruits",
+    "ar": "الفواكه"
+  },
+  "learnColors": {
+    "en": "Colours",
+    "ar": "الألوان"
+  },
+  "learnHome": {
+    "en": "Home",
+    "ar": "البيت"
+  },
+  "learnNumbers": {
+    "en": "Numbers",
+    "ar": "الأرقام"
+  }
+}

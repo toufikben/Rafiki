@@ -1,6 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/pet_species.dart';
+import '../../core/models/behavior_type.dart';
+import '../../render/dog/dog_brain.dart';
+import '../../render/dog/dog_look.dart';
+import '../../render/dog/dog_stage.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
 import '../settings/legal_information_screen.dart';
@@ -18,10 +24,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   String _gender = 'm';
   bool _starting = false;
 
+  /// The puppy on offer: one of a kind; "another puppy" shows a new one.
+  final math.Random _rng = math.Random();
+  late int _lookSeed = 1 + _rng.nextInt(1 << 30);
+  final DogBrain _preview = DogBrain(seed: 31);
+  final ValueNotifier<Rect> _hit = ValueNotifier<Rect>(Rect.zero);
+
   @override
   void dispose() {
     _nameController.dispose();
+    _hit.dispose();
     super.dispose();
+  }
+
+  void _anotherPuppy() {
+    setState(() => _lookSeed = 1 + _rng.nextInt(1 << 30));
+    _preview.perform(DogAction.wiggle);
   }
 
   @override
@@ -45,7 +63,28 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     .map((s) => _speciesOption(l10n, s))
                     .toList(),
               ),
-              const SizedBox(height: 32),
+              if (_selectedSpecies == PetSpecies.dog) ...[
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: 170,
+                  child: DogStage(
+                    brain: _preview,
+                    look: DogLook.fromSeed(_lookSeed),
+                    world: () => const Offset(0.5, 0),
+                    velocity: () => Offset.zero,
+                    behavior: () => BehaviorType.idle,
+                    hitRegion: _hit,
+                    scale: 0.5,
+                    onTapPet: () => _preview.react('pet'),
+                  ),
+                ),
+                TextButton.icon(
+                  icon: const Icon(Icons.casino_rounded),
+                  label: Text(l10n.anotherPuppy),
+                  onPressed: _anotherPuppy,
+                ),
+              ],
+              const SizedBox(height: 16),
               SegmentedButton<String>(
                 segments: [
                   ButtonSegment(value: 'm', label: Text(l10n.genderMale), icon: const Icon(Icons.male)),
@@ -105,7 +144,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     setState(() => _starting = true);
     await ref
         .read(petProvider.notifier)
-        .createPet(name, _selectedSpecies, gender: _gender);
+        .createPet(name, _selectedSpecies, gender: _gender, lookSeed: _lookSeed);
     if (mounted) setState(() => _starting = false);
   }
 

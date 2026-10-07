@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../core/models/pet_state.dart';
+import 'chat_context.dart';
 import 'chat_language.dart';
 import 'chat_memory.dart';
 
@@ -76,6 +77,34 @@ class ChatFallbackPolicy {
       return pet.energy < 0.35
           ? (en ? 'Yaaawn… I could use a little nap.' : ar('آآه… أحتاج قيلولة صغيرة.', 'آآه… أحتاج قيلولة صغيرة.'))
           : (en ? 'Sleep? No way, let us play!' : 'نوم؟ لا لا، هيا نلعب!');
+    }
+
+    // How the user sounds comes before topics: a sad message gets comfort,
+    // not a canned answer about food.
+    final mood = ChatContext.moodOf(text);
+    switch (mood) {
+      case UserMood.sad:
+        return en
+            ? 'Oh no… come here, I\'m right next to you. 🐾 Do you want to tell me what happened?'
+            : 'أوه… تعال، أنا بجانبك. 🐾 هل تريد أن تحكي لي ما حدث؟';
+      case UserMood.anxious:
+        return en
+            ? 'It\'s okay, I\'m here. Let\'s take one slow breath together… in… and out. What is worrying you?'
+            : 'لا بأس، أنا هنا. لنأخذ نفساً بطيئاً معاً… شهيق… وزفير. ما الذي يقلقك؟';
+      case UserMood.angry:
+        return en
+            ? 'That sounds really annoying. I\'m listening, tell me everything.'
+            : 'يبدو هذا مزعجاً حقاً. أنا أستمع إليك، احكِ لي كل شيء.';
+      case UserMood.tired:
+        return en
+            ? 'You sound tired… maybe a little rest? I\'ll curl up next to you. 💤'
+            : 'تبدو متعباً… ما رأيك ببعض الراحة؟ ${ar('سأتكوّر', 'سأتكوّر')} بجانبك. 💤';
+      case UserMood.happy:
+        return en
+            ? 'Yay! That makes my tail wag so fast! 🎉 Tell me more!'
+            : 'رائع! هذا يجعل ذيلي يهتز بسرعة! 🎉 احكِ لي أكثر!';
+      case UserMood.neutral:
+        break;
     }
 
     final asksFeeling = _has(lower, ['how are you', 'how do you feel', "how's it going"]) ||

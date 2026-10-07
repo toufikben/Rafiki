@@ -31,6 +31,10 @@ class NotificationService {
   static const int quietStartHour = 22;
   static const int quietEndHour = 8;
 
+  /// Called with the payload when the user taps a notification (or an alarm
+  /// opens the app full screen).
+  static void Function(String? payload)? onTap;
+
   static Future<void> init() async {
     if (_initialized) return;
     tzdata.initializeTimeZones();
@@ -41,8 +45,97 @@ class NotificationService {
       requestSoundPermission: false,
     );
     const init = InitializationSettings(android: androidInit, iOS: iosInit);
-    await _plugin.initialize(settings: init);
+    await _plugin.initialize(
+      settings: init,
+      onDidReceiveNotificationResponse: (response) => onTap?.call(response.payload),
+    );
     _initialized = true;
+  }
+
+  /// The payload of the notification that launched the app, if any.
+  static Future<String?> launchPayload() async {
+    try {
+      await init();
+      final details = await _plugin.getNotificationAppLaunchDetails();
+      if (details?.didNotificationLaunchApp != true) return null;
+      return details?.notificationResponse?.payload;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static AndroidFlutterLocalNotificationsPlugin? get _android =>
+      _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+
+  /// Exact alarms need a special permission on Android 12+; without it the
+  /// alarm still rings, only a few minutes late.
+  static Future<bool> canRingExactly() async {
+    try {
+      await init();
+      return await _android?.canScheduleExactNotifications() ?? true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> requestExactAlarms() async {
+    try {
+      await init();
+      await _android?.requestExactAlarmsPermission();
+    } catch (_) {}
+  }
+
+  static const int alarmId = 40;
+  static const int snoozeId = 41;
+  static const String alarmPayload = 'alarm';
+  static const String storyPayload = 'story';
+
+  static const _alarmDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'rafiq_alarm',
+      'Alarm',
+      channelDescription: 'Your pet wakes you up',
+      importance: Importance.max,
+      priority: Priority.max,
+      category: AndroidNotificationCategory.alarm,
+      fullScreenIntent: true,
+      audioAttributesUsage: AudioAttributesUsage.alarm,
+      playSound: true,
+      enableVibration: true,
+    ),
+    iOS: DarwinNotificationDetails(),
+  );
+
+  /// The daily wake-up alarm (or, with [snooze], a one-off in a few minutes).
+  /// A null [at] cancels it.
+  static Future<void> scheduleAlarm({
+    required DateTime? at,
+    required String title,
+    required String body,
+    bool snooze = false,
+  }) async {
+    try {
+      await init();
+      final id = snooze ? snoozeId : alarmId;
+      await _plugin.cancel(id: id);
+      if (at == null) return;
+      final exact = await canRingExactly();
+      await _plugin.zonedSchedule(
+        id: id,
+        scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
+        notificationDetails: _alarmDetails,
+        androidScheduleMode: exact
+            ? AndroidScheduleMode.alarmClock
+            : AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: snooze ? null : DateTimeComponents.time,
+        title: title,
+        body: body,
+        payload: alarmPayload,
+      );
+    } catch (error) {
+      debugPrint('Alarm failed: $error');
+    }
   }
 
   /// Asks for the notification permission. Called in context (after the
@@ -118,6 +211,7 @@ class NotificationService {
     required DateTime? at,
     required String title,
     required String body,
+    String? payload,
   }) async {
     try {
       await init();
@@ -131,6 +225,7 @@ class NotificationService {
         matchDateTimeComponents: DateTimeComponents.time,
         title: title,
         body: body,
+        payload: payload,
       );
     } catch (error) {
       debugPrint('Daily reminder failed: $error');

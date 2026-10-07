@@ -11,8 +11,14 @@ import '../../l10n/app_localizations.dart';
 import '../../providers/habits_provider.dart';
 import '../../providers/pet_provider.dart';
 import '../../services/notification_service.dart';
+import '../../services/system_service.dart';
 import '../../wellbeing/habits_store.dart';
 import '../../wellbeing/steps_service.dart';
+import '../alarm/alarm_screen.dart';
+import '../alarm/story_screen.dart';
+import '../diary/diary_screen.dart';
+import '../learn/learn_screen.dart';
+import '../social/play_date_screens.dart';
 import 'breathing_screen.dart';
 import 'focus_screen.dart';
 import 'grounding_screen.dart';
@@ -26,7 +32,27 @@ class WellbeingScreen extends ConsumerStatefulWidget {
   ConsumerState<WellbeingScreen> createState() => _WellbeingScreenState();
 }
 
-class _WellbeingScreenState extends ConsumerState<WellbeingScreen> {
+class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
+    with WidgetsBindingObserver {
+  /// Today's screen time in minutes, null without usage access.
+  int? _screenMinutes;
+  bool _screenChecked = false;
+
+  Future<void> _loadScreenTime() async {
+    final minutes = await SystemService.screenTimeToday();
+    if (mounted) {
+      setState(() {
+        _screenMinutes = minutes;
+        _screenChecked = true;
+      });
+    }
+  }
+
+  /// Back from the usage-access settings page.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_loadScreenTime());
+  }
   bool _ramadan = false;
   final TextEditingController _gratitudeInput = TextEditingController();
   final TextEditingController _taskInput = TextEditingController();
@@ -44,6 +70,8 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen> {
     _planner.addListener(_changed);
     unawaited(_habits.load());
     unawaited(_planner.load());
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_loadScreenTime());
     Database.getSettings().then((s) {
       if (mounted) setState(() => _ramadan = s.ramadanMode);
     }).catchError((_) {});
@@ -55,6 +83,7 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _habits.removeListener(_changed);
     _planner.removeListener(_changed);
     _gratitudeInput.dispose();
@@ -253,6 +282,27 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen> {
       at: minutes == null ? null : nextOccurrence(minutes, DateTime.now()),
       title: l10n.bedtimeNotifTitle(pet?.name ?? ''),
       body: l10n.bedtimeNotifBody,
+      payload: NotificationService.storyPayload,
+    );
+  }
+
+  Future<void> _setAlarm({required bool on}) async {
+    final l10n = AppLocalizations.of(context)!;
+    final name = ref.read(petProvider)?.name ?? '';
+    int? minutes;
+    if (on) {
+      minutes = await _pickTime(_habits.alarmMinutes ?? 7 * 60);
+      if (minutes == null) return;
+      await NotificationService.requestPermission();
+      if (!await NotificationService.canRingExactly()) {
+        await NotificationService.requestExactAlarms();
+      }
+    }
+    await _habits.setAlarm(minutes);
+    await NotificationService.scheduleAlarm(
+      at: minutes == null ? null : nextOccurrence(minutes, DateTime.now()),
+      title: l10n.alarmTitle(name),
+      body: l10n.alarmBody,
     );
   }
 
@@ -342,6 +392,53 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen> {
                   ],
                 ),
               ),
+            ),
+          ),
+
+          // The pet's diary.
+          Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            color: const Color(0xFF4A3A2C),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              leading: const Text('📔', style: TextStyle(fontSize: 30)),
+              title: Text(l10n.diaryTitle(pet?.name ?? ''),
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(l10n.diaryCardDesc(pet?.name ?? '')),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _open(const DiaryScreen()),
+            ),
+          ),
+
+          // Learn words together (great with children).
+          Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            color: const Color(0xFF2C4A3A),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              leading: const Text('🔤', style: TextStyle(fontSize: 30)),
+              title: Text(l10n.learnTitle(pet?.name ?? ''),
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(l10n.learnCardDesc(pet?.name ?? '')),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _open(const LearnScreen()),
+            ),
+          ),
+
+          // Play-dates with friends' dogs.
+          Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            color: const Color(0xFF3A2C4A),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              leading: const Text('🐕', style: TextStyle(fontSize: 30)),
+              title: Text(l10n.playTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(l10n.playCardDesc(pet?.name ?? '')),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _open(const PlayDateHub()),
             ),
           ),
 
@@ -613,21 +710,106 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen> {
             ),
           ),
 
+          // Screen time, with the pet's opinion.
+          if (_screenChecked)
+            _Card(
+              icon: Icons.phone_android_rounded,
+              color: const Color(0xFF6EC6FF),
+              title: l10n.screenTitle,
+              child: _screenMinutes == null
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.screenDesc(pet?.name ?? '')),
+                        const SizedBox(height: 6),
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.lock_open_rounded),
+                          label: Text(l10n.screenAllow),
+                          onPressed: SystemService.openUsageAccess,
+                        ),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.screenToday(_screenMinutes! ~/ 60, _screenMinutes! % 60),
+                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _screenMinutes! < 120
+                              ? l10n.screenLow(pet?.name ?? '')
+                              : _screenMinutes! < 240
+                                  ? l10n.screenMid(pet?.name ?? '')
+                                  : l10n.screenHigh(pet?.name ?? ''),
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                      ],
+                    ),
+            ),
+
+          // Wake-up alarm with the pet.
+          _Card(
+            icon: Icons.alarm_rounded,
+            color: const Color(0xFFFFC94A),
+            title: l10n.alarmCardTitle,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: Text(l10n.alarmCardDesc(pet?.name ?? ''))),
+                    TextButton(
+                      onPressed: () => _setAlarm(on: true),
+                      child: Text(_fmt(h.alarmMinutes, l10n)),
+                    ),
+                    Switch(
+                      value: h.alarmMinutes != null,
+                      onChanged: (v) => _setAlarm(on: v),
+                    ),
+                  ],
+                ),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.play_circle_outline_rounded),
+                    label: Text(l10n.alarmTry),
+                    onPressed: () => _open(const AlarmScreen()),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
           // Bedtime.
           _Card(
             icon: Icons.bedtime_rounded,
             color: const Color(0xFF8C9EFF),
             title: l10n.bedtimeTitle,
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: Text(l10n.bedtimeDesc)),
-                TextButton(
-                  onPressed: () => _setBedtime(on: true),
-                  child: Text(_fmt(h.bedtimeMinutes, l10n)),
+                Row(
+                  children: [
+                    Expanded(child: Text(l10n.bedtimeDesc)),
+                    TextButton(
+                      onPressed: () => _setBedtime(on: true),
+                      child: Text(_fmt(h.bedtimeMinutes, l10n)),
+                    ),
+                    Switch(
+                      value: h.bedtimeMinutes != null,
+                      onChanged: (v) => _setBedtime(on: v),
+                    ),
+                  ],
                 ),
-                Switch(
-                  value: h.bedtimeMinutes != null,
-                  onChanged: (v) => _setBedtime(on: v),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.auto_stories_rounded),
+                    label: Text(l10n.storyTitle(pet?.name ?? '')),
+                    onPressed: () => _open(const StoryScreen()),
+                  ),
                 ),
               ],
             ),

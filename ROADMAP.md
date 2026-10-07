@@ -226,3 +226,9 @@ A production release should not be tagged until the following gates are all gree
 5. Test ad IDs, test purchase IDs and debug signing are absent from the release flavor.
 6. Data deletion, consent, notification and model-storage behavior are documented and tested.
 7. Play Console internal testing passes on representative Android devices.
+
+## Next (waiting for the dog to be approved on device)
+
+- Redesign the cat and the bunny on the same procedural rig, then:
+- Nearby play-dates (Bluetooth / Nearby Connections): when two phones are close, the pets meet without a QR code.
+- Cross-species play: a dog chases a cat across one screen, the cat swats the dog, they make up; each pet's owner sees it from their side.

@@ -1,7 +1,7 @@
 name: rafiq
 description: A virtual pet companion that grows with you.
 publish_to: 'none'
-version: 2.1.0+3
+version: 3.0.0+4
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
@@ -35,6 +35,7 @@ dependencies:
   speech_to_text: ^7.4.0
   home_widget: ^0.10.0
   pedometer: ^4.2.0
+  qr: ^3.0.2
 
 dev_dependencies:
   flutter_test:

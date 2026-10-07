@@ -85,6 +85,9 @@ class HabitsStore extends ChangeNotifier {
 
   /// Minutes after midnight, or null when off.
   int? bedtimeMinutes;
+
+  /// The pet's daily wake-up alarm, minutes after midnight, or null.
+  int? alarmMinutes;
   int? suhoorMinutes;
   int? iftarMinutes;
 
@@ -201,6 +204,7 @@ class HabitsStore extends ChangeNotifier {
           _waterCount = (j['waterCount'] as num?)?.toInt() ?? 0;
           focusSessions = (j['focus'] as num?)?.toInt() ?? 0;
           bedtimeMinutes = (j['bedtime'] as num?)?.toInt();
+          alarmMinutes = (j['alarm'] as num?)?.toInt();
           suhoorMinutes = (j['suhoor'] as num?)?.toInt();
           iftarMinutes = (j['iftar'] as num?)?.toInt();
           _stepsDay = '${j['stepsDay'] ?? ''}';
@@ -239,6 +243,7 @@ class HabitsStore extends ChangeNotifier {
         'waterCount': _waterCount,
         'focus': focusSessions,
         'bedtime': bedtimeMinutes,
+        'alarm': alarmMinutes,
         'suhoor': suhoorMinutes,
         'iftar': iftarMinutes,
         'stepsDay': _stepsDay,
@@ -290,6 +295,12 @@ class HabitsStore extends ChangeNotifier {
     await _save();
   }
 
+  Future<void> setAlarm(int? minutes) async {
+    await load();
+    alarmMinutes = minutes;
+    await _save();
+  }
+
   Future<void> setBedtime(int? minutes) async {
     bedtimeMinutes = minutes;
     await _save();
@@ -309,6 +320,7 @@ class HabitsStore extends ChangeNotifier {
     breathingSessions = 0;
     focusSessions = 0;
     bedtimeMinutes = null;
+    alarmMinutes = null;
     suhoorMinutes = null;
     iftarMinutes = null;
     _stepsDay = '';

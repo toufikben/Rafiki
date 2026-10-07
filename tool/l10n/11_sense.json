@@ -1,0 +1,50 @@
+{
+  "senseDizzy": {
+    "en": "Whoa whoa whoa! {name} is so dizzy… {gender, select, f{she} other{he}} sees three of you! 😵‍💫",
+    "ar": "{gender, select, f{أووه! {name} دائخة جداً… ترى ثلاث نسخ منك! 😵‍💫} other{أووه! {name} دائخ جداً… يرى ثلاث نسخ منك! 😵‍💫}}",
+    "placeholders": {
+      "name": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "senseDark": {
+    "en": "{name}: It got dark… is it bedtime? *yawn*",
+    "ar": "{name}: صار المكان مظلماً… هل حان وقت النوم؟ *تثاؤب*",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "senseLight": {
+    "en": "{name}: Hey! Who turned on the light? 👀",
+    "ar": "{name}: هيه! من أشعل الضوء؟ 👀",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "senseCharging": {
+    "en": "{name}: Yum, electricity snacks for the phone! ⚡",
+    "ar": "{name}: ممم، وجبة كهرباء للهاتف! ⚡",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "senseBatteryLow": {
+    "en": "{name}: The phone is at {level}%… we both need a recharge 🔋",
+    "ar": "{name}: بطارية الهاتف {level}%… كلانا يحتاج إلى شحن 🔋",
+    "placeholders": {
+      "name": {},
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "senseMusic": {
+    "en": "{name} hears music… dance time! 🎶",
+    "ar": "موسيقى! {name} والموسيقى… وقت الرقص! 🎶",
+    "placeholders": {
+      "name": {}
+    }
+  }
+}

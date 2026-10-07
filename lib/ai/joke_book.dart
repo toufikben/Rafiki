@@ -130,11 +130,17 @@ class JokeBook {
   List<String> recent(int count) =>
       _told.length <= count ? List.of(_told) : _told.sublist(_told.length - count);
 
+  /// Joke styles the user can pick.
+  static const List<String> levels = ['kids', 'witty', 'sarcastic'];
+
   /// The next built-in joke not told yet, in this install's shuffled order.
   /// After the whole bank has been heard the order starts again.
-  String nextFromBank({required bool arabic}) {
-    final bank = arabic ? jokesArabic : jokesEnglish;
-    final key = arabic ? 'ar' : 'en';
+  String nextFromBank({required bool arabic, String level = 'kids'}) {
+    final sarcastic = level == 'sarcastic';
+    final bank = sarcastic
+        ? (arabic ? sarcasticArabic : sarcasticEnglish)
+        : (arabic ? jokesArabic : jokesEnglish);
+    final key = '${arabic ? 'ar' : 'en'}${sarcastic ? '_s' : ''}';
     final order = List<int>.generate(bank.length, (i) => i)
       ..shuffle(Random(_seed + (arabic ? 7 : 13)));
     final start = _cursor[key] ?? 0;
@@ -151,9 +157,9 @@ class JokeBook {
   }
 
   /// Takes a bank joke and remembers it.
-  Future<String> tellFromBank({required bool arabic}) async {
+  Future<String> tellFromBank({required bool arabic, String level = 'kids'}) async {
     await load();
-    final joke = nextFromBank(arabic: arabic);
+    final joke = nextFromBank(arabic: arabic, level: level);
     await remember(joke);
     return joke;
   }
@@ -201,21 +207,31 @@ class JokeBook {
     required String petName,
     required bool arabic,
     String? userName,
+    String level = 'kids',
   }) {
     final topics = arabic ? topicsArabic : topicsEnglish;
     final styles = arabic ? stylesArabic : stylesEnglish;
     final topic = topics[_random.nextInt(topics.length)];
     final style = styles[_random.nextInt(styles.length)];
     final avoid = recent(5);
+    final tone = switch (level) {
+      'sarcastic' => arabic
+          ? 'ساخرة وجريئة بأسلوب بطل مضاد ظريف يعرف أنه كلب داخل تطبيق ويكسر الجدار الرابع ويسخر من نفسه ومن الموقف، دون أي ألفاظ نابية أو إيحاءات أو إهانة لأحد'
+          : 'sarcastic and bold, in the voice of a witty anti-hero who knows he is a dog inside an app, breaks the fourth wall and roasts himself and the situation, with no swearing, no innuendo and no insults to anyone',
+      'witty' => arabic
+          ? 'ذكية للكبار تعتمد على تلاعب لفظي أو مفارقة غير متوقعة'
+          : 'clever and witty for grown-ups, with wordplay or an unexpected twist',
+      _ => arabic ? 'لطيفة ومناسبة للأطفال' : 'cute and child-friendly',
+    };
     if (arabic) {
       return 'أنت $petName، كلب أليف مرح. اكتب $style عن "$topic"، '
-          'جديدة ولطيفة ومناسبة للأطفال، بالعربية الفصحى البسيطة، في جملة '
+          'جديدة و$tone، بالعربية الفصحى البسيطة، في جملة '
           'أو جملتين فقط${userName != null ? '، وخاطب صاحبك $userName' : ''}.'
           '${avoid.isEmpty ? '' : ' لا تكرر أياً من هذه النكات: ${avoid.join(' | ')}.'}'
           ' اكتب النكتة فقط.';
     }
-    return 'You are $petName, a playful pet dog. Write $style about $topic: '
-        'new, cute and child-friendly, in English, one or two sentences'
+    return 'You are $petName, a pet dog. Write $style about $topic: '
+        'new, $tone, in English, one or two sentences'
         '${userName != null ? ', addressed to your person $userName' : ''}.'
         '${avoid.isEmpty ? '' : ' Do not repeat any of these: ${avoid.join(' | ')}.'}'
         ' Write only the joke.';
@@ -230,6 +246,64 @@ class JokeBook {
             .hasMatch(text);
   }
 }
+
+/// Sarcastic, self-aware jokes for grown-ups: the dog knows it lives in an
+/// app and is not shy about it. Cheeky, never crude.
+const List<String> sarcasticEnglish = [
+  'Fun fact: I live inside your phone. Rent-free. Unlike you.',
+  'You tapped "feed" three times. I am a dog, not a vending machine. …Okay, do it again.',
+  'I would fetch the ball, but it is made of pixels and so is my motivation.',
+  'Studies show 100% of dogs in this app think you should drink water. The study was me. I asked myself.',
+  'I am not lazy. I am in low-power mode, like your phone at 2%. We have a lot in common.',
+  'You named me after a feeling of friendship and then left me alone for six hours. Iconic.',
+  'Breaking news: local dog discovers his whole world is a rectangle. More at eleven.',
+  'Yes, I can see you. No, I will not explain how. Just keep petting.',
+  'Another joke? Sure. I have unlimited jokes and limited dignity.',
+  'If I had a coin for every time you opened another app, I would buy you a better attention span.',
+  'I tried to run away once. Turns out the screen has edges. Very rude edges.',
+  'Pro tip: the faster you tap me, the less I believe you love me.',
+  'I am the only friend who listens, never judges, and needs a phone charger to exist.',
+  'Somewhere a developer wrote "make the dog cute". You are welcome.',
+  'I would roll my eyes at you, but my animator only gave me puppy eyes.',
+  'Your screen time today is impressive. I mean that in the worst possible way.',
+  'I asked for a bone. You gave me a progress bar. Character development.',
+  'Relax, I am not judging you. I am a dog. I am judging the cat.',
+  'They said I would be a virtual pet. Nobody said I would be your therapist, alarm clock and stand-up comedian.',
+  'I am 30% fur, 70% code, and 100% better at waking you up than your alarm.',
+  'Plot twist: you are not playing with me. I am training you to come back every day.',
+  'My hobbies: napping, judging, and pretending this ball is real.',
+  'I would say "who is a good human", but I have seen your snack choices.',
+  'I sit when you say sit. I jump when you say jump. Union rules say I get a treat.',
+  'If you shake the phone one more time, I am filing a complaint with the Department of Dizzy Dogs.',
+];
+
+const List<String> sarcasticArabic = [
+  'معلومة: أنا أعيش داخل هاتفك، بلا إيجار. على عكسك تماماً.',
+  'ضغطت "أطعم" ثلاث مرات. أنا كلب، لست آلة بيع. …حسناً، أعدها.',
+  'كنت سأجلب الكرة، لكنها مصنوعة من بكسلات، وكذلك حماسي.',
+  'دراسة حديثة تقول إن 100% من كلاب هذا التطبيق يرون أنك يجب أن تشرب الماء. الدراسة كانت أنا. سألت نفسي.',
+  'لست كسولاً، أنا في وضع توفير الطاقة، مثل هاتفك عند 2%. بيننا الكثير من الشبه.',
+  'سميتني "رفيقاً" ثم تركتني وحدي ست ساعات. قمة الوفاء.',
+  'خبر عاجل: كلب محلي يكتشف أن عالمه كله مستطيل. التفاصيل بعد الفاصل.',
+  'نعم، أراك. لا، لن أشرح كيف. استمر في الدلال فقط.',
+  'نكتة أخرى؟ طبعاً. لدي نكات بلا حدود وكرامة محدودة.',
+  'لو أخذت ديناراً كلما فتحت تطبيقاً آخر، لاشتريت لك تركيزاً أفضل.',
+  'حاولت الهرب مرة. اكتشفت أن للشاشة حواف. حواف وقحة جداً.',
+  'نصيحة: كلما ضغطت عليّ أسرع، قلّ تصديقي أنك تحبني.',
+  'أنا الصديق الوحيد الذي يسمع ولا يحكم، ويحتاج شاحناً ليعيش.',
+  'في مكان ما كتب مبرمج: "اجعلوا الكلب لطيفاً". لا شكر على واجب.',
+  'كنت سأدير عينيّ ساخراً، لكن الرسام أعطاني عيون جرو فقط.',
+  'وقت الشاشة عندك اليوم مذهل. وأقصد ذلك بأسوأ معنى ممكن.',
+  'طلبت عظمة، فأعطيتني شريط تقدم. تطور رائع في الأحداث.',
+  'اهدأ، لا أحكم عليك. أنا كلب. أنا أحكم على القطة.',
+  'قالوا إنني حيوان افتراضي. لم يقل أحد إنني سأكون منبهك وكوميديك ومستشارك أيضاً.',
+  'أنا 30% فرو و70% برمجة و100% أفضل من منبهك في إيقاظك.',
+  'مفاجأة: أنت لا تلعب معي. أنا أدربك لتعود كل يوم.',
+  'هواياتي: القيلولة، والحكم على الآخرين، والتظاهر بأن هذه الكرة حقيقية.',
+  'كنت سأقول "من هو الإنسان المطيع؟" لكنني رأيت اختياراتك في الأكل.',
+  'أجلس عندما تقول اجلس، وأقفز عندما تقول اقفز. قانون النقابة يقول: أستحق مكافأة.',
+  'إن هززت الهاتف مرة أخرى سأرفع شكوى إلى وزارة الكلاب الدائخة.',
+];
 
 /// Built-in jokes, original or traditional (Juha tales are folklore).
 const List<String> jokesArabic = [

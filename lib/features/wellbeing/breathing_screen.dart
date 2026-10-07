@@ -12,7 +12,9 @@ import '../../l10n/app_localizations.dart';
 import '../../providers/habits_provider.dart';
 import '../../providers/pet_provider.dart';
 import '../../render/dog/dog_brain.dart';
+import '../../render/dog/dog_look.dart';
 import '../../render/dog/dog_stage.dart';
+import '../../render/dog/pet_look.dart';
 import '../../render/pet_2d/pet_emotion.dart';
 
 enum BreathPhase { inhale, holdIn, exhale, holdOut }
@@ -137,6 +139,7 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
     _brain.react('pet');
     // Everything from `ref` before the await: the user may leave meanwhile.
     final habits = ref.read(habitsProvider);
+    unawaited(ref.read(diaryProvider).count('breathe'));
     ref.read(petProvider.notifier).shareHabit(
           'pet',
           xp: 4,
@@ -236,6 +239,8 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
                                 alignment: Alignment.bottomCenter,
                                 child: DogStage(
                                   brain: _brain,
+                                  look: ref.read(petProvider)?.look ??
+                                      DogLook.classic,
                                   world: () => const Offset(0.5, 0),
                                   velocity: () => Offset.zero,
                                   behavior: () => BehaviorType.idle,

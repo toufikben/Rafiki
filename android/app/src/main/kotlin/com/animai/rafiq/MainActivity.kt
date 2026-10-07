@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
+import io.flutter.plugin.common.EventChannel
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
@@ -24,6 +25,22 @@ class MainActivity : FlutterActivity() {
     private val vaultDir = "RafiqModels"
     private val permissionsChannel = "rafiq/permissions"
     private val systemChannel = "rafiq/system"
+    private val senseChannel = "rafiq/sense"
+    private var sense: WorldSense? = null
+    private var systemMethods: MethodChannel? = null
+
+    /// A visit link that opened the app, kept until Flutter asks for it.
+    private var pendingLink: String? = null
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val link = intent.dataString ?: return
+        if (link.startsWith("animai://")) {
+            pendingLink = link
+            systemMethods?.invokeMethod("link", link)
+        }
+    }
     private var pendingActivityResult: MethodChannel.Result? = null
     private val activityRequestCode = 4711
 
@@ -51,13 +68,47 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, systemChannel)
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, senseChannel)
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                    sense?.stop()
+                    sense = WorldSense(this@MainActivity, events).also { it.start() }
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    sense?.stop()
+                    sense = null
+                }
+            })
+        intent?.dataString?.takeIf { it.startsWith("animai://") }?.let { pendingLink = it }
+        systemMethods = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, systemChannel)
+        systemMethods!!
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "takeLink" -> {
+                        result.success(pendingLink)
+                        pendingLink = null
+                    }
+                    "shareText" -> startSafely(
+                        Intent.createChooser(
+                            Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, call.argument<String>("text") ?: "")
+                            },
+                            null,
+                        ),
+                        result,
+                    )
                     // ACTION_DIAL only opens the dialer with the number typed
                     // in; the user presses call. No CALL_PHONE permission.
                     "dial" -> startSafely(
                         Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + (call.argument<String>("number") ?: ""))),
+                        result,
+                    )
+                    "shareImage" -> shareImage(call, result)
+                    "screenTimeToday" -> background(result) { screenTimeToday() }
+                    "openUsageAccess" -> startSafely(
+                        Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS),
                         result,
                     )
                     "openUrl" -> startSafely(
@@ -67,6 +118,71 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /// Minutes the phone was used today (all apps in the foreground), or -1
+    /// when the user has not allowed usage access.
+    private fun screenTimeToday(): Int {
+        val ops = getSystemService(APP_OPS_SERVICE) as android.app.AppOpsManager
+        @Suppress("DEPRECATION")
+        val mode = ops.checkOpNoThrow(
+            android.app.AppOpsManager.OPSTR_GET_USAGE_STATS,
+            android.os.Process.myUid(),
+            packageName,
+        )
+        if (mode != android.app.AppOpsManager.MODE_ALLOWED) return -1
+        val usage = getSystemService(USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
+        val start = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val now = System.currentTimeMillis()
+        // Foreground time per app from today's events; the launcher is not
+        // "using the phone".
+        val launcher = packageManager.resolveActivity(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0,
+        )?.activityInfo?.packageName
+        val events = usage.queryEvents(start, now)
+        val event = android.app.usage.UsageEvents.Event()
+        val open = HashMap<String, Long>()
+        var total = 0L
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            val pkg = event.packageName ?: continue
+            if (pkg == launcher) continue
+            when (event.eventType) {
+                android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED -> open[pkg] = event.timeStamp
+                android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED -> {
+                    val from = open.remove(pkg)
+                    if (from != null) total += event.timeStamp - from
+                }
+            }
+        }
+        for (from in open.values) total += now - from
+        return (total / 60000L).toInt()
+    }
+
+    /// Shares a PNG from the app's cache through the system share sheet.
+    private fun shareImage(call: MethodCall, result: MethodChannel.Result) {
+        try {
+            val path = call.argument<String>("path") ?: return result.success(false)
+            val text = call.argument<String>("text")
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                this, "$packageName.share", File(path),
+            )
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                if (text != null) putExtra(Intent.EXTRA_TEXT, text)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(send, null))
+            result.success(true)
+        } catch (e: Exception) {
+            result.success(false)
+        }
     }
 
     private fun startSafely(intent: Intent, result: MethodChannel.Result) {
@@ -110,6 +226,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        sense?.stop()
+        sense = null
         io.shutdown()
         super.onDestroy()
     }

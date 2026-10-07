@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 
 import '../pet_2d/flat_pet_layout.dart';
+import 'dog_look.dart';
 import 'dog_particles.dart';
 import 'dog_rig.dart';
 
@@ -65,7 +66,7 @@ class DogPainter extends CustomPainter {
     required this.skeleton,
     required this.particles,
     this.layout,
-    this.coat = DogCoat.caramel,
+    this.look = DogLook.classic,
     this.sizeScale = 1.0,
     this.lift = 0,
     super.repaint,
@@ -74,7 +75,10 @@ class DogPainter extends CustomPainter {
   final DogSkeleton skeleton;
   final List<DogParticle> particles;
   final FlatPetLayout? layout;
-  final DogCoat coat;
+
+  /// Coat, marks, ears and outfit of this particular dog.
+  final DogLook look;
+  DogCoat get coat => look.coat;
 
   /// Growth stage scale (a puppy is smaller than an adult).
   final double sizeScale;
@@ -338,6 +342,15 @@ class DogPainter extends CustomPainter {
       _fill,
     );
     canvas.drawCircle(s.shoulder + dir * 10 - up * 10, 17, _fill);
+    // Spots on the back.
+    if (look.marking == DogMarking.backSpots) {
+      _fill.color = look.markColor;
+      final mid = (s.hip + s.shoulder) / 2;
+      canvas.drawOval(
+          Rect.fromCenter(center: mid + up * 12 - dir * 8, width: 26, height: 16), _fill);
+      canvas.drawOval(
+          Rect.fromCenter(center: s.hip + up * 10 + dir * 6, width: 16, height: 11), _fill);
+    }
     // Soft back shade.
     _fill.color = coat.furShade.withValues(alpha: 0.35);
     canvas.drawOval(
@@ -375,7 +388,7 @@ class DogPainter extends CustomPainter {
       Rect.fromCenter(center: Offset.zero, width: 27, height: 6),
       const Radius.circular(3),
     );
-    _fill.color = coat.collar;
+    _fill.color = look.outfit.collarColor;
     canvas.drawRRect(band, _fill);
     _stroke
       ..color = coat.outline
@@ -383,19 +396,86 @@ class DogPainter extends CustomPainter {
     canvas.drawRRect(band, _stroke);
     canvas.restore();
     final tag = collarCenter + Offset(math.cos(angle - math.pi / 2) * -2, 7);
-    _fill.color = coat.tag;
-    canvas.drawCircle(tag, 3.6, _fill);
-    _stroke.strokeWidth = 1.2;
-    canvas.drawCircle(tag, 3.6, _stroke);
+    switch (look.outfit.neck) {
+      case DogNeckwear.bandana:
+        // A folded triangle hanging from the collar.
+        final p = Path()
+          ..moveTo(collarCenter.dx - 13, collarCenter.dy + 1)
+          ..lineTo(collarCenter.dx + 13, collarCenter.dy + 3)
+          ..lineTo(collarCenter.dx + 3, collarCenter.dy + 19)
+          ..close();
+        _fill.color = const Color(0xFFE5484D);
+        canvas.drawPath(p, _fill);
+        _fill.color = const Color(0xCCFFFFFF);
+        for (final d in const [Offset(-4, 5), Offset(4, 6), Offset(1, 12)]) {
+          canvas.drawCircle(collarCenter + d, 1.6, _fill);
+        }
+        _stroke
+          ..color = coat.outline
+          ..strokeWidth = 1.4;
+        canvas.drawPath(p, _stroke);
+      case DogNeckwear.bowtie:
+        final c = collarCenter + const Offset(2, 5);
+        final bow = Path()
+          ..moveTo(c.dx, c.dy)
+          ..lineTo(c.dx - 10, c.dy - 6)
+          ..lineTo(c.dx - 10, c.dy + 6)
+          ..close()
+          ..moveTo(c.dx, c.dy)
+          ..lineTo(c.dx + 10, c.dy - 6)
+          ..lineTo(c.dx + 10, c.dy + 6)
+          ..close();
+        _fill.color = const Color(0xFF3E8BFF);
+        canvas.drawPath(bow, _fill);
+        _stroke
+          ..color = coat.outline
+          ..strokeWidth = 1.4;
+        canvas.drawPath(bow, _stroke);
+        _fill.color = const Color(0xFF2B6BD6);
+        canvas.drawCircle(c, 3, _fill);
+      case DogNeckwear.scarf:
+        canvas.save();
+        canvas.translate(collarCenter.dx, collarCenter.dy);
+        canvas.rotate(angle);
+        final wrap = RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset.zero, width: 31, height: 11),
+          const Radius.circular(5),
+        );
+        _fill.color = const Color(0xFF2FBF71);
+        canvas.drawRRect(wrap, _fill);
+        _fill.color = const Color(0xFFFFFFFF).withValues(alpha: 0.5);
+        for (var i = -1; i <= 1; i++) {
+          canvas.drawRect(Rect.fromCenter(center: Offset(i * 9.0, 0), width: 3, height: 11), _fill);
+        }
+        _stroke
+          ..color = coat.outline
+          ..strokeWidth = 1.4;
+        canvas.drawRRect(wrap, _stroke);
+        canvas.restore();
+        // The loose end hangs down the chest.
+        final tail = RRect.fromRectAndRadius(
+          Rect.fromLTWH(collarCenter.dx - 2, collarCenter.dy + 2, 9, 18),
+          const Radius.circular(3),
+        );
+        _fill.color = const Color(0xFF27A862);
+        canvas.drawRRect(tail, _fill);
+        canvas.drawRRect(tail, _stroke);
+      case DogNeckwear.none:
+        _fill.color = coat.tag;
+        canvas.drawCircle(tag, 3.6, _fill);
+        _stroke.strokeWidth = 1.2;
+        canvas.drawCircle(tag, 3.6, _stroke);
+    }
   }
 
   void _drawEar(Canvas canvas, Offset root, double angle, double r,
       {required bool far}) {
     canvas.save();
     canvas.translate(root.dx, root.dy);
-    canvas.rotate(angle);
-    final len = r * 1.25;
-    final w = r * 0.62;
+    // Perky ears stand up and lean back instead of hanging.
+    canvas.rotate(look.perkyEars ? angle * 0.5 + math.pi * 0.92 : angle);
+    final len = look.perkyEars ? r * 0.95 : r * 1.25;
+    final w = look.perkyEars ? r * 0.7 : r * 0.62;
     final ear = Path()
       ..moveTo(-w * 0.45, 0)
       ..cubicTo(-w * 0.8, len * 0.45, -w * 0.55, len, 0, len)
@@ -447,6 +527,33 @@ class DogPainter extends CustomPainter {
       ),
       _fill,
     );
+    // Marks on the face, clipped to the skull.
+    if (look.marking == DogMarking.eyePatch || look.marking == DogMarking.blaze) {
+      canvas.save();
+      canvas.clipPath(Path()..addOval(skull));
+      if (look.marking == DogMarking.eyePatch) {
+        _fill.color = look.markColor;
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(_lerp(r * 0.38, -r * 0.42, t), -r * 0.12),
+            width: r * 0.85,
+            height: r * 0.78,
+          ),
+          _fill,
+        );
+      } else {
+        _fill.color = coat.cream;
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(_lerp(r * 0.7, 0, t), -r * 0.45),
+            width: r * 0.32,
+            height: r * 0.9,
+          ),
+          _fill,
+        );
+      }
+      canvas.restore();
+    }
 
     // Muzzle.
     final muzzleCenter = Offset(_lerp(r * 0.95, 0, t), _lerp(r * 0.38, r * 0.45, t));
@@ -565,6 +672,127 @@ class DogPainter extends CustomPainter {
     final nearEarRoot = Offset(_lerp(-r * 0.35, -r * 0.78, t), -r * 0.6);
     _drawEar(canvas, nearEarRoot, _lerp(0.25, 0.12, t) + s.earNear * 0.8, r, far: false);
 
+    _drawGlasses(canvas, nearEye, farEye, eyeR, t);
+    _drawHat(canvas, r, t);
+
+    canvas.restore();
+  }
+
+  void _drawGlasses(Canvas canvas, Offset near, Offset far, double eyeR, double t) {
+    final g = look.outfit.glasses;
+    if (g == DogGlasses.none) return;
+    final lens = eyeR * 1.35;
+    final dark = g == DogGlasses.sunglasses;
+    _stroke
+      ..color = dark ? const Color(0xFF111111) : const Color(0xFF3A2A20)
+      ..strokeWidth = 2.0;
+    _fill.color = dark ? const Color(0xE6151515) : const Color(0x33BFE6FF);
+    final farLens = lens * _lerp(0.55, 1.0, t);
+    for (final (c, rr) in [(far, farLens), (near, lens)]) {
+      if (dark) {
+        canvas.drawRRect(
+            RRect.fromRectAndRadius(
+                Rect.fromCenter(center: c, width: rr * 2.1, height: rr * 1.5),
+                Radius.circular(rr * 0.6)),
+            _fill);
+      } else {
+        canvas.drawCircle(c, rr, _fill);
+        canvas.drawCircle(c, rr, _stroke);
+      }
+    }
+    canvas.drawLine(near + Offset(lens * 0.9, 0), far - Offset(farLens * 0.9, 0), _stroke);
+    if (dark) {
+      _fill.color = const Color(0x66FFFFFF);
+      canvas.drawOval(
+          Rect.fromCenter(center: near + Offset(-lens * 0.35, -lens * 0.3), width: lens * 0.6, height: lens * 0.25),
+          _fill);
+    }
+  }
+
+  void _drawHat(Canvas canvas, double r, double t) {
+    final hat = look.outfit.hat;
+    if (hat == DogHat.none) return;
+    canvas.save();
+    // Sits on the crown of the skull, tipped a little toward the face.
+    canvas.translate(_lerp(r * 0.15, 0, t), -r * 0.82);
+    canvas.rotate(_lerp(0.18, 0.0, t));
+    _stroke
+      ..color = coat.outline
+      ..strokeWidth = 1.6;
+    switch (hat) {
+      case DogHat.party:
+        final cone = Path()
+          ..moveTo(-r * 0.55, 0)
+          ..lineTo(r * 0.55, 0)
+          ..lineTo(r * 0.05, -r * 1.35)
+          ..close();
+        _fill.color = const Color(0xFFB36BFF);
+        canvas.drawPath(cone, _fill);
+        canvas.save();
+        canvas.clipPath(cone);
+        _fill.color = const Color(0xFFFFC94A);
+        for (var i = 0; i < 3; i++) {
+          canvas.drawRect(Rect.fromLTWH(-r, -r * (0.3 + i * 0.4), r * 2, r * 0.13), _fill);
+        }
+        canvas.restore();
+        canvas.drawPath(cone, _stroke);
+        _fill.color = const Color(0xFFFF6B8A);
+        canvas.drawCircle(Offset(r * 0.05, -r * 1.38), r * 0.16, _fill);
+      case DogHat.crown:
+        final crown = Path()
+          ..moveTo(-r * 0.6, 0)
+          ..lineTo(-r * 0.6, -r * 0.55)
+          ..lineTo(-r * 0.3, -r * 0.3)
+          ..lineTo(0, -r * 0.7)
+          ..lineTo(r * 0.3, -r * 0.3)
+          ..lineTo(r * 0.6, -r * 0.55)
+          ..lineTo(r * 0.6, 0)
+          ..close();
+        _fill.color = const Color(0xFFFFC94A);
+        canvas.drawPath(crown, _fill);
+        canvas.drawPath(crown, _stroke);
+        _fill.color = const Color(0xFFE5484D);
+        canvas.drawCircle(Offset(0, -r * 0.2), r * 0.1, _fill);
+        _fill.color = const Color(0xFF3E8BFF);
+        canvas.drawCircle(Offset(-r * 0.38, -r * 0.15), r * 0.07, _fill);
+        canvas.drawCircle(Offset(r * 0.38, -r * 0.15), r * 0.07, _fill);
+      case DogHat.beanie:
+        final dome = Rect.fromCenter(center: Offset(0, -r * 0.05), width: r * 1.5, height: r * 1.1);
+        _fill.color = const Color(0xFFE5484D);
+        canvas.drawArc(dome, math.pi, math.pi, true, _fill);
+        canvas.drawArc(dome, math.pi, math.pi, true, _stroke);
+        final band = RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset(0, -r * 0.02), width: r * 1.6, height: r * 0.32),
+            Radius.circular(r * 0.12));
+        _fill.color = const Color(0xFFF7F3EE);
+        canvas.drawRRect(band, _fill);
+        canvas.drawRRect(band, _stroke);
+        canvas.drawCircle(Offset(0, -r * 0.65), r * 0.2, _fill);
+        canvas.drawCircle(Offset(0, -r * 0.65), r * 0.2, _stroke);
+      case DogHat.cap:
+        final dome = Rect.fromCenter(center: Offset.zero, width: r * 1.45, height: r * 1.0);
+        _fill.color = const Color(0xFF3E8BFF);
+        canvas.drawArc(dome, math.pi, math.pi, true, _fill);
+        canvas.drawArc(dome, math.pi, math.pi, true, _stroke);
+        // The visor points where the dog looks.
+        final visor = Path()
+          ..moveTo(_lerp(r * 0.2, -r * 0.5, t), 0)
+          ..quadraticBezierTo(_lerp(r * 1.1, 0, t), _lerp(r * 0.05, r * 0.2, t), _lerp(r * 1.2, r * 0.5, t), 0)
+          ..close();
+        _fill.color = const Color(0xFF2B6BD6);
+        canvas.drawPath(visor, _fill);
+        canvas.drawPath(visor, _stroke);
+      case DogHat.flower:
+        for (var i = 0; i < 5; i++) {
+          final a = i * math.pi * 2 / 5;
+          _fill.color = const Color(0xFFFF8FC7);
+          canvas.drawCircle(Offset(math.cos(a) * r * 0.22, -r * 0.1 + math.sin(a) * r * 0.22), r * 0.16, _fill);
+        }
+        _fill.color = const Color(0xFFFFC94A);
+        canvas.drawCircle(Offset(0, -r * 0.1), r * 0.13, _fill);
+      case DogHat.none:
+        break;
+    }
     canvas.restore();
   }
 

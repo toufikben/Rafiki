@@ -13,6 +13,7 @@ import '../../render/pet_2d/floating_pet_view.dart';
 import '../../render/pet_2d/pet_speech_bubble.dart';
 import '../../services/pet_snapshot.dart';
 import '../../services/remark_ticker.dart';
+import '../../wellbeing/screen_session.dart';
 
 /// The whole of the floating window: the pet, its words, and the language the
 /// user chose. It lives here rather than in main.dart because the overlay runs
@@ -159,10 +160,24 @@ class _SpeakingPetState extends State<_SpeakingPet> {
     interval: const Duration(seconds: 45),
   );
 
+  final ScreenSession _session = ScreenSession();
+  Timer? _sessionTimer;
+
   @override
   void initState() {
     super.initState();
     _remarks.start();
+    // A long stretch on the phone: the pet suggests resting the eyes.
+    _sessionTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      final now = DateTime.now();
+      if (!_session.tick(now) || !mounted) return;
+      final l10n = AppLocalizations.of(context);
+      if (l10n == null) return;
+      _speech.say(
+        l10n.screenBreak(widget.pet.name, _session.minutesAt(now)),
+        seconds: 7,
+      );
+    });
   }
 
   /// The stamp has no settings screen of its own, so the words come from the
@@ -181,6 +196,7 @@ class _SpeakingPetState extends State<_SpeakingPet> {
 
   @override
   void dispose() {
+    _sessionTimer?.cancel();
     _remarks.stop();
     _speech.dispose();
     super.dispose();

@@ -914,5 +914,451 @@
     }
   },
   "gratitudeThanks": "Thank you",
-  "floatingPetOnLeave": "Your pet will join you on screen when you leave the app."
+  "floatingPetOnLeave": "Your pet will join you on screen when you leave the app.",
+  "chatHandsFree": "Hands-free conversation",
+  "chatSuggestRiddle": "Give me a riddle",
+  "wardrobeTitle": "{name}'s wardrobe",
+  "@wardrobeTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "wardrobeCoat": "Coat",
+  "wardrobeMarks": "Marks",
+  "wardrobeEars": "Ears",
+  "wardrobeHats": "Hats",
+  "wardrobeNeck": "Around the neck",
+  "wardrobeGlasses": "Glasses",
+  "wardrobeCollar": "Collar colour",
+  "wardrobeNone": "None",
+  "wardrobeHint": "Play together to unlock more: {count} moments shared so far.",
+  "@wardrobeHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coatCaramel": "Caramel",
+  "coatChocolate": "Chocolate",
+  "coatSnow": "Snow",
+  "coatMidnight": "Midnight",
+  "coatGolden": "Golden",
+  "coatAsh": "Ash",
+  "markEyePatch": "Eye patch",
+  "markSpots": "Spots",
+  "markBlaze": "Blaze",
+  "earsFloppy": "Floppy",
+  "earsPerky": "Perky",
+  "hatParty": "Party hat",
+  "hatCrown": "Crown",
+  "hatBeanie": "Winter beanie",
+  "hatCap": "Cap",
+  "hatFlower": "Flower",
+  "neckBandana": "Bandana",
+  "neckBowtie": "Bow tie",
+  "neckScarf": "Scarf",
+  "glassesRound": "Round glasses",
+  "glassesSun": "Sunglasses",
+  "unlockPremium": "AnimAi+",
+  "unlockStage": "at {stage}",
+  "@unlockStage": {
+    "placeholders": {
+      "stage": {}
+    }
+  },
+  "unlockInteractions": "after {count} moments together",
+  "@unlockInteractions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "senseDizzy": "Whoa whoa whoa! {name} is so dizzy… {gender, select, f{she} other{he}} sees three of you! 😵‍💫",
+  "@senseDizzy": {
+    "placeholders": {
+      "name": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "senseDark": "{name}: It got dark… is it bedtime? *yawn*",
+  "@senseDark": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "senseLight": "{name}: Hey! Who turned on the light? 👀",
+  "@senseLight": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "senseCharging": "{name}: Yum, electricity snacks for the phone! ⚡",
+  "@senseCharging": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "senseBatteryLow": "{name}: The phone is at {level}%… we both need a recharge 🔋",
+  "@senseBatteryLow": {
+    "placeholders": {
+      "name": {},
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "senseMusic": "{name} hears music… dance time! 🎶",
+  "@senseMusic": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "trickTrain": "Teach a trick by voice (hold: trick book)",
+  "trickHint": "{name}: Say a command like \"sit\" or \"jump\"! I'm listening 👂",
+  "@trickHint": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "trickUnknown": "{name}: \"{heard}\"? I haven't learned that one yet 🤔",
+  "@trickUnknown": {
+    "placeholders": {
+      "name": {},
+      "heard": {}
+    }
+  },
+  "trickConfused": "{name}: I'm trying to understand… try again!",
+  "@trickConfused": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "trickDone": "{name}: Did I do it right? Pat me if I did! 🐾",
+  "@trickDone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "trickPraised": "{name}: Yay! I'll remember that! 💛",
+  "@trickPraised": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "trickMastered": "{name} has mastered \"{trick}\"! 🏆",
+  "@trickMastered": {
+    "placeholders": {
+      "name": {},
+      "trick": {}
+    }
+  },
+  "trickBookTitle": "Trick book",
+  "trickBookHelp": "Tap the mic and say the command. Pat or stroke the dog right after it gets it right: that's how it learns.",
+  "trickSit": "Sit",
+  "trickLieDown": "Lie down",
+  "trickPaw": "Paw",
+  "trickSpin": "Spin",
+  "trickSpeak": "Speak",
+  "trickJump": "Jump",
+  "diaryTitle": "{name}'s diary",
+  "@diaryTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "diaryCardDesc": "Every day {name} writes a page about your day together.",
+  "@diaryCardDesc": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "diaryWrite": "Write today's page",
+  "diaryRewrite": "Rewrite today",
+  "diaryEmpty": "No pages yet. Spend some time with {name}, then ask for today's page!",
+  "@diaryEmpty": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "diaryShare": "Share",
+  "diaryShareLine": "Written by my pet in AnimAi 🐾",
+  "alarmCardTitle": "Wake up with your pet",
+  "alarmCardDesc": "{name} barks and jumps until you give five pats. No more endless snoozing!",
+  "@alarmCardDesc": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "alarmTry": "Try it now",
+  "alarmTitle": "{name} is waking you up! ⏰",
+  "@alarmTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "alarmBody": "Good morning! Come and pat me 🐾",
+  "alarmPatToStop": "Pat {name} {count} more times to wake up",
+  "@alarmPatToStop": {
+    "placeholders": {
+      "name": {},
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alarmSnooze": "Snooze 9 min",
+  "alarmGoodMorning": "Good morning! ☀️ {name} is so happy you're up!",
+  "@alarmGoodMorning": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "alarmTasksToday": "You have {count} things to do today. You've got this!",
+  "@alarmTasksToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alarmStartDay": "Start my day",
+  "storyTitle": "A bedtime story with {name}",
+  "@storyTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "storyGoodNight": "Good night… 🌙",
+  "screenBreak": "{name}: We've been on the phone for {minutes} minutes… shall we rest our eyes for a moment? 👀",
+  "@screenBreak": {
+    "placeholders": {
+      "name": {},
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "screenTitle": "Screen time",
+  "screenDesc": "Let {name} see how long you use your phone each day, to remind you to take breaks. Allow usage access for AnimAi.",
+  "@screenDesc": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "screenAllow": "Allow in Settings",
+  "screenToday": "Today: {hours} h {minutes} min",
+  "@screenToday": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "screenLow": "{name}: Nice balance today! 🌿",
+  "@screenLow": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "screenMid": "{name}: How about a little walk together? 🐾",
+  "@screenMid": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "screenHigh": "{name}: That's a lot of screen today… let's put the phone down for a bit 💛",
+  "@screenHigh": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "kidsMode": "Kids mode",
+  "kidsModeDesc": "Parent PIN for settings, no ads or purchases, a simple safe chat and an optional daily play limit.",
+  "kidsModeOnNoLimit": "On · no daily limit",
+  "kidsModeOn": "On · {limit} min a day ({used} used today)",
+  "@kidsModeOn": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      },
+      "used": {
+        "type": "int"
+      }
+    }
+  },
+  "kidsLimitTitle": "Daily play time",
+  "kidsNoLimit": "No limit",
+  "kidsMinutes": "{minutes} minutes",
+  "@kidsMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "kidsResting": "{name} is sleeping now. Playtime is over for today: see you tomorrow! 🌙",
+  "@kidsResting": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "kidsMoreTime": "Parent: 15 more minutes",
+  "pinCreate": "Create a parent PIN",
+  "pinForParents": "Parent PIN",
+  "pinEnter": "4-digit PIN",
+  "pinRepeat": "Repeat the PIN",
+  "pinMismatch": "The PINs don't match",
+  "pinWrong": "Wrong PIN",
+  "learnTitle": "Learn words with {name}",
+  "@learnTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "learnCardDesc": "A picture game: learn English or Arabic words while {name} cheers you on.",
+  "@learnCardDesc": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "learnLanguage": "Learn:",
+  "learnListen": "Listen",
+  "learnAnimals": "Animals",
+  "learnFruits": "Fruits",
+  "learnColors": "Colours",
+  "learnHome": "Home",
+  "learnNumbers": "Numbers",
+  "playTitle": "Play-dates",
+  "playCardDesc": "Invite a friend's dog to play with {name}, no internet needed.",
+  "@playCardDesc": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "playIntro": "Let a friend scan {name}'s code with their phone camera, or send it in any chat. Paste their code below and their dog comes to play!",
+  "@playIntro": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "playScanHint": "Scan with the phone camera to visit",
+  "playShareCode": "Send code",
+  "playCopyCode": "Copy code",
+  "playCopied": "Code copied",
+  "playShareText": "{name} wants to play with your dog in AnimAi! 🐾 Open this link on your phone: {link}",
+  "@playShareText": {
+    "placeholders": {
+      "name": {},
+      "link": {}
+    }
+  },
+  "playVisitTitle": "A friend's code",
+  "playPasteHint": "Paste the code or link here",
+  "playCodeInvalid": "This doesn't look like a dog code",
+  "playFriends": "Friends",
+  "playVisits": "{count} play-dates",
+  "@playVisits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playAgain": "Play again",
+  "playSceneTitle": "{mine} & {friend}",
+  "@playSceneTitle": {
+    "placeholders": {
+      "mine": {},
+      "friend": {}
+    }
+  },
+  "playPlaying": "Playing together! 🐾",
+  "playFriendsNow": "Best friends! 💛",
+  "playNewFriend": "{name} is a new friend! +15 XP",
+  "@playNewFriend": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "playWelcomeBack": "{name} again! Play-date number {count}",
+  "@playWelcomeBack": {
+    "placeholders": {
+      "name": {},
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "personalityLine": "{name} is {trait}",
+  "@personalityLine": {
+    "placeholders": {
+      "name": {},
+      "trait": {}
+    }
+  },
+  "traitPlayful": "playful 🎾",
+  "traitShy": "a little shy 🙈",
+  "traitLazy": "lazy and cuddly 😴",
+  "traitCurious": "curious 🔍",
+  "traitCheeky": "cheeky 😜",
+  "anotherPuppy": "Show me another puppy",
+  "levelGrowsIn": "{stage} · grows up in {days} days",
+  "@levelGrowsIn": {
+    "placeholders": {
+      "stage": {},
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "voiceCallToggle": "Call by name",
+  "voiceCallHint": "{name}: Call my name, then tell me what to do! Like \"{name}, jump!\" 👂",
+  "@voiceCallHint": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "voiceYes": "{name}: Yes? I'm listening 👂",
+  "@voiceYes": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "voiceLove": "{name}: I love you more! 💛",
+  "@voiceLove": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "voiceComing": "{name}: Coming! 🐾",
+  "@voiceComing": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "voiceSleepy": "{name}: Nap time… *yawn*",
+  "@voiceSleepy": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "voiceHello": "{name}: Hi hi hi! 🐶",
+  "@voiceHello": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "trickRollOver": "Roll over",
+  "jokeStyle": "Joke style",
+  "jokeKids": "For kids: sweet and silly",
+  "jokeWitty": "Witty: clever wordplay for grown-ups",
+  "jokeSarcastic": "Sarcastic: bold, cheeky, breaks the fourth wall",
+  "jokeKidsForced": "Kids mode keeps jokes for kids"
 }

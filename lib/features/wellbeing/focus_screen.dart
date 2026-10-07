@@ -9,7 +9,9 @@ import '../../l10n/app_localizations.dart';
 import '../../providers/habits_provider.dart';
 import '../../providers/pet_provider.dart';
 import '../../render/dog/dog_brain.dart';
+import '../../render/dog/dog_look.dart';
 import '../../render/dog/dog_stage.dart';
+import '../../render/dog/pet_look.dart';
 
 /// A focus session: the pet naps beside the user until the timer ends.
 /// Leaving the app ends the session early, and the pet notices.
@@ -147,6 +149,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                 child: IgnorePointer(
                   child: DogStage(
                     brain: _brain,
+                    look: ref.read(petProvider)?.look ?? DogLook.classic,
                     world: () => const Offset(0.5, 0.2),
                     velocity: () => Offset.zero,
                     behavior: () => _finished ? BehaviorType.celebrating : BehaviorType.sleeping,

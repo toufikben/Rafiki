@@ -469,7 +469,32 @@ class PetNotifier extends StateNotifier<PetState?> {
 
   bool _creating = false;
 
-  Future<void> createPet(String name, String species, {String gender = 'm'}) async {
+  /// Personality traits a new pet can be born with.
+  static const List<String> personalities = [
+    'playful',
+    'shy',
+    'lazy',
+    'curious',
+    'cheeky',
+  ];
+
+  /// Changes how the dog looks (wardrobe): coat/marks/ears JSON and outfit.
+  void setLook({String? lookJson, String? outfitJson}) {
+    final pet = state;
+    if (pet == null) return;
+    if (lookJson != null) pet.lookJson = lookJson;
+    if (outfitJson != null) pet.outfitJson = outfitJson;
+    state = pet.clone();
+    unawaited(_persist(pet));
+  }
+
+  Future<void> createPet(
+    String name,
+    String species, {
+    String gender = 'm',
+    int? lookSeed,
+    String? personality,
+  }) async {
     // A double tap on "Start" must not create two pets.
     if (_creating || state != null) return;
     _creating = true;
@@ -487,6 +512,13 @@ class PetNotifier extends StateNotifier<PetState?> {
         ..lastUpdated = now
         ..posX = BehaviorEngine.worldWidth / 2
         ..posY = BehaviorEngine.worldHeight * 0.6;
+      // Every new dog is one of a kind: its own coat, marks, ears and
+      // character.
+      final rng = math.Random();
+      pet
+        ..lookSeed = lookSeed ?? 1 + rng.nextInt(1 << 30)
+        ..personality =
+            personality ?? personalities[rng.nextInt(personalities.length)];
 
       if (PurchaseService.isPremium) {
         pet.isPremium = true;

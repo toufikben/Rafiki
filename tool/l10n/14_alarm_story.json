@@ -1,0 +1,73 @@
+{
+  "alarmCardTitle": {
+    "en": "Wake up with your pet",
+    "ar": "استيقظ مع رفيقك"
+  },
+  "alarmCardDesc": {
+    "en": "{name} barks and jumps until you give five pats. No more endless snoozing!",
+    "ar": "رفيقك {name} يبقى ينبح ويقفز حتى تربّت عليه خمس مرات. وداعاً للنوم الطويل!",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "alarmTry": {
+    "en": "Try it now",
+    "ar": "جرّبه الآن"
+  },
+  "alarmTitle": {
+    "en": "{name} is waking you up! ⏰",
+    "ar": "{name}: حان وقت الاستيقاظ! ⏰",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "alarmBody": {
+    "en": "Good morning! Come and pat me 🐾",
+    "ar": "صباح الخير! تعال وربّت عليّ 🐾"
+  },
+  "alarmPatToStop": {
+    "en": "Pat {name} {count} more times to wake up",
+    "ar": "ربّت على {name} {count} مرات أخرى لتستيقظ",
+    "placeholders": {
+      "name": {},
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alarmSnooze": {
+    "en": "Snooze 9 min",
+    "ar": "غفوة 9 دقائق"
+  },
+  "alarmGoodMorning": {
+    "en": "Good morning! ☀️ {name} is so happy you're up!",
+    "ar": "صباح الخير! ☀️ {name} في غاية السعادة لأنك استيقظت!",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "alarmTasksToday": {
+    "en": "You have {count} things to do today. You've got this!",
+    "ar": "لديك {count} من المهام اليوم. أنت قادر عليها!",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alarmStartDay": {
+    "en": "Start my day",
+    "ar": "لنبدأ يومنا"
+  },
+  "storyTitle": {
+    "en": "A bedtime story with {name}",
+    "ar": "قصة قبل النوم مع {name}",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "storyGoodNight": {
+    "en": "Good night… 🌙",
+    "ar": "تصبح على خير… 🌙"
+  }
+}

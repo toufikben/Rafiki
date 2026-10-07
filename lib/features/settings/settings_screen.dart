@@ -5,7 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import '../../core/kids_mode.dart';
 import '../../core/models/app_settings.dart';
+import '../kids/parent_pin.dart';
+import '../learn/learn_screen.dart';
+import '../social/play_date_screens.dart';
 import '../../core/utils/app_locale.dart';
 import '../../data/database.dart';
 import '../../l10n/app_localizations.dart';
@@ -25,7 +29,7 @@ import 'legal_information_screen.dart';
 const _buildTag = String.fromEnvironment('RAFIQ_BUILD_TAG', defaultValue: 'dev');
 
 /// App version, injected by CI from pubspec.yaml (`--dart-define=RAFIQ_APP_VERSION`).
-const _appVersion = String.fromEnvironment('RAFIQ_APP_VERSION', defaultValue: '2.1.0');
+const _appVersion = String.fromEnvironment('RAFIQ_APP_VERSION', defaultValue: '3.0.0');
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key, this.openBrain = false});
@@ -73,6 +77,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       if (!mounted) return;
       setState(() {
         if (!_soundTouched) _soundEnabled = settings.soundEnabled;
+        _jokeLevel = settings.jokeLevel;
         _ramadan = settings.ramadanMode;
       });
     } catch (error) {
@@ -188,6 +193,81 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     }
   }
 
+  String _jokeLevel = 'kids';
+
+  String _jokeLabel(AppLocalizations l10n, String level) => switch (level) {
+        'sarcastic' => l10n.jokeSarcastic,
+        'witty' => l10n.jokeWitty,
+        _ => l10n.jokeKids,
+      };
+
+  Future<void> _chooseJokeLevel() async {
+    final l10n = AppLocalizations.of(context)!;
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(l10n.jokeStyle),
+        children: [
+          for (final level in const ['kids', 'witty', 'sarcastic'])
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, level),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Icon(
+                      level == _jokeLevel
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_unchecked,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(_jokeLabel(l10n, level))),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (picked == null) return;
+    setState(() => _jokeLevel = picked);
+    await _update((s) => s.jokeLevel = picked);
+  }
+
+  Future<void> _toggleKids(bool on) async {
+    final l10n = AppLocalizations.of(context)!;
+    final kids = ref.read(kidsModeProvider);
+    if (on) {
+      final pin = await askParentPin(context, title: l10n.pinCreate, confirm: true);
+      if (pin == null || !mounted) return;
+      final limit = await showDialog<int>(
+        context: context,
+        builder: (ctx) => SimpleDialog(
+          title: Text(l10n.kidsLimitTitle),
+          children: [
+            for (final m in const [0, 30, 60, 90, 120])
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(ctx, m),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(m == 0 ? l10n.kidsNoLimit : l10n.kidsMinutes(m)),
+                ),
+              ),
+          ],
+        ),
+      );
+      if (limit == null) return;
+      await kids.enable(pin: pin, limitMinutes: limit);
+    } else {
+      final pin = await askParentPin(context, title: l10n.pinForParents);
+      if (pin == null || !mounted) return;
+      if (!await kids.disable(pin) && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.pinWrong)));
+      }
+    }
+  }
+
   Future<void> _privacyChoices() async {
     // Forget the stored consent so the form appears on next launch.
     try {
@@ -223,6 +303,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       await notifier.ai.memory.clear();
       await ref.read(habitsProvider).clear();
       await ref.read(plannerProvider).clear();
+      await ref.read(trickProvider).clear();
+      await ref.read(diaryProvider).clear();
+      await ref.read(learnGameProvider).clear();
+      await ref.read(friendsProvider).clear();
       await notifier.ai.jokes.clear();
       await notifier.deleteAllData();
       if (context.mounted) {
@@ -257,6 +341,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             subtitle: Text(l10n.localAiModelDesc),
             onTap: _openBrain,
           ),
+          ListTile(
+            leading: const Icon(Icons.theater_comedy_rounded, color: Color(0xFFFFC94A)),
+            title: Text(l10n.jokeStyle),
+            subtitle: Text(ref.read(kidsModeProvider).enabled
+                ? l10n.jokeKidsForced
+                : _jokeLabel(l10n, _jokeLevel)),
+            onTap: ref.read(kidsModeProvider).enabled ? null : _chooseJokeLevel,
+          ),
+          Consumer(builder: (context, ref, _) {
+            final kids = ref.watch(kidsModeProvider);
+            return SwitchListTile(
+              secondary: const Icon(Icons.child_care_rounded, color: Color(0xFF9BE15D)),
+              title: Text(l10n.kidsMode),
+              subtitle: Text(!kids.enabled
+                  ? l10n.kidsModeDesc
+                  : kids.limitMinutes == 0
+                      ? l10n.kidsModeOnNoLimit
+                      : l10n.kidsModeOn(kids.limitMinutes, kids.minutesToday)),
+              value: kids.enabled,
+              onChanged: _toggleKids,
+            );
+          }),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.edit_outlined),

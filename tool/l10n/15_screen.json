@@ -1,0 +1,60 @@
+{
+  "screenBreak": {
+    "en": "{name}: We've been on the phone for {minutes} minutes… shall we rest our eyes for a moment? 👀",
+    "ar": "{name}: لنا {minutes} دقيقة على الهاتف… ما رأيك أن نريح أعيننا قليلاً؟ 👀",
+    "placeholders": {
+      "name": {},
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "screenTitle": {
+    "en": "Screen time",
+    "ar": "وقت الشاشة"
+  },
+  "screenDesc": {
+    "en": "Let {name} see how long you use your phone each day, to remind you to take breaks. Allow usage access for AnimAi.",
+    "ar": "اسمح لـ {name} بأن يرى كم تستعمل هاتفك كل يوم ليذكّرك بأخذ استراحات. يلزم السماح لتطبيق AnimAi بالوصول إلى بيانات الاستخدام.",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "screenAllow": {
+    "en": "Allow in Settings",
+    "ar": "اسمح من الإعدادات"
+  },
+  "screenToday": {
+    "en": "Today: {hours} h {minutes} min",
+    "ar": "اليوم: {hours} س {minutes} د",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "screenLow": {
+    "en": "{name}: Nice balance today! 🌿",
+    "ar": "{name}: توازن جميل اليوم! 🌿",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "screenMid": {
+    "en": "{name}: How about a little walk together? 🐾",
+    "ar": "{name}: ما رأيك بنزهة قصيرة معاً؟ 🐾",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "screenHigh": {
+    "en": "{name}: That's a lot of screen today… let's put the phone down for a bit 💛",
+    "ar": "{name}: الكثير من الشاشة اليوم… لنضع الهاتف جانباً قليلاً 💛",
+    "placeholders": {
+      "name": {}
+    }
+  }
+}
