@@ -67,14 +67,24 @@ class VoiceCommands {
   }
 
   /// Whether [sentence] contains [name] (by sound), word by word.
+  ///
+  /// Recognisers often mishear a pet's name by one sound ("Rafiq" comes
+  /// back as "Rafi", "Refik", "رفيج"), so for names of three or more
+  /// consonants one sound may differ, as long as the first one matches.
   static bool mentions(String sentence, String name) {
     final target = soundKey(name);
     if (target.isEmpty) return false;
     final words = JokeBook.normalize(sentence).split(' ');
+    bool close(String w) {
+      final k = soundKey(w);
+      if (k == target) return true;
+      return target.length >= 3 && k.isNotEmpty && k[0] == target[0] && _distance(k, target) <= 1;
+    }
+
     for (var i = 0; i < words.length; i++) {
       // "يا رفيق", "ورفيق": strip a stuck-on "و" or "يا".
       for (final w in [words[i], words[i].replaceFirst(RegExp('^(و|يا)'), '')]) {
-        if (soundKey(w) == target) return true;
+        if (close(w)) return true;
       }
       // A two-word name ("Abu Rafiq") spoken as two words.
       if (i + 1 < words.length && soundKey('${words[i]}${words[i + 1]}') == target) {
@@ -82,6 +92,20 @@ class VoiceCommands {
       }
     }
     return false;
+  }
+
+  /// Levenshtein distance between two short strings.
+  static int _distance(String a, String b) {
+    var prev = List<int>.generate(b.length + 1, (i) => i);
+    for (var i = 1; i <= a.length; i++) {
+      final cur = List<int>.filled(b.length + 1, 0)..[0] = i;
+      for (var j = 1; j <= b.length; j++) {
+        final cost = a[i - 1] == b[j - 1] ? 0 : 1;
+        cur[j] = [prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost].reduce((x, y) => x < y ? x : y);
+      }
+      prev = cur;
+    }
+    return prev[b.length];
   }
 
   static final Map<VoiceIntent, RegExp> _intents = {

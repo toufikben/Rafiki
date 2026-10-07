@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -30,6 +31,39 @@ class VoiceService {
   /// 0..1 microphone level while listening, for the UI to pulse with.
   final ValueNotifier<double> level = ValueNotifier<double>(0);
 
+  /// The last recogniser error ("error_no_match" = it heard sound but no
+  /// words, "error_network" = no internet and no offline language pack).
+  final ValueNotifier<String?> lastError = ValueNotifier<String?>(null);
+
+  final Map<bool, String?> _bestLocale = <bool, String?>{};
+
+  /// The recogniser locale that fits best: the exact Arabic of this country
+  /// (ar-DZ, ar-SA…) or US English, from what the phone actually offers.
+  /// A bare "ar" made some recognisers return nothing.
+  Future<String?> _localeFor(bool arabic) async {
+    if (_bestLocale.containsKey(arabic)) return _bestLocale[arabic];
+    String? pick;
+    try {
+      final locales = await _stt.locales();
+      final ids = locales.map((l) => l.localeId.replaceAll('_', '-')).toList();
+      final country = PlatformDispatcher.instance.locale.countryCode;
+      final wanted = arabic
+          ? ['ar-${country ?? ''}', 'ar-SA', 'ar-EG', 'ar-AE', 'ar']
+          : ['en-US', 'en-GB', 'en-${country ?? ''}', 'en'];
+      for (final w in wanted) {
+        final hit = ids.where((id) => id.toLowerCase() == w.toLowerCase()).firstOrNull;
+        if (hit != null) {
+          pick = hit;
+          break;
+        }
+      }
+      pick ??= ids.where((id) => id.toLowerCase().startsWith(arabic ? 'ar' : 'en')).firstOrNull;
+    } catch (_) {}
+    pick ??= arabic ? 'ar-SA' : 'en-US';
+    _bestLocale[arabic] = pick;
+    return pick;
+  }
+
   Future<bool> _initStt() async {
     if (_sttReady) return true;
     try {
@@ -39,6 +73,7 @@ class VoiceService {
         },
         onError: (error) {
           listening.value = false;
+          lastError.value = error.errorMsg;
           debugPrint('Speech error: ${error.errorMsg}');
         },
       );
@@ -67,9 +102,12 @@ class VoiceService {
     required bool arabic,
     required ValueChanged<String> onPartial,
     required ValueChanged<String> onFinal,
+    bool command = false,
   }) async {
     if (!await _initStt()) return false;
     await stopSpeaking();
+    lastError.value = null;
+    final locale = await _localeFor(arabic);
     var finished = false;
     await _stt.listen(
       onResult: (SpeechRecognitionResult result) {
@@ -84,16 +122,20 @@ class VoiceService {
         // Android reports roughly -2..10 dB.
         level.value = ((db + 2) / 12).clamp(0.0, 1.0);
       },
+      // Short commands ("Rafiq, jump!") are recognised far better in the
+      // confirmation mode than as dictation.
       listenOptions: SpeechListenOptions(
         partialResults: true,
         cancelOnError: true,
-        listenMode: ListenMode.dictation,
-        localeId: arabic ? 'ar' : 'en_US',
-        listenFor: const Duration(seconds: 30),
-        pauseFor: const Duration(seconds: 3),
+        listenMode: command ? ListenMode.confirmation : ListenMode.dictation,
+        localeId: locale,
+        listenFor: Duration(seconds: command ? 8 : 30),
+        pauseFor: Duration(seconds: command ? 2 : 3),
       ),
     );
-    listening.value = true;
+    // An error during start (no network, busy recogniser) already reported
+    // the session as over; do not mark it open again.
+    if (lastError.value == null) listening.value = true;
     return true;
   }
 

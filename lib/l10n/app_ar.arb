@@ -516,5 +516,11 @@
   "markPoints": "أطراف داكنة",
   "markPatches": "بقع ملونة",
   "earsUpright": "منتصبة",
-  "earsLop": "متدلية"
+  "earsLop": "متدلية",
+  "voiceHeardNothing": "{name}: لم ألتقط أي كلمة 👂 اقترب قليلاً وقل مثلاً \"{name} اقفز!\"",
+  "voiceNeedsNetwork": "التعرّف على الكلام يحتاج الإنترنت، أو حزمة اللغة دون اتصال (الإعدادات › Google › الصوت › التعرّف على الكلام بلا إنترنت).",
+  "voiceHeard": "👂 \"{words}\"",
+  "whistleCome": "{name}: صفّرت لي! ها أنا قادم! 🐾",
+  "clapLook": "{name}: 👀 نعم؟",
+  "whistleHint": "صفّر أو صفّق و{name} يأتي إليك راكضاً — يعمل دون إنترنت."
 }

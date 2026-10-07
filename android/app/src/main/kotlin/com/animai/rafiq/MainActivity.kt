@@ -27,6 +27,8 @@ class MainActivity : FlutterActivity() {
     private val systemChannel = "rafiq/system"
     private val senseChannel = "rafiq/sense"
     private var sense: WorldSense? = null
+    private val callChannel = "rafiq/call"
+    private var call: CallListener? = null
     private var systemMethods: MethodChannel? = null
 
     /// A visit link that opened the app, kept until Flutter asks for it.
@@ -78,6 +80,18 @@ class MainActivity : FlutterActivity() {
                 override fun onCancel(arguments: Any?) {
                     sense?.stop()
                     sense = null
+                }
+            })
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, callChannel)
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                    call?.stop()
+                    call = CallListener(this@MainActivity, events).also { it.start() }
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    call?.stop()
+                    call = null
                 }
             })
         intent?.dataString?.takeIf { it.startsWith("animai://") }?.let { pendingLink = it }
@@ -228,6 +242,8 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         sense?.stop()
         sense = null
+        call?.stop()
+        call = null
         io.shutdown()
         super.onDestroy()
     }

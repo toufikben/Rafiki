@@ -46,12 +46,12 @@ class TrickBook extends ChangeNotifier {
 
   /// Words that mean each trick, English and Arabic (MSA and dialects).
   static const Map<Trick, List<String>> words = {
-    Trick.sit: ['sit', 'sit down', 'اجلس', 'إجلس', 'اقعد', 'أقعد', 'قعد', 'اگعد', 'اجلسي', 'اقعدي', 'جلوس'],
+    Trick.sit: ['sit', 'sit down', 'set', 'اجلس', 'إجلس', 'جلس', 'اقعد', 'أقعد', 'قعد', 'اگعد', 'اجلسي', 'اقعدي', 'جلوس', 'قعمز'],
     Trick.lieDown: ['lie down', 'down', 'lay down', 'تمدد', 'انبطح', 'ارقد', 'استلق', 'استلقي', 'نام', 'تمددي', 'ارقدي'],
     Trick.paw: ['paw', 'shake', 'give me your paw', 'high five', 'هات يدك', 'اعطني يدك', 'أعطني يدك', 'يدك', 'سلم', 'سلملي', 'كف'],
     Trick.spin: ['spin', 'turn around', 'دور', 'استدر', 'لف', 'دوري', 'لفي', 'دورة'],
     Trick.speak: ['speak', 'bark', 'انبح', 'تكلم', 'هوهو', 'انبحي', 'عوعو', 'نبح'],
-    Trick.jump: ['jump', 'up', 'hop', 'اقفز', 'نط', 'انقز', 'اقفزي', 'نطي', 'قفزة'],
+    Trick.jump: ['jump', 'jump up', 'up', 'hop', 'اقفز', 'إقفز', 'قفز', 'نط', 'انقز', 'نقز', 'اقفزي', 'نطي', 'قفزة', 'اطلع'],
     Trick.rollOver: ['roll', 'roll over', 'تدحرج', 'تدحرجي', 'تقلب', 'تقلبي', 'اتقلب', 'تمرغ', 'دحرج'],
   };
 
@@ -131,7 +131,9 @@ class TrickBook extends ChangeNotifier {
     await load();
     final s = _skill[trick]!;
     _attempts[trick] = _attempts[trick]! + 1;
-    final success = _random.nextDouble() < 0.15 + s * 0.85;
+    // Even a beginner gets it more often than not: a dog that ignores most
+    // commands feels broken, not untrained. Practice makes it near certain.
+    final success = _random.nextDouble() < 0.6 + s * 0.4;
     if (success) {
       _skill[trick] = s + (1 - s) * 0.05;
       _awaitingPraise = trick;

@@ -1,0 +1,143 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+
+/// A sound that is not a word, heard by the pet.
+enum CallKind { whistle, clap, doubleClap }
+
+/// One analysed 32 ms hop of microphone audio from the native side.
+class CallFrame {
+  const CallFrame({required this.rms, required this.hz, required this.tonality, required this.flatness});
+
+  factory CallFrame.fromMap(Map<Object?, Object?> m) => CallFrame(
+        rms: (m['r'] as num?)?.toDouble() ?? 0,
+        hz: (m['hz'] as num?)?.toDouble() ?? 0,
+        tonality: (m['t'] as num?)?.toDouble() ?? 0,
+        flatness: (m['f'] as num?)?.toDouble() ?? 0,
+      );
+
+  final double rms;
+  final double hz;
+  final double tonality;
+  final double flatness;
+}
+
+/// Turns the stream of analysed frames into whistles and claps.
+///
+/// - A **whistle** is a near-pure tone (one spectral peak holding most of
+///   the energy) between 600 and 4000 Hz, clearly above the room's noise,
+///   held for about a fifth of a second. Its pitch may glide, as whistles
+///   do, but not jump around like speech harmonics.
+/// - A **clap** is a sudden broadband burst (flat spectrum) far above the
+///   noise floor that dies away within about a tenth of a second; two
+///   within 0.7 s are a double clap.
+///
+/// Pure Dart, fed frame by frame, so it is unit-tested with synthetic
+/// frames.
+class CallInterpreter {
+  CallInterpreter({this.hopSeconds = 0.032});
+
+  final double hopSeconds;
+
+  double _floor = 0.004;
+  int _toneFrames = 0;
+  double _toneHz = 0;
+  double _time = 0;
+  double _quietUntil = 0;
+
+  // Clap state: the loudness of a burst being watched, and for how long.
+  double _burstPeak = 0;
+  int _burstFrames = 0;
+  double _prevRms = 0;
+  double _lastClap = -10;
+  bool _clapPending = false;
+
+  static const int _whistleFrames = 6;
+
+  /// Feeds one frame; returns what it completes, if anything.
+  CallKind? feed(CallFrame f) {
+    _time += hopSeconds;
+    CallKind? out;
+
+    // A single clap is announced once no second one followed in time.
+    if (_clapPending && _time - _lastClap > 0.7) {
+      _clapPending = false;
+      out = CallKind.clap;
+    }
+
+    final loud = f.rms > math.max(_floor * 3, 0.006);
+
+    // --- whistle -------------------------------------------------------
+    final tonal = loud && f.tonality >= 0.45 && f.hz >= 600 && f.hz <= 4000;
+    if (tonal && (_toneFrames == 0 || (f.hz - _toneHz).abs() <= _toneHz * 0.15)) {
+      _toneFrames++;
+      _toneHz = f.hz;
+      if (_toneFrames == _whistleFrames && _time >= _quietUntil) {
+        _quietUntil = _time + 1.5;
+        _clapPending = false;
+        _prevRms = f.rms;
+        return CallKind.whistle;
+      }
+    } else if (tonal) {
+      _toneFrames = 1;
+      _toneHz = f.hz;
+    } else {
+      _toneFrames = 0;
+    }
+
+    // --- clap ------------------------------------------------------------
+    if (_burstFrames > 0) {
+      _burstFrames++;
+      if (f.rms < _burstPeak * 0.35) {
+        // It died away quickly: a clap.
+        _burstFrames = 0;
+        if (_time >= _quietUntil) {
+          if (_clapPending && _time - _lastClap <= 0.7) {
+            _clapPending = false;
+            _lastClap = _time;
+            _quietUntil = _time + 1.2;
+            _prevRms = f.rms;
+            return CallKind.doubleClap;
+          }
+          _clapPending = true;
+          _lastClap = _time;
+        }
+      } else if (_burstFrames > 4) {
+        // Too long for a clap (a shout, a door, music).
+        _burstFrames = 0;
+      }
+    } else if (f.rms > math.max(_floor * 6, 0.04) &&
+        f.rms > _prevRms * 2.5 &&
+        f.flatness >= 0.25 &&
+        f.tonality < 0.35) {
+      _burstPeak = f.rms;
+      _burstFrames = 1;
+    }
+
+    // The noise floor follows quiet frames slowly and loud ones barely.
+    if (_burstFrames == 0 && _toneFrames == 0) {
+      final a = f.rms < _floor ? 0.1 : 0.01;
+      _floor = (_floor + (f.rms - _floor) * a).clamp(0.001, 0.05);
+    }
+    _prevRms = f.rms;
+    return out;
+  }
+}
+
+/// The microphone's non-word sounds as a stream, live only while listened to.
+class CallSense {
+  CallSense._();
+
+  static const EventChannel _channel = EventChannel('rafiq/call');
+
+  static Stream<CallKind> events() {
+    final interpreter = CallInterpreter();
+    return _channel
+        .receiveBroadcastStream()
+        .where((e) => e is Map)
+        .map((e) => interpreter.feed(CallFrame.fromMap(e as Map<Object?, Object?>)))
+        .where((k) => k != null)
+        .cast<CallKind>();
+  }
+}

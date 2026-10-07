@@ -14,6 +14,15 @@ void main() {
       expect(VoiceCommands.mentions('Luna sit', 'لونا'), isTrue);
     });
 
+    test('a name misheard by one sound still counts', () {
+      expect(VoiceCommands.mentions('Refik sit', 'Rafiq'), isTrue);
+      expect(VoiceCommands.mentions('رفيج اجلس', 'Rafiq'), isTrue);
+      expect(VoiceCommands.mentions('Rafiqo jump', 'Rafiq'), isTrue);
+      // Short names must match exactly: "Max" is not "mix it".
+      expect(VoiceCommands.mentions('max sit', 'Max'), isTrue);
+      expect(VoiceCommands.mentions('my sit', 'Max'), isFalse);
+    });
+
     test('other words are not the name', () {
       expect(VoiceCommands.mentions('صديقي اقفز', 'Rafiq'), isFalse);
       expect(VoiceCommands.mentions('jump now', 'Rafiq'), isFalse);

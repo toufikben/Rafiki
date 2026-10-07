@@ -1370,5 +1370,16 @@
   "markPoints": "Colour points",
   "markPatches": "Patches",
   "earsUpright": "Upright",
-  "earsLop": "Lop"
+  "earsLop": "Lop",
+  "voiceHeardNothing": "{name}: I didn't catch any words 👂 Come a little closer and say e.g. \"{name}, jump!\"",
+  "@voiceHeardNothing": {"placeholders":{"name":{"type":"String"}}},
+  "voiceNeedsNetwork": "Speech recognition needs the internet, or the offline language pack (Settings › Google › Voice › Offline speech recognition).",
+  "voiceHeard": "👂 \"{words}\"",
+  "@voiceHeard": {"placeholders":{"words":{"type":"String"}}},
+  "whistleCome": "{name}: A whistle! Coming! 🐾",
+  "@whistleCome": {"placeholders":{"name":{"type":"String"}}},
+  "clapLook": "{name}: 👀 Yes?",
+  "@clapLook": {"placeholders":{"name":{"type":"String"}}},
+  "whistleHint": "Whistle or clap and {name} comes running — works offline.",
+  "@whistleHint": {"placeholders":{"name":{"type":"String"}}}
 }
