@@ -1390,5 +1390,9 @@
   "bedCloud": "Dream cloud",
   "bedRoyal": "Royal velvet",
   "bedNightSky": "Starry night",
-  "bedStrawberry": "Strawberry"
+  "bedStrawberry": "Strawberry",
+  "voiceAwake": "{name}: *stretch* I'm up, I'm up! ☀️",
+  "@voiceAwake": {"placeholders":{"name":{"type":"String"}}},
+  "voiceStay": "{name}: Staying right here. 🐾",
+  "@voiceStay": {"placeholders":{"name":{"type":"String"}}}
 }

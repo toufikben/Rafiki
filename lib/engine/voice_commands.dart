@@ -2,7 +2,7 @@ import '../ai/joke_book.dart';
 import 'trick_book.dart';
 
 /// Something the user can ask the dog out loud.
-enum VoiceIntent { trick, love, come, dance, sleep, joke, play, praise, hello }
+enum VoiceIntent { trick, love, come, dance, sleep, joke, play, praise, hello, eat, drink, bath, wake, stop }
 
 class VoiceCommand {
   const VoiceCommand(this.intent, {this.trick});
@@ -112,7 +112,8 @@ class VoiceCommands {
     VoiceIntent.love: RegExp(
         r"\b(i love you|love you|i like you)\b|أحبك|احبك|نحبك|بحبك|نبغيك|أموت عليك|حبيبي",
         caseSensitive: false),
-    VoiceIntent.come: RegExp(r'\b(come|come here|here boy|here girl)\b|تعال|تعالي|أجي|اجي|هنا',
+    VoiceIntent.come: RegExp(
+        r'\b(come|come here|here boy|here girl)\b|تعال|تعالي|تعالى|أجي|اجي|آجي|ارواح|أرواح|هنا|كم هير',
         caseSensitive: false),
     VoiceIntent.dance: RegExp(r'\b(dance|dancing)\b|ارقص|أرقص|ارقصي|رقص|اشطح', caseSensitive: false),
     VoiceIntent.sleep: RegExp(r'\b(sleep|go to sleep|bed ?time)\b|نام|نم |نامي|ارقد للنوم|وقت النوم',
@@ -122,6 +123,44 @@ class VoiceCommands {
     VoiceIntent.hello: RegExp(r'\b(hello|hi|hey|good morning)\b|مرحبا|اهلا|أهلا|السلام|صباح الخير|سلام',
         caseSensitive: false),
   };
+
+  /// Everyday care, matched word by word (so "قف" never fires inside
+  /// "اقفز"). Arabic in several dialects, English, and English as an Arabic
+  /// recogniser writes it.
+  static const Map<VoiceIntent, List<String>> _careWords = {
+    VoiceIntent.eat: [
+      'eat', 'food', 'hungry', 'dinner', 'breakfast', 'كل', 'كول', 'تاكل', 'تأكل', 'ناكل', 'جوعان',
+      'جائع', 'جيعان', 'الاكل', 'الأكل', 'اكل', 'طعام', 'غداء', 'عشاء', 'فطور',
+    ],
+    VoiceIntent.drink: ['drink', 'water', 'thirsty', 'اشرب', 'شرب', 'تشرب', 'عطشان', 'ماء', 'الماء'],
+    VoiceIntent.bath: [
+      'bath', 'wash', 'shower', 'clean', 'حمام', 'الحمام', 'استحم', 'دوش', 'نظف', 'تنظف', 'اغسل', 'غسيل',
+    ],
+    VoiceIntent.wake: ['wake', 'wake up', 'get up', 'استيقظ', 'اصحى', 'اصحا', 'انهض', 'ناض', 'نوض', 'فيق', 'قوم'],
+    VoiceIntent.stop: [
+      'stop', 'stay', 'wait', 'freeze', 'quiet', 'توقف', 'قف', 'اوقف', 'أوقف', 'اسكت', 'هدوء', 'بركا',
+      'يكفي', 'خلاص', 'انتظر', 'استنى', 'ابق', 'ابقى', 'ستوب',
+    ],
+    VoiceIntent.sleep: ['good night', 'تصبح على خير', 'نوم', 'روح تنام'],
+    VoiceIntent.dance: ['دانس', 'شطح'],
+    VoiceIntent.love: ['bisou', 'بوسه', 'بوسة', 'عانقني', 'حضن', 'نبغيك', 'لاف يو'],
+  };
+
+  static VoiceIntent? _care(String sentence) {
+    final text = ' ${JokeBook.normalize(sentence)} ';
+    VoiceIntent? best;
+    var bestLen = 0;
+    for (final e in _careWords.entries) {
+      for (final w in e.value) {
+        final n = JokeBook.normalize(w);
+        if (n.isNotEmpty && text.contains(' $n ') && n.length > bestLen) {
+          best = e.key;
+          bestLen = n.length;
+        }
+      }
+    }
+    return best;
+  }
 
   /// Reads a sentence heard while listening for the dog's [name].
   static HeardSentence understand(String sentence, String name) {
@@ -135,6 +174,10 @@ class VoiceCommands {
         calledByName: called,
         command: VoiceCommand(VoiceIntent.trick, trick: trick),
       );
+    }
+    final care = _care(sentence);
+    if (care != null) {
+      return HeardSentence(calledByName: called, command: VoiceCommand(care));
     }
     for (final e in _intents.entries) {
       if (e.value.hasMatch(sentence)) {

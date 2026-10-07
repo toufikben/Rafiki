@@ -46,17 +46,35 @@ class TrickBook extends ChangeNotifier {
 
   /// Words that mean each trick, English and Arabic (MSA and dialects).
   static const Map<Trick, List<String>> words = {
-    Trick.sit: ['sit', 'sit down', 'set', 'اجلس', 'إجلس', 'جلس', 'اقعد', 'أقعد', 'قعد', 'اگعد', 'اجلسي', 'اقعدي', 'جلوس', 'قعمز'],
-    Trick.lieDown: ['lie down', 'down', 'lay down', 'تمدد', 'انبطح', 'ارقد', 'استلق', 'استلقي', 'نام', 'تمددي', 'ارقدي'],
-    Trick.paw: ['paw', 'shake', 'give me your paw', 'high five', 'هات يدك', 'اعطني يدك', 'أعطني يدك', 'يدك', 'سلم', 'سلملي', 'كف'],
-    Trick.spin: ['spin', 'turn around', 'دور', 'استدر', 'لف', 'دوري', 'لفي', 'دورة'],
-    Trick.speak: ['speak', 'bark', 'انبح', 'تكلم', 'هوهو', 'انبحي', 'عوعو', 'نبح'],
-    Trick.jump: ['jump', 'jump up', 'up', 'hop', 'اقفز', 'إقفز', 'قفز', 'نط', 'انقز', 'نقز', 'اقفزي', 'نطي', 'قفزة', 'اطلع'],
-    Trick.rollOver: ['roll', 'roll over', 'تدحرج', 'تدحرجي', 'تقلب', 'تقلبي', 'اتقلب', 'تمرغ', 'دحرج'],
+    // English commands also appear as an Arabic recogniser writes them
+    // ("جامب", "سيت داون").
+    Trick.sit: [
+      'sit', 'sit down', 'set', 'اجلس', 'إجلس', 'جلس', 'اقعد', 'أقعد', 'قعد', 'اگعد', 'اجلسي', 'اقعدي',
+      'جلوس', 'قعمز', 'كعمز', 'سيت', 'سيت داون',
+    ],
+    Trick.lieDown: [
+      'lie down', 'down', 'lay down', 'تمدد', 'انبطح', 'ارقد', 'استلق', 'استلقي', 'نام', 'تمددي', 'ارقدي',
+      'رقد', 'داون', 'لاي داون',
+    ],
+    Trick.paw: [
+      'paw', 'shake', 'give me your paw', 'high five', 'هات يدك', 'اعطني يدك', 'أعطني يدك', 'يدك', 'سلم',
+      'سلملي', 'كف', 'عطيني يدك', 'باو', 'شيك', 'هاي فايف',
+    ],
+    Trick.spin: ['spin', 'turn around', 'دور', 'استدر', 'لف', 'دوري', 'لفي', 'دورة', 'سبين', 'دور دور'],
+    Trick.speak: ['speak', 'bark', 'انبح', 'تكلم', 'هوهو', 'انبحي', 'عوعو', 'نبح', 'سبيك', 'بارك', 'هاو هاو'],
+    Trick.jump: [
+      'jump', 'jump up', 'up', 'hop', 'اقفز', 'إقفز', 'قفز', 'نط', 'انقز', 'نقز', 'اقفزي', 'نطي', 'قفزة',
+      'اطلع', 'اقفذ', 'إقفذ', 'جامب', 'جمب', 'جومب', 'اقفز اقفز',
+    ],
+    Trick.rollOver: [
+      'roll', 'roll over', 'تدحرج', 'تدحرجي', 'تقلب', 'تقلبي', 'اتقلب', 'تمرغ', 'دحرج', 'تكركب', 'رول',
+      'رول اوفر',
+    ],
   };
 
   static const List<String> praiseWords = [
-    'good boy', 'good girl', 'good dog', 'well done', 'bravo', 'yes', 'great',
+    'good boy', 'good girl', 'good dog', 'well done', 'bravo', 'great', 'قود بوي', 'جود بوي', 'قود جيرل',
+    'شطور', 'حبيبي شاطر', 'ممتازه', 'برافو عليك', 'مبروك',
     'شاطر', 'شاطرة', 'برافو', 'أحسنت', 'احسنت', 'ممتاز', 'رائع', 'عافاك', 'صحيت', 'يعطيك الصحة', 'زوين', 'ولد مليح',
   ];
 

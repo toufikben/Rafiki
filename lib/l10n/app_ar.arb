@@ -531,5 +531,7 @@
   "bedCloud": "غيمة الأحلام",
   "bedRoyal": "مخمل ملكي",
   "bedNightSky": "ليلة النجوم",
-  "bedStrawberry": "فراولة"
+  "bedStrawberry": "فراولة",
+  "voiceAwake": "{name}: *تمطّط* صحوت، صحوت! ☀️",
+  "voiceStay": "{name}: سأبقى هنا مكاني. 🐾"
 }

@@ -292,21 +292,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (_calls != null && PetHearing.supported) {
       final locale = await voice.recognizerLocale(arabicNow);
       var heard = false;
+      var acted = false;
+      var lastPartial = '';
       final ok = await PetHearing.listen(
         locale: locale,
         onPartial: (words) {
           if (!mounted || words.trim().isEmpty) return;
           heard = true;
+          lastPartial = words.trim();
           if (VoiceCommands.mentions(words, pet.name) && !_recentlyCalled) _onCalled();
           _speech.say(l10nNow.voiceHeard(words.trim()), seconds: 3);
         },
         onFinal: (words) {
-          if (words.isEmpty) return;
+          // Some recognisers end with an empty final after good partials:
+          // then the last partial is the sentence.
+          final sentence = words.isNotEmpty ? words : lastPartial;
+          if (sentence.isEmpty || acted) return;
           heard = true;
-          unawaited(_onHeard(words, direct: trusted, shortOrder: true));
+          acted = true;
+          unawaited(_onHeard(sentence, direct: trusted, shortOrder: true));
         },
         onError: (code) {
-          if (code == PetHearing.errorNoMatch) voice.noteNoMatch();
           if (!mounted || !trusted) return;
           if (code == PetHearing.errorNetwork ||
               code == PetHearing.errorServer ||
@@ -319,6 +325,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         },
         onEnd: () {
           _windowOpen = false;
+          if (!acted && lastPartial.isNotEmpty && mounted) {
+            acted = true;
+            unawaited(_onHeard(lastPartial, direct: trusted, shortOrder: true));
+            return;
+          }
           if (!mounted || heard || !trusted) return;
           _brain.perform(DogAction.headTilt);
           _speech.say(l10nNow.voiceHeardNothing(pet.name), seconds: 4);
@@ -406,6 +417,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final pet = ref.read(petProvider);
     if (pet == null) return;
     final heard = VoiceCommands.understand(words, pet.name);
+    debugPrint('Voice: "$words" name=${heard.calledByName} '
+        'command=${heard.command?.intent.name}${heard.command?.trick != null ? '/${heard.command!.trick!.name}' : ''} '
+        'trusted=$direct');
     if (heard.calledByName && _calledAt == null) _onCalled();
     // A short order ("sit!", "اقفز") counts even when the recogniser
     // caught the sentence after the name had already been said.
@@ -466,6 +480,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       case VoiceIntent.hello:
         _brain.perform(DogAction.wiggle);
         _speech.say(l10n.voiceHello(pet.name), seconds: 2.5);
+      case VoiceIntent.eat:
+        await _perform('feed');
+      case VoiceIntent.drink:
+        await _perform('drink');
+      case VoiceIntent.bath:
+        await _perform('clean');
+      case VoiceIntent.wake:
+        if (pet.asleep) ref.read(petProvider.notifier).wake();
+        _brain.settle(DogPosture.stand, seconds: 2);
+        _brain.perform(DogAction.stretch);
+        _speech.say(l10n.voiceAwake(pet.name), seconds: 2.5);
+      case VoiceIntent.stop:
+        pet.velocityX = 0;
+        pet.velocityY = 0;
+        _engine.force(BehaviorType.idle, const Duration(seconds: 8));
+        _brain.settle(DogPosture.sit, seconds: 8);
+        _speech.say(l10n.voiceStay(pet.name), seconds: 2.5);
     }
   }
 

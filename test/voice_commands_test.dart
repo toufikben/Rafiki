@@ -41,6 +41,25 @@ void main() {
       expect(VoiceCommands.understand('رفيق قل نكتة', 'Rafiq').command?.intent, VoiceIntent.joke);
       expect(VoiceCommands.understand('رفيق', 'Rafiq').command, isNull);
     });
+
+    test('everyday care, word by word', () {
+      VoiceIntent? intent(String s) => VoiceCommands.understand(s, 'Rafiq').command?.intent;
+      expect(intent('رفيق كل'), VoiceIntent.eat);
+      expect(intent('رفيق اشرب الماء'), VoiceIntent.drink);
+      expect(intent('رفيق وقت الحمام'), VoiceIntent.bath);
+      expect(intent('رفيق استيقظ'), VoiceIntent.wake);
+      expect(intent('رفيق توقف'), VoiceIntent.stop);
+      expect(intent('Rafiq stay'), VoiceIntent.stop);
+      // "قف" must not fire inside "اقفز".
+      expect(VoiceCommands.understand('رفيق اقفز', 'Rafiq').command?.trick, Trick.jump);
+    });
+
+    test('English as an Arabic recogniser writes it', () {
+      expect(VoiceCommands.understand('رفيق جامب', 'Rafiq').command?.trick, Trick.jump);
+      expect(VoiceCommands.understand('رفيق سيت داون', 'Rafiq').command?.trick, Trick.sit);
+      expect(VoiceCommands.understand('رفيق رول اوفر', 'Rafiq').command?.trick, Trick.rollOver);
+      expect(VoiceCommands.understand('إقفز', 'Rafiq').command?.trick, Trick.jump);
+    });
   });
 
   group('joke styles', () {

@@ -42,11 +42,12 @@ class VoiceService {
   };
 
   /// For people who speak both languages (an Arabic app, or an English app
-  /// in an Arab country), the recogniser language the next session uses.
-  /// A phone set to English in Algeria still gets spoken to in Arabic, and
-  /// an English recogniser returns nothing for "رفيق اقفز"; so Arabic comes
-  /// first, and a session that heard sound but no words switches language
-  /// for the next one.
+  /// in an Arab country), the recogniser listens in Arabic: a phone set to
+  /// English in Algeria still gets spoken to in Arabic, and an English
+  /// recogniser returns nothing for "رفيق اقفز". (Switching language after
+  /// a session without words made background noise flip it to English.)
+  /// English commands still work: the Arabic recogniser writes them in
+  /// Arabic letters ("جامب"), which the command lists include.
   bool? _nextArabic;
   bool _bilingualSession = false;
 
@@ -54,11 +55,6 @@ class VoiceService {
   Future<String> recognizerLocale(bool uiArabic) async =>
       await _localeFor(_voiceArabic(uiArabic)) ?? (uiArabic ? 'ar-SA' : 'en-US');
 
-  /// A window heard sound but no words: for bilingual users, try the other
-  /// language next time.
-  void noteNoMatch() {
-    if (_bilingualSession) _nextArabic = !(_nextArabic ?? true);
-  }
 
   /// Which recogniser to use, given the app's language.
   bool _voiceArabic(bool uiArabic) {
@@ -105,9 +101,7 @@ class VoiceService {
         onError: (error) {
           listening.value = false;
           lastError.value = error.errorMsg;
-          if (_bilingualSession && error.errorMsg == 'error_no_match') {
-            _nextArabic = !(_nextArabic ?? true);
-          }
+
           debugPrint('Speech error: ${error.errorMsg}');
         },
       );
