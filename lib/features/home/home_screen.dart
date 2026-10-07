@@ -40,6 +40,9 @@ import 'care_reminders.dart';
 import 'fetch_game.dart';
 import 'manual_test_controls.dart';
 import 'pet_status_hud.dart';
+import '../../services/world_sense.dart';
+import '../wardrobe/wardrobe_screen.dart';
+import '../../render/dog/pet_look.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -86,6 +89,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   StreamSubscription<PetEvent>? _events;
   StreamSubscription<Uri?>? _widgetClicks;
   StreamSubscription<Object?>? _steps;
+  StreamSubscription<SenseEvent>? _sense;
   bool _active = true;
   bool _ramadan = false;
   final FetchGame _fetch = FetchGame();
@@ -111,6 +115,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _startLegacyIfNeeded();
     unawaited(_handleWidgetLaunch());
     unawaited(_startSteps());
+    _startSense();
     _widgetClicks = HomeWidgetService.clicks.listen((uri) {
       if (uri?.host == HomeWidgetService.feedHost) _perform('feed');
     });
@@ -133,6 +138,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   void pauseWork() {
     setState(() => _active = false);
+    _stopSense();
     _remarks.stop();
     _legacyTimer?.cancel();
     _legacyClock.stop();
@@ -182,6 +188,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   void resumeWork() {
     setState(() => _active = true);
+    _startSense();
     unawaited(_startSteps());
     _remarks.start();
     _startLegacyIfNeeded();
@@ -194,8 +201,72 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
   }
 
+  // --- The phone's senses --------------------------------------------------------
+
+  /// Shake, tilt, darkness, the charger and music: the dog notices them, only
+  /// while this screen is on show.
+  void _startSense() {
+    final pet = ref.read(petProvider);
+    if (pet == null || pet.species != PetSpecies.dog || _sense != null) return;
+    _sense = WorldSense.events().listen(_onSense);
+  }
+
+  void _stopSense() {
+    _sense?.cancel();
+    _sense = null;
+  }
+
+  void _onSense(SenseEvent e) {
+    final pet = ref.read(petProvider);
+    final l10n = AppLocalizations.of(context);
+    if (!mounted || pet == null || l10n == null) return;
+    final name = pet.name;
+    final asleep = pet.asleep;
+    switch (e.kind) {
+      case SenseKind.shake:
+        if (asleep) ref.read(petProvider.notifier).wake();
+        _brain.makeDizzy();
+        _engine.force(BehaviorType.idle, const Duration(seconds: 4));
+        HapticFeedback.mediumImpact();
+        _speech.say(l10n.senseDizzy(name, pet.gender), seconds: 3.5);
+      case SenseKind.tilt:
+        if (asleep || _fetch.active) return;
+        // Downhill: the dog trots to the lower side of the screen.
+        _cursorWorld = Offset(
+          e.value > 0 ? 0.0 : BehaviorEngine.worldWidth,
+          pet.posY,
+        );
+        _engine.force(BehaviorType.followingCursor, const Duration(seconds: 2));
+      case SenseKind.dark:
+        if (asleep) return;
+        _brain.perform(DogAction.yawn);
+        _speech.say(l10n.senseDark(name), seconds: 4);
+      case SenseKind.light:
+        if (asleep) return;
+        _brain.flash(PetEmotion.surprise, seconds: 1.2);
+        _speech.say(l10n.senseLight(name), seconds: 3);
+      case SenseKind.charging:
+        if (asleep) return;
+        _brain.react('feed');
+        _speech.say(l10n.senseCharging(name), seconds: 4);
+      case SenseKind.batteryLow:
+        if (asleep) return;
+        _brain.perform(DogAction.yawn);
+        _speech.say(l10n.senseBatteryLow(name, e.value.round()), seconds: 4.5);
+      case SenseKind.music:
+        if (asleep) return;
+        _brain.dance(seconds: 600);
+        _speech.say(l10n.senseMusic(name), seconds: 3.5);
+      case SenseKind.musicStopped:
+        _brain.dance(seconds: 0);
+      case SenseKind.unplugged:
+        break;
+    }
+  }
+
   @override
   void dispose() {
+    _stopSense();
     _events?.cancel();
     _widgetClicks?.cancel();
     _steps?.cancel();
@@ -563,6 +634,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               MaterialPageRoute<void>(builder: (_) => const WellbeingScreen()),
             ),
           ),
+          if (pet.species == PetSpecies.dog)
+            IconButton(
+              icon: const Icon(Icons.checkroom_rounded),
+              tooltip: l10n.wardrobeTitle(pet.name),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const WardrobeScreen()),
+              ),
+            ),
           IconButton(
             icon: const Icon(Icons.chat_bubble_rounded),
             tooltip: l10n.chatLocally,
@@ -631,6 +710,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       _velocityNormalized(ref.read(petProvider) ?? pet),
                   behavior: () => _motion.value,
                   hitRegion: _petHitRegion,
+                  look: pet.look,
                   // A puppy fills about 40% of the width, an adult ~60%.
                   scale: 0.55,
                   sizeScale: 0.75 + growth * 0.35,

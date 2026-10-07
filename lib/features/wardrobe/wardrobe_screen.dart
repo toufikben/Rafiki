@@ -1,0 +1,300 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/models/behavior_type.dart';
+import '../../core/models/pet_state.dart';
+import '../../l10n/app_localizations.dart';
+import '../../providers/pet_provider.dart';
+import '../../render/dog/dog_brain.dart';
+import '../../render/dog/dog_look.dart';
+import '../../render/dog/dog_stage.dart';
+import '../../render/dog/pet_look.dart';
+import '../../services/purchase_service.dart';
+import '../home/home_screen.dart' show stageName;
+
+/// What it takes to wear an item: grow up, play together, or AnimAi+.
+class Unlock {
+  const Unlock({this.stage = 0, this.interactions = 0, this.premium = false});
+  final int stage;
+  final int interactions;
+  final bool premium;
+
+  static const free = Unlock();
+
+  bool isOpen(PetState pet, {required bool premiumUser}) =>
+      (!premium || premiumUser || pet.isPremium) &&
+      pet.evolutionStage >= stage &&
+      pet.totalInteractions >= interactions;
+}
+
+class WardrobeItems {
+  WardrobeItems._();
+
+  static const Map<DogHat, Unlock> hats = {
+    DogHat.none: Unlock.free,
+    DogHat.party: Unlock.free,
+    DogHat.flower: Unlock(interactions: 25),
+    DogHat.cap: Unlock(stage: 1),
+    DogHat.beanie: Unlock(interactions: 120),
+    DogHat.crown: Unlock(premium: true),
+  };
+
+  static const Map<DogNeckwear, Unlock> neck = {
+    DogNeckwear.none: Unlock.free,
+    DogNeckwear.bandana: Unlock.free,
+    DogNeckwear.bowtie: Unlock(interactions: 50),
+    DogNeckwear.scarf: Unlock(stage: 2),
+  };
+
+  static const Map<DogGlasses, Unlock> glasses = {
+    DogGlasses.none: Unlock.free,
+    DogGlasses.round: Unlock(stage: 1),
+    DogGlasses.sunglasses: Unlock(premium: true),
+  };
+
+  /// Collar colours: the first three free, then earned, gold for AnimAi+.
+  static const List<Unlock> collars = [
+    Unlock.free,
+    Unlock.free,
+    Unlock.free,
+    Unlock(interactions: 40),
+    Unlock(interactions: 80),
+    Unlock(premium: true),
+  ];
+}
+
+/// Dress the dog up and choose how it looks.
+class WardrobeScreen extends ConsumerStatefulWidget {
+  const WardrobeScreen({super.key});
+
+  @override
+  ConsumerState<WardrobeScreen> createState() => _WardrobeScreenState();
+}
+
+class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
+  final DogBrain _brain = DogBrain(seed: 21);
+  final ValueNotifier<Rect> _hit = ValueNotifier<Rect>(Rect.zero);
+
+  @override
+  void dispose() {
+    _hit.dispose();
+    super.dispose();
+  }
+
+  void _setOutfit(DogOutfit outfit) {
+    HapticFeedback.selectionClick();
+    ref.read(petProvider.notifier).setLook(outfitJson: outfit.toJson());
+    _brain.perform(DogAction.wiggle);
+  }
+
+  void _setLook(DogLook look) {
+    HapticFeedback.selectionClick();
+    ref.read(petProvider.notifier).setLook(lookJson: look.toJson());
+    _brain.perform(DogAction.shake);
+  }
+
+  String _lockText(AppLocalizations l10n, Unlock u) {
+    if (u.premium) return l10n.unlockPremium;
+    if (u.stage > 0) return l10n.unlockStage(stageName(l10n, u.stage));
+    return l10n.unlockInteractions(u.interactions);
+  }
+
+  Widget _chip({
+    required String label,
+    required bool selected,
+    required Unlock unlock,
+    required PetState pet,
+    required VoidCallback onTap,
+    Widget? avatar,
+  }) {
+    final l10n = AppLocalizations.of(context)!;
+    final open = unlock.isOpen(pet, premiumUser: PurchaseService.isPremium);
+    return Tooltip(
+      message: open ? label : _lockText(l10n, unlock),
+      child: ChoiceChip(
+        avatar: open ? avatar : const Icon(Icons.lock_rounded, size: 16),
+        label: Text(open ? label : '$label · ${_lockText(l10n, unlock)}'),
+        selected: selected,
+        onSelected: open
+            ? (_) => onTap()
+            : (_) => ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(_lockText(l10n, unlock)))),
+      ),
+    );
+  }
+
+  String _coatName(AppLocalizations l10n, String id) => switch (id) {
+        'chocolate' => l10n.coatChocolate,
+        'snow' => l10n.coatSnow,
+        'midnight' => l10n.coatMidnight,
+        'golden' => l10n.coatGolden,
+        'ash' => l10n.coatAsh,
+        _ => l10n.coatCaramel,
+      };
+
+  String _markName(AppLocalizations l10n, DogMarking m) => switch (m) {
+        DogMarking.eyePatch => l10n.markEyePatch,
+        DogMarking.backSpots => l10n.markSpots,
+        DogMarking.blaze => l10n.markBlaze,
+        DogMarking.none => l10n.wardrobeNone,
+      };
+
+  String _hatName(AppLocalizations l10n, DogHat h) => switch (h) {
+        DogHat.party => l10n.hatParty,
+        DogHat.crown => l10n.hatCrown,
+        DogHat.beanie => l10n.hatBeanie,
+        DogHat.cap => l10n.hatCap,
+        DogHat.flower => l10n.hatFlower,
+        DogHat.none => l10n.wardrobeNone,
+      };
+
+  String _neckName(AppLocalizations l10n, DogNeckwear n) => switch (n) {
+        DogNeckwear.bandana => l10n.neckBandana,
+        DogNeckwear.bowtie => l10n.neckBowtie,
+        DogNeckwear.scarf => l10n.neckScarf,
+        DogNeckwear.none => l10n.wardrobeNone,
+      };
+
+  String _glassesName(AppLocalizations l10n, DogGlasses g) => switch (g) {
+        DogGlasses.round => l10n.glassesRound,
+        DogGlasses.sunglasses => l10n.glassesSun,
+        DogGlasses.none => l10n.wardrobeNone,
+      };
+
+  Widget _section(String title, List<Widget> chips) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: chips),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final pet = ref.watch(petProvider);
+    if (pet == null) return const SizedBox.shrink();
+    final look = pet.look;
+    final outfit = look.outfit;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.wardrobeTitle(pet.name))),
+      body: ListView(
+        padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
+        children: [
+          SizedBox(
+            height: 220,
+            child: DogStage(
+              brain: _brain,
+              look: look,
+              world: () => const Offset(0.5, 0),
+              velocity: () => Offset.zero,
+              behavior: () => BehaviorType.idle,
+              hitRegion: _hit,
+              scale: 0.6,
+              onTapPet: () => _brain.react('pet'),
+            ),
+          ),
+          _section(l10n.wardrobeCoat, [
+            for (final c in DogLook.coats)
+              _chip(
+                label: _coatName(l10n, c.id),
+                selected: look.coatId == c.id,
+                unlock: Unlock.free,
+                pet: pet,
+                avatar: CircleAvatar(backgroundColor: c.coat.fur, radius: 9),
+                onTap: () => _setLook(DogLook.build(
+                  coatId: c.id,
+                  marking: look.marking,
+                  perkyEars: look.perkyEars,
+                )),
+              ),
+          ]),
+          _section(l10n.wardrobeMarks, [
+            for (final m in DogMarking.values)
+              _chip(
+                label: _markName(l10n, m),
+                selected: look.marking == m,
+                unlock: Unlock.free,
+                pet: pet,
+                onTap: () => _setLook(DogLook.build(
+                  coatId: look.coatId,
+                  marking: m,
+                  perkyEars: look.perkyEars,
+                )),
+              ),
+          ]),
+          _section(l10n.wardrobeEars, [
+            for (final perky in const [false, true])
+              _chip(
+                label: perky ? l10n.earsPerky : l10n.earsFloppy,
+                selected: look.perkyEars == perky,
+                unlock: Unlock.free,
+                pet: pet,
+                onTap: () => _setLook(DogLook.build(
+                  coatId: look.coatId,
+                  marking: look.marking,
+                  perkyEars: perky,
+                )),
+              ),
+          ]),
+          _section(l10n.wardrobeHats, [
+            for (final e in WardrobeItems.hats.entries)
+              _chip(
+                label: _hatName(l10n, e.key),
+                selected: outfit.hat == e.key,
+                unlock: e.value,
+                pet: pet,
+                onTap: () => _setOutfit(outfit.copyWith(hat: e.key)),
+              ),
+          ]),
+          _section(l10n.wardrobeNeck, [
+            for (final e in WardrobeItems.neck.entries)
+              _chip(
+                label: _neckName(l10n, e.key),
+                selected: outfit.neck == e.key,
+                unlock: e.value,
+                pet: pet,
+                onTap: () => _setOutfit(outfit.copyWith(neck: e.key)),
+              ),
+          ]),
+          _section(l10n.wardrobeGlasses, [
+            for (final e in WardrobeItems.glasses.entries)
+              _chip(
+                label: _glassesName(l10n, e.key),
+                selected: outfit.glasses == e.key,
+                unlock: e.value,
+                pet: pet,
+                onTap: () => _setOutfit(outfit.copyWith(glasses: e.key)),
+              ),
+          ]),
+          _section(l10n.wardrobeCollar, [
+            for (var i = 0; i < DogOutfit.collarColors.length; i++)
+              _chip(
+                label: '${i + 1}',
+                selected: outfit.collar == i,
+                unlock: WardrobeItems.collars[i],
+                pet: pet,
+                avatar: CircleAvatar(backgroundColor: DogOutfit.collarColors[i], radius: 9),
+                onTap: () => _setOutfit(outfit.copyWith(collar: i)),
+              ),
+          ]),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              l10n.wardrobeHint(pet.totalInteractions),
+              style: const TextStyle(color: Colors.white60),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+

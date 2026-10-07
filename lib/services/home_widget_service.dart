@@ -11,6 +11,7 @@ import '../core/models/pet_state.dart';
 import '../l10n/app_localizations.dart';
 import '../render/dog/dog_brain.dart';
 import '../render/dog/dog_painter.dart';
+import '../render/dog/pet_look.dart';
 import '../render/pet_2d/pet_emotion.dart';
 
 /// The home-screen widget: the pet's picture, its name, how it feels, and a
@@ -119,6 +120,7 @@ class _PetPicture extends StatelessWidget {
         painter: DogPainter(
           skeleton: brain.skeleton,
           particles: const [],
+          look: pet.look,
         ),
       ),
     );

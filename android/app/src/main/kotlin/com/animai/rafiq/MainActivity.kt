@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
+import io.flutter.plugin.common.EventChannel
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
@@ -24,6 +25,8 @@ class MainActivity : FlutterActivity() {
     private val vaultDir = "RafiqModels"
     private val permissionsChannel = "rafiq/permissions"
     private val systemChannel = "rafiq/system"
+    private val senseChannel = "rafiq/sense"
+    private var sense: WorldSense? = null
     private var pendingActivityResult: MethodChannel.Result? = null
     private val activityRequestCode = 4711
 
@@ -51,6 +54,18 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, senseChannel)
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                    sense?.stop()
+                    sense = WorldSense(this@MainActivity, events).also { it.start() }
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    sense?.stop()
+                    sense = null
+                }
+            })
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, systemChannel)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -67,6 +82,12 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun onDestroy() {
+        sense?.stop()
+        sense = null
+        super.onDestroy()
     }
 
     private fun startSafely(intent: Intent, result: MethodChannel.Result) {

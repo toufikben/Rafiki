@@ -7,6 +7,7 @@ import '../../core/models/behavior_type.dart';
 import '../pet_2d/flat_pet_layout.dart';
 import '../pet_2d/pet_hit_region.dart';
 import 'dog_brain.dart';
+import 'dog_look.dart';
 import 'dog_painter.dart';
 
 /// Callback for a sound the dog wants, with its stereo position (-1 left,
@@ -36,7 +37,11 @@ class DogStage extends StatefulWidget {
     this.onDropped,
     this.onTouch,
     this.active = true,
+    this.look = DogLook.classic,
   });
+
+  /// Coat, marks, ears and outfit.
+  final DogLook look;
 
   final DogBrain brain;
 
@@ -273,6 +278,7 @@ class _StagePainter extends CustomPainter {
       particles: brain.particles.items,
       layout: layout,
       lift: state._height,
+      look: state.widget.look,
     ).paint(canvas, size);
   }
 

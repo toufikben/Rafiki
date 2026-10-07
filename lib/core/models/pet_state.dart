@@ -56,6 +56,20 @@ class PetState {
   /// `m` or `f`; drives grammatical gender in Arabic lines.
   String gender = 'm';
 
+  /// Seed of this dog's unique look (coat, marks, ears). 0 is the classic
+  /// caramel puppy every pet had before looks existed.
+  int lookSeed = 0;
+
+  /// A look chosen in the wardrobe (JSON), overriding the seed. Empty = seed.
+  String lookJson = '';
+
+  /// What the dog wears (JSON, see `DogOutfit`).
+  String outfitJson = '';
+
+  /// Personality trait id (playful, shy, lazy, curious, cheeky); empty for
+  /// pets from before personalities.
+  String personality = '';
+
   /// Snapshot copy used to publish state changes to watchers.
   ///
   /// Riverpod's StateNotifier suppresses notifications when the assigned
@@ -96,6 +110,10 @@ class PetState {
       ..premiumSince = premiumSince
       ..preferGpuChat = preferGpuChat
       ..asleep = asleep
-      ..gender = gender;
+      ..gender = gender
+      ..lookSeed = lookSeed
+      ..lookJson = lookJson
+      ..outfitJson = outfitJson
+      ..personality = personality;
   }
 }

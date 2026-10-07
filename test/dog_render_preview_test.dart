@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rafiq/core/models/behavior_type.dart';
 import 'package:rafiq/render/dog/dog_brain.dart';
+import 'package:rafiq/render/dog/dog_look.dart';
 import 'package:rafiq/render/dog/dog_painter.dart';
 
 /// Renders the dog in each posture to `build/dog_preview/*.png` so the
@@ -22,6 +23,7 @@ void main() {
     BehaviorType behavior = BehaviorType.idle,
     double speed = 0,
     double seconds = 2.0,
+    DogLook look = DogLook.classic,
   }) async {
     final brain = DogBrain(seed: 3);
     setup(brain);
@@ -44,6 +46,7 @@ void main() {
                 painter: DogPainter(
                   skeleton: brain.skeleton,
                   particles: brain.particles.items,
+                  look: look,
                 ),
               ),
             ),
@@ -86,5 +89,40 @@ void main() {
     await render(tester, '13_scratch', (b) => b.perform(DogAction.scratch),
         seconds: 1.2);
     await render(tester, '14_drink', (b) => b.react('drink'), seconds: 1.0);
+  });
+
+  testWidgets('render looks and outfits', (tester) async {
+    void looking(DogBrain b) => b.lookAt(const Offset(80, -160), hold: 9);
+    var i = 20;
+    for (final coat in DogLook.coats) {
+      for (final mark in DogMarking.values) {
+        if ((i + mark.index) % 2 == 1) continue;
+        await render(
+          tester,
+          '${i++}_${coat.id}_${mark.name}',
+          looking,
+          seconds: 1.2,
+          look: DogLook.build(
+            coatId: coat.id,
+            marking: mark,
+            perkyEars: mark.index.isOdd,
+          ),
+        );
+      }
+    }
+    const outfits = [
+      DogOutfit(hat: DogHat.party, neck: DogNeckwear.bandana, collar: 1),
+      DogOutfit(hat: DogHat.crown, glasses: DogGlasses.sunglasses, collar: 5),
+      DogOutfit(hat: DogHat.beanie, neck: DogNeckwear.scarf, collar: 2),
+      DogOutfit(hat: DogHat.cap, glasses: DogGlasses.round, neck: DogNeckwear.bowtie),
+      DogOutfit(hat: DogHat.flower, collar: 4),
+    ];
+    for (final o in outfits) {
+      await render(tester, '${i++}_outfit_${o.hat.name}', looking,
+          seconds: 1.2, look: DogLook.classic.withOutfit(o));
+      await render(tester, '${i++}_outfit_${o.hat.name}_side', (_) {},
+          behavior: BehaviorType.walking, speed: 55, seconds: 1.37,
+          look: DogLook.fromSeed(1234 + i, outfit: o));
+    }
   });
 }

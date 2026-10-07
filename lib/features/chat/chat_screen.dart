@@ -4,7 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../ai/chat_context.dart';
 import '../../ai/chat_memory.dart';
+import '../../core/constants/pet_species.dart';
+import '../../core/models/behavior_type.dart';
+import '../../render/dog/dog_brain.dart';
+import '../../render/dog/dog_look.dart';
+import '../../render/dog/dog_stage.dart';
+import '../../render/dog/pet_look.dart';
+import '../../render/pet_2d/pet_emotion.dart';
+import '../../wellbeing/habits_store.dart';
 import '../../assistant/reminder_parser.dart';
 import '../../data/database.dart';
 import '../../l10n/app_localizations.dart';
@@ -36,6 +45,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   bool _busy = false;
   bool _speak = true;
 
+  /// Hands-free: after the pet speaks, the microphone opens again by itself.
+  bool _handsFree = false;
+  final ValueNotifier<Rect> _miniHit = ValueNotifier<Rect>(Rect.zero);
+
+  /// The little dog in the header, reacting to the conversation.
+  final DogBrain _miniBrain = DogBrain(seed: 11);
+
   /// Set when a message sounded like distress or danger: the support card
   /// stays above the input until the user closes it.
   CrisisLevel _support = CrisisLevel.none;
@@ -48,10 +64,70 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void initState() {
     super.initState();
     _memory.addListener(_onMemory);
-    unawaited(_memory.load());
+    _voice.speaking.addListener(_onSpeaking);
+    unawaited(_memory.load().then((_) => _greet()));
     Database.getSettings().then((s) {
       if (mounted) setState(() => _speak = s.speakReplies);
     }).catchError((_) {});
+  }
+
+  /// What the pet knows about the user's day right now.
+  ChatContext _dayContext() {
+    final habits = ref.read(habitsProvider);
+    final planner = ref.read(plannerProvider);
+    final next = planner.upcoming.isEmpty ? null : planner.upcoming.first;
+    return ChatContext(
+      now: DateTime.now(),
+      waterToday: habits.waterToday,
+      waterGoal: HabitsStore.waterGoal,
+      stepsToday: habits.stepsEnabled ? habits.stepsToday : null,
+      openTasks: [
+        for (final t in planner.tasks)
+          if (!t.done) t.text,
+      ],
+      nextReminder: next?.text,
+      nextReminderAt: next?.at,
+      moodToday: habits.moodToday,
+    );
+  }
+
+  /// The pet speaks first after a quiet stretch.
+  Future<void> _greet() async {
+    if (!mounted) return;
+    final line = ChatGreeter.greeting(
+      memory: _memory,
+      arabic: _arabic,
+      now: DateTime.now(),
+      context: _dayContext(),
+    );
+    if (line == null) return;
+    await _memory.add(ChatMessage(fromUser: false, text: line));
+    _miniBrain.perform(DogAction.wiggle);
+    if (_speak) unawaited(_voice.speak(line, arabic: _arabic));
+  }
+
+  /// Hands-free: the pet finished talking, so it listens again.
+  void _onSpeaking() {
+    if (!mounted || !_handsFree || _busy) return;
+    if (!_voice.speaking.value && !_voice.listening.value) {
+      Future<void>.delayed(const Duration(milliseconds: 350), () {
+        if (mounted && _handsFree && !_busy && !_voice.listening.value) {
+          unawaited(_toggleMic());
+        }
+      });
+    }
+  }
+
+  Future<void> _toggleHandsFree() async {
+    setState(() {
+      _handsFree = !_handsFree;
+      if (_handsFree) _speak = true;
+    });
+    if (_handsFree) {
+      if (!_voice.listening.value) await _toggleMic();
+    } else {
+      await _voice.stopListening();
+    }
   }
 
   void _onMemory() {
@@ -62,11 +138,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   void dispose() {
     _memory.removeListener(_onMemory);
+    _voice.speaking.removeListener(_onSpeaking);
     _reply?.cancel();
     unawaited(_voice.stopListening());
     unawaited(_voice.stopSpeaking());
     _input.dispose();
     _scroll.dispose();
+    _miniHit.dispose();
     super.dispose();
   }
 
@@ -155,7 +233,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       _streaming = '';
     });
     _scrollToEnd();
+    // The little dog tilts its head while it thinks, and shows how the
+    // message made it feel.
+    _miniBrain.perform(DogAction.headTilt);
+    final mood = ChatContext.moodOf(text);
+    _miniBrain.flash(
+      switch (mood) {
+        UserMood.sad || UserMood.tired => PetEmotion.sadness,
+        UserMood.anxious => PetEmotion.fear,
+        UserMood.angry => PetEmotion.surprise,
+        UserMood.happy => PetEmotion.joy,
+        UserMood.neutral => PetEmotion.calm,
+      },
+      seconds: 4,
+    );
     final ai = ref.read(petProvider.notifier).ai;
+    final dayContext = _dayContext();
     final done = Completer<void>();
     var last = '';
     _reply = ai
@@ -164,6 +257,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           text: text,
           userLanguage: _arabic ? 'ar' : 'en',
           preferGpu: pet.preferGpuChat,
+          context: dayContext,
         )
         .listen(
       (value) {
@@ -182,8 +276,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
     // Chatting counts as company for the pet.
     unawaited(ref.read(petProvider.notifier).stroke());
+    if (mood == UserMood.neutral || mood == UserMood.happy) {
+      _miniBrain.react('pet');
+    }
     if (_speak && last.isNotEmpty) {
       unawaited(_voice.speak(last, arabic: _arabic));
+    } else if (_handsFree) {
+      _onSpeaking();
     }
   }
 
@@ -321,8 +420,42 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.chatTitle(name)),
+        titleSpacing: 0,
+        title: Row(
+          children: [
+            if ((pet?.species ?? PetSpecies.dog) == PetSpecies.dog)
+              SizedBox(
+                width: 64,
+                height: 52,
+                child: DogStage(
+                  brain: _miniBrain,
+                  look: pet?.look ?? DogLook.classic,
+                  world: () => const Offset(0.5, 0),
+                  velocity: () => Offset.zero,
+                  behavior: () => BehaviorType.idle,
+                  hitRegion: _miniHit,
+                  scale: 0.95,
+                  onTapPet: () => _miniBrain.react('pet'),
+                ),
+              ),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                l10n.chatTitle(name),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
         actions: [
+          IconButton(
+            tooltip: l10n.chatHandsFree,
+            isSelected: _handsFree,
+            icon: const Icon(Icons.record_voice_over_outlined),
+            selectedIcon: const Icon(Icons.record_voice_over_rounded,
+                color: Color(0xFFFFB870)),
+            onPressed: _toggleHandsFree,
+          ),
           IconButton(
             tooltip: l10n.chatSpeakReplies,
             icon: Icon(_speak ? Icons.volume_up_rounded : Icons.volume_off_rounded),
@@ -394,6 +527,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               enabled: !_busy,
               items: [
                 l10n.chatSuggestJoke,
+                l10n.chatSuggestRiddle,
                 l10n.chatSuggestHowAreYou,
                 l10n.chatSuggestRemind,
                 l10n.chatSuggestTask,

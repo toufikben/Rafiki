@@ -914,5 +914,107 @@
     }
   },
   "gratitudeThanks": "Thank you",
-  "floatingPetOnLeave": "Your pet will join you on screen when you leave the app."
+  "floatingPetOnLeave": "Your pet will join you on screen when you leave the app.",
+  "chatHandsFree": "Hands-free conversation",
+  "chatSuggestRiddle": "Give me a riddle",
+  "wardrobeTitle": "{name}'s wardrobe",
+  "@wardrobeTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "wardrobeCoat": "Coat",
+  "wardrobeMarks": "Marks",
+  "wardrobeEars": "Ears",
+  "wardrobeHats": "Hats",
+  "wardrobeNeck": "Around the neck",
+  "wardrobeGlasses": "Glasses",
+  "wardrobeCollar": "Collar colour",
+  "wardrobeNone": "None",
+  "wardrobeHint": "Play together to unlock more: {count} moments shared so far.",
+  "@wardrobeHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coatCaramel": "Caramel",
+  "coatChocolate": "Chocolate",
+  "coatSnow": "Snow",
+  "coatMidnight": "Midnight",
+  "coatGolden": "Golden",
+  "coatAsh": "Ash",
+  "markEyePatch": "Eye patch",
+  "markSpots": "Spots",
+  "markBlaze": "Blaze",
+  "earsFloppy": "Floppy",
+  "earsPerky": "Perky",
+  "hatParty": "Party hat",
+  "hatCrown": "Crown",
+  "hatBeanie": "Winter beanie",
+  "hatCap": "Cap",
+  "hatFlower": "Flower",
+  "neckBandana": "Bandana",
+  "neckBowtie": "Bow tie",
+  "neckScarf": "Scarf",
+  "glassesRound": "Round glasses",
+  "glassesSun": "Sunglasses",
+  "unlockPremium": "AnimAi+",
+  "unlockStage": "at {stage}",
+  "@unlockStage": {
+    "placeholders": {
+      "stage": {}
+    }
+  },
+  "unlockInteractions": "after {count} moments together",
+  "@unlockInteractions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "senseDizzy": "Whoa whoa whoa! {name} is so dizzy… {gender, select, f{she} other{he}} sees three of you! 😵‍💫",
+  "@senseDizzy": {
+    "placeholders": {
+      "name": {},
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "senseDark": "{name}: It got dark… is it bedtime? *yawn*",
+  "@senseDark": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "senseLight": "{name}: Hey! Who turned on the light? 👀",
+  "@senseLight": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "senseCharging": "{name}: Yum, electricity snacks for the phone! ⚡",
+  "@senseCharging": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "senseBatteryLow": "{name}: The phone is at {level}%… we both need a recharge 🔋",
+  "@senseBatteryLow": {
+    "placeholders": {
+      "name": {},
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "senseMusic": "{name} hears music… dance time! 🎶",
+  "@senseMusic": {
+    "placeholders": {
+      "name": {}
+    }
+  }
 }

@@ -3,11 +3,13 @@ import 'dart:math';
 
 import '../core/models/pet_state.dart';
 import '../l10n/app_localizations.dart';
+import 'chat_context.dart';
 import 'chat_language.dart';
 import 'chat_memory.dart';
 import 'joke_book.dart';
 import 'learning_profile.dart';
 import 'local_chat_service.dart';
+import 'riddle_game.dart';
 
 /// Lightweight on-device pet intelligence.
 ///
@@ -26,6 +28,9 @@ class AIService {
 
   /// Every joke told, so none is told twice.
   final JokeBook jokes;
+
+  /// The riddle game played in the chat.
+  final RiddleGame riddles = RiddleGame();
   bool _ready = false;
 
   /// AI joke cache: one line generated in the background, served once.
@@ -57,19 +62,49 @@ class AIService {
     required String text,
     String? userLanguage,
     bool preferGpu = false,
+    ChatContext? context,
   }) async* {
     await memory.load();
     await memory.add(ChatMessage(fromUser: true, text: text));
+    final detected = ChatLanguageDetector.detect(text);
+    final arabic = detected == ChatLanguage.unknown
+        ? userLanguage == 'ar'
+        : detected == ChatLanguage.arabic;
     // A joke request is answered by the joke book, so the joke is new.
     if (JokeBook.asksForJoke(text)) {
-      final detected = ChatLanguageDetector.detect(text);
-      final arabic = detected == ChatLanguage.unknown
-          ? userLanguage == 'ar'
-          : detected == ChatLanguage.arabic;
+      riddles.stop();
       final joke = await tellJoke(pet: pet, arabic: arabic, preferGpu: preferGpu);
       yield joke;
       await memory.add(ChatMessage(fromUser: false, text: joke));
       return;
+    }
+    // The riddle game: a request starts a round, the next lines are guesses.
+    if (RiddleGame.asksForRiddle(text) || riddles.active) {
+      final reply = RiddleGame.asksForRiddle(text) && !riddles.active
+          ? riddles.start(arabic: arabic)
+          : riddles.guess(text).reply;
+      yield reply;
+      await memory.add(ChatMessage(fromUser: false, text: reply));
+      return;
+    }
+    // Notes for the model: the user's day, how they sound, and older lines
+    // of conversation that relate to this one.
+    final english = !arabic;
+    final notes = <String>[];
+    if (context != null) {
+      notes.add(english
+          ? 'Today: ${context.describe(english: true)}'
+          : 'اليوم: ${context.describe(english: false)}');
+    }
+    final moodHint =
+        ChatContext.moodHint(ChatContext.moodOf(text), english: english);
+    if (moodHint != null) notes.add(moodHint);
+    final recalled = ChatRecall.related(memory, text);
+    if (recalled.isNotEmpty) {
+      final lines = recalled.map((m) => '"${m.text}"').join(english ? ', ' : '، ');
+      notes.add(english
+          ? 'earlier your person told you: $lines'
+          : 'سبق أن قال لك صاحبك: $lines');
     }
     var last = '';
     await for (final value in _localChat.stream(
@@ -78,6 +113,7 @@ class AIService {
       memory: memory,
       userLanguage: userLanguage,
       preferGpu: preferGpu,
+      notes: notes,
     )) {
       last = value;
       yield value;

@@ -62,6 +62,9 @@ class PetSnapshot {
       'birth': pet.birthDate.toIso8601String(),
       'lastInteraction': pet.lastInteraction.toIso8601String(),
       'lang': languageMode,
+      'seed': pet.lookSeed,
+      'look': pet.lookJson,
+      'outfit': pet.outfitJson,
       if (screen != null) 'sw': screen.width,
       if (screen != null) 'sh': screen.height,
     };
@@ -95,7 +98,10 @@ class PetSnapshot {
       ..lastInteraction = t('lastInteraction')
       ..lastFed = t('lastInteraction')
       ..lastPlayed = t('lastInteraction')
-      ..lastUpdated = DateTime.now();
+      ..lastUpdated = DateTime.now()
+      ..lookSeed = (raw['seed'] as num?)?.toInt() ?? 0
+      ..lookJson = '${raw['look'] ?? ''}'
+      ..outfitJson = '${raw['outfit'] ?? ''}';
     final sw = (raw['sw'] as num?)?.toDouble();
     final sh = (raw['sh'] as num?)?.toDouble();
     return PetSnapshotData(
