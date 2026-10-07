@@ -29,6 +29,7 @@ class MainActivity : FlutterActivity() {
     private var sense: WorldSense? = null
     private val callChannel = "rafiq/call"
     private var call: CallListener? = null
+    private var hear: HearWindow? = null
     private var systemMethods: MethodChannel? = null
 
     /// A visit link that opened the app, kept until Flutter asks for it.
@@ -90,10 +91,28 @@ class MainActivity : FlutterActivity() {
                 }
 
                 override fun onCancel(arguments: Any?) {
+                    hear?.stop()
                     call?.stop()
                     call = null
                 }
             })
+        val hearChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "rafiq/hear")
+        hear = HearWindow(this, hearChannel)
+        hearChannel.setMethodCallHandler { request, result ->
+            when (request.method) {
+                "start" -> {
+                    val listener = call
+                    val locale = request.argument<String>("locale") ?: "ar-SA"
+                    val seconds = request.argument<Int>("seconds") ?: 7
+                    result.success(listener != null && hear?.start(listener, locale, seconds) == true)
+                }
+                "stop" -> {
+                    hear?.stop()
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
         intent?.dataString?.takeIf { it.startsWith("animai://") }?.let { pendingLink = it }
         systemMethods = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, systemChannel)
         systemMethods!!
@@ -242,6 +261,7 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         sense?.stop()
         sense = null
+        hear?.stop(notify = false)
         call?.stop()
         call = null
         io.shutdown()

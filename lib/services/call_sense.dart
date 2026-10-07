@@ -153,6 +153,85 @@ class CallInterpreter {
   }
 }
 
+/// A short recogniser window fed from the app's own microphone (Android 13+),
+/// including the second of audio before it opened. See HearWindow.kt.
+///
+/// While [CallSense] records, a recogniser that opens the microphone itself
+/// hears silence; this one never needs to. If the phone's recogniser does
+/// not accept audio this way, [supported] turns false and the caller falls
+/// back to handing the microphone over.
+class PetHearing {
+  PetHearing._();
+
+  static const MethodChannel _channel = MethodChannel('rafiq/hear');
+  static bool supported = true;
+  static bool _handlerSet = false;
+
+  static ValueChanged<String>? _onPartial;
+  static ValueChanged<String>? _onFinal;
+  static ValueChanged<int>? _onError;
+  static VoidCallback? _onEnd;
+
+  /// Android's recogniser error codes worth telling apart.
+  static const int errorNetwork = 2;
+  static const int errorServer = 4;
+  static const int errorNoMatch = 7;
+  static const int errorLanguageUnavailable = 13;
+
+  static Future<bool> listen({
+    required String locale,
+    required ValueChanged<String> onPartial,
+    required ValueChanged<String> onFinal,
+    required ValueChanged<int> onError,
+    required VoidCallback onEnd,
+    int seconds = 7,
+  }) async {
+    if (!supported) return false;
+    if (!_handlerSet) {
+      _channel.setMethodCallHandler(_handle);
+      _handlerSet = true;
+    }
+    _onPartial = onPartial;
+    _onFinal = onFinal;
+    _onError = onError;
+    _onEnd = onEnd;
+    try {
+      return await _channel.invokeMethod<bool>('start', {'locale': locale, 'seconds': seconds}) ?? false;
+    } catch (error) {
+      debugPrint('Hear: $error');
+      return false;
+    }
+  }
+
+  static Future<void> stop() async {
+    try {
+      await _channel.invokeMethod<void>('stop');
+    } catch (_) {}
+  }
+
+  static Future<void> _handle(MethodCall call) async {
+    switch (call.method) {
+      case 'partial':
+        _onPartial?.call('${call.arguments}');
+      case 'final':
+        _onFinal?.call('${call.arguments}'.trim());
+      case 'error':
+        debugPrint('Hear: error ${call.arguments}');
+        _onError?.call((call.arguments as num?)?.toInt() ?? 0);
+      case 'unsupported':
+        debugPrint('Hear: recogniser ignores the audio pipe; falling back');
+        supported = false;
+      case 'end':
+        final end = _onEnd;
+        _onPartial = null;
+        _onFinal = null;
+        _onError = null;
+        _onEnd = null;
+        end?.call();
+    }
+  }
+}
+
 /// The microphone's non-word sounds as a stream, live only while listened to.
 class CallSense {
   CallSense._();

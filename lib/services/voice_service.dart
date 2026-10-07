@@ -50,6 +50,16 @@ class VoiceService {
   bool? _nextArabic;
   bool _bilingualSession = false;
 
+  /// The recogniser locale for the next listening window.
+  Future<String> recognizerLocale(bool uiArabic) async =>
+      await _localeFor(_voiceArabic(uiArabic)) ?? (uiArabic ? 'ar-SA' : 'en-US');
+
+  /// A window heard sound but no words: for bilingual users, try the other
+  /// language next time.
+  void noteNoMatch() {
+    if (_bilingualSession) _nextArabic = !(_nextArabic ?? true);
+  }
+
   /// Which recogniser to use, given the app's language.
   bool _voiceArabic(bool uiArabic) {
     final country = PlatformDispatcher.instance.locale.countryCode ?? '';

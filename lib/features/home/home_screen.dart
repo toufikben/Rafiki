@@ -282,8 +282,58 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (pet == null) return false;
     final voice = VoiceService.instance;
     _windowOpen = true;
-    _stopCalls();
     if (trusted) _calledAt = DateTime.now();
+    final l10nNow = AppLocalizations.of(context)!;
+    final arabicNow = Localizations.localeOf(context).languageCode == 'ar';
+
+    // Best: the recogniser takes our own audio, including the words said
+    // just before the window opened ("Rafiq…"). The sound analysis keeps
+    // running throughout.
+    if (_calls != null && PetHearing.supported) {
+      final locale = await voice.recognizerLocale(arabicNow);
+      var heard = false;
+      final ok = await PetHearing.listen(
+        locale: locale,
+        onPartial: (words) {
+          if (!mounted || words.trim().isEmpty) return;
+          heard = true;
+          if (VoiceCommands.mentions(words, pet.name) && !_recentlyCalled) _onCalled();
+          _speech.say(l10nNow.voiceHeard(words.trim()), seconds: 3);
+        },
+        onFinal: (words) {
+          if (words.isEmpty) return;
+          heard = true;
+          unawaited(_onHeard(words, direct: trusted, shortOrder: true));
+        },
+        onError: (code) {
+          if (code == PetHearing.errorNoMatch) voice.noteNoMatch();
+          if (!mounted || !trusted) return;
+          if (code == PetHearing.errorNetwork ||
+              code == PetHearing.errorServer ||
+              code == PetHearing.errorLanguageUnavailable) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(l10nNow.voiceNeedsNetwork),
+              duration: const Duration(seconds: 7),
+            ));
+          }
+        },
+        onEnd: () {
+          _windowOpen = false;
+          if (!mounted || heard || !trusted) return;
+          _brain.perform(DogAction.headTilt);
+          _speech.say(l10nNow.voiceHeardNothing(pet.name), seconds: 4);
+        },
+      );
+      if (ok) {
+        debugPrint('Hear: window in $locale (own audio)');
+        return true;
+      }
+    }
+
+    // Fallback: hand the microphone over. Words said before this moment are
+    // lost, so after a voice the dog asks "Yes?" and waits for the command.
+    _stopCalls();
+    if (!trusted) _speech.say(l10nNow.voiceYes(pet.name), seconds: 2.5);
     // Let the recorder release the microphone first.
     await Future<void>.delayed(const Duration(milliseconds: 150));
     if (!mounted) return false;

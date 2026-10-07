@@ -47,6 +47,25 @@ class CallListener(
     private val batch = ArrayList<Map<String, Double>>()
     private val posting = AtomicBoolean(false)
 
+    /// The last 1.5 s of raw audio (16-bit little-endian), so a recogniser
+    /// opened when a voice is noticed still gets the words already spoken.
+    // Literal: [rate] is declared further down, so not yet set here.
+    private val ring = ByteArray(16000 * 2 * 3 / 2)
+    private var ringPos = 0
+    private var ringFilled = 0
+
+    /// Receives every chunk of raw audio while set (see [HearWindow]).
+    @Volatile var tap: ((ByteArray) -> Unit)? = null
+
+    /// The last [seconds] of audio, oldest first.
+    fun preroll(seconds: Double): ByteArray = synchronized(ring) {
+        val want = minOf(ringFilled, (rate * 2 * seconds).toInt() and 1.inv())
+        val out = ByteArray(want)
+        val start = (ringPos - want + ring.size) % ring.size
+        for (i in 0 until want) out[i] = ring[(start + i) % ring.size]
+        out
+    }
+
     private val rate = 16000
     private val n = 1024
     private val hop = 512
@@ -108,6 +127,20 @@ class CallListener(
                     Thread.sleep(30)
                     continue
                 }
+                val bytes = ByteArray(got * 2)
+                for (i in 0 until got) {
+                    val v = chunk[i].toInt()
+                    bytes[i * 2] = (v and 0xFF).toByte()
+                    bytes[i * 2 + 1] = ((v shr 8) and 0xFF).toByte()
+                }
+                synchronized(ring) {
+                    for (b in bytes) {
+                        ring[ringPos] = b
+                        ringPos = (ringPos + 1) % ring.size
+                    }
+                    ringFilled = minOf(ring.size, ringFilled + bytes.size)
+                }
+                tap?.invoke(bytes)
                 // Slide: keep the last n samples.
                 if (filled < n) {
                     val take = minOf(got, n - filled)
