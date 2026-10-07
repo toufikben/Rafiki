@@ -133,8 +133,10 @@ class CallSense {
 
   static Stream<CallKind> events() {
     final interpreter = CallInterpreter();
+    // Frames arrive in small batches; each is fed in order.
     return _channel
         .receiveBroadcastStream()
+        .expand((e) => e is List ? e : [e])
         .where((e) => e is Map)
         .map((e) => interpreter.feed(CallFrame.fromMap(e as Map<Object?, Object?>)))
         .where((k) => k != null)

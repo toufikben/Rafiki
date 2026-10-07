@@ -16,6 +16,7 @@ import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.sin
 import kotlin.math.sqrt
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * The pet's ears for sounds that are not words: whistles and claps.
@@ -39,6 +40,12 @@ class CallListener(
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var running = false
     private var thread: Thread? = null
+
+    /// Frames go to Flutter in small batches (about ten posts a second), and
+    /// never pile up on a busy main thread: while one batch waits, new frames
+    /// collect, and beyond a second's worth the oldest are dropped.
+    private val batch = ArrayList<Map<String, Double>>()
+    private val posting = AtomicBoolean(false)
 
     private val rate = 16000
     private val n = 1024
@@ -95,8 +102,12 @@ class CallListener(
         try {
             record.startRecording()
             while (running) {
-                val got = record.read(chunk, 0, hop)
-                if (got <= 0) continue
+                val got = record.read(chunk, 0, hop, AudioRecord.READ_BLOCKING)
+                if (got <= 0) {
+                    // Never spin: an error or a silenced mic returns at once.
+                    Thread.sleep(30)
+                    continue
+                }
                 // Slide: keep the last n samples.
                 if (filled < n) {
                     val take = minOf(got, n - filled)
@@ -108,7 +119,18 @@ class CallListener(
                     System.arraycopy(chunk, 0, frame, n - got, got)
                 }
                 val features = analyse(frame, re, im)
-                main.post { if (running) events.success(features) }
+                synchronized(batch) {
+                    batch.add(features)
+                    while (batch.size > 32) batch.removeAt(0)
+                    if (batch.size >= 3 && posting.compareAndSet(false, true)) {
+                        val out = ArrayList(batch)
+                        batch.clear()
+                        main.post {
+                            if (running) events.success(out)
+                            posting.set(false)
+                        }
+                    }
+                }
             }
         } catch (e: Exception) {
             main.post { events.error("mic", e.message, null) }

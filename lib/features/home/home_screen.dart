@@ -178,7 +178,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (_nameLoopRunning) return;
     _nameLoopRunning = true;
     VoiceService.instance.listening.addListener(_onListeningChanged);
-    _startCalls();
+    // The sound analysis starts once the screen has settled, so it never
+    // competes with the first frames.
+    Future<void>.delayed(const Duration(seconds: 2), () {
+      if (_nameLoopRunning && mounted && _active) _startCalls();
+    });
     unawaited(_listenOnce());
   }
 
