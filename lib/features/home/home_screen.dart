@@ -265,7 +265,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         });
         _speech.say(l10n.voiceLove(pet.name), seconds: 3);
       case VoiceIntent.come:
-        _cursorWorld = Offset(BehaviorEngine.worldWidth / 2, 0);
+        _cursorWorld = const Offset(BehaviorEngine.worldWidth / 2, 0);
         _engine.force(BehaviorType.followingCursor, const Duration(seconds: 3));
         _speech.say(l10n.voiceComing(pet.name), seconds: 2.5);
       case VoiceIntent.dance:
