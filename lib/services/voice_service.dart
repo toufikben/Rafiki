@@ -30,6 +30,87 @@ class VoiceService {
   /// 0..1 microphone level while listening, for the UI to pulse with.
   final ValueNotifier<double> level = ValueNotifier<double>(0);
 
+  /// The last recogniser error ("error_no_match" = it heard sound but no
+  /// words, "error_network" = no internet and no offline language pack).
+  final ValueNotifier<String?> lastError = ValueNotifier<String?>(null);
+
+  final Map<bool, String?> _bestLocale = <bool, String?>{};
+
+  static const Set<String> _arabCountries = {
+    'DZ', 'MA', 'TN', 'LY', 'EG', 'SD', 'MR', 'SA', 'AE', 'QA', 'KW', 'BH',
+    'OM', 'YE', 'IQ', 'SY', 'JO', 'LB', 'PS',
+  };
+
+  /// For people who speak both languages (an Arabic app, or an English app
+  /// in an Arab country), the recogniser listens in Arabic: a phone set to
+  /// English in Algeria still gets spoken to in Arabic, and an English
+  /// recogniser returns nothing for "رفيق اقفز". (Switching language after
+  /// a session without words made background noise flip it to English.)
+  /// English commands still work: the Arabic recogniser writes them in
+  /// Arabic letters ("جامب"), which the command lists include.
+  bool? _nextArabic;
+  bool _bilingualSession = false;
+
+  /// The user's choice for spoken commands: auto, ar or en.
+  String voiceLanguage = 'auto';
+
+  bool _primaryArabic(bool uiArabic) => switch (voiceLanguage) {
+        'ar' => true,
+        'en' => false,
+        _ => _voiceArabic(uiArabic),
+      };
+
+  /// The recogniser locale for the next listening window.
+  Future<String> recognizerLocale(bool uiArabic) async {
+    final arabic = _primaryArabic(uiArabic);
+    return await _localeFor(arabic) ?? (arabic ? 'ar-SA' : 'en-US');
+  }
+
+  /// In auto mode, the other language the recogniser should also expect,
+  /// so "Rafiq, jump!" and "رفيق اقفز" both come out right.
+  Future<List<String>> extraLanguages(bool uiArabic) async {
+    if (voiceLanguage == 'ar' || voiceLanguage == 'en') return const [];
+    final other = !_primaryArabic(uiArabic);
+    final locale = await _localeFor(other);
+    return [locale ?? (other ? 'ar-SA' : 'en-US')];
+  }
+
+
+  /// Which recogniser to use, given the app's language.
+  bool _voiceArabic(bool uiArabic) {
+    final country = PlatformDispatcher.instance.locale.countryCode ?? '';
+    _bilingualSession = uiArabic || _arabCountries.contains(country);
+    if (!_bilingualSession) return false;
+    return _nextArabic ??= true;
+  }
+
+  /// The recogniser locale that fits best: the exact Arabic of this country
+  /// (ar-DZ, ar-SA…) or US English, from what the phone actually offers.
+  /// A bare "ar" made some recognisers return nothing.
+  Future<String?> _localeFor(bool arabic) async {
+    if (_bestLocale.containsKey(arabic)) return _bestLocale[arabic];
+    String? pick;
+    try {
+      final locales = await _stt.locales();
+      final ids = locales.map((l) => l.localeId.replaceAll('_', '-')).toList();
+      final country = PlatformDispatcher.instance.locale.countryCode;
+      final wanted = arabic
+          ? ['ar-${country ?? ''}', 'ar-SA', 'ar-EG', 'ar-AE', 'ar']
+          : ['en-US', 'en-GB', 'en-${country ?? ''}', 'en'];
+      for (final w in wanted) {
+        final hit = ids.where((id) => id.toLowerCase() == w.toLowerCase()).firstOrNull;
+        if (hit != null) {
+          pick = hit;
+          break;
+        }
+      }
+      pick ??= ids.where((id) => id.toLowerCase().startsWith(arabic ? 'ar' : 'en')).firstOrNull;
+    } catch (_) {}
+    pick ??= arabic ? 'ar-SA' : 'en-US';
+    _bestLocale[arabic] = pick;
+    return pick;
+  }
+
   Future<bool> _initStt() async {
     if (_sttReady) return true;
     try {
@@ -39,6 +120,8 @@ class VoiceService {
         },
         onError: (error) {
           listening.value = false;
+          lastError.value = error.errorMsg;
+
           debugPrint('Speech error: ${error.errorMsg}');
         },
       );
@@ -61,15 +144,44 @@ class VoiceService {
   /// Whether speech recognition exists on this phone at all.
   Future<bool> get canListen => _initStt();
 
+  /// Whoever else records the microphone (the home screen's whistle and
+  /// clap ear) registers here to step aside: Android gives the microphone to
+  /// one recorder at a time, and the system recogniser would hear silence.
+  VoidCallback? onMicNeeded;
+  VoidCallback? onMicFree;
+
+  void _micFreeWhenDone() {
+    void done() {
+      if (listening.value) return;
+      listening.removeListener(done);
+      onMicFree?.call();
+    }
+
+    if (listening.value) {
+      listening.addListener(done);
+    } else {
+      onMicFree?.call();
+    }
+  }
+
   /// Listens once. [onPartial] receives the words as they are recognised,
   /// [onFinal] the finished sentence (possibly empty when nothing was heard).
   Future<bool> listen({
     required bool arabic,
     required ValueChanged<String> onPartial,
     required ValueChanged<String> onFinal,
+    bool command = false,
   }) async {
     if (!await _initStt()) return false;
     await stopSpeaking();
+    if (onMicNeeded != null) {
+      onMicNeeded!.call();
+      // Give the other recorder a moment to release the microphone.
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    lastError.value = null;
+    final locale = await recognizerLocale(arabic);
+    debugPrint('Speech: listening in $locale');
     var finished = false;
     await _stt.listen(
       onResult: (SpeechRecognitionResult result) {
@@ -84,16 +196,21 @@ class VoiceService {
         // Android reports roughly -2..10 dB.
         level.value = ((db + 2) / 12).clamp(0.0, 1.0);
       },
+      // Short commands ("Rafiq, jump!") are recognised far better in the
+      // confirmation mode than as dictation.
       listenOptions: SpeechListenOptions(
         partialResults: true,
         cancelOnError: true,
-        listenMode: ListenMode.dictation,
-        localeId: arabic ? 'ar' : 'en_US',
-        listenFor: const Duration(seconds: 30),
-        pauseFor: const Duration(seconds: 3),
+        listenMode: command ? ListenMode.confirmation : ListenMode.dictation,
+        localeId: locale,
+        listenFor: Duration(seconds: command ? 8 : 30),
+        pauseFor: Duration(seconds: command ? 2 : 3),
       ),
     );
-    listening.value = true;
+    // An error during start (no network, busy recogniser) already reported
+    // the session as over; do not mark it open again.
+    if (lastError.value == null) listening.value = true;
+    _micFreeWhenDone();
     return true;
   }
 

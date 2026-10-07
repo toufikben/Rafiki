@@ -9,6 +9,7 @@ import '../../core/models/behavior_type.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
 import '../../render/dog/dog_brain.dart';
+import '../../render/dog/dog_rig.dart';
 import '../../render/dog/dog_look.dart';
 import '../../render/dog/dog_stage.dart';
 import '../../render/dog/pet_look.dart';
@@ -35,7 +36,10 @@ class LearnScreen extends ConsumerStatefulWidget {
 }
 
 class _LearnScreenState extends ConsumerState<LearnScreen> {
-  final DogBrain _brain = DogBrain(seed: 17);
+  late final DogBrain _brain = DogBrain(
+    seed: 17,
+    kind: PetKind.of(ref.read(petProvider)?.species ?? 'dog'),
+  );
   final ValueNotifier<Rect> _hit = ValueNotifier<Rect>(Rect.zero);
   late final LearnGame _game = ref.read(learnGameProvider);
   String _category = learnCategories.first;

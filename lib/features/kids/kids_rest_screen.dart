@@ -6,6 +6,7 @@ import '../../core/models/behavior_type.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
 import '../../render/dog/dog_brain.dart';
+import '../../render/dog/dog_rig.dart';
 import '../../render/dog/dog_look.dart';
 import '../../render/dog/dog_stage.dart';
 import '../../render/dog/pet_look.dart';
@@ -21,7 +22,10 @@ class KidsRestScreen extends ConsumerStatefulWidget {
 }
 
 class _KidsRestScreenState extends ConsumerState<KidsRestScreen> {
-  final DogBrain _brain = DogBrain(seed: 19);
+  late final DogBrain _brain = DogBrain(
+    seed: 19,
+    kind: PetKind.of(ref.read(petProvider)?.species ?? 'dog'),
+  );
   final ValueNotifier<Rect> _hit = ValueNotifier<Rect>(Rect.zero);
 
   @override

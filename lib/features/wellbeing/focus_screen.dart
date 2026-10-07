@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../providers/habits_provider.dart';
 import '../../providers/pet_provider.dart';
 import '../../render/dog/dog_brain.dart';
+import '../../render/dog/dog_rig.dart';
 import '../../render/dog/dog_look.dart';
 import '../../render/dog/dog_stage.dart';
 import '../../render/dog/pet_look.dart';
@@ -26,7 +27,10 @@ class FocusScreen extends ConsumerStatefulWidget {
 
 class _FocusScreenState extends ConsumerState<FocusScreen>
     with WidgetsBindingObserver {
-  final DogBrain _brain = DogBrain(seed: 21);
+  late final DogBrain _brain = DogBrain(
+    seed: 21,
+    kind: PetKind.of(ref.read(petProvider)?.species ?? 'dog'),
+  );
   final ValueNotifier<Rect> _hit = ValueNotifier<Rect>(Rect.zero);
   late final Duration _total = Duration(minutes: widget.minutes);
   Duration _left = Duration.zero;

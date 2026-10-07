@@ -11,6 +11,7 @@ import 'package:rafiq/core/models/behavior_type.dart';
 import 'package:rafiq/render/dog/dog_brain.dart';
 import 'package:rafiq/render/dog/dog_look.dart';
 import 'package:rafiq/render/dog/dog_painter.dart';
+import 'package:rafiq/render/dog/dog_rig.dart';
 
 /// Renders the dog in each posture to `build/dog_preview/*.png` so the
 /// drawing can be reviewed by eye. Run with:
@@ -25,7 +26,7 @@ void main() {
     double seconds = 2.0,
     DogLook look = DogLook.classic,
   }) async {
-    final brain = DogBrain(seed: 3);
+    final brain = DogBrain(seed: 3, kind: look.kind);
     setup(brain);
     final steps = (seconds * 60).round();
     for (var i = 0; i < steps; i++) {
@@ -91,6 +92,44 @@ void main() {
     await render(tester, '14_drink', (b) => b.react('drink'), seconds: 1.0);
   });
 
+  testWidgets('render cats and bunnies', (tester) async {
+    void looking(DogBrain b) => b.lookAt(const Offset(80, -160), hold: 9);
+    var i = 60;
+    for (final kind in const [PetKind.cat, PetKind.bunny]) {
+      final coats = DogLook.coatsFor(kind);
+      for (var c = 0; c < coats.length; c++) {
+        final look = DogLook.build(
+          coatId: coats[c].id,
+          marking: coats[c].marking ?? DogMarking.none,
+          perkyEars: c.isEven,
+          kind: kind,
+        );
+        await render(tester, '${i++}_${kind.name}_${coats[c].id}', looking,
+            seconds: 1.2, look: look);
+      }
+      final look = DogLook.fromSeed(1, kind: kind);
+      await render(tester, '${i++}_${kind.name}_walk', (_) {},
+          behavior: BehaviorType.walking, speed: 55, seconds: 1.37, look: look);
+      await render(tester, '${i++}_${kind.name}_run', (_) {},
+          behavior: BehaviorType.running, speed: 160, seconds: 1.1, look: look);
+      await render(tester, '${i++}_${kind.name}_sit', (b) => b.settle(DogPosture.sit),
+          seconds: 2, look: look);
+      await render(tester, '${i++}_${kind.name}_lie', (b) => b.settle(DogPosture.lie),
+          seconds: 2, look: look);
+      await render(tester, '${i++}_${kind.name}_sleep', (_) {},
+          behavior: BehaviorType.sleeping, seconds: 3, look: look);
+      await render(tester, '${i++}_${kind.name}_beg', (_) {},
+          behavior: BehaviorType.begging, seconds: 2, look: look);
+      await render(tester, '${i++}_${kind.name}_crouch', (_) {},
+          behavior: BehaviorType.hiding, seconds: 2, look: look);
+      await render(tester, '${i++}_${kind.name}_eat', (b) => b.react('feed'),
+          seconds: 1.0, look: look);
+      await render(tester, '${i++}_${kind.name}_hat', looking,
+          seconds: 1.2,
+          look: look.withOutfit(const DogOutfit(hat: DogHat.party, glasses: DogGlasses.round)));
+    }
+  });
+
   testWidgets('render looks and outfits', (tester) async {
     void looking(DogBrain b) => b.lookAt(const Offset(80, -160), hold: 9);
     var i = 20;
@@ -123,6 +162,22 @@ void main() {
       await render(tester, '${i++}_outfit_${o.hat.name}_side', (_) {},
           behavior: BehaviorType.walking, speed: 55, seconds: 1.37,
           look: DogLook.fromSeed(1234 + i, outfit: o));
+    }
+    // The jump, frame by frame: crouch, rise, peak, fall, land.
+    for (final kind in PetKind.values) {
+      for (final t in const [0.12, 0.3, 0.45, 0.6, 0.72]) {
+        await render(tester, '${i++}_jump_${kind.name}_${(t * 100).round()}', (b) => b.perform(DogAction.jump),
+            seconds: t, look: DogLook.fromSeed(77, kind: kind));
+      }
+    }
+    // Every bed under every kind of pet, asleep.
+    for (final bed in DogBed.values.skip(1)) {
+      for (final kind in PetKind.values) {
+        await render(tester, '${i++}_bed_${bed.name}_${kind.name}', (_) {},
+            behavior: BehaviorType.sleeping,
+            seconds: 2.5,
+            look: DogLook.fromSeed(77, kind: kind).withOutfit(DogOutfit(bed: bed)));
+      }
     }
   });
 }

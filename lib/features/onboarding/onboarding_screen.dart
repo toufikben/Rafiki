@@ -6,6 +6,7 @@ import '../../core/constants/pet_species.dart';
 import '../../core/models/behavior_type.dart';
 import '../../render/dog/dog_brain.dart';
 import '../../render/dog/dog_look.dart';
+import '../../render/dog/dog_rig.dart';
 import '../../render/dog/dog_stage.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
@@ -27,7 +28,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   /// The puppy on offer: one of a kind; "another puppy" shows a new one.
   final math.Random _rng = math.Random();
   late int _lookSeed = 1 + _rng.nextInt(1 << 30);
-  final DogBrain _preview = DogBrain(seed: 31);
+  DogBrain _preview = DogBrain(seed: 31);
   final ValueNotifier<Rect> _hit = ValueNotifier<Rect>(Rect.zero);
 
   @override
@@ -63,13 +64,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     .map((s) => _speciesOption(l10n, s))
                     .toList(),
               ),
-              if (_selectedSpecies == PetSpecies.dog) ...[
+              ...[
                 const SizedBox(height: 16),
                 SizedBox(
                   height: 170,
                   child: DogStage(
                     brain: _preview,
-                    look: DogLook.fromSeed(_lookSeed),
+                    look: DogLook.fromSeed(_lookSeed, kind: PetKind.of(_selectedSpecies)),
                     world: () => const Offset(0.5, 0),
                     velocity: () => Offset.zero,
                     behavior: () => BehaviorType.idle,
@@ -164,7 +165,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       selected: selected,
       label: l10n.chooseSpecies(name),
       child: GestureDetector(
-        onTap: () => setState(() => _selectedSpecies = species),
+        onTap: () => setState(() {
+          _selectedSpecies = species;
+          // A new body for the preview: each species has its own.
+          _preview = DogBrain(seed: 31, kind: PetKind.of(species));
+        }),
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(

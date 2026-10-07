@@ -6,6 +6,10 @@ import '../pet_2d/flat_pet_layout.dart';
 import 'dog_look.dart';
 import 'dog_particles.dart';
 import 'dog_rig.dart';
+import 'pet_bed.dart';
+
+part 'cat_parts.dart';
+part 'bunny_parts.dart';
 
 /// Colours of the puppy. One place, so a coat variant is a palette away.
 class DogCoat {
@@ -124,8 +128,16 @@ class DogPainter extends CustomPainter {
         : lift / (l != null
             ? l.bodyWidth / FlatPetLayout.designWidth * sizeScale
             : math.min(size.width / 230, size.height / 200) * sizeScale);
-    _paintContactShadow(canvas, s, liftDesign);
+    final bed = look.outfit.bed;
+    final showBed = bed != DogBed.none && s.bed > 0.02 && liftDesign <= 0;
+    if (showBed) {
+      _drawBed(canvas, s, bed, front: false);
+    } else {
+      _paintContactShadow(canvas, s, liftDesign);
+    }
     if (liftDesign > 0) canvas.translate(0, -liftDesign);
+    // On its bed the pet rests on the cushion, not the floor.
+    if (showBed) canvas.translate(0, -10 * s.bed.clamp(0.0, 1.0));
     if (s.prop != DogProp.none) _drawProp(canvas, s, behind: true);
 
     canvas.save();
@@ -133,18 +145,42 @@ class DogPainter extends CustomPainter {
     canvas.rotate(s.bodyRoll);
     canvas.scale(1 + s.squash * 0.6, 1 - s.squash);
 
-    _drawLeg(canvas, s.backFar, far: true, hind: true);
-    _drawLeg(canvas, s.frontFar, far: true, hind: false);
-    _drawTail(canvas, s);
-    _drawBody(canvas, s);
-    _drawLeg(canvas, s.backNear, far: false, hind: true);
-    _drawLeg(canvas, s.frontNear, far: false, hind: false);
-    _drawNeck(canvas, s);
-    _drawHead(canvas, s);
+    switch (look.kind) {
+      case PetKind.cat:
+        _paintCat(canvas, s);
+      case PetKind.bunny:
+        _paintBunny(canvas, s);
+      case PetKind.dog:
+        _drawLeg(canvas, s.backFar, far: true, hind: true);
+        _drawLeg(canvas, s.frontFar, far: true, hind: false);
+        _drawTail(canvas, s);
+        _drawBody(canvas, s);
+        _drawLeg(canvas, s.backNear, far: false, hind: true);
+        _drawLeg(canvas, s.frontNear, far: false, hind: false);
+        _drawNeck(canvas, s);
+        _drawHead(canvas, s);
+    }
     canvas.restore();
 
     if (s.prop != DogProp.none) _drawProp(canvas, s, behind: false);
+    if (showBed) {
+      canvas.translate(0, 10 * s.bed.clamp(0.0, 1.0));
+      _drawBed(canvas, s, bed, front: true);
+      canvas.translate(0, -10 * s.bed.clamp(0.0, 1.0));
+    }
     _drawParticles(canvas, s);
+    canvas.restore();
+  }
+
+  /// The bed under the sleeping pet, sized to its body and grown from the
+  /// floor as it puffs into place.
+  void _drawBed(Canvas canvas, DogSkeleton s, DogBed bed, {required bool front}) {
+    final centreX = (s.hip.dx + s.shoulder.dx) / 2;
+    final half = (s.shoulder.dx - s.hip.dx).abs() / 2 + 52;
+    canvas.save();
+    canvas.translate(centreX, 4);
+    canvas.scale(s.bed, s.bed);
+    BedPainter.paint(canvas, bed, halfWidth: half, time: s.time, front: front);
     canvas.restore();
   }
 

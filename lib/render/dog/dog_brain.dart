@@ -69,6 +69,16 @@ class _Gait {
   static const walk = _Gait(30, 0.64, 6, [0.0, 0.25, 0.5, 0.75], 1.4);
   static const trot = _Gait(44, 0.5, 9, [0.0, 0.5, 0.5, 0.0], 2.2);
   static const gallop = _Gait(70, 0.36, 15, [0.0, 0.52, 0.1, 0.62], 5.0);
+
+  /// A cat's walk: long contact, low steps, almost no bob (stealthy).
+  static const catWalk = _Gait(26, 0.68, 4.5, [0.0, 0.25, 0.5, 0.75], 0.6);
+  static const catTrot = _Gait(40, 0.52, 7, [0.0, 0.5, 0.5, 0.0], 1.4);
+  static const catGallop = _Gait(68, 0.34, 14, [0.0, 0.5, 0.08, 0.6], 4.2);
+
+  /// A rabbit hops: both hind feet push together, the front pair lands
+  /// together, and the whole body rises and falls once per hop.
+  static const hop = _Gait(40, 0.3, 15, [0.0, 0.42, 0.04, 0.46], 11);
+  static const bigHop = _Gait(64, 0.24, 22, [0.0, 0.42, 0.04, 0.46], 16);
 }
 
 /// Target numbers for one posture. Blended through springs, so changing
@@ -111,6 +121,104 @@ class _PostureTargets {
 
   /// Baseline eye openness.
   final double eyes;
+
+  static Map<DogPosture, _PostureTargets> tableFor(PetKind kind) => switch (kind) {
+        PetKind.cat => catTable,
+        PetKind.bunny => bunnyTable,
+        PetKind.dog => table,
+      };
+
+  /// A cat: higher hips, head carried low and forward; sits tall with the
+  /// tail wrapped round; loafs with paws tucked; curls tight to sleep; crouches
+  /// flat with ears back before a pounce.
+  static const Map<DogPosture, _PostureTargets> catTable = {
+    DogPosture.stand: _PostureTargets(
+      hipH: 53, shoulderH: 49, hipX: -32, shoulderX: 30, arch: 0.05,
+      headX: 22, headH: 24, headPitch: 0.05, backPawX: -1, frontPawX: 2,
+      frontPawH: 0, tail: 0.9, ears: 0.0, eyes: 1,
+    ),
+    DogPosture.sit: _PostureTargets(
+      hipH: 15, shoulderH: 52, hipX: -18, shoulderX: 20, arch: 0.3,
+      headX: 14, headH: 40, headPitch: -0.05, backPawX: 18, frontPawX: 0,
+      frontPawH: 0, tail: -1.1, ears: 0.0, eyes: 1,
+    ),
+    DogPosture.lie: _PostureTargets(
+      hipH: 15, shoulderH: 17, hipX: -26, shoulderX: 24, arch: 0.25,
+      headX: 20, headH: 20, headPitch: 0.05, backPawX: 8, frontPawX: 10,
+      frontPawH: 0, tail: -0.9, ears: 0.05, eyes: 0.8,
+    ),
+    DogPosture.sleep: _PostureTargets(
+      hipH: 13, shoulderH: 13, hipX: -22, shoulderX: 18, arch: 1.0,
+      headX: -10, headH: 2, headPitch: 0.8, backPawX: 18, frontPawX: 8,
+      frontPawH: 0, tail: -1.2, ears: 0.2, eyes: 0,
+    ),
+    DogPosture.bow: _PostureTargets(
+      hipH: 56, shoulderH: 18, hipX: -32, shoulderX: 32, arch: -0.55,
+      headX: 26, headH: 14, headPitch: -0.2, backPawX: -6, frontPawX: 34,
+      frontPawH: 0, tail: 1.2, ears: -0.1, eyes: 0.6,
+    ),
+    DogPosture.beg: _PostureTargets(
+      hipH: 15, shoulderH: 74, hipX: -12, shoulderX: 6, arch: 0.1,
+      headX: 10, headH: 32, headPitch: -0.15, backPawX: 16, frontPawX: 14,
+      frontPawH: 44, tail: 0.2, ears: -0.1, eyes: 1,
+    ),
+    DogPosture.crouch: _PostureTargets(
+      hipH: 24, shoulderH: 16, hipX: -30, shoulderX: 26, arch: 0.1,
+      headX: 24, headH: 8, headPitch: 0.15, backPawX: 4, frontPawX: 8,
+      frontPawH: 0, tail: -0.25, ears: 0.9, eyes: 1,
+    ),
+    DogPosture.dangle: _PostureTargets(
+      hipH: 38, shoulderH: 70, hipX: -24, shoulderX: 22, arch: 0.15,
+      headX: 14, headH: 32, headPitch: -0.1, backPawX: 0, frontPawX: 2,
+      frontPawH: 18, tail: -0.7, ears: 0.4, eyes: 1,
+    ),
+  };
+
+  /// A rabbit: a round hunched back, haunches high, hind feet under the
+  /// body; a "loaf" to rest, a flop on the side to sleep, up on its hind
+  /// legs ("periscope") to beg, flat with ears back when frightened.
+  static const Map<DogPosture, _PostureTargets> bunnyTable = {
+    DogPosture.stand: _PostureTargets(
+      hipH: 30, shoulderH: 25, hipX: -22, shoulderX: 18, arch: 0.65,
+      headX: 16, headH: 22, headPitch: 0.05, backPawX: 12, frontPawX: 4,
+      frontPawH: 0, tail: 0.0, ears: 0.0, eyes: 1,
+    ),
+    DogPosture.sit: _PostureTargets(
+      hipH: 16, shoulderH: 20, hipX: -18, shoulderX: 14, arch: 0.75,
+      headX: 14, headH: 22, headPitch: 0.0, backPawX: 14, frontPawX: 6,
+      frontPawH: 0, tail: 0.0, ears: 0.0, eyes: 1,
+    ),
+    DogPosture.lie: _PostureTargets(
+      hipH: 13, shoulderH: 13, hipX: -18, shoulderX: 14, arch: 0.8,
+      headX: 14, headH: 16, headPitch: 0.1, backPawX: 10, frontPawX: 4,
+      frontPawH: 0, tail: 0.0, ears: 0.35, eyes: 0.75,
+    ),
+    DogPosture.sleep: _PostureTargets(
+      hipH: 11, shoulderH: 10, hipX: -24, shoulderX: 20, arch: 0.15,
+      headX: 20, headH: 6, headPitch: 0.45, backPawX: -12, frontPawX: 16,
+      frontPawH: 0, tail: 0.0, ears: 0.9, eyes: 0,
+    ),
+    DogPosture.bow: _PostureTargets(
+      hipH: 32, shoulderH: 12, hipX: -24, shoulderX: 22, arch: -0.2,
+      headX: 20, headH: 8, headPitch: -0.1, backPawX: 6, frontPawX: 16,
+      frontPawH: 0, tail: 0.0, ears: 0.4, eyes: 0.7,
+    ),
+    DogPosture.beg: _PostureTargets(
+      hipH: 14, shoulderH: 50, hipX: -10, shoulderX: 4, arch: 0.2,
+      headX: 8, headH: 26, headPitch: -0.1, backPawX: 14, frontPawX: 10,
+      frontPawH: 30, tail: 0.0, ears: -0.2, eyes: 1,
+    ),
+    DogPosture.crouch: _PostureTargets(
+      hipH: 14, shoulderH: 11, hipX: -20, shoulderX: 16, arch: 0.45,
+      headX: 16, headH: 8, headPitch: 0.2, backPawX: 10, frontPawX: 6,
+      frontPawH: 0, tail: 0.0, ears: 1.2, eyes: 1,
+    ),
+    DogPosture.dangle: _PostureTargets(
+      hipH: 30, shoulderH: 48, hipX: -16, shoulderX: 12, arch: 0.4,
+      headX: 10, headH: 26, headPitch: -0.1, backPawX: 0, frontPawX: 2,
+      frontPawH: 12, tail: 0.0, ears: 0.6, eyes: 1,
+    ),
+  };
 
   static const Map<DogPosture, _PostureTargets> table = {
     DogPosture.stand: _PostureTargets(
@@ -163,8 +271,9 @@ class _PostureTargets {
 /// passes over it. Everything that reacts (posture, ears, tail, face) goes
 /// through springs, so it lags, overshoots and settles like flesh.
 class DogBrain {
-  DogBrain({int seed = 7})
-      : _rng = math.Random(seed),
+  DogBrain({int seed = 7, this.kind = PetKind.dog})
+      : _prop = SpeciesProportions.of(kind),
+        _rng = math.Random(seed),
         _drift = ValueNoise(seed: seed),
         _blink = BlinkSchedule(
           period: 3.6 + (seed % 5) * 0.31,
@@ -172,10 +281,18 @@ class DogBrain {
           seed: seed,
         ) {
     _nextIdleAction = 3 + _rng.nextDouble() * 4;
-    for (final p in _PostureTargets.table[DogPosture.stand]!._fields) {
+    for (final p in _table[DogPosture.stand]!._fields) {
       _post.add(SpringDamper(target: p, stiffness: 60, dampingRatio: 0.9));
     }
   }
+
+  /// Dog, cat or bunny: one engine, each species' own body and habits.
+  final PetKind kind;
+  final SpeciesProportions _prop;
+  Map<DogPosture, _PostureTargets> get _table => _PostureTargets.tableFor(kind);
+
+  /// A rabbit's twisting happy leap: seconds left.
+  double _binky = 0;
 
   final math.Random _rng;
   final ValueNoise _drift;
@@ -218,6 +335,13 @@ class DogBrain {
 
   double _facing = 1;
   double get facing => _facing;
+  final SpringDamper _turn = SpringDamper(target: 1, stiffness: 90, dampingRatio: 0.85);
+
+  /// The bed puffs out (a little overshoot) when the pet goes to sleep.
+  final SpringDamper _bed = SpringDamper(target: 0, stiffness: 70, dampingRatio: 0.6);
+
+  /// How far through a turn the body is: 0 = side on, 1 = facing the viewer.
+  double get _turning => (1 - _turn.value.abs()).clamp(0.0, 1.0);
 
   /// Gait clock (cycles) and how strongly the gait is applied (0..1).
   double _gaitPhase = 0;
@@ -233,11 +357,13 @@ class DogBrain {
       SpringDamper(target: 0, stiffness: 120, dampingRatio: 0.32);
   final SpringDamper _earFar =
       SpringDamper(target: 0, stiffness: 104, dampingRatio: 0.36);
-  final List<SpringDamper> _tail = List.generate(
-    DogProportions.tailSegments,
+  late final List<SpringDamper> _tail = List.generate(
+    _prop.tailSegments,
     (i) => SpringDamper(
       target: 0,
-      stiffness: 260 - i * 34,
+      // Stiff at the root, loose at the tip, whatever the tail's length (a
+      // fixed step per segment went negative on a cat's long tail).
+      stiffness: 260 - i * (170 / math.max(1, _prop.tailSegments - 1)),
       dampingRatio: 0.42 + i * 0.03,
     ),
   );
@@ -256,6 +382,17 @@ class DogBrain {
   final SpringDamper _eyeWide =
       SpringDamper(target: 0, stiffness: 140, dampingRatio: 0.6);
   double _liftPrev = 0;
+
+  // The authored jump: has it left the ground, has it landed yet.
+  bool _jumpTookOff = true;
+  bool _jumpLanded = true;
+
+  /// How high a jump goes, in design units (a cat springs highest).
+  double get _jumpHeight => switch (kind) {
+        PetKind.cat => 62,
+        PetKind.bunny => 46,
+        PetKind.dog => 54,
+      };
 
   /// Where the user's finger is, in design space relative to the dog's feet,
   /// or null when there is nothing to look at.
@@ -305,6 +442,65 @@ class DogBrain {
     _cues.add(DogCue.whine);
   }
 
+  /// A rabbit's happy twisting leap.
+  void binky() {
+    perform(DogAction.jump);
+    _binky = 0.6;
+    flash(PetEmotion.joy, seconds: 2);
+  }
+
+  /// A rabbit thumps a hind foot when something startles it.
+  void thump() {
+    _idlePosture = DogPosture.crouch;
+    _idlePostureLeft = 1.5;
+    _cues.add(DogCue.thud);
+    flash(PetEmotion.fear, seconds: 1.5);
+  }
+
+  /// What a cat or a rabbit does when nothing is going on.
+  DogAction? _speciesIdle(PetEmotion mood) {
+    final r = _rng.nextDouble();
+    if (kind == PetKind.cat) {
+      if (_idlePosture == null && r < 0.3) {
+        // Cats settle often: a loaf, or sitting tall to watch.
+        _idlePosture = _rng.nextDouble() < 0.55 ? DogPosture.lie : DogPosture.sit;
+        _idlePostureLeft = 10 + _rng.nextDouble() * 20;
+        return null;
+      }
+      return switch (_rng.nextDouble()) {
+        < 0.3 => DogAction.lick, // grooming
+        < 0.42 => DogAction.stretch,
+        < 0.54 => DogAction.yawn,
+        < 0.64 => DogAction.scratch,
+        < 0.8 => DogAction.lookAround,
+        < 0.9 => DogAction.headTilt,
+        _ => DogAction.sniff,
+      };
+    }
+    // Bunny.
+    if (mood == PetEmotion.fear && r < 0.4) {
+      thump();
+      return null;
+    }
+    if (mood == PetEmotion.joy && r < 0.25) {
+      binky();
+      return null;
+    }
+    if (_idlePosture == null && r < 0.35) {
+      _idlePosture = _rng.nextDouble() < 0.2 ? DogPosture.beg : DogPosture.lie;
+      _idlePostureLeft = _idlePosture == DogPosture.beg ? 2.5 : 12 + _rng.nextDouble() * 16;
+      return null;
+    }
+    return switch (_rng.nextDouble()) {
+      < 0.35 => DogAction.sniff,
+      < 0.5 => DogAction.headTilt, // ear twitch
+      < 0.68 => DogAction.lick, // washing its face
+      < 0.82 => DogAction.lookAround,
+      < 0.92 => DogAction.stretch,
+      _ => DogAction.yawn,
+    };
+  }
+
   /// A happy bark (or two), on command.
   void bark({int times = 2}) {
     for (var i = 0; i < times; i++) {
@@ -341,7 +537,8 @@ class DogBrain {
     _actionLength = seconds ?? _defaultLength(action);
     switch (action) {
       case DogAction.jump:
-        _lift.impulse(-260);
+        _jumpTookOff = false;
+        _jumpLanded = false;
         _cues.add(DogCue.yip);
       case DogAction.shake:
         _cues.add(DogCue.shake);
@@ -490,10 +687,20 @@ class DogBrain {
         perform(DogAction.shake);
         particles.droplets(skeleton.shoulder, count: 14);
       case 'play':
-        _idlePosture = DogPosture.bow;
-        _idlePostureLeft = 1.2;
+        switch (kind) {
+          case PetKind.cat:
+            // Crouch, wiggle the rear, pounce.
+            _idlePosture = DogPosture.crouch;
+            _idlePostureLeft = 0.9;
+            perform(DogAction.jump, seconds: 1.2);
+          case PetKind.bunny:
+            binky();
+          case PetKind.dog:
+            _idlePosture = DogPosture.bow;
+            _idlePostureLeft = 1.2;
+            _cues.add(DogCue.bark);
+        }
         flash(PetEmotion.joy, seconds: 3);
-        _cues.add(DogCue.bark);
       case 'pet':
       case 'stroke':
         _bliss = math.max(_bliss, 2);
@@ -529,7 +736,10 @@ class DogBrain {
     dt = math.min(dt, 0.05);
     _time += dt;
     _behavior = behavior;
+    _bed.target = _posture == DogPosture.sleep ? 1 : 0;
+    _bed.step(dt);
     _flashLeft = math.max(0, _flashLeft - dt);
+    if (_binky > 0) _binky = math.max(0, _binky - dt);
     if (_dizzy > 0) {
       _dizzy = math.max(0, _dizzy - dt);
       if (_dizzy == 0) perform(DogAction.shake);
@@ -548,6 +758,10 @@ class DogBrain {
     particles.step(dt);
 
     if (speed.abs() > 6) _facing = speed.sign;
+    // Turning round is a motion, not a flip: the drawn facing swings through
+    // the front while the head looks at the viewer on the way.
+    _turn.target = _facing;
+    _turn.step(dt);
 
     _advanceAction(dt);
     _choosePosture(dt);
@@ -605,6 +819,12 @@ class DogBrain {
       final lieChance = personality == 'lazy' ? 0.8 : 0.45;
       _idlePosture = _rng.nextDouble() < lieChance ? DogPosture.lie : DogPosture.sit;
       _idlePostureLeft = (8 + _rng.nextDouble() * 14) * (personality == 'lazy' ? 1.6 : 1.0);
+      return;
+    }
+    // Cats and rabbits have habits of their own.
+    if (kind != PetKind.dog) {
+      final own = _speciesIdle(mood);
+      if (own != null) perform(own);
       return;
     }
     final r = _rng.nextDouble();
@@ -672,7 +892,7 @@ class DogBrain {
       if (_posture == DogPosture.sleep) _cues.add(DogCue.snoreOff);
       _posture = posture;
     }
-    final targets = _PostureTargets.table[posture]!._fields;
+    final targets = _table[posture]!._fields;
     final quick = posture == DogPosture.dangle || _action == DogAction.jump;
     for (var i = 0; i < _post.length; i++) {
       _post[i]
@@ -685,11 +905,19 @@ class DogBrain {
   void _updateGait(double dt, double speed, double depthSpeed) {
     final ground = math.sqrt(speed * speed + depthSpeed * depthSpeed * 0.5);
     final standing = _posture == DogPosture.stand && !_pickedUp;
-    _gait = ground > 150
-        ? _Gait.gallop
-        : ground > 70
-            ? _Gait.trot
-            : _Gait.walk;
+    _gait = switch (kind) {
+      PetKind.bunny => ground > 110 ? _Gait.bigHop : _Gait.hop,
+      PetKind.cat => ground > 150
+          ? _Gait.catGallop
+          : ground > 75
+              ? _Gait.catTrot
+              : _Gait.catWalk,
+      PetKind.dog => ground > 150
+          ? _Gait.gallop
+          : ground > 70
+              ? _Gait.trot
+              : _Gait.walk,
+    };
     _gaitAmount.target = standing ? (ground / 25).clamp(0.0, 1.0) : 0;
     _gaitAmount.step(dt);
     if (standing && ground > 1) {
@@ -736,11 +964,17 @@ class DogBrain {
     final envelope = math.sin(math.pi * actionProgress);
     double act(DogAction a) => _action == a ? envelope : 0.0;
 
-    // Body bob from the gait (twice per cycle for walk/trot).
-    final bobWave = math.cos(_gaitPhase * math.pi * 4);
+    // Body bob from the gait (twice per cycle for walk/trot). A rabbit rises
+    // once per hop: up while the hind feet are off the ground.
+    final bobWave = kind == PetKind.bunny
+        ? math.max(0.0, math.sin(math.pi * 2 * ((_gaitPhase - g.duty * 0.5) % 1.0)))
+        : math.cos(_gaitPhase * math.pi * 4);
     final bob = gaitAmp * g.bob * bobWave;
-    final gallopFlex =
-        g == _Gait.gallop ? math.sin(_gaitPhase * math.pi * 2) * gaitAmp : 0.0;
+    final gallopFlex = (g == _Gait.gallop || g == _Gait.catGallop)
+        ? math.sin(_gaitPhase * math.pi * 2) * gaitAmp
+        : kind == PetKind.bunny
+            ? math.sin(_gaitPhase * math.pi * 2) * gaitAmp * 0.6
+            : 0.0;
 
     // Breathing: faster when panting, slow and deep asleep.
     final breathHz = _posture == DogPosture.sleep
@@ -758,7 +992,44 @@ class DogBrain {
       _cues.add(DogCue.thud);
     }
     _liftPrev = _lift.value;
-    final lift = math.min(0.0, _lift.value);
+
+    // An authored jump, timed on the action: gather into a crouch, spring
+    // up in an arc (nose up rising, nose down falling, front paws tucked,
+    // hind legs trailing then drawn in), and land into a squash.
+    var jumpH = 0.0;
+    var crouch = 0.0;
+    var pitch = 0.0;
+    var tuck = 0.0;
+    var airU = 0.0;
+    if (_action == DogAction.jump && _actionLength > 0) {
+      const takeoff = 0.22, touchdown = 0.8;
+      final t = (_actionTime / _actionLength).clamp(0.0, 1.0);
+      if (t < takeoff) {
+        crouch = math.sin(t / takeoff * math.pi / 2);
+      } else if (t < touchdown) {
+        final u = (t - takeoff) / (touchdown - takeoff);
+        airU = u;
+        jumpH = _jumpHeight * 4 * u * (1 - u);
+        pitch = math.cos(math.pi * u);
+        tuck = math.sin(math.pi * u);
+        crouch = math.max(0.0, 1 - u * 5);
+        if (!_jumpTookOff) {
+          _jumpTookOff = true;
+          // The ears lag behind the spring upward.
+          _earNear.impulse(16);
+          _earFar.impulse(14);
+        }
+      } else {
+        if (!_jumpLanded) {
+          _jumpLanded = true;
+          _squash.impulse(1.6);
+          _earNear.impulse(-10);
+          _earFar.impulse(-9);
+          _cues.add(DogCue.thud);
+        }
+      }
+    }
+    final lift = math.min(0.0, _lift.value) - jumpH;
 
     // Shake-off and chase-tail spin are whole-body motions.
     final shake = act(DogAction.shake) * math.sin(_time * 32) * 0.12;
@@ -771,9 +1042,10 @@ class DogBrain {
 
     final squashAmt = _squash.value.clamp(0.0, 0.3);
     final drop = carriage.drop * 18;
-    final hipH = _p(0) - drop - squashAmt * 20 + bob - gallopFlex * 3;
-    final shoulderH =
-        _p(1) - drop * 0.7 - squashAmt * 16 + bob * 0.8 + gallopFlex * 3;
+    final hipH = _p(0) - drop - squashAmt * 20 + bob - gallopFlex * 3 -
+        crouch * 13 - pitch * tuck * 4;
+    final shoulderH = _p(1) - drop * 0.7 - squashAmt * 16 + bob * 0.8 +
+        gallopFlex * 3 - crouch * 8 + pitch * tuck * 7;
     final hip = Offset(_p(2) - gallopFlex * 4, -hipH + lift);
     final shoulder = Offset(_p(3) + gallopFlex * 4, -shoulderH + lift);
     final arch = _p(4) + act(DogAction.stretch) * -0.4 + gallopFlex * 0.25;
@@ -807,6 +1079,8 @@ class DogBrain {
       headPitch += (rel.dy / 160).clamp(-0.35, 0.35);
     }
     headPitch += act(DogAction.yawn) * -0.25 + act(DogAction.scratch) * 0.2;
+    // Crouching it eyes the spot; in the air it looks up, then ahead.
+    headPitch += crouch * 0.12 - pitch * tuck * 0.15;
     final headCenter = shoulder +
         Offset(headX + act(DogAction.scratch) * -4, -headH) +
         Offset(0, breath * 0.6 + shake * 30);
@@ -844,6 +1118,15 @@ class DogBrain {
         _footDown[i] = down;
       }
 
+      // In a jump the front paws tuck under the chest and the hind legs
+      // trail back on take-off, then draw forward for the landing.
+      if (tuck > 0.01) {
+        final tucked = isFront
+            ? socket + const Offset(14, 24)
+            : socket + Offset(-20 + 18 * airU, 32);
+        paw = Offset.lerp(paw, tucked, tuck * (isFront ? 0.85 : 0.7))!;
+      }
+
       // Begging lifts the front paws; dangling lets every leg hang.
       if (isFront && _p(10) > 0.5) {
         // Paws tucked up in front of the chest.
@@ -874,8 +1157,8 @@ class DogBrain {
         final r = solveTwoBone(
           root: socket,
           target: paw,
-          upper: DogProportions.frontUpper,
-          lower: DogProportions.frontLower,
+          upper: _prop.frontUpper,
+          lower: _prop.frontLower,
           bendSign: -1,
         );
         legs.add(LegPose(root: socket, knee: r.joint, paw: r.end));
@@ -883,20 +1166,23 @@ class DogBrain {
         // Hind leg: thigh + shin by IK down to the hock, foot to the paw.
         // Exactly one foot length up and back from the paw, so the foot bone
         // lands the paw on the ground instead of just above it.
-        final hockTarget = paw +
-            const Offset(-0.5, -0.866) * DogProportions.backFoot;
+        // A rabbit's long hind foot lies almost flat on the ground.
+        final footAngle = kind == PetKind.bunny
+            ? const Offset(-0.94, -0.34)
+            : const Offset(-0.5, -0.866);
+        final hockTarget = paw + footAngle * _prop.backFoot;
         final r = solveTwoBone(
           root: socket,
           target: hockTarget,
-          upper: DogProportions.backThigh,
-          lower: DogProportions.backShin,
+          upper: _prop.backThigh,
+          lower: _prop.backShin,
           bendSign: 1,
         );
         final footDir = paw - r.end;
         final footLen = footDir.distance;
         final pawPos = footLen < 1e-3
-            ? r.end + const Offset(0, DogProportions.backFoot)
-            : r.end + footDir / footLen * DogProportions.backFoot;
+            ? r.end + Offset(0, _prop.backFoot)
+            : r.end + footDir / footLen * _prop.backFoot;
         legs.add(
           LegPose(root: socket, knee: r.joint, hock: r.end, paw: pawPos),
         );
@@ -904,14 +1190,27 @@ class DogBrain {
     }
 
     // --- Tail ------------------------------------------------------------------
-    final wagHz = (_posture == DogPosture.sleep ? 0.0 : 1.4) +
-        carriage.wag +
-        (_bliss > 0 ? 2.2 : 0) +
-        (_behavior == BehaviorType.playing ? 2.0 : 0);
-    final wagAmp = _posture == DogPosture.sleep
-        ? 0.03
-        : (0.18 + (carriage.wag > 0 || _bliss > 0 ? 0.32 : 0.0));
-    final base = _p(11) + carriage.tail + (_pickedUp ? -0.4 : 0);
+    // A dog wags; a cat swishes slowly (faster when annoyed) and holds its
+    // tail up like a question mark when content; a rabbit's tail barely moves.
+    final wagHz = switch (kind) {
+      PetKind.cat => mood == PetEmotion.anger ? 1.6 : 0.45,
+      PetKind.bunny => 0.0,
+      PetKind.dog => (_posture == DogPosture.sleep ? 0.0 : 1.4) +
+          carriage.wag +
+          (_bliss > 0 ? 2.2 : 0) +
+          (_behavior == BehaviorType.playing ? 2.0 : 0),
+    };
+    final wagAmp = switch (kind) {
+      PetKind.cat => _posture == DogPosture.sleep ? 0.02 : (mood == PetEmotion.anger ? 0.3 : 0.12),
+      PetKind.bunny => 0.0,
+      PetKind.dog => _posture == DogPosture.sleep
+          ? 0.03
+          : (0.18 + (carriage.wag > 0 || _bliss > 0 ? 0.32 : 0.0)),
+    };
+    final base = _p(11) +
+        (kind == PetKind.bunny ? 0.0 : carriage.tail) +
+        (kind == PetKind.cat && (_bliss > 0 || mood == PetEmotion.joy) ? 0.35 : 0) +
+        (_pickedUp ? -0.4 : 0);
     final root = hip + Offset(-12, -10 - arch * 4);
     final tailPoints = <Offset>[root];
     // Angles in the maths convention (counter-clockwise, y up), starting from
@@ -921,12 +1220,19 @@ class DogBrain {
     for (var i = 0; i < _tail.length; i++) {
       final wave = math.sin(_time * math.pi * 2 * wagHz - i * 0.55) * wagAmp;
       // A happy puppy tail curls up toward the back; asleep it wraps round.
-      final curl = _posture == DogPosture.sleep ? -0.32 : 0.22 + carriage.wag * 0.04;
+      final curl = switch (kind) {
+        // A cat's tail tip hooks over when it is up; wraps round asleep.
+        PetKind.cat => _posture == DogPosture.sleep
+            ? -0.3
+            : (i >= _tail.length - 3 ? -0.45 : 0.06),
+        PetKind.bunny => 0.0,
+        PetKind.dog => _posture == DogPosture.sleep ? -0.32 : 0.22 + carriage.wag * 0.04,
+      };
       _tail[i].target = (i == 0 ? base : curl) + wave + spin * 0.3;
       _tail[i].step(dt);
       angle -= i == 0 ? _tail[i].value : _tail[i].value * 0.6;
       final dir = Offset(math.cos(angle), -math.sin(angle));
-      final next = tailPoints.last + dir * DogProportions.tailSegment;
+      final next = tailPoints.last + dir * _prop.tailSegment;
       // The tail lies on the floor at most; it never sinks into it.
       tailPoints.add(Offset(next.dx, math.min(next.dy, -1.5)));
     }
@@ -996,8 +1302,8 @@ class DogBrain {
       arch: arch,
       headCenter: headCenter,
       headPitch: headPitch + tilt * 0.0,
-      headTurn: _headTurn.value.clamp(0.0, 1.0),
-      headScale: 1.12,
+      headTurn: math.max(_headTurn.value, _turning * 1.3).clamp(0.0, 1.0),
+      headScale: _prop.headScale,
       frontNear: legs[1],
       frontFar: legs[3],
       backNear: legs[0],
@@ -1022,10 +1328,22 @@ class DogBrain {
           (_pickedUp ? math.sin(_time * 3) * 0.05 : 0) +
           // Dizzy: a slow circling wobble; dancing: a bob to the beat.
           (_dizzy > 0 ? math.sin(_time * 7) * 0.14 * math.min(1.0, _dizzy) : 0) +
-          (_dance > 0 ? math.sin(_time * 2.2 * math.pi) * 0.09 : 0),
-      facing: _facing,
+          (_dance > 0 ? math.sin(_time * 2.2 * math.pi) * 0.09 : 0) +
+          // A rabbit's binky: a twist in mid-air.
+          (_binky > 0 ? math.sin(_binky * 18) * 0.3 * (_binky / 0.6) : 0),
+      // Never paper-thin: the body narrows to 45% at the middle of a turn.
+      facing: (_turn.value.abs() < 1e-3 ? _facing : _turn.value.sign) *
+          math.max(0.45, _turn.value.abs()),
       prop: prop,
       propAmount: prop == DogProp.none ? 0 : math.min(1.0, actionProgress * 6),
+      twitch: switch (kind) {
+        PetKind.bunny => _posture == DogPosture.sleep
+            ? 0.0
+            : (math.sin(_time * (_action == DogAction.sniff ? 34 : 22)) * 0.5 + 0.5),
+        _ => _action == DogAction.sniff ? (math.sin(_time * 30) * 0.5 + 0.5) : 0.0,
+      },
+      bed: _bed.value.clamp(0.0, 1.3),
+      time: _time,
     );
   }
 }

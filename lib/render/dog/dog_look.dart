@@ -3,9 +3,14 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'dog_painter.dart';
+import 'dog_rig.dart';
+import 'pet_bed.dart';
 
-/// Marks in the fur, drawn over the coat.
-enum DogMarking { none, eyePatch, backSpots, blaze }
+export 'pet_bed.dart' show DogBed;
+
+/// Marks in the fur, drawn over the coat. Cats add tabby stripes, colour
+/// points (siamese) and calico patches; rabbits the dutch pattern.
+enum DogMarking { none, eyePatch, backSpots, blaze, stripes, points, patches, dutch }
 
 enum DogHat { none, party, crown, beanie, cap, flower }
 
@@ -20,7 +25,11 @@ class DogOutfit {
     this.neck = DogNeckwear.none,
     this.glasses = DogGlasses.none,
     this.collar = 0,
+    this.bed = DogBed.cushion,
   });
+
+  /// What it sleeps on. Every pet starts with a plain cushion.
+  final DogBed bed;
 
   final DogHat hat;
   final DogNeckwear neck;
@@ -40,12 +49,13 @@ class DogOutfit {
 
   Color get collarColor => collarColors[collar.clamp(0, collarColors.length - 1)];
 
-  DogOutfit copyWith({DogHat? hat, DogNeckwear? neck, DogGlasses? glasses, int? collar}) =>
+  DogOutfit copyWith({DogHat? hat, DogNeckwear? neck, DogGlasses? glasses, int? collar, DogBed? bed}) =>
       DogOutfit(
         hat: hat ?? this.hat,
         neck: neck ?? this.neck,
         glasses: glasses ?? this.glasses,
         collar: collar ?? this.collar,
+        bed: bed ?? this.bed,
       );
 
   String toJson() => jsonEncode({
@@ -53,6 +63,7 @@ class DogOutfit {
         'n': neck.name,
         'g': glasses.name,
         'c': collar,
+        'b': bed.name,
       });
 
   static DogOutfit fromJson(String? raw) {
@@ -67,6 +78,7 @@ class DogOutfit {
         neck: pick(DogNeckwear.values, j['n'], DogNeckwear.none),
         glasses: pick(DogGlasses.values, j['g'], DogGlasses.none),
         collar: (j['c'] as num?)?.toInt() ?? 0,
+        bed: pick(DogBed.values, j['b'], DogBed.cushion),
       );
     } catch (_) {
       return const DogOutfit();
@@ -76,13 +88,63 @@ class DogOutfit {
 
 /// A coat colour family.
 class DogCoatStyle {
-  const DogCoatStyle(this.id, this.coat, {this.markColor});
+  const DogCoatStyle(this.id, this.coat, {this.markColor, this.marking});
   final String id;
   final DogCoat coat;
 
   /// Colour of patches and spots for this coat.
   final Color? markColor;
+
+  /// The pattern this coat always has (a tabby has stripes).
+  final DogMarking? marking;
 }
+
+DogCoat _coat({
+  required int fur,
+  required int shade,
+  required int far,
+  required int cream,
+  required int creamShade,
+  required int outline,
+  required int nose,
+  required int iris,
+  int eye = 0xFF1A120E,
+  int collar = 0xFFE5484D,
+}) =>
+    DogCoat(
+      fur: Color(fur),
+      furShade: Color(shade),
+      furFar: Color(far),
+      cream: Color(cream),
+      creamShade: Color(creamShade),
+      outline: Color(outline),
+      nose: Color(nose),
+      eye: Color(eye),
+      iris: Color(iris),
+      tongue: const Color(0xFFF2808E),
+      mouth: const Color(0xFF5C2229),
+      blush: const Color(0xFFFF9DAC),
+      collar: Color(collar),
+      tag: const Color(0xFFFFC94A),
+    );
+
+final List<DogCoatStyle> catCoats = [
+  DogCoatStyle('orangeTabby', _coat(fur: 0xFFEBA65A, shade: 0xFFC9823A, far: 0xFFB97331, cream: 0xFFFFF2DE, creamShade: 0xFFF0D7B4, outline: 0xFF6B3D1E, nose: 0xFFF29AA8, iris: 0xFF9CC94A), markColor: const Color(0xFFB8641E), marking: DogMarking.stripes),
+  DogCoatStyle('grayTabby', _coat(fur: 0xFFA9AFB7, shade: 0xFF878E98, far: 0xFF7B828C, cream: 0xFFF3F4F6, creamShade: 0xFFDCDFE4, outline: 0xFF3E434A, nose: 0xFFE79AA6, iris: 0xFFE6B53A), markColor: const Color(0xFF5E646C), marking: DogMarking.stripes),
+  DogCoatStyle('black', _coat(fur: 0xFF302C35, shade: 0xFF211E26, far: 0xFF1A181E, cream: 0xFF3D3843, creamShade: 0xFF302C35, outline: 0xFF0E0D10, nose: 0xFF4A3B42, iris: 0xFFE8C547), markColor: const Color(0xFF1A181E)),
+  DogCoatStyle('white', _coat(fur: 0xFFF8F5F0, shade: 0xFFE3DBD1, far: 0xFFD6CCC0, cream: 0xFFFFFFFF, creamShade: 0xFFEDE6DE, outline: 0xFF7C6A5C, nose: 0xFFF2A0AE, iris: 0xFF7FB3E6), markColor: const Color(0xFFBDB2A6)),
+  DogCoatStyle('calico', _coat(fur: 0xFFF7F0E7, shade: 0xFFE2D6C6, far: 0xFFD5C7B5, cream: 0xFFFFFFFF, creamShade: 0xFFEDE6DE, outline: 0xFF5E4A3A, nose: 0xFFF29AA8, iris: 0xFFC9A63A), markColor: const Color(0xFFDB8A3C), marking: DogMarking.patches),
+  DogCoatStyle('siamese', _coat(fur: 0xFFF2E6D2, shade: 0xFFE0CFB4, far: 0xFFD3C1A4, cream: 0xFFFBF5EB, creamShade: 0xFFEFE3CF, outline: 0xFF5A4031, nose: 0xFF6B4A3A, iris: 0xFF6EA8E8), markColor: const Color(0xFF6B4A3A), marking: DogMarking.points),
+];
+
+final List<DogCoatStyle> bunnyCoats = [
+  DogCoatStyle('snowBunny', _coat(fur: 0xFFFAF8F5, shade: 0xFFE7E1DA, far: 0xFFDAD3CB, cream: 0xFFFFFFFF, creamShade: 0xFFEFEAE4, outline: 0xFF8A7A6E, nose: 0xFFF2A0AE, iris: 0xFF5A3A2C), markColor: const Color(0xFFD9CFC4)),
+  DogCoatStyle('brownBunny', _coat(fur: 0xFFAA7B51, shade: 0xFF8B623D, far: 0xFF7D5735, cream: 0xFFF3E4CF, creamShade: 0xFFE2CDB0, outline: 0xFF4E3220, nose: 0xFFE89AA6, iris: 0xFF2A1A12), markColor: const Color(0xFF7A5232)),
+  DogCoatStyle('grayBunny', _coat(fur: 0xFF9E9C99, shade: 0xFF82807D, far: 0xFF767471, cream: 0xFFEEECE9, creamShade: 0xFFDAD7D3, outline: 0xFF45423F, nose: 0xFFE89AA6, iris: 0xFF2A1A12), markColor: const Color(0xFF6A6865)),
+  DogCoatStyle('blackBunny', _coat(fur: 0xFF3B373B, shade: 0xFF2B282B, far: 0xFF242124, cream: 0xFF4B464A, creamShade: 0xFF3B373B, outline: 0xFF121012, nose: 0xFF6A5258, iris: 0xFF4A2E22), markColor: const Color(0xFF242124)),
+  DogCoatStyle('creamBunny', _coat(fur: 0xFFEDD6B2, shade: 0xFFD8BD95, far: 0xFFCBB089, cream: 0xFFFFF6E8, creamShade: 0xFFF2E3CB, outline: 0xFF6E5236, nose: 0xFFEF9CA9, iris: 0xFF3A2418), markColor: const Color(0xFFC7A47A)),
+  DogCoatStyle('dutchBunny', _coat(fur: 0xFF4A3F3A, shade: 0xFF3A312D, far: 0xFF322a27, cream: 0xFFFFFFFF, creamShade: 0xFFEDE8E3, outline: 0xFF1C1715, nose: 0xFFE89AA6, iris: 0xFF2A1A12), markColor: const Color(0xFFFFFFFF), marking: DogMarking.dutch),
+];
 
 /// Everything about how one particular dog looks: its coat, its marks, its
 /// ears and what it wears. Every install gets its own dog from a seed; the
@@ -96,8 +158,11 @@ class DogLook {
     this.perkyEars = false,
     this.outfit = const DogOutfit(),
     this.coatId = 'caramel',
+    this.kind = PetKind.dog,
   });
 
+  /// Dog, cat or bunny: decides which painter draws this look.
+  final PetKind kind;
   final DogCoat coat;
   final DogMarking marking;
   final Color markColor;
@@ -114,7 +179,22 @@ class DogLook {
         perkyEars: perkyEars,
         outfit: outfit,
         coatId: coatId,
+        kind: kind,
       );
+
+  /// The coats offered for [kind].
+  static List<DogCoatStyle> coatsFor(PetKind kind) => switch (kind) {
+        PetKind.cat => catCoats,
+        PetKind.bunny => bunnyCoats,
+        PetKind.dog => coats,
+      };
+
+  /// The marks a [kind] can have (shown in the wardrobe).
+  static List<DogMarking> marksFor(PetKind kind) => switch (kind) {
+        PetKind.cat => const [DogMarking.none, DogMarking.stripes, DogMarking.points, DogMarking.patches],
+        PetKind.bunny => const [DogMarking.none, DogMarking.dutch, DogMarking.blaze],
+        PetKind.dog => const [DogMarking.none, DogMarking.eyePatch, DogMarking.backSpots, DogMarking.blaze],
+      };
 
   static const List<DogCoatStyle> coats = [
     DogCoatStyle('caramel', DogCoat.caramel, markColor: Color(0xFF7A4A26)),
@@ -220,13 +300,31 @@ class DogLook {
     ),
   ];
 
-  static DogCoatStyle coatById(String id) =>
-      coats.where((c) => c.id == id).firstOrNull ?? coats.first;
+  static DogCoatStyle coatById(String id, [PetKind kind = PetKind.dog]) {
+    final list = coatsFor(kind);
+    return list.where((c) => c.id == id).firstOrNull ?? list.first;
+  }
 
-  /// The dog for [seed]. Seed 0 (or any non-positive value) is the classic
-  /// puppy: Isar reads a field added after a pet was saved as the minimum
+  /// The pet for [seed]. Seed 0 (or any non-positive value) is the classic
+  /// look: Isar reads a field added after a pet was saved as the minimum
   /// 64-bit integer, not 0, and an old pet must keep the look it always had.
-  static DogLook fromSeed(int seed, {DogOutfit outfit = const DogOutfit()}) {
+  static DogLook fromSeed(int seed,
+      {DogOutfit outfit = const DogOutfit(), PetKind kind = PetKind.dog}) {
+    if (kind != PetKind.dog) {
+      final list = coatsFor(kind);
+      final rng = math.Random(seed <= 0 ? 1 : seed);
+      final style = seed <= 0 ? list.first : list[rng.nextInt(list.length)];
+      return DogLook(
+        coat: style.coat,
+        marking: style.marking ?? DogMarking.none,
+        markColor: style.markColor ?? style.coat.furShade,
+        // A rabbit's ears stand up or flop (lop); cats always have pointy ears.
+        perkyEars: kind == PetKind.cat || seed <= 0 || rng.nextDouble() < 0.6,
+        outfit: outfit,
+        coatId: style.id,
+        kind: kind,
+      );
+    }
     if (seed <= 0) return classic.withOutfit(outfit);
     final rng = math.Random(seed);
     final style = coats[rng.nextInt(coats.length)];
@@ -254,15 +352,17 @@ class DogLook {
     required DogMarking marking,
     required bool perkyEars,
     DogOutfit outfit = const DogOutfit(),
+    PetKind kind = PetKind.dog,
   }) {
-    final style = coatById(coatId);
+    final style = coatById(coatId, kind);
     return DogLook(
       coat: style.coat,
       marking: marking,
       markColor: style.markColor ?? style.coat.furShade,
-      perkyEars: perkyEars,
+      perkyEars: kind == PetKind.cat ? true : perkyEars,
       outfit: outfit,
       coatId: style.id,
+      kind: kind,
     );
   }
 
@@ -279,6 +379,7 @@ class DogLook {
     required int seed,
     required String lookJson,
     required String outfitJson,
+    PetKind kind = PetKind.dog,
   }) {
     final outfit = DogOutfit.fromJson(outfitJson);
     if (lookJson.isNotEmpty) {
@@ -293,10 +394,11 @@ class DogLook {
                 DogMarking.none,
             perkyEars: j['perky'] == true,
             outfit: outfit,
+            kind: kind,
           );
         }
       } catch (_) {}
     }
-    return fromSeed(seed, outfit: outfit);
+    return fromSeed(seed, outfit: outfit, kind: kind);
   }
 }

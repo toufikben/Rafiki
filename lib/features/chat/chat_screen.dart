@@ -10,6 +10,7 @@ import '../../core/kids_mode.dart';
 import '../../core/constants/pet_species.dart';
 import '../../core/models/behavior_type.dart';
 import '../../render/dog/dog_brain.dart';
+import '../../render/dog/dog_rig.dart';
 import '../../render/dog/dog_look.dart';
 import '../../render/dog/dog_stage.dart';
 import '../../render/dog/pet_look.dart';
@@ -52,7 +53,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final ValueNotifier<Rect> _miniHit = ValueNotifier<Rect>(Rect.zero);
 
   /// The little dog in the header, reacting to the conversation.
-  final DogBrain _miniBrain = DogBrain(seed: 11);
+  late final DogBrain _miniBrain = DogBrain(
+    seed: 11,
+    kind: PetKind.of(ref.read(petProvider)?.species ?? 'dog'),
+  );
 
   /// Set when a message sounded like distress or danger: the support card
   /// stays above the input until the user closes it.
@@ -433,7 +437,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         titleSpacing: 0,
         title: Row(
           children: [
-            if ((pet?.species ?? PetSpecies.dog) == PetSpecies.dog)
+            if (PetSpecies.all.contains(pet?.species ?? PetSpecies.dog))
               SizedBox(
                 width: 64,
                 height: 52,

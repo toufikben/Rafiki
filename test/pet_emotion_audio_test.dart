@@ -37,8 +37,9 @@ void main() {
     expect(audio.feel(PetEmotion.boredom), isNull);
   });
 
-  test('a cat is not voiced by dog feelings', () {
+  test('a cat voices its own feelings (a meow, not a bark), once', () {
     audio.setSpecies('cat');
+    expect(audio.feel(PetEmotion.anger), PetVocalization.bark);
     expect(audio.feel(PetEmotion.anger), isNull);
   });
 

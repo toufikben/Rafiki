@@ -10,6 +10,7 @@ import '../core/models/behavior_type.dart';
 import '../core/models/pet_state.dart';
 import '../l10n/app_localizations.dart';
 import '../render/dog/dog_brain.dart';
+import '../render/dog/dog_rig.dart';
 import '../render/dog/dog_painter.dart';
 import '../render/dog/pet_look.dart';
 import '../render/pet_2d/pet_emotion.dart';
@@ -47,7 +48,7 @@ class HomeWidgetService {
         (pet.hunger * 100).round(),
       );
       await HomeWidget.saveWidgetData<String>('feed_label', l10n.feed);
-      if (pet.species == PetSpecies.dog) {
+      if (PetSpecies.all.contains(pet.species)) {
         await HomeWidget.renderFlutterWidget(
           _PetPicture(pet: pet),
           key: 'pet_image',
@@ -103,7 +104,7 @@ class _PetPicture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brain = DogBrain(seed: pet.name.hashCode.abs() % 4096)
+    final brain = DogBrain(seed: pet.name.hashCode.abs() % 4096, kind: PetKind.of(pet.species))
       ..feel(emotionFor(mood: pet.mood, stress: pet.stress));
     final behavior = pet.asleep ? BehaviorType.sleeping : BehaviorType.idle;
     // Let the springs settle into the pose before taking the picture, and

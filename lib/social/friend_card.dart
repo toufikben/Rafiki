@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../core/models/pet_state.dart';
 import '../render/dog/dog_look.dart';
+import '../render/dog/dog_rig.dart';
 
 /// A dog's visiting card: enough to draw it and greet it on another phone.
 /// Shared as a QR code or a short text code; no server, no account.
@@ -17,7 +18,12 @@ class FriendCard {
     this.outfitJson = '',
     this.gender = 'm',
     this.personality = '',
+    this.species = 'dog',
   });
+
+  /// dog, cat or bunny.
+  final String species;
+  PetKind get kind => PetKind.of(species);
 
   final String name;
   final int lookSeed;
@@ -29,8 +35,12 @@ class FriendCard {
   static const String scheme = 'animai';
   static const String host = 'visit';
 
-  DogLook get look =>
-      DogLook.resolve(seed: lookSeed, lookJson: lookJson, outfitJson: outfitJson);
+  DogLook get look => DogLook.resolve(
+        seed: lookSeed,
+        lookJson: lookJson,
+        outfitJson: outfitJson,
+        kind: kind,
+      );
 
   factory FriendCard.of(PetState pet) => FriendCard(
         name: pet.name,
@@ -39,6 +49,7 @@ class FriendCard {
         outfitJson: pet.outfitJson,
         gender: pet.gender,
         personality: pet.personality,
+        species: pet.species,
       );
 
   Map<String, dynamic> toJson() => {
@@ -49,6 +60,7 @@ class FriendCard {
         if (outfitJson.isNotEmpty) 'o': outfitJson,
         'g': gender,
         if (personality.isNotEmpty) 'p': personality,
+        if (species != 'dog') 'k': species,
       };
 
   static FriendCard? fromJson(Object? raw) {
@@ -62,6 +74,7 @@ class FriendCard {
       outfitJson: raw['o'] is String ? raw['o'] as String : '',
       gender: raw['g'] == 'f' ? 'f' : 'm',
       personality: raw['p'] is String ? raw['p'] as String : '',
+      species: raw['k'] == 'cat' || raw['k'] == 'bunny' ? raw['k'] as String : 'dog',
     );
   }
 

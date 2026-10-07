@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../../providers/habits_provider.dart';
 import '../../providers/pet_provider.dart';
 import '../../render/dog/dog_brain.dart';
+import '../../render/dog/dog_rig.dart';
 import '../../render/dog/dog_look.dart';
 import '../../render/dog/dog_stage.dart';
 import '../../render/dog/pet_look.dart';
@@ -78,7 +79,10 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
   late final Ticker _ticker = createTicker(_onTick);
   final ValueNotifier<double> _clock = ValueNotifier<double>(0);
   final ValueNotifier<Rect> _hit = ValueNotifier<Rect>(Rect.zero);
-  late final DogBrain _brain = DogBrain(seed: 7)
+  late final DogBrain _brain = DogBrain(
+    seed: 7,
+    kind: PetKind.of(ref.read(petProvider)?.species ?? 'dog'),
+  )
     ..quiet = true
     ..feel(PetEmotion.calm)
     ..settle(DogPosture.lie, seconds: 1e6);
@@ -168,7 +172,7 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
     final l10n = AppLocalizations.of(context)!;
     final pet = ref.watch(petProvider.select((p) => (p?.name, p?.species)));
     final name = pet.$1 ?? '';
-    final isDog = (pet.$2 ?? PetSpecies.dog) == PetSpecies.dog;
+    final isDog = PetSpecies.all.contains(pet.$2 ?? PetSpecies.dog);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.breathTitle(name))),

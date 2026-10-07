@@ -23,14 +23,14 @@ import '../../render/dog/dog_brain.dart';
 import '../../render/dog/dog_stage.dart';
 import '../../render/pet_2d/pet_emotion.dart';
 import '../../render/pet_2d/pet_speech_bubble.dart';
-import '../../render/pet_painter.dart';
+import '../../render/dog/dog_rig.dart';
 import '../../services/ad_service.dart';
 import '../../services/audio_service.dart';
 import '../../providers/habits_provider.dart';
 import '../../services/home_widget_service.dart';
 import '../../services/purchase_service.dart';
 import '../../wellbeing/steps_service.dart';
-import '../../services/interaction_sounds.dart';
+
 import '../../services/notification_service.dart';
 import '../../services/remark_ticker.dart';
 import '../chat/chat_screen.dart';
@@ -44,6 +44,7 @@ import '../../services/world_sense.dart';
 import '../../core/kids_mode.dart';
 import '../kids/parent_pin.dart';
 import '../../services/voice_service.dart';
+import '../../services/call_sense.dart';
 import '../../engine/trick_book.dart';
 import '../../engine/voice_commands.dart';
 import '../wardrobe/wardrobe_screen.dart';
@@ -76,7 +77,12 @@ const _actions = <_CareAction>[
 class _HomeScreenState extends ConsumerState<HomeScreen>
     with SingleTickerProviderStateMixin, PauseInBackground {
   final BehaviorEngine _engine = BehaviorEngine();
-  final DogBrain _brain = DogBrain(seed: DateTime.now().millisecond + 1);
+  /// Dog, cat or bunny: one procedural engine with each species' body and
+  /// habits.
+  late final DogBrain _brain = DogBrain(
+    seed: DateTime.now().millisecond + 1,
+    kind: PetKind.of(ref.read(petProvider)?.species ?? 'dog'),
+  );
   final DogAudioController _dogAudio = DogAudioController();
   final LearningProfileReader _profiles = LearningProfileReader();
   final ValueNotifier<Rect> _petHitRegion = ValueNotifier<Rect>(Rect.zero);
@@ -129,6 +135,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       setState(() {
         _ramadan = s.ramadanMode;
         _listenForName = s.listenForName;
+        VoiceService.instance.voiceLanguage = s.voiceLanguage.isEmpty ? 'auto' : s.voiceLanguage;
       });
       if (_listenForName) _startNameLoop();
     }).catchError((_) {});
@@ -156,66 +163,269 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final name = ref.read(petProvider)?.name ?? '';
     if (_listenForName) {
       _speech.say(l10n.voiceCallHint(name), seconds: 4);
+      Future<void>.delayed(const Duration(milliseconds: 4500), () {
+        if (mounted && _listenForName) _speech.say(l10n.whistleHint(name), seconds: 4);
+      });
       _startNameLoop();
     } else {
-      _nameLoopRunning = false;
-      VoiceService.instance.listening.removeListener(_onListeningChanged);
-      await VoiceService.instance.stopListening();
+      _stopNameLoop();
     }
   }
 
+  /// Another screen (the chat's mic) borrowed the microphone.
+  bool _micLent = false;
+
+  void _registerMicSharing() {
+    final voice = VoiceService.instance;
+    voice.onMicNeeded = () {
+      _micLent = true;
+      _stopCalls();
+    };
+    voice.onMicFree = () {
+      _micLent = false;
+      Future<void>.delayed(const Duration(milliseconds: 300), () {
+        if (_nameLoopRunning && mounted && _active && !_windowOpen) _startCalls();
+      });
+    };
+  }
+
   void _startNameLoop() {
+    _registerMicSharing();
     if (_nameLoopRunning) return;
     _nameLoopRunning = true;
-    VoiceService.instance.listening.addListener(_onListeningChanged);
-    unawaited(_listenOnce());
+    // The sound analysis starts once the screen has settled, so it never
+    // competes with the first frames.
+    Future<void>.delayed(const Duration(seconds: 2), () {
+      if (_nameLoopRunning && mounted && _active && !_windowOpen) _startCalls();
+    });
   }
 
   void _stopNameLoop() {
     _nameLoopRunning = false;
-    VoiceService.instance.listening.removeListener(_onListeningChanged);
+    _stopCalls();
     unawaited(VoiceService.instance.stopListening());
   }
 
-  /// The recogniser stopped (silence, a sentence, an error): listen again
-  /// shortly, unless the dog is talking or the screen is away.
-  void _onListeningChanged() {
-    final voice = VoiceService.instance;
-    if (!_nameLoopRunning || voice.listening.value) return;
-    Future<void>.delayed(const Duration(milliseconds: 700), () {
-      if (_nameLoopRunning && mounted && _active && !voice.listening.value) {
-        unawaited(_listenOnce());
-      }
+  // --- The ear: sounds first, words on demand ---------------------------------
+  //
+  // Android gives the microphone to one app at a time: while the app on
+  // screen records, the speech recogniser (another app) hears silence. So
+  // the ear does not keep the recogniser open. The app's own sound analysis
+  // listens all the time (no internet, no beep) and notices a voice, a
+  // whistle or a clap; only then does it hand the microphone to the
+  // recogniser for one short sentence, and take it back after.
+
+  StreamSubscription<CallKind>? _calls;
+
+  /// True while the recogniser has the microphone.
+  bool _windowOpen = false;
+
+  void _startCalls() {
+    if (_calls != null || _windowOpen || _micLent) return;
+    _calls = CallSense.events().listen(
+      _onCall,
+      onError: (Object error) {
+        // Usually the microphone permission was still being asked: try
+        // again shortly while the ear is open.
+        debugPrint('Call sense: $error');
+        _calls = null;
+        Future<void>.delayed(const Duration(seconds: 4), () {
+          if (_nameLoopRunning && mounted && _active) _startCalls();
+        });
+      },
+      cancelOnError: true,
+    );
+  }
+
+  void _stopCalls() {
+    _calls?.cancel();
+    _calls = null;
+  }
+
+  /// A voice makes the dog prick its ears and listen; a whistle brings it
+  /// running, happy; a clap makes it look; a double clap gets it excited.
+  /// Each then opens a short listening window for a command.
+  void _onCall(CallKind kind) {
+    if (!mounted || !_active || _windowOpen) return;
+    // Another screen is on top (chat, wardrobe): the dog is not listening.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    final pet = ref.read(petProvider);
+    if (pet == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    switch (kind) {
+      case CallKind.voice:
+        // Its own voice from the speaker is not someone talking to it.
+        if (VoiceService.instance.speaking.value) return;
+        _brain.lookAt(const Offset(0, -170), hold: 4);
+        _brain.flash(PetEmotion.surprise, seconds: 0.6);
+        unawaited(_openWindow(trusted: false));
+        return;
+      case CallKind.whistle:
+        _onCalled();
+        _brain.flash(PetEmotion.joy, seconds: 2);
+        _brain.perform(DogAction.wiggle);
+        _brain.bark();
+        _cursorWorld = const Offset(BehaviorEngine.worldWidth / 2, 0);
+        _engine.force(BehaviorType.followingCursor, const Duration(seconds: 3));
+        ref.read(petProvider.notifier).shareHabit('pet', xp: 1, change: (p) {
+          p.happiness = math.min(1.0, p.happiness + 0.02);
+        });
+        _speech.say(l10n.whistleCome(pet.name), seconds: 3);
+      case CallKind.clap:
+        _onCalled();
+        _brain.perform(DogAction.headTilt);
+        _speech.say(l10n.clapLook(pet.name), seconds: 2.5);
+      case CallKind.doubleClap:
+        _onCalled();
+        _brain.flash(PetEmotion.joy, seconds: 2);
+        _brain.perform(DogAction.jump);
+        _brain.bark();
+        _brain.particles.hearts(_brain.skeleton.headCenter, count: 5);
+        _speech.say(l10n.clapLook(pet.name), seconds: 2.5);
+    }
+    unawaited(ref.read(diaryProvider).count('voice'));
+    // After the bark, listen for what comes next ("…sit!").
+    Future<void>.delayed(const Duration(milliseconds: 900), () {
+      if (mounted && _active) unawaited(_openWindow(trusted: true));
     });
   }
 
-  Future<void> _listenOnce() async {
-    final voice = VoiceService.instance;
-    if (!_nameLoopRunning || !mounted || !_active) return;
-    if (voice.speaking.value) {
-      // Wait for the dog to finish talking, then listen.
-      Future<void>.delayed(const Duration(milliseconds: 800), _listenOnce);
-      return;
-    }
+  /// Hands the microphone to the recogniser for one sentence, shows what it
+  /// hears, acts on it, and gives the microphone back to the sound analysis.
+  ///
+  /// [trusted]: the person clearly addressed the dog (a whistle, a clap, the
+  /// mic button), so a bare command counts. A window opened by any voice
+  /// accepts a command only with the name or as a short order ("sit!",
+  /// "اقفز"), so a television talking does not boss the dog around.
+  Future<bool> _openWindow({required bool trusted}) async {
+    if (_windowOpen || !mounted) return false;
     final pet = ref.read(petProvider);
-    if (pet == null) return;
+    if (pet == null) return false;
+    final voice = VoiceService.instance;
+    _windowOpen = true;
+    if (trusted) _calledAt = DateTime.now();
+    final l10nNow = AppLocalizations.of(context)!;
+    final arabicNow = Localizations.localeOf(context).languageCode == 'ar';
+
+    // Best: the recogniser takes our own audio, including the words said
+    // just before the window opened ("Rafiq…"). The sound analysis keeps
+    // running throughout.
+    if (_calls != null && PetHearing.supported) {
+      final locale = await voice.recognizerLocale(arabicNow);
+      final also = await voice.extraLanguages(arabicNow);
+      var heard = false;
+      var acted = false;
+      var lastPartial = '';
+      final ok = await PetHearing.listen(
+        locale: locale,
+        alsoLanguages: also,
+        onPartial: (words) {
+          if (!mounted || words.trim().isEmpty || acted) return;
+          heard = true;
+          lastPartial = words.trim();
+          final understood = VoiceCommands.understand(words, pet.name);
+          if (understood.calledByName && !_recentlyCalled) _onCalled();
+          _speech.say(l10nNow.voiceHeard(words.trim()), seconds: 3);
+          // Act the moment a command is clear. Google often holds the final
+          // result until the window times out, which made the dog react
+          // seconds late, as if it had not obeyed.
+          final short = words.trim().split(RegExp(r'\s+')).length <= 3;
+          if (understood.command != null &&
+              (understood.calledByName || trusted || _recentlyCalled || short)) {
+            acted = true;
+            unawaited(_onHeard(words.trim(), direct: trusted, shortOrder: true));
+            unawaited(PetHearing.stop());
+          }
+        },
+        onFinal: (words) {
+          // Some recognisers end with an empty final after good partials:
+          // then the last partial is the sentence.
+          final sentence = words.isNotEmpty ? words : lastPartial;
+          if (sentence.isEmpty || acted) return;
+          heard = true;
+          acted = true;
+          unawaited(_onHeard(sentence, direct: trusted, shortOrder: true));
+        },
+        onError: (code) {
+          if (!mounted || !trusted) return;
+          if (code == PetHearing.errorNetwork ||
+              code == PetHearing.errorServer ||
+              code == PetHearing.errorLanguageUnavailable) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(l10nNow.voiceNeedsNetwork),
+              duration: const Duration(seconds: 7),
+            ));
+          }
+        },
+        onEnd: () {
+          _windowOpen = false;
+          if (!acted && lastPartial.isNotEmpty && mounted) {
+            acted = true;
+            unawaited(_onHeard(lastPartial, direct: trusted, shortOrder: true));
+            return;
+          }
+          if (!mounted || heard || !trusted) return;
+          _brain.perform(DogAction.headTilt);
+          _speech.say(l10nNow.voiceHeardNothing(pet.name), seconds: 4);
+        },
+      );
+      if (ok) {
+        debugPrint('Hear: window in $locale +$also (own audio)');
+        return true;
+      }
+    }
+
+    // Fallback: hand the microphone over. Words said before this moment are
+    // lost, so after a voice the dog asks "Yes?" and waits for the command.
+    _stopCalls();
+    if (!trusted) _speech.say(l10nNow.voiceYes(pet.name), seconds: 2.5);
+    // Let the recorder release the microphone first.
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    if (!mounted) return false;
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
-    var heardName = false;
-    await voice.listen(
+    final l10n = AppLocalizations.of(context)!;
+    var heardWords = false;
+    void finish() {
+      if (!_windowOpen) return;
+      _windowOpen = false;
+      Future<void>.delayed(const Duration(milliseconds: 300), () {
+        if (_nameLoopRunning && mounted && _active) _startCalls();
+      });
+    }
+
+    final ok = await voice.listen(
       arabic: arabic,
+      command: true,
       onPartial: (words) {
-        if (!mounted || words.isEmpty) return;
-        if (!heardName && VoiceCommands.mentions(words, pet.name)) {
-          heardName = true;
-          _onCalled();
-        }
-        if (heardName || _recentlyCalled) {
-          // The listening bubble shows what the dog is hearing.
-          _speech.say('👂 $words…', seconds: 3);
+        if (!mounted || words.trim().isEmpty) return;
+        heardWords = true;
+        if (VoiceCommands.mentions(words, pet.name) && !_recentlyCalled) _onCalled();
+        _speech.say(l10n.voiceHeard(words.trim()), seconds: 3);
+      },
+      onFinal: (words) {
+        if (words.isNotEmpty) {
+          heardWords = true;
+          unawaited(_onHeard(words, direct: trusted, shortOrder: true));
         }
       },
-      onFinal: (words) => _onHeard(words),
     );
+    if (!ok) {
+      finish();
+      return false;
+    }
+    void watch() {
+      if (voice.listening.value) return;
+      voice.listening.removeListener(watch);
+      finish();
+    }
+
+    if (voice.listening.value) {
+      voice.listening.addListener(watch);
+    } else {
+      finish();
+    }
+    if (trusted) _explainSilence(() => heardWords);
+    return true;
   }
 
   bool get _recentlyCalled =>
@@ -235,19 +445,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     HapticFeedback.selectionClick();
   }
 
-  Future<void> _onHeard(String words) async {
+  Future<void> _onHeard(String words, {bool direct = false, bool shortOrder = false}) async {
     if (!mounted || words.isEmpty) return;
     final l10n = AppLocalizations.of(context)!;
     final pet = ref.read(petProvider);
     if (pet == null) return;
     final heard = VoiceCommands.understand(words, pet.name);
+    debugPrint('Voice: "$words" name=${heard.calledByName} '
+        'command=${heard.command?.intent.name}${heard.command?.trick != null ? '/${heard.command!.trick!.name}' : ''} '
+        'trusted=$direct');
     if (heard.calledByName && _calledAt == null) _onCalled();
-    if (!heard.calledByName && !_recentlyCalled) return;
+    // A short order ("sit!", "اقفز") counts even when the recogniser
+    // caught the sentence after the name had already been said.
+    final order = shortOrder &&
+        heard.command != null &&
+        words.trim().split(RegExp(r'\s+')).length <= 3;
+    if (!heard.calledByName && !_recentlyCalled && !direct && !order) return;
+    if (order && !heard.calledByName && !_recentlyCalled) _onCalled();
     _calledAt = DateTime.now();
     final command = heard.command;
     if (command == null) {
       _brain.perform(DogAction.headTilt);
-      _speech.say(l10n.voiceYes(pet.name), seconds: 2.5);
+      _speech.say(
+        direct ? l10n.trickUnknown(pet.name, words) : l10n.voiceYes(pet.name),
+        seconds: direct ? 3.5 : 2.5,
+      );
       return;
     }
     _calledAt = null;
@@ -292,6 +514,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       case VoiceIntent.hello:
         _brain.perform(DogAction.wiggle);
         _speech.say(l10n.voiceHello(pet.name), seconds: 2.5);
+      case VoiceIntent.eat:
+        await _perform('feed');
+      case VoiceIntent.drink:
+        await _perform('drink');
+      case VoiceIntent.bath:
+        await _perform('clean');
+      case VoiceIntent.wake:
+        if (pet.asleep) ref.read(petProvider.notifier).wake();
+        _brain.settle(DogPosture.stand, seconds: 2);
+        _brain.perform(DogAction.stretch);
+        _speech.say(l10n.voiceAwake(pet.name), seconds: 2.5);
+      case VoiceIntent.stop:
+        pet.velocityX = 0;
+        pet.velocityY = 0;
+        _engine.force(BehaviorType.idle, const Duration(seconds: 8));
+        _brain.settle(DogPosture.sit, seconds: 8);
+        _speech.say(l10n.voiceStay(pet.name), seconds: 2.5);
     }
   }
 
@@ -306,8 +545,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   }
 
   void _startLegacyIfNeeded() {
+    // Every species now lives on the procedural rig: the old flat painter's
+    // clock is only kept for a pet whose species is unknown.
     final pet = ref.read(petProvider);
-    if (pet == null || pet.species == PetSpecies.dog) return;
+    if (pet == null || PetSpecies.all.contains(pet.species)) return;
     _legacyClock.repeat();
     _legacyTimer?.cancel();
     _legacyTimer = Timer.periodic(
@@ -389,34 +630,97 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   bool _trickHintShown = false;
 
-  /// Listens for one command ("sit", "اجلس"…) or praise ("good boy",
-  /// "شاطر") and lets the dog try.
+  /// Listens for one sentence: a trick ("sit", "اجلس"…), praise ("good
+  /// boy", "شاطر") or anything the name loop understands ("I love you",
+  /// "come", "dance"…), with or without the name. What the recogniser hears
+  /// shows in the bubble, and silence or a missing network is explained.
   Future<void> _trainByVoice() async {
     final voice = VoiceService.instance;
     final l10n = AppLocalizations.of(context)!;
     final pet = ref.read(petProvider);
     if (pet == null) return;
+    if (pet.asleep) ref.read(petProvider.notifier).wake();
+    if (_nameLoopRunning) {
+      // The ear is open: the tap calls the dog and opens a window at once.
+      if (_windowOpen) return;
+      _onCalled();
+      if (!await _openWindow(trusted: true) && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.micUnavailable)),
+        );
+      }
+      return;
+    }
     if (voice.listening.value) {
       await voice.stopListening();
       return;
     }
-    if (pet.asleep) ref.read(petProvider.notifier).wake();
     if (!_trickHintShown) {
       _trickHintShown = true;
       _speech.say(l10n.trickHint(pet.name), seconds: 3);
     }
-    _brain.lookAt(const Offset(60, -120), hold: 6);
+    _brain.lookAt(const Offset(0, -170), hold: 6);
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    var heardWords = false;
     final ok = await voice.listen(
       arabic: arabic,
-      onPartial: (_) {},
-      onFinal: (heard) => _onCommand(heard),
+      command: true,
+      onPartial: (words) {
+        if (!mounted || words.trim().isEmpty) return;
+        heardWords = true;
+        _speech.say(l10n.voiceHeard(words.trim()), seconds: 3);
+      },
+      onFinal: (words) {
+        if (words.isEmpty) return;
+        heardWords = true;
+        _calledAt = DateTime.now();
+        unawaited(_onHeard(words, direct: true));
+      },
     );
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.micUnavailable)),
-      );
+    if (!ok) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.micUnavailable)),
+        );
+      }
+      return;
     }
+    _explainSilence(() => heardWords);
+  }
+
+  /// When a listening session ends without a single word, the dog says so,
+  /// and a network problem gets a hint about the offline language pack.
+  void _explainSilence(bool Function() heardSomething) {
+    final voice = VoiceService.instance;
+    void report() {
+      Future<void>.delayed(const Duration(milliseconds: 500), () {
+        if (!mounted || heardSomething()) return;
+        final pet = ref.read(petProvider);
+        if (pet == null) return;
+        final l10n = AppLocalizations.of(context)!;
+        final error = voice.lastError.value ?? '';
+        if (error.contains('network') || error.contains('server') || error.contains('language')) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(l10n.voiceNeedsNetwork),
+            duration: const Duration(seconds: 7),
+          ));
+        }
+        _brain.perform(DogAction.headTilt);
+        _speech.say(l10n.voiceHeardNothing(pet.name), seconds: 4);
+      });
+    }
+
+    if (!voice.listening.value) {
+      report();
+      return;
+    }
+    late final VoidCallback check;
+    check = () {
+      if (voice.listening.value) return;
+      voice.listening.removeListener(check);
+      report();
+    };
+    voice.listening.addListener(check);
   }
 
   Future<void> _onCommand(String heard) async {
@@ -554,7 +858,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// while this screen is on show.
   void _startSense() {
     final pet = ref.read(petProvider);
-    if (pet == null || pet.species != PetSpecies.dog || _sense != null) return;
+    if (pet == null || _sense != null) return;
     _sense = WorldSense.events().listen(_onSense);
   }
 
@@ -614,8 +918,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   void dispose() {
     _stopSense();
+    _stopCalls();
+    VoiceService.instance
+      ..onMicNeeded = null
+      ..onMicFree = null;
     _nameLoopRunning = false;
-    VoiceService.instance.listening.removeListener(_onListeningChanged);
     _events?.cancel();
     _widgetClicks?.cancel();
     _steps?.cancel();
@@ -739,7 +1046,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           _engine.force(BehaviorType.eating, const Duration(seconds: 3));
         case 'play':
           final p = ref.read(petProvider);
-          if (p != null && p.species == PetSpecies.dog && !_fetch.active) {
+          if (p != null && !_fetch.active) {
             // Playing is a real game of fetch for the dog.
             _fetch.throwBall(
               worldWidth: BehaviorEngine.worldWidth,
@@ -906,7 +1213,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final pet = ref.read(petProvider);
     if (pet == null) return;
     HapticFeedback.lightImpact();
-    if (pet.species != PetSpecies.dog) playInteractionSound(pet.species, id);
+
     switch (id) {
       case 'feed':
         await notifier.feed();
@@ -994,8 +1301,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               MaterialPageRoute<void>(builder: (_) => const WellbeingScreen()),
             ),
           ),
-          if (pet.species == PetSpecies.dog)
-            IconButton(
+          IconButton(
               icon: const Icon(Icons.checkroom_rounded),
               tooltip: l10n.wardrobeTitle(pet.name),
               onPressed: () => Navigator.of(context).push(
@@ -1075,8 +1381,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       Localizations.localeOf(context).languageCode == 'ar',
                 ),
               ),
-              if (pet.species == PetSpecies.dog)
-                DogStage(
+              DogStage(
                   brain: _brain,
                   active: _active,
                   world: () => _worldNormalized(ref.read(petProvider) ?? pet),
@@ -1116,9 +1421,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     p.posX = x * BehaviorEngine.worldWidth;
                     p.velocityX = 0;
                   },
-                )
-              else
-                _LegacyPet(pet: pet, clock: _legacyClock, motion: _motion),
+                ),
               IgnorePointer(
                 child: CustomPaint(
                   painter: FetchBallPainter(
@@ -1153,8 +1456,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   viewport: _viewport,
                 ),
               ),
-              if (pet.species == PetSpecies.dog)
-                Positioned(
+              Positioned(
                   left: 68,
                   bottom: 12,
                   child: FloatingActionButton.small(
@@ -1167,8 +1469,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     child: Icon(_listenForName ? Icons.hearing_rounded : Icons.hearing_disabled_rounded),
                   ),
                 ),
-              if (pet.species == PetSpecies.dog)
-                Positioned(
+              Positioned(
                   left: 12,
                   bottom: 12,
                   child: ValueListenableBuilder<bool>(
@@ -1289,7 +1590,7 @@ class _TitleWithLevel extends StatelessWidget {
               : waitDays > 0
                   ? l10n.levelGrowsIn(name, waitDays)
                   : l10n.levelProgress(name, pet.experiencePoints, next),
-          style: const TextStyle(fontSize: 11, color: Colors.white70),
+          style: const TextStyle(fontSize: 10.5, color: Colors.white70),
           maxLines: 1,
           softWrap: false,
           overflow: TextOverflow.fade,
@@ -1612,30 +1913,6 @@ class _FloorPainter extends CustomPainter {
       old.highlight != highlight || old.hour != hour || old.ramadan != ramadan;
 }
 
-class _LegacyPet extends StatelessWidget {
-  const _LegacyPet({required this.pet, required this.clock, required this.motion});
-  final PetState pet;
-  final AnimationController clock;
-  final ValueNotifier<BehaviorType> motion;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: AnimatedBuilder(
-        animation: clock,
-        builder: (context, _) => CustomPaint(
-          painter: PetPainter(
-            pet: pet,
-            behavior: motion.value,
-            animationTime: clock.value * 60,
-            scale: 1.0,
-          ),
-          child: const SizedBox.expand(),
-        ),
-      ),
-    );
-  }
-}
 
 class _Toast {
   _Toast({required this.text, required this.at, required this.key});

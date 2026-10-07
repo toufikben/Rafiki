@@ -46,23 +46,48 @@ class TrickBook extends ChangeNotifier {
 
   /// Words that mean each trick, English and Arabic (MSA and dialects).
   static const Map<Trick, List<String>> words = {
-    Trick.sit: ['sit', 'sit down', 'اجلس', 'إجلس', 'اقعد', 'أقعد', 'قعد', 'اگعد', 'اجلسي', 'اقعدي', 'جلوس'],
-    Trick.lieDown: ['lie down', 'down', 'lay down', 'تمدد', 'انبطح', 'ارقد', 'استلق', 'استلقي', 'نام', 'تمددي', 'ارقدي'],
-    Trick.paw: ['paw', 'shake', 'give me your paw', 'high five', 'هات يدك', 'اعطني يدك', 'أعطني يدك', 'يدك', 'سلم', 'سلملي', 'كف'],
-    Trick.spin: ['spin', 'turn around', 'دور', 'استدر', 'لف', 'دوري', 'لفي', 'دورة'],
-    Trick.speak: ['speak', 'bark', 'انبح', 'تكلم', 'هوهو', 'انبحي', 'عوعو', 'نبح'],
-    Trick.jump: ['jump', 'up', 'hop', 'اقفز', 'نط', 'انقز', 'اقفزي', 'نطي', 'قفزة'],
-    Trick.rollOver: ['roll', 'roll over', 'تدحرج', 'تدحرجي', 'تقلب', 'تقلبي', 'اتقلب', 'تمرغ', 'دحرج'],
+    // English commands also appear as an Arabic recogniser writes them
+    // ("جامب", "سيت داون").
+    Trick.sit: [
+      'sit', 'sit down', 'set', 'اجلس', 'إجلس', 'جلس', 'اقعد', 'أقعد', 'قعد', 'اگعد', 'اجلسي', 'اقعدي',
+      'جلوس', 'قعمز', 'كعمز', 'سيت', 'سيت داون', 'سته', 'ستي', 'ست داون', 'ست',
+    ],
+    Trick.lieDown: [
+      'lie down', 'down', 'lay down', 'تمدد', 'انبطح', 'ارقد', 'استلق', 'استلقي', 'نام', 'تمددي', 'ارقدي',
+      'رقد', 'داون', 'لاي داون',
+    ],
+    Trick.paw: [
+      'paw', 'shake', 'give me your paw', 'high five', 'هات يدك', 'اعطني يدك', 'أعطني يدك', 'يدك', 'سلم',
+      'سلملي', 'كف', 'عطيني يدك', 'باو', 'شيك', 'هاي فايف',
+    ],
+    Trick.spin: [
+      'spin', 'turn around', 'دور', 'استدر', 'لف', 'دوري', 'لفي', 'دورة', 'سبين', 'دور دور', 'تيرن',
+    ],
+    Trick.speak: ['speak', 'bark', 'انبح', 'تكلم', 'هوهو', 'انبحي', 'عوعو', 'نبح', 'سبيك', 'بارك', 'هاو هاو'],
+    Trick.jump: [
+      'jump', 'jump up', 'up', 'hop', 'اقفز', 'إقفز', 'قفز', 'نط', 'انقز', 'نقز', 'اقفزي', 'نطي', 'قفزة',
+      'اطلع', 'اقفذ', 'إقفذ', 'جامب', 'جمب', 'جومب', 'اقفز اقفز', 'جنب', 'جبر', 'جمپ', 'جامپ',
+    ],
+    Trick.rollOver: [
+      'roll', 'roll over', 'تدحرج', 'تدحرجي', 'تقلب', 'تقلبي', 'اتقلب', 'تمرغ', 'دحرج', 'تكركب', 'رول',
+      'رول اوفر',
+    ],
   };
 
   static const List<String> praiseWords = [
-    'good boy', 'good girl', 'good dog', 'well done', 'bravo', 'yes', 'great',
+    'good boy', 'good girl', 'good dog', 'well done', 'bravo', 'great', 'قود بوي', 'جود بوي', 'قود جيرل',
+    'شطور', 'حبيبي شاطر', 'ممتازه', 'برافو عليك', 'مبروك',
     'شاطر', 'شاطرة', 'برافو', 'أحسنت', 'احسنت', 'ممتاز', 'رائع', 'عافاك', 'صحيت', 'يعطيك الصحة', 'زوين', 'ولد مليح',
   ];
 
   /// The trick a spoken sentence asks for, or null.
+  ///
+  /// Whole words, longest phrase first. Failing that, a recogniser's
+  /// one-letter slip ("تجدحرج" for "تدحرج") on a word of four letters or
+  /// more still counts.
   static Trick? parse(String heard) {
-    final text = ' ${JokeBook.normalize(heard)} ';
+    final normal = JokeBook.normalize(heard);
+    final text = ' $normal ';
     Trick? best;
     var bestLen = 0;
     for (final entry in words.entries) {
@@ -76,7 +101,41 @@ class TrickBook extends ChangeNotifier {
         }
       }
     }
-    return best;
+    if (best != null) return best;
+    final tokens = normal.split(' ').where((t) => t.length >= 4).toList();
+    for (final entry in words.entries) {
+      for (final w in entry.value) {
+        final n = JokeBook.normalize(w);
+        if (n.length < 4 || n.contains(' ')) continue;
+        for (final t in tokens) {
+          if ((t.length - n.length).abs() <= 1 && _oneEdit(t, n)) return entry.key;
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Whether [a] and [b] differ by at most one insertion, deletion or
+  /// substitution.
+  static bool _oneEdit(String a, String b) {
+    if (a == b) return true;
+    if (a.length < b.length) return _oneEdit(b, a);
+    var i = 0, j = 0, edits = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] == b[j]) {
+        i++;
+        j++;
+        continue;
+      }
+      if (++edits > 1) return false;
+      if (a.length == b.length) {
+        i++;
+        j++;
+      } else {
+        i++;
+      }
+    }
+    return edits + (a.length - i) + (b.length - j) <= 1;
   }
 
   static bool isPraise(String heard) {
@@ -131,7 +190,9 @@ class TrickBook extends ChangeNotifier {
     await load();
     final s = _skill[trick]!;
     _attempts[trick] = _attempts[trick]! + 1;
-    final success = _random.nextDouble() < 0.15 + s * 0.85;
+    // A beginner already gets it most of the time: a dog that ignores
+    // commands feels broken, not untrained. Practice makes it certain.
+    final success = _random.nextDouble() < 0.8 + s * 0.2;
     if (success) {
       _skill[trick] = s + (1 - s) * 0.05;
       _awaitingPraise = trick;

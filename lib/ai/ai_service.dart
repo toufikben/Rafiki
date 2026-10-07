@@ -253,7 +253,8 @@ class AIService {
           l10n.reactionEvolvedTwo(name),
         ],
       _ => <String>[
-          happy
+          // "Full of energy" only when it really is.
+          happy && !tired && pet.energy > 0.45
               ? l10n.reactionIdleCheerful(name)
               : l10n.reactionIdleClose(name),
         ],

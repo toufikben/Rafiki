@@ -19,6 +19,7 @@ import '../../services/audio_service.dart';
 import '../../services/floating_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/purchase_service.dart';
+import '../../services/voice_service.dart';
 import '../../providers/habits_provider.dart';
 import '../brain/brain_screen.dart';
 import '../diagnostics/diagnostics_screen.dart';
@@ -78,6 +79,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       setState(() {
         if (!_soundTouched) _soundEnabled = settings.soundEnabled;
         _jokeLevel = settings.jokeLevel;
+        _voiceLanguage = settings.voiceLanguage.isEmpty ? 'auto' : settings.voiceLanguage;
         _ramadan = settings.ramadanMode;
       });
     } catch (error) {
@@ -235,6 +237,47 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     await _update((s) => s.jokeLevel = picked);
   }
 
+  String _voiceLanguage = 'auto';
+
+  String _voiceLanguageLabel(AppLocalizations l10n, String code) => switch (code) {
+        'ar' => l10n.voiceLangAr,
+        'en' => l10n.voiceLangEn,
+        _ => l10n.voiceLangAuto,
+      };
+
+  Future<void> _chooseVoiceLanguage() async {
+    final l10n = AppLocalizations.of(context)!;
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(l10n.voiceLanguage),
+        children: [
+          for (final code in const ['auto', 'ar', 'en'])
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, code),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Icon(
+                      code == _voiceLanguage ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(_voiceLanguageLabel(l10n, code))),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (picked == null) return;
+    setState(() => _voiceLanguage = picked);
+    VoiceService.instance.voiceLanguage = picked;
+    await _update((s) => s.voiceLanguage = picked);
+  }
+
   Future<void> _toggleKids(bool on) async {
     final l10n = AppLocalizations.of(context)!;
     final kids = ref.read(kidsModeProvider);
@@ -348,6 +391,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                 ? l10n.jokeKidsForced
                 : _jokeLabel(l10n, _jokeLevel)),
             onTap: ref.read(kidsModeProvider).enabled ? null : _chooseJokeLevel,
+          ),
+          ListTile(
+            leading: const Icon(Icons.record_voice_over_rounded, color: Color(0xFF7FB2F0)),
+            title: Text(l10n.voiceLanguage),
+            subtitle: Text(_voiceLanguageLabel(l10n, _voiceLanguage)),
+            onTap: _chooseVoiceLanguage,
           ),
           Consumer(builder: (context, ref, _) {
             final kids = ref.watch(kidsModeProvider);
