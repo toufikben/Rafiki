@@ -29,6 +29,12 @@ class AppSettings {
   /// in the background, never on top of the app itself.
   bool floatingPet = false;
 
+  /// The home screen listens for the pet's name (only while it is open).
+  bool listenForName = false;
+
+  /// Joke style: kids, witty or sarcastic (kids mode always uses kids).
+  String jokeLevel = 'kids';
+
   /// Kids mode: parent PIN (salted hash), daily limit and today's usage.
   bool kidsMode = false;
   String parentPinHash = '';

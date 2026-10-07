@@ -1308,5 +1308,57 @@
   "traitLazy": "lazy and cuddly 😴",
   "traitCurious": "curious 🔍",
   "traitCheeky": "cheeky 😜",
-  "anotherPuppy": "Show me another puppy"
+  "anotherPuppy": "Show me another puppy",
+  "levelGrowsIn": "{stage} · grows up in {days} days",
+  "@levelGrowsIn": {
+    "placeholders": {
+      "stage": {},
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "voiceCallToggle": "Call by name",
+  "voiceCallHint": "{name}: Call my name, then tell me what to do! Like \"{name}, jump!\" 👂",
+  "@voiceCallHint": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "voiceYes": "{name}: Yes? I'm listening 👂",
+  "@voiceYes": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "voiceLove": "{name}: I love you more! 💛",
+  "@voiceLove": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "voiceComing": "{name}: Coming! 🐾",
+  "@voiceComing": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "voiceSleepy": "{name}: Nap time… *yawn*",
+  "@voiceSleepy": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "voiceHello": "{name}: Hi hi hi! 🐶",
+  "@voiceHello": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "trickRollOver": "Roll over",
+  "jokeStyle": "Joke style",
+  "jokeKids": "For kids: sweet and silly",
+  "jokeWitty": "Witty: clever wordplay for grown-ups",
+  "jokeSarcastic": "Sarcastic: bold, cheeky, breaks the fourth wall",
+  "jokeKidsForced": "Kids mode keeps jokes for kids"
 }

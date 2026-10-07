@@ -45,6 +45,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   String? _streaming;
   bool _busy = false;
   bool _speak = true;
+  String _jokeLevel = 'kids';
 
   /// Hands-free: after the pet speaks, the microphone opens again by itself.
   bool _handsFree = false;
@@ -68,7 +69,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     _voice.speaking.addListener(_onSpeaking);
     unawaited(_memory.load().then((_) => _greet()));
     Database.getSettings().then((s) {
-      if (mounted) setState(() => _speak = s.speakReplies);
+      if (mounted) {
+        setState(() {
+          _speak = s.speakReplies;
+          _jokeLevel = s.jokeLevel;
+        });
+      }
     }).catchError((_) {});
   }
 
@@ -261,6 +267,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           preferGpu: pet.preferGpuChat,
           context: dayContext,
           useModel: !ref.read(kidsModeProvider).enabled,
+          jokeLevel: ref.read(kidsModeProvider).enabled ? 'kids' : _jokeLevel,
         )
         .listen(
       (value) {

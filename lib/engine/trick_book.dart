@@ -8,7 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import '../ai/joke_book.dart';
 
 /// A trick the dog can learn by voice.
-enum Trick { sit, lieDown, paw, spin, speak, jump }
+enum Trick { sit, lieDown, paw, spin, speak, jump, rollOver }
 
 /// What happened when the user gave a command.
 enum TrickResult {
@@ -49,9 +49,10 @@ class TrickBook extends ChangeNotifier {
     Trick.sit: ['sit', 'sit down', 'اجلس', 'إجلس', 'اقعد', 'أقعد', 'قعد', 'اگعد', 'اجلسي', 'اقعدي', 'جلوس'],
     Trick.lieDown: ['lie down', 'down', 'lay down', 'تمدد', 'انبطح', 'ارقد', 'استلق', 'استلقي', 'نام', 'تمددي', 'ارقدي'],
     Trick.paw: ['paw', 'shake', 'give me your paw', 'high five', 'هات يدك', 'اعطني يدك', 'أعطني يدك', 'يدك', 'سلم', 'سلملي', 'كف'],
-    Trick.spin: ['spin', 'turn around', 'roll', 'دور', 'استدر', 'لف', 'دوري', 'لفي', 'دورة'],
+    Trick.spin: ['spin', 'turn around', 'دور', 'استدر', 'لف', 'دوري', 'لفي', 'دورة'],
     Trick.speak: ['speak', 'bark', 'انبح', 'تكلم', 'هوهو', 'انبحي', 'عوعو', 'نبح'],
     Trick.jump: ['jump', 'up', 'hop', 'اقفز', 'نط', 'انقز', 'اقفزي', 'نطي', 'قفزة'],
+    Trick.rollOver: ['roll', 'roll over', 'تدحرج', 'تدحرجي', 'تقلب', 'تقلبي', 'اتقلب', 'تمرغ', 'دحرج'],
   };
 
   static const List<String> praiseWords = [

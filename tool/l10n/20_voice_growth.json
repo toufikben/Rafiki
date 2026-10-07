@@ -1,0 +1,82 @@
+{
+  "levelGrowsIn": {
+    "en": "{stage} · grows up in {days} days",
+    "ar": "{stage} · يكبر بعد {days} يوم",
+    "placeholders": {
+      "stage": {},
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "voiceCallToggle": {
+    "en": "Call by name",
+    "ar": "النداء بالاسم"
+  },
+  "voiceCallHint": {
+    "en": "{name}: Call my name, then tell me what to do! Like \"{name}, jump!\" 👂",
+    "ar": "{name}: نادِ اسمي ثم قل لي ماذا أفعل! مثل \"{name} اقفز!\" 👂",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "voiceYes": {
+    "en": "{name}: Yes? I'm listening 👂",
+    "ar": "{name}: نعم؟ أنا أسمعك 👂",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "voiceLove": {
+    "en": "{name}: I love you more! 💛",
+    "ar": "{name}: وأنا أحبك أكثر! 💛",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "voiceComing": {
+    "en": "{name}: Coming! 🐾",
+    "ar": "{name}: ها أنا آتٍ! 🐾",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "voiceSleepy": {
+    "en": "{name}: Nap time… *yawn*",
+    "ar": "{name}: وقت القيلولة… *تثاؤب*",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "voiceHello": {
+    "en": "{name}: Hi hi hi! 🐶",
+    "ar": "{name}: أهلاً أهلاً! 🐶",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "trickRollOver": {
+    "en": "Roll over",
+    "ar": "تدحرج"
+  },
+  "jokeStyle": {
+    "en": "Joke style",
+    "ar": "نوع النكات"
+  },
+  "jokeKids": {
+    "en": "For kids: sweet and silly",
+    "ar": "للأطفال: لطيفة وبسيطة"
+  },
+  "jokeWitty": {
+    "en": "Witty: clever wordplay for grown-ups",
+    "ar": "ذكية: تلاعب بالكلمات للكبار"
+  },
+  "jokeSarcastic": {
+    "en": "Sarcastic: bold, cheeky, breaks the fourth wall",
+    "ar": "ساخرة: جريئة ووقحة بلطف وتكسر الجدار الرابع"
+  },
+  "jokeKidsForced": {
+    "en": "Kids mode keeps jokes for kids",
+    "ar": "وضع الأطفال يُبقي النكات للأطفال"
+  }
+}

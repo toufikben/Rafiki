@@ -45,6 +45,7 @@ import '../../core/kids_mode.dart';
 import '../kids/parent_pin.dart';
 import '../../services/voice_service.dart';
 import '../../engine/trick_book.dart';
+import '../../engine/voice_commands.dart';
 import '../wardrobe/wardrobe_screen.dart';
 import '../../render/dog/pet_look.dart';
 
@@ -124,8 +125,184 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       if (uri?.host == HomeWidgetService.feedHost) _perform('feed');
     });
     Database.getSettings().then((s) {
-      if (mounted) setState(() => _ramadan = s.ramadanMode);
+      if (!mounted) return;
+      setState(() {
+        _ramadan = s.ramadanMode;
+        _listenForName = s.listenForName;
+      });
+      if (_listenForName) _startNameLoop();
     }).catchError((_) {});
+  }
+
+  // --- Calling the dog by name ----------------------------------------------
+
+  /// The home screen listens for the dog's name while it is open.
+  bool _listenForName = false;
+  bool _nameLoopRunning = false;
+
+  /// After hearing its name the dog keeps listening for a few seconds, so
+  /// "Rafiq… jump!" with a pause in the middle still works.
+  DateTime? _calledAt;
+
+  Future<void> _toggleListenForName() async {
+    final l10n = AppLocalizations.of(context)!;
+    setState(() => _listenForName = !_listenForName);
+    try {
+      final s = await Database.getSettings();
+      s.listenForName = _listenForName;
+      await Database.saveSettings(s);
+    } catch (_) {}
+    if (!mounted) return;
+    final name = ref.read(petProvider)?.name ?? '';
+    if (_listenForName) {
+      _speech.say(l10n.voiceCallHint(name), seconds: 4);
+      _startNameLoop();
+    } else {
+      _nameLoopRunning = false;
+      VoiceService.instance.listening.removeListener(_onListeningChanged);
+      await VoiceService.instance.stopListening();
+    }
+  }
+
+  void _startNameLoop() {
+    if (_nameLoopRunning) return;
+    _nameLoopRunning = true;
+    VoiceService.instance.listening.addListener(_onListeningChanged);
+    unawaited(_listenOnce());
+  }
+
+  void _stopNameLoop() {
+    _nameLoopRunning = false;
+    VoiceService.instance.listening.removeListener(_onListeningChanged);
+    unawaited(VoiceService.instance.stopListening());
+  }
+
+  /// The recogniser stopped (silence, a sentence, an error): listen again
+  /// shortly, unless the dog is talking or the screen is away.
+  void _onListeningChanged() {
+    final voice = VoiceService.instance;
+    if (!_nameLoopRunning || voice.listening.value) return;
+    Future<void>.delayed(const Duration(milliseconds: 700), () {
+      if (_nameLoopRunning && mounted && _active && !voice.listening.value) {
+        unawaited(_listenOnce());
+      }
+    });
+  }
+
+  Future<void> _listenOnce() async {
+    final voice = VoiceService.instance;
+    if (!_nameLoopRunning || !mounted || !_active) return;
+    if (voice.speaking.value) {
+      // Wait for the dog to finish talking, then listen.
+      Future<void>.delayed(const Duration(milliseconds: 800), _listenOnce);
+      return;
+    }
+    final pet = ref.read(petProvider);
+    if (pet == null) return;
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    var heardName = false;
+    await voice.listen(
+      arabic: arabic,
+      onPartial: (words) {
+        if (!mounted || words.isEmpty) return;
+        if (!heardName && VoiceCommands.mentions(words, pet.name)) {
+          heardName = true;
+          _onCalled();
+        }
+        if (heardName || _recentlyCalled) {
+          // The listening bubble shows what the dog is hearing.
+          _speech.say('👂 $words…', seconds: 3);
+        }
+      },
+      onFinal: (words) => _onHeard(words),
+    );
+  }
+
+  bool get _recentlyCalled =>
+      _calledAt != null && DateTime.now().difference(_calledAt!) < const Duration(seconds: 7);
+
+  /// Its name: the dog stops, turns to face the person and pricks its ears.
+  void _onCalled() {
+    final pet = ref.read(petProvider);
+    if (pet == null) return;
+    _calledAt = DateTime.now();
+    if (pet.asleep) ref.read(petProvider.notifier).wake();
+    pet.velocityX = 0;
+    pet.velocityY = 0;
+    _engine.force(BehaviorType.idle, const Duration(seconds: 5));
+    _brain.lookAt(const Offset(0, -170), hold: 6);
+    _brain.flash(PetEmotion.surprise, seconds: 0.8);
+    HapticFeedback.selectionClick();
+  }
+
+  Future<void> _onHeard(String words) async {
+    if (!mounted || words.isEmpty) return;
+    final l10n = AppLocalizations.of(context)!;
+    final pet = ref.read(petProvider);
+    if (pet == null) return;
+    final heard = VoiceCommands.understand(words, pet.name);
+    if (heard.calledByName && _calledAt == null) _onCalled();
+    if (!heard.calledByName && !_recentlyCalled) return;
+    _calledAt = DateTime.now();
+    final command = heard.command;
+    if (command == null) {
+      _brain.perform(DogAction.headTilt);
+      _speech.say(l10n.voiceYes(pet.name), seconds: 2.5);
+      return;
+    }
+    _calledAt = null;
+    unawaited(ref.read(diaryProvider).count('voice'));
+    switch (command.intent) {
+      case VoiceIntent.trick:
+        await _onCommand(words);
+      case VoiceIntent.praise:
+        await _praiseTrick();
+      case VoiceIntent.love:
+        _brain.react('pet');
+        _brain.particles.hearts(_brain.skeleton.headCenter, count: 8);
+        ref.read(petProvider.notifier).shareHabit('pet', xp: 2, change: (p) {
+          p.affection = math.min(1.0, p.affection + 0.05);
+        });
+        _speech.say(l10n.voiceLove(pet.name), seconds: 3);
+      case VoiceIntent.come:
+        _cursorWorld = Offset(BehaviorEngine.worldWidth / 2, 0);
+        _engine.force(BehaviorType.followingCursor, const Duration(seconds: 3));
+        _speech.say(l10n.voiceComing(pet.name), seconds: 2.5);
+      case VoiceIntent.dance:
+        _brain.dance(seconds: 8);
+        _speech.say(l10n.senseMusic(pet.name), seconds: 3);
+      case VoiceIntent.sleep:
+        _brain.settle(DogPosture.lie, seconds: 10);
+        _brain.perform(DogAction.yawn);
+        _speech.say(l10n.voiceSleepy(pet.name), seconds: 3);
+      case VoiceIntent.joke:
+        final ai = ref.read(petProvider.notifier).ai;
+        final arabic = Localizations.localeOf(context).languageCode == 'ar';
+        final joke = await ai.tellJoke(
+          pet: pet,
+          arabic: arabic,
+          preferGpu: pet.preferGpuChat,
+          level: await _jokeLevel(),
+        );
+        if (!mounted) return;
+        _speech.say(joke, seconds: 6);
+        unawaited(VoiceService.instance.speak(joke, arabic: arabic));
+      case VoiceIntent.play:
+        await _perform('play');
+      case VoiceIntent.hello:
+        _brain.perform(DogAction.wiggle);
+        _speech.say(l10n.voiceHello(pet.name), seconds: 2.5);
+    }
+  }
+
+  /// The joke style the user picked; kids mode always means kids.
+  Future<String> _jokeLevel() async {
+    if (ref.read(kidsModeProvider).enabled) return 'kids';
+    try {
+      return (await Database.getSettings()).jokeLevel;
+    } catch (_) {
+      return 'kids';
+    }
   }
 
   void _startLegacyIfNeeded() {
@@ -143,6 +320,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void pauseWork() {
     setState(() => _active = false);
     _stopSense();
+    if (_nameLoopRunning) _stopNameLoop();
     _remarks.stop();
     _legacyTimer?.cancel();
     _legacyClock.stop();
@@ -194,6 +372,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void resumeWork() {
     setState(() => _active = true);
     _startSense();
+    if (_listenForName) _startNameLoop();
     unawaited(_startSteps());
     _remarks.start();
     _startLegacyIfNeeded();
@@ -280,6 +459,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         _brain.bark();
       case Trick.jump:
         _brain.perform(DogAction.jump);
+      case Trick.rollOver:
+        _brain.settle(DogPosture.lie, seconds: 4);
+        _brain.perform(DogAction.bellyKick);
     }
     if (!wasMastered && book.mastered(trick)) {
       _brain.particles.sparkles(_brain.skeleton.headCenter, count: 16);
@@ -314,6 +496,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         Trick.spin => l10n.trickSpin,
         Trick.speak => l10n.trickSpeak,
         Trick.jump => l10n.trickJump,
+        Trick.rollOver => l10n.trickRollOver,
       };
 
   void _showTricks() {
@@ -431,6 +614,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   void dispose() {
     _stopSense();
+    _nameLoopRunning = false;
+    VoiceService.instance.listening.removeListener(_onListeningChanged);
     _events?.cancel();
     _widgetClicks?.cancel();
     _steps?.cancel();
@@ -667,6 +852,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   // --- Remarks -----------------------------------------------------------------
 
+  String _cachedJokeLevel = 'kids';
+
   String? _lineForTheMoment(double roll) {
     if (!mounted) return null;
     final pet = ref.read(petProvider);
@@ -677,11 +864,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     // Ask the model for the next joke in the background, when it may (never
     // in kids mode: the built-in jokes only).
     final kids = ref.read(kidsModeProvider).enabled;
+    unawaited(_jokeLevel().then((l) => _cachedJokeLevel = l));
     if (!kids) {
       unawaited(ai.prepareAiJoke(
         pet: pet,
         arabic: arabic,
         preferGpu: pet.preferGpuChat,
+        level: _cachedJokeLevel,
       ));
     }
     final line = spontaneousRemark(
@@ -699,10 +888,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             line == l10n.remarkJokeFour(pet.name));
     if (isJoke) {
       unawaited(ref.read(diaryProvider).count('joke'));
-      final aiJoke = kids ? null : ai.takeAiJoke();
+      final aiJoke = kids ? null : ai.takeAiJoke(level: _cachedJokeLevel);
       if (aiJoke != null) return aiJoke;
       if (ai.jokes.isLoaded) {
-        final joke = ai.jokes.nextFromBank(arabic: arabic);
+        final joke = ai.jokes.nextFromBank(arabic: arabic, level: kids ? 'kids' : _cachedJokeLevel);
         unawaited(ai.jokes.remember(joke));
         return joke;
       }
@@ -966,6 +1155,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               ),
               if (pet.species == PetSpecies.dog)
                 Positioned(
+                  left: 68,
+                  bottom: 12,
+                  child: FloatingActionButton.small(
+                    heroTag: 'ear',
+                    tooltip: AppLocalizations.of(context)!.voiceCallToggle,
+                    backgroundColor: _listenForName
+                        ? const Color(0xFF2FBF71)
+                        : const Color(0xFF34365C),
+                    onPressed: _toggleListenForName,
+                    child: Icon(_listenForName ? Icons.hearing_rounded : Icons.hearing_disabled_rounded),
+                  ),
+                ),
+              if (pet.species == PetSpecies.dog)
+                Positioned(
                   left: 12,
                   bottom: 12,
                   child: ValueListenableBuilder<bool>(
@@ -1062,6 +1265,10 @@ class _TitleWithLevel extends StatelessWidget {
     final current = stages[stage].requiredXP;
     final isMax = stage == stages.length - 1;
     final next = isMax ? current : stages[stage + 1].requiredXP;
+    // The XP is there but the pet is still too young to grow.
+    final waitDays = !isMax && pet.experiencePoints >= next
+        ? EvolutionSystem.daysUntil(pet, stage + 1)
+        : 0;
     final progress = isMax
         ? 1.0
         : ((pet.experiencePoints - current) / (next - current)).clamp(0.0, 1.0);
@@ -1079,7 +1286,9 @@ class _TitleWithLevel extends StatelessWidget {
         Text(
           isMax
               ? l10n.levelMax(name)
-              : l10n.levelProgress(name, pet.experiencePoints, next),
+              : waitDays > 0
+                  ? l10n.levelGrowsIn(name, waitDays)
+                  : l10n.levelProgress(name, pet.experiencePoints, next),
           style: const TextStyle(fontSize: 11, color: Colors.white70),
           maxLines: 1,
           softWrap: false,

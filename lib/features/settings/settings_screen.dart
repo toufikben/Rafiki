@@ -77,6 +77,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       if (!mounted) return;
       setState(() {
         if (!_soundTouched) _soundEnabled = settings.soundEnabled;
+        _jokeLevel = settings.jokeLevel;
         _ramadan = settings.ramadanMode;
       });
     } catch (error) {
@@ -192,6 +193,48 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     }
   }
 
+  String _jokeLevel = 'kids';
+
+  String _jokeLabel(AppLocalizations l10n, String level) => switch (level) {
+        'sarcastic' => l10n.jokeSarcastic,
+        'witty' => l10n.jokeWitty,
+        _ => l10n.jokeKids,
+      };
+
+  Future<void> _chooseJokeLevel() async {
+    final l10n = AppLocalizations.of(context)!;
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(l10n.jokeStyle),
+        children: [
+          for (final level in const ['kids', 'witty', 'sarcastic'])
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, level),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Icon(
+                      level == _jokeLevel
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_unchecked,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(_jokeLabel(l10n, level))),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (picked == null) return;
+    setState(() => _jokeLevel = picked);
+    await _update((s) => s.jokeLevel = picked);
+  }
+
   Future<void> _toggleKids(bool on) async {
     final l10n = AppLocalizations.of(context)!;
     final kids = ref.read(kidsModeProvider);
@@ -297,6 +340,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             title: Text(l10n.brainTitle),
             subtitle: Text(l10n.localAiModelDesc),
             onTap: _openBrain,
+          ),
+          ListTile(
+            leading: const Icon(Icons.theater_comedy_rounded, color: Color(0xFFFFC94A)),
+            title: Text(l10n.jokeStyle),
+            subtitle: Text(ref.read(kidsModeProvider).enabled
+                ? l10n.jokeKidsForced
+                : _jokeLabel(l10n, _jokeLevel)),
+            onTap: ref.read(kidsModeProvider).enabled ? null : _chooseJokeLevel,
           ),
           Consumer(builder: (context, ref, _) {
             final kids = ref.watch(kidsModeProvider);

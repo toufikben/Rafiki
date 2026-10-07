@@ -492,5 +492,19 @@
   "traitLazy": "كسولة ومحبة للدلال 😴",
   "traitCurious": "فضولية 🔍",
   "traitCheeky": "مشاغبة 😜",
-  "anotherPuppy": "أرني جرواً آخر"
+  "anotherPuppy": "أرني جرواً آخر",
+  "levelGrowsIn": "{stage} · يكبر بعد {days} يوم",
+  "voiceCallToggle": "النداء بالاسم",
+  "voiceCallHint": "{name}: نادِ اسمي ثم قل لي ماذا أفعل! مثل \"{name} اقفز!\" 👂",
+  "voiceYes": "{name}: نعم؟ أنا أسمعك 👂",
+  "voiceLove": "{name}: وأنا أحبك أكثر! 💛",
+  "voiceComing": "{name}: ها أنا آتٍ! 🐾",
+  "voiceSleepy": "{name}: وقت القيلولة… *تثاؤب*",
+  "voiceHello": "{name}: أهلاً أهلاً! 🐶",
+  "trickRollOver": "تدحرج",
+  "jokeStyle": "نوع النكات",
+  "jokeKids": "للأطفال: لطيفة وبسيطة",
+  "jokeWitty": "ذكية: تلاعب بالكلمات للكبار",
+  "jokeSarcastic": "ساخرة: جريئة ووقحة بلطف وتكسر الجدار الرابع",
+  "jokeKidsForced": "وضع الأطفال يُبقي النكات للأطفال"
 }

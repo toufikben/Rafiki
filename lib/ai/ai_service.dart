@@ -33,8 +33,10 @@ class AIService {
   final RiddleGame riddles = RiddleGame();
   bool _ready = false;
 
-  /// AI joke cache: one line generated in the background, served once.
+  /// AI joke cache: one line generated in the background, served once, in
+  /// the style it was written for.
   String? _pendingJoke;
+  String _pendingLevel = 'kids';
   DateTime? _lastJokeAttempt;
 
   /// Minimum spacing between two AI-generated jokes. Generation runs on the
@@ -64,6 +66,7 @@ class AIService {
     bool preferGpu = false,
     ChatContext? context,
     bool useModel = true,
+    String jokeLevel = 'kids',
   }) async* {
     await memory.load();
     await memory.add(ChatMessage(fromUser: true, text: text));
@@ -75,7 +78,7 @@ class AIService {
     if (JokeBook.asksForJoke(text)) {
       riddles.stop();
       final joke = useModel
-          ? await tellJoke(pet: pet, arabic: arabic, preferGpu: preferGpu)
+          ? await tellJoke(pet: pet, arabic: arabic, preferGpu: preferGpu, level: jokeLevel)
           : await jokes.tellFromBank(arabic: arabic);
       yield joke;
       await memory.add(ChatMessage(fromUser: false, text: joke));
@@ -277,8 +280,9 @@ class AIService {
 
   /// An AI-written joke if one is ready, otherwise null (the caller then uses
   /// the built-in jokes). Consuming it schedules the next one.
-  String? takeAiJoke() {
+  String? takeAiJoke({String level = 'kids'}) {
     final joke = _pendingJoke;
+    if (joke != null && level != _pendingLevel) return null;
     _pendingJoke = null;
     if (joke != null) unawaited(jokes.remember(joke));
     return joke;
@@ -290,9 +294,10 @@ class AIService {
     required PetState pet,
     required bool arabic,
     bool preferGpu = false,
+    String level = 'kids',
   }) async {
     await jokes.load();
-    final ready = takeAiJoke();
+    final ready = takeAiJoke(level: level);
     if (ready != null) return ready;
     if (_localChat.hasActiveModel && !_localChat.isGenerating) {
       for (var attempt = 0; attempt < 2; attempt++) {
@@ -301,6 +306,7 @@ class AIService {
             petName: pet.name,
             arabic: arabic,
             userName: memory.userName,
+            level: level,
           ),
           language: arabic ? ChatLanguage.arabic : ChatLanguage.english,
           preferGpu: preferGpu,
@@ -311,7 +317,7 @@ class AIService {
         }
       }
     }
-    return jokes.tellFromBank(arabic: arabic);
+    return jokes.tellFromBank(arabic: arabic, level: level);
   }
 
   /// Generates the next joke in the background when allowed: a model is
@@ -320,6 +326,7 @@ class AIService {
     required PetState pet,
     required bool arabic,
     bool preferGpu = false,
+    String level = 'kids',
   }) async {
     if (_pendingJoke != null || !_localChat.hasActiveModel) return;
     if (_localChat.isGenerating) return;
@@ -333,12 +340,16 @@ class AIService {
         petName: pet.name,
         arabic: arabic,
         userName: memory.userName,
+        level: level,
       ),
       language: arabic ? ChatLanguage.arabic : ChatLanguage.english,
       preferGpu: preferGpu,
     );
     // A joke too close to one already told is thrown away.
-    if (joke != null && jokes.isFresh(joke)) _pendingJoke = joke;
+    if (joke != null && jokes.isFresh(joke)) {
+      _pendingJoke = joke;
+      _pendingLevel = level;
+    }
   }
 
   Future<void> dispose() async {
