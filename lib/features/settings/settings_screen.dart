@@ -93,7 +93,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   Future<void> _loadFloatingStatus() async {
     if (!Platform.isAndroid) return;
     try {
-      final active = await FloatingService.isActive();
+      final active = await FloatingService.isEnabled();
       if (mounted) setState(() => _floatingEnabled = active);
     } catch (_) {}
   }
@@ -174,17 +174,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         );
         return;
       }
-      final notifier = ref.read(petProvider.notifier);
-      await notifier.saveNow();
-      await FloatingService.showPet();
-      // Hand the new window the pet directly as soon as it can listen.
-      Future<void>.delayed(const Duration(milliseconds: 1500), () {
-        final json = notifier.overlaySnapshot();
-        if (json != null) FloatingService.share(json);
-      });
-      if (mounted) setState(() => _floatingEnabled = true);
+      await ref.read(petProvider.notifier).saveNow();
+      await FloatingService.setEnabled(true);
+      if (!mounted) return;
+      setState(() => _floatingEnabled = true);
+      // It appears as soon as the user leaves the app.
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(AppLocalizations.of(context)!.floatingPetOnLeave),
+      ));
     } else {
-      await FloatingService.hidePet();
+      await FloatingService.setEnabled(false);
       if (mounted) setState(() => _floatingEnabled = false);
     }
   }

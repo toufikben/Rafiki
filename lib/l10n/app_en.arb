@@ -913,5 +913,6 @@
       "name": {}
     }
   },
-  "gratitudeThanks": "Thank you"
+  "gratitudeThanks": "Thank you",
+  "floatingPetOnLeave": "Your pet will join you on screen when you leave the app."
 }

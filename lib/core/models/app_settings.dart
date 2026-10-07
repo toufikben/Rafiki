@@ -24,4 +24,8 @@ class AppSettings {
 
   /// The user opted into the Ramadan theme (offered only in Arabic).
   bool ramadanMode = false;
+
+  /// The user turned on the floating pet. It is shown only while the app is
+  /// in the background, never on top of the app itself.
+  bool floatingPet = false;
 }

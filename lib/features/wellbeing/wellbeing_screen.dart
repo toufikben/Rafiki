@@ -303,7 +303,9 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.dailyTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        // Clear of the system navigation bar at the bottom.
+        padding: EdgeInsets.fromLTRB(
+            16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
         children: [
           Text(l10n.dailySubtitle),
           const SizedBox(height: 12),

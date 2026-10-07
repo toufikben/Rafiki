@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 
+import '../data/database.dart';
 import '../render/pet_2d/floating_pet_view.dart';
 
 class FloatingService {
@@ -53,6 +54,45 @@ class FloatingService {
   }
 
   static Future<bool> isActive() => FlutterOverlayWindow.isActive();
+
+  /// Whether the user wants the floating pet (persisted).
+  static Future<bool> isEnabled() async {
+    try {
+      return (await Database.getSettings()).floatingPet;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> setEnabled(bool value) async {
+    try {
+      final s = await Database.getSettings();
+      s.floatingPet = value;
+      await Database.saveSettings(s);
+    } catch (_) {}
+    if (!value) await hidePet();
+  }
+
+  /// The app came to the front: the pet is already on screen inside it, so
+  /// the floating copy steps aside instead of covering buttons.
+  static Future<void> onAppForeground() async {
+    try {
+      await hidePet();
+    } catch (_) {}
+  }
+
+  /// The app went to the background: the pet follows the user out, if they
+  /// turned that on and the permission is still granted.
+  static Future<void> onAppBackground(String? snapshot) async {
+    try {
+      if (!await isEnabled() || !await hasPermission()) return;
+      await showPet();
+      if (snapshot != null) {
+        await Future<void>.delayed(const Duration(milliseconds: 1500));
+        await share(snapshot);
+      }
+    } catch (_) {}
+  }
 
   static Future<void> share(String json) async {
     try {

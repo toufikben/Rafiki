@@ -226,18 +226,21 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
                             ),
                           ),
                           if (isDog)
-                            Positioned.fill(
+                            // The dog lies inside the circle, its back on the
+                            // lower half, and swells a little as it breathes in.
+                            SizedBox(
+                              width: maxR * 2,
+                              height: maxR * 1.45,
                               child: Transform.scale(
-                                // The whole dog swells a little as it breathes in.
                                 scale: 1 + 0.06 * fill,
-                                alignment: const Alignment(0, 0.5),
+                                alignment: Alignment.bottomCenter,
                                 child: DogStage(
                                   brain: _brain,
-                                  world: () => const Offset(0.5, 0.35),
+                                  world: () => const Offset(0.5, 0),
                                   velocity: () => Offset.zero,
                                   behavior: () => BehaviorType.idle,
                                   hitRegion: _hit,
-                                  scale: 0.5,
+                                  scale: 0.85,
                                   onTapPet: () => _brain.react('pet'),
                                 ),
                               ),

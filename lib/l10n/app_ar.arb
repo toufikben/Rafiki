@@ -357,5 +357,6 @@
   "gratitudeCount": "العظام المدفونة: {count}",
   "gratitudeDig": "احفر واحدة",
   "gratitudeDugTitle": "ذكرى جميلة من حديقة {name}",
-  "gratitudeThanks": "شكراً"
+  "gratitudeThanks": "شكراً",
+  "floatingPetOnLeave": "سيرافقك حيوانك على الشاشة عندما تخرج من التطبيق."
 }

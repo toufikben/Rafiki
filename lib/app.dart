@@ -8,6 +8,7 @@ import 'features/onboarding/onboarding_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/app_language.dart';
 import 'providers/pet_provider.dart';
+import 'services/floating_service.dart';
 import 'services/notification_service.dart';
 
 class RafiqApp extends ConsumerStatefulWidget {
@@ -18,12 +19,28 @@ class RafiqApp extends ConsumerStatefulWidget {
 }
 
 class _RafiqAppState extends ConsumerState<RafiqApp> {
+  AppLifecycleListener? _life;
+
   @override
   void initState() {
     super.initState();
     NotificationService.init().catchError((Object error) {
       debugPrint('Notification init failed: $error');
     });
+    // The floating pet lives outside the app only.
+    FloatingService.onAppForeground();
+    _life = AppLifecycleListener(
+      onResume: FloatingService.onAppForeground,
+      onHide: () => FloatingService.onAppBackground(
+        ref.read(petProvider.notifier).overlaySnapshot(),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _life?.dispose();
+    super.dispose();
   }
 
   @override
