@@ -1290,7 +1290,7 @@ class _TitleWithLevel extends StatelessWidget {
               : waitDays > 0
                   ? l10n.levelGrowsIn(name, waitDays)
                   : l10n.levelProgress(name, pet.experiencePoints, next),
-          style: const TextStyle(fontSize: 11, color: Colors.white70),
+          style: const TextStyle(fontSize: 10.5, color: Colors.white70),
           maxLines: 1,
           softWrap: false,
           overflow: TextOverflow.fade,

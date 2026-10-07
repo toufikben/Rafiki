@@ -335,6 +335,10 @@ class DogBrain {
 
   double _facing = 1;
   double get facing => _facing;
+  final SpringDamper _turn = SpringDamper(target: 1, stiffness: 90, dampingRatio: 0.85);
+
+  /// How far through a turn the body is: 0 = side on, 1 = facing the viewer.
+  double get _turning => (1 - _turn.value.abs()).clamp(0.0, 1.0);
 
   /// Gait clock (cycles) and how strongly the gait is applied (0..1).
   double _gaitPhase = 0;
@@ -735,6 +739,10 @@ class DogBrain {
     particles.step(dt);
 
     if (speed.abs() > 6) _facing = speed.sign;
+    // Turning round is a motion, not a flip: the drawn facing swings through
+    // the front while the head looks at the viewer on the way.
+    _turn.target = _facing;
+    _turn.step(dt);
 
     _advanceAction(dt);
     _choosePosture(dt);
@@ -1226,7 +1234,7 @@ class DogBrain {
       arch: arch,
       headCenter: headCenter,
       headPitch: headPitch + tilt * 0.0,
-      headTurn: _headTurn.value.clamp(0.0, 1.0),
+      headTurn: math.max(_headTurn.value, _turning * 1.3).clamp(0.0, 1.0),
       headScale: _prop.headScale,
       frontNear: legs[1],
       frontFar: legs[3],
@@ -1255,7 +1263,9 @@ class DogBrain {
           (_dance > 0 ? math.sin(_time * 2.2 * math.pi) * 0.09 : 0) +
           // A rabbit's binky: a twist in mid-air.
           (_binky > 0 ? math.sin(_binky * 18) * 0.3 * (_binky / 0.6) : 0),
-      facing: _facing,
+      // Never paper-thin: the body narrows to 45% at the middle of a turn.
+      facing: (_turn.value.abs() < 1e-3 ? _facing : _turn.value.sign) *
+          math.max(0.45, _turn.value.abs()),
       prop: prop,
       propAmount: prop == DogProp.none ? 0 : math.min(1.0, actionProgress * 6),
       twitch: switch (kind) {
