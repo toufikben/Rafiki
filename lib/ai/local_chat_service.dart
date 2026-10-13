@@ -316,6 +316,48 @@ class LocalChatService {
     }
   }
 
+  /// A short, near-deterministic answer for classification (a label, not a
+  /// reply): low temperature, top-1, a handful of tokens, no reply guard.
+  Future<String?> classify(String instruction, {bool preferGpu = false}) async {
+    if (!hasActiveModel || _generating) return null;
+    final previous = _lock;
+    final done = Completer<void>();
+    _lock = done.future;
+    await previous;
+    InferenceChat? chat;
+    try {
+      _generating = true;
+      final model = await FlutterGemma.getActiveModel(
+        maxTokens: 512,
+        preferredBackend: preferGpu ? PreferredBackend.gpu : PreferredBackend.cpu,
+      );
+      chat = await model.createChat(
+        temperature: 0.1,
+        topK: 1,
+        topP: 1.0,
+        maxOutputTokens: 8,
+        isThinking: false,
+        modelType: FlutterGemma.activeModelSpec?.modelType,
+      );
+      await chat.addQueryChunk(Message(text: instruction, isUser: true));
+      final buffer = StringBuffer();
+      await for (final response in chat.generateChatResponseAsync()) {
+        if (response is TextResponse) buffer.write(response.token);
+        if (buffer.length > 40) break;
+      }
+      return buffer.toString().trim();
+    } catch (error) {
+      DiagLog.event('classify failed (${_short(error)})');
+      return null;
+    } finally {
+      try {
+        await chat?.close();
+      } catch (_) {}
+      _generating = false;
+      done.complete();
+    }
+  }
+
   /// Stops an in-flight generation. The session survives and the next
   /// message goes straight back to the model.
   Future<void> cancelGeneration() async {

@@ -1415,5 +1415,7 @@
   "premiumTryOnBody": "It is part of AnimAi+. Keep it, and enjoy the app without ads.",
   "premiumSeePlans": "See AnimAi+",
   "premiumNoAdsShort": "AnimAi+: no ads",
-  "premiumAfterAd": "Thanks for watching! With AnimAi+ the treat comes every day, without ads."
+  "premiumAfterAd": "Thanks for watching! With AnimAi+ the treat comes every day, without ads.",
+  "voiceThinking": "{name}: Hmm… 🤔",
+  "@voiceThinking": {"placeholders":{"name":{"type":"String"}}}
 }

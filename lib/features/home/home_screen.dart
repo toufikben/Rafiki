@@ -47,6 +47,7 @@ import '../../services/voice_service.dart';
 import '../../services/call_sense.dart';
 import '../../engine/trick_book.dart';
 import '../../engine/voice_commands.dart';
+import '../../engine/free_command.dart';
 import '../wardrobe/wardrobe_screen.dart';
 import '../premium/premium_screen.dart';
 import '../../render/dog/pet_look.dart';
@@ -464,7 +465,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (!heard.calledByName && !_recentlyCalled && !direct && !order) return;
     if (order && !heard.calledByName && !_recentlyCalled) _onCalled();
     _calledAt = DateTime.now();
-    final command = heard.command;
+    var command = heard.command;
+    if (command == null) {
+      // Not in the lists: when the pet was clearly addressed and an
+      // on-device model is installed, let it work out the meaning.
+      final ai = ref.read(petProvider.notifier).ai;
+      if ((heard.calledByName || direct) && ai.localModelAvailable) {
+        _brain.perform(DogAction.headTilt);
+        _speech.say(l10n.voiceThinking(pet.name), seconds: 3);
+        final answer = await ai.localChat
+            .classify(FreeCommand.prompt(words, pet.name), preferGpu: pet.preferGpuChat)
+            .timeout(const Duration(seconds: 8), onTimeout: () => null);
+        if (!mounted) return;
+        command = FreeCommand.parse(answer);
+        debugPrint('Voice AI: "$words" -> "$answer" -> ${command?.intent.name}');
+      }
+    }
     if (command == null) {
       _brain.perform(DogAction.headTilt);
       _speech.say(
@@ -477,7 +493,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     unawaited(ref.read(diaryProvider).count('voice'));
     switch (command.intent) {
       case VoiceIntent.trick:
-        await _onCommand(words);
+        await _onCommand(words, trick: command.trick);
       case VoiceIntent.praise:
         await _praiseTrick();
       case VoiceIntent.love:
@@ -724,17 +740,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     voice.listening.addListener(check);
   }
 
-  Future<void> _onCommand(String heard) async {
+  Future<void> _onCommand(String heard, {Trick? trick}) async {
     if (!mounted || heard.isEmpty) return;
     final l10n = AppLocalizations.of(context)!;
     final pet = ref.read(petProvider);
     if (pet == null) return;
     final book = ref.read(trickProvider);
-    if (TrickBook.isPraise(heard)) {
+    if (trick == null && TrickBook.isPraise(heard)) {
       await _praiseTrick();
       return;
     }
-    final trick = TrickBook.parse(heard);
+    trick ??= TrickBook.parse(heard);
     if (trick == null) {
       _brain.perform(DogAction.headTilt);
       _speech.say(l10n.trickUnknown(pet.name, heard), seconds: 3.5);
