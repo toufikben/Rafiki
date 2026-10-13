@@ -1417,5 +1417,17 @@
   "premiumNoAdsShort": "AnimAi+: no ads",
   "premiumAfterAd": "Thanks for watching! With AnimAi+ the treat comes every day, without ads.",
   "voiceThinking": "{name}: Hmm… 🤔",
-  "@voiceThinking": {"placeholders":{"name":{"type":"String"}}}
+  "@voiceThinking": {"placeholders":{"name":{"type":"String"}}},
+  "nearbyTitle": "Play together, phone to phone",
+  "nearbyIntro": "Two phones side by side, no internet needed: the pets meet on screen. A dog chases a cat, the cat bats back.",
+  "nearbyFind": "Find friends nearby",
+  "nearbySearching": "Looking for pets nearby…",
+  "nearbyConnecting": "Connecting…",
+  "nearbyStop": "Stop",
+  "nearbyPlay": "Play",
+  "nearbyRequestTitle": "{name} wants to play!",
+  "@nearbyRequestTitle": {"placeholders":{"name":{"type":"String"}}},
+  "nearbyFriendLeft": "{name} went home.",
+  "@nearbyFriendLeft": {"placeholders":{"name":{"type":"String"}}},
+  "nearbyNeedsPermission": "Playing nearby needs the Bluetooth and nearby devices permissions."
 }

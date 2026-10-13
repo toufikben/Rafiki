@@ -15,6 +15,7 @@ import '../../render/dog/dog_stage.dart';
 import '../../render/dog/pet_look.dart';
 import '../../services/system_service.dart';
 import '../../social/friend_card.dart';
+import '../../social/nearby_play.dart';
 import '../../social/qr_view.dart';
 
 final friendsProvider = Provider<FriendsStore>((ref) {
@@ -48,8 +49,131 @@ class _PlayDateHubState extends ConsumerState<PlayDateHub> {
     if (mounted) setState(() {});
   }
 
+  // --- Nearby: two phones side by side --------------------------------------
+
+  NearbySession? _nearby;
+  bool _asking = false;
+  bool _starting = false;
+
+  Future<void> _findNearby() async {
+    final pet = ref.read(petProvider);
+    if (pet == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final session = NearbySession()..addListener(_onNearby);
+    setState(() => _nearby = session);
+    if (!await session.start(FriendCard.of(pet)) && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.nearbyNeedsPermission)));
+      _stopNearby();
+    }
+  }
+
+  void _stopNearby({bool redraw = true}) {
+    final session = _nearby;
+    _nearby = null;
+    if (session != null) {
+      session.removeListener(_onNearby);
+      session.dispose();
+    }
+    if (redraw && mounted) setState(() {});
+  }
+
+  Future<void> _onNearby() async {
+    final session = _nearby;
+    if (session == null || !mounted) return;
+    setState(() {});
+    final l10n = AppLocalizations.of(context)!;
+    // Someone asks to play: the owner decides.
+    final incoming = session.incoming;
+    if (incoming != null && !_asking) {
+      _asking = true;
+      final yes = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          icon: Text(_kindEmoji(incoming.kind), style: const TextStyle(fontSize: 40)),
+          title: Text(l10n.nearbyRequestTitle(incoming.name)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.notNow)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.nearbyPlay)),
+          ],
+        ),
+      );
+      _asking = false;
+      await session.answer(yes == true);
+    }
+    // Connected and both cards known: start together.
+    final friend = session.friend;
+    if (session.state == NearbyState.connected && friend != null && !_starting) {
+      _starting = true;
+      await session.startSignal;
+      if (!mounted) return;
+      session.removeListener(_onNearby);
+      _nearby = null;
+      _starting = false;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => PlayDateScene(friend: friend, session: session)),
+      );
+      if (mounted) setState(() {});
+    }
+  }
+
+  static String _kindEmoji(String kind) => switch (kind) {
+        'cat' => '🐱',
+        'bunny' => '🐰',
+        _ => '🐶',
+      };
+
+  Widget _nearbySection(AppLocalizations l10n) {
+    final session = _nearby;
+    final pets = session?.found.values.toList() ?? const <NearbyPet>[];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l10n.nearbyTitle, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            const SizedBox(height: 4),
+            Text(l10n.nearbyIntro, style: const TextStyle(color: Colors.white70, height: 1.35)),
+            const SizedBox(height: 10),
+            if (session == null)
+              FilledButton.icon(
+                onPressed: _findNearby,
+                icon: const Icon(Icons.wifi_tethering_rounded),
+                label: Text(l10n.nearbyFind),
+              )
+            else ...[
+              Row(
+                children: [
+                  const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(session.state == NearbyState.connecting
+                        ? l10n.nearbyConnecting
+                        : l10n.nearbySearching),
+                  ),
+                  TextButton(onPressed: _stopNearby, child: Text(l10n.nearbyStop)),
+                ],
+              ),
+              for (final p in pets)
+                ListTile(
+                  leading: Text(_kindEmoji(p.kind), style: const TextStyle(fontSize: 28)),
+                  title: Text(p.name),
+                  trailing: FilledButton(
+                    onPressed: session.state == NearbyState.searching ? () => session.connect(p) : null,
+                    child: Text(l10n.nearbyPlay),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
+    _stopNearby(redraw: false);
     _friends.removeListener(_changed);
     _code.dispose();
     super.dispose();
@@ -84,6 +208,8 @@ class _PlayDateHubState extends ConsumerState<PlayDateHub> {
         padding: EdgeInsets.fromLTRB(16, 16, 16, 24 + MediaQuery.paddingOf(context).bottom),
         children: [
           Text(l10n.playIntro(pet.name), style: const TextStyle(height: 1.4)),
+          const SizedBox(height: 12),
+          _nearbySection(l10n),
           const SizedBox(height: 16),
           Center(
             child: ClipRRect(
@@ -156,8 +282,12 @@ class _PlayDateHubState extends ConsumerState<PlayDateHub> {
 /// Two dogs playing together: they greet, chase each other, bow, jump, and
 /// settle side by side; then they are friends.
 class PlayDateScene extends ConsumerStatefulWidget {
-  const PlayDateScene({super.key, required this.friend});
+  const PlayDateScene({super.key, required this.friend, this.session});
   final FriendCard friend;
+
+  /// Set when the friend's phone is right here (a live nearby play-date):
+  /// taps are shared and the play lasts a little longer.
+  final NearbySession? session;
 
   @override
   ConsumerState<PlayDateScene> createState() => _PlayDateSceneState();
@@ -179,14 +309,57 @@ class _PlayDateSceneState extends ConsumerState<PlayDateScene> {
   Offset _velTheirs = Offset.zero;
   bool _done = false;
   int _beat = -1;
+  StreamSubscription<Map<String, Object?>>? _live;
 
-  static const double _duration = 22;
+  double get _duration => widget.session == null ? 22 : 30;
+
+  PetKind get _myKind => _mine.kind;
+  PetKind get _theirKind => _theirs.kind;
+
+  /// Who runs ahead in the chase: a cat or a rabbit runs from a dog, and
+  /// the dog chases. Between equals, the guest leads.
+  bool get _mineLeads {
+    if (_myKind == _theirKind) return false;
+    if (_theirKind == PetKind.dog) return true;
+    if (_myKind == PetKind.dog) return false;
+    return _myKind == PetKind.cat;
+  }
+
+  /// A cat meeting a dog bats at it now and then.
+  bool get _catAndDog =>
+      {_myKind, _theirKind}.containsAll(const {PetKind.cat, PetKind.dog});
+
+  @override
+  void initState() {
+    super.initState();
+    _live = widget.session?.messages.listen((m) {
+      if (!mounted) return;
+      switch (m['t']) {
+        // The friend tapped: "mine" on their phone is their pet here.
+        case 'pet':
+          (m['who'] == 'mine' ? _theirs : _mine).react('pet');
+        case 'bye':
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(AppLocalizations.of(context)!.nearbyFriendLeft(widget.friend.name))),
+          );
+          unawaited(_finish());
+      }
+    });
+  }
 
   @override
   void dispose() {
+    _live?.cancel();
+    final session = widget.session;
+    if (session != null) unawaited(session.stop());
     _hitMine.dispose();
     _hitTheirs.dispose();
     super.dispose();
+  }
+
+  void _tap(bool mine) {
+    (mine ? _mine : _theirs).react('pet');
+    unawaited(widget.session?.send({'t': 'pet', 'who': mine ? 'mine' : 'theirs'}));
   }
 
   /// The choreography, beat by beat, on the stage's clock.
@@ -206,8 +379,10 @@ class _PlayDateSceneState extends ConsumerState<PlayDateScene> {
       targetTheirs = const Offset(0.58, 0.3);
     } else if (_t < 12) {
       final a = (_t - 4) * 0.9;
-      targetTheirs = Offset(0.5 + math.cos(a) * 0.32, 0.3 + math.sin(a) * 0.25);
-      targetMine = Offset(0.5 + math.cos(a - 0.7) * 0.32, 0.3 + math.sin(a - 0.7) * 0.25);
+      final lead = Offset(0.5 + math.cos(a) * 0.32, 0.3 + math.sin(a) * 0.25);
+      final follow = Offset(0.5 + math.cos(a - 0.7) * 0.32, 0.3 + math.sin(a - 0.7) * 0.25);
+      targetMine = _mineLeads ? lead : follow;
+      targetTheirs = _mineLeads ? follow : lead;
     } else if (_t < 18) {
       targetMine = const Offset(0.3, 0.2);
       targetTheirs = const Offset(0.7, 0.2);
@@ -249,6 +424,21 @@ class _PlayDateSceneState extends ConsumerState<PlayDateScene> {
       case 9:
         _mine.perform(DogAction.chaseTail);
         _theirs.perform(DogAction.wiggle);
+    }
+    // Cat and dog: in the play phase the cat bats the dog, the dog leaps
+    // back, and they make up.
+    if (_catAndDog && (beat == 6 || beat == 8 || beat == 10)) {
+      final cat = _myKind == PetKind.cat ? _mine : _theirs;
+      final dog = _myKind == PetKind.cat ? _theirs : _mine;
+      cat.perform(DogAction.swat);
+      Future<void>.delayed(const Duration(milliseconds: 300), () {
+        if (mounted) dog.perform(DogAction.startle);
+      });
+    }
+    // A rabbit can't help a joyful leap.
+    if (beat == 7) {
+      if (_myKind == PetKind.bunny) _mine.binky();
+      if (_theirKind == PetKind.bunny) _theirs.binky();
     }
   }
 
@@ -308,7 +498,7 @@ class _PlayDateSceneState extends ConsumerState<PlayDateScene> {
               behavior: () => _behavior(_velTheirs),
               hitRegion: _hitTheirs,
               scale: 0.4,
-              onTapPet: () => _theirs.react('pet'),
+              onTapPet: () => _tap(false),
             ),
             DogStage(
               brain: _mine,
@@ -319,7 +509,7 @@ class _PlayDateSceneState extends ConsumerState<PlayDateScene> {
               hitRegion: _hitMine,
               scale: 0.4,
               onTick: _tick,
-              onTapPet: () => _mine.react('pet'),
+              onTapPet: () => _tap(true),
             ),
             Positioned(
               left: 16,

@@ -89,4 +89,6 @@ dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
     // FileProvider, to share diary cards as images.
     implementation 'androidx.core:core:1.13.1'
+    // Phone-to-phone play-dates (Bluetooth/Wi-Fi, no internet).
+    implementation 'com.google.android.gms:play-services-nearby:19.3.0'
 }

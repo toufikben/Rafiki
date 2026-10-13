@@ -30,6 +30,9 @@ class MainActivity : FlutterActivity() {
     private val callChannel = "rafiq/call"
     private var call: CallListener? = null
     private var hear: HearWindow? = null
+    private var nearby: NearbyPlay? = null
+    private var pendingNearbyResult: MethodChannel.Result? = null
+    private val nearbyRequestCode = 4712
     private var systemMethods: MethodChannel? = null
 
     /// A visit link that opened the app, kept until Flutter asks for it.
@@ -68,6 +71,7 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "activityRecognition" -> requestActivityRecognition(result)
+                    "nearby" -> requestNearby(result)
                     else -> result.notImplemented()
                 }
             }
@@ -96,6 +100,32 @@ class MainActivity : FlutterActivity() {
                     call = null
                 }
             })
+        val nearbyChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "rafiq/nearby")
+        nearby = NearbyPlay(this, nearbyChannel)
+        nearbyChannel.setMethodCallHandler { request, result ->
+            val play = nearby
+            if (play == null) {
+                result.error("unavailable", null, null)
+                return@setMethodCallHandler
+            }
+            try {
+                when (request.method) {
+                    "start" -> play.start(request.argument<String>("name") ?: "AnimAi")
+                    "connect" -> play.connect(request.argument<String>("id")!!)
+                    "accept" -> play.accept(request.argument<String>("id")!!)
+                    "reject" -> play.reject(request.argument<String>("id")!!)
+                    "send" -> play.send(request.argument<String>("id")!!, request.argument<String>("text")!!)
+                    "stop" -> play.stop()
+                    else -> {
+                        result.notImplemented()
+                        return@setMethodCallHandler
+                    }
+                }
+                result.success(null)
+            } catch (e: Exception) {
+                result.error("nearby", e.message, null)
+            }
+        }
         val hearChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "rafiq/hear")
         hear = HearWindow(this, hearChannel)
         hearChannel.setMethodCallHandler { request, result ->
@@ -245,12 +275,50 @@ class MainActivity : FlutterActivity() {
         requestPermissions(arrayOf(permission), activityRequestCode)
     }
 
+    /// Nearby needs Bluetooth and nearby-Wi-Fi permissions (Android 12+/13+),
+    /// or location on older phones, where the radios required it.
+    private fun nearbyPermissions(): Array<String> {
+        val list = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            list += Manifest.permission.BLUETOOTH_SCAN
+            list += Manifest.permission.BLUETOOTH_ADVERTISE
+            list += Manifest.permission.BLUETOOTH_CONNECT
+        } else {
+            list += Manifest.permission.ACCESS_FINE_LOCATION
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            list += Manifest.permission.NEARBY_WIFI_DEVICES
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            list += Manifest.permission.ACCESS_FINE_LOCATION
+        }
+        return list.toTypedArray()
+    }
+
+    private fun requestNearby(result: MethodChannel.Result) {
+        val missing = nearbyPermissions().filter {
+            checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isEmpty()) {
+            result.success(true)
+            return
+        }
+        pendingNearbyResult?.success(false)
+        pendingNearbyResult = result
+        requestPermissions(missing.toTypedArray(), nearbyRequestCode)
+    }
+
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,
         grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == nearbyRequestCode) {
+            val granted = grantResults.isNotEmpty() &&
+                grantResults.all { it == PackageManager.PERMISSION_GRANTED }
+            pendingNearbyResult?.success(granted)
+            pendingNearbyResult = null
+        }
         if (requestCode == activityRequestCode) {
             val granted = grantResults.isNotEmpty() &&
                 grantResults[0] == PackageManager.PERMISSION_GRANTED
@@ -263,6 +331,7 @@ class MainActivity : FlutterActivity() {
         sense?.stop()
         sense = null
         hear?.stop(notify = false)
+        nearby?.stop()
         call?.stop()
         call = null
         io.shutdown()

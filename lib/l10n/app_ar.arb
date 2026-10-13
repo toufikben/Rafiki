@@ -553,5 +553,15 @@
   "premiumSeePlans": "اكتشف AnimAi+",
   "premiumNoAdsShort": "AnimAi+: بلا إعلانات",
   "premiumAfterAd": "شكراً للمشاهدة! مع AnimAi+ تأتيك الحلوى كل يوم بلا إعلانات.",
-  "voiceThinking": "{name}: ممم… 🤔"
+  "voiceThinking": "{name}: ممم… 🤔",
+  "nearbyTitle": "العبوا معاً من هاتف لهاتف",
+  "nearbyIntro": "هاتفان متجاوران ودون إنترنت: يلتقي الحيوانان على الشاشة. الكلب يطارد القط، والقط يرد بضربة.",
+  "nearbyFind": "ابحث عن أصدقاء قريبين",
+  "nearbySearching": "أبحث عن حيوانات قريبة…",
+  "nearbyConnecting": "جاري الاتصال…",
+  "nearbyStop": "إيقاف",
+  "nearbyPlay": "العب",
+  "nearbyRequestTitle": "{name} يريد اللعب!",
+  "nearbyFriendLeft": "{name} عاد إلى البيت.",
+  "nearbyNeedsPermission": "اللعب عن قرب يحتاج إذن البلوتوث والأجهزة القريبة."
 }

@@ -31,6 +31,9 @@ enum DogAction {
 
   /// The trick: lie down, roll belly-up (paws pedalling), roll back over.
   rollOver,
+
+  /// A quick strike with the near front paw (a cat batting at a dog).
+  swat,
 }
 
 /// Sounds the body asks for. The stage turns them into audio, so the brain
@@ -564,7 +567,12 @@ class DogBrain {
 
   static int _priority(DogAction a) => switch (a) {
         DogAction.eat || DogAction.drink => 3,
-        DogAction.startle || DogAction.jump || DogAction.bellyKick || DogAction.rollOver => 2,
+        DogAction.startle ||
+        DogAction.jump ||
+        DogAction.bellyKick ||
+        DogAction.rollOver ||
+        DogAction.swat =>
+          2,
         DogAction.shake || DogAction.wiggle || DogAction.lick => 2,
         _ => 1,
       };
@@ -586,6 +594,7 @@ class DogBrain {
         DogAction.startle => 0.9,
         DogAction.lick => 1.0,
         DogAction.rollOver => 2.4,
+        DogAction.swat => 0.7,
         DogAction.none => 0,
       };
 
@@ -1184,6 +1193,11 @@ class DogBrain {
         )!;
       }
       // Belly kick: the near hind leg pedals.
+      // Swat: the near front paw shoots forward and up, twice, fast.
+      if (isFront && !far && _action == DogAction.swat) {
+        final strike = math.max(0.0, math.sin(_actionTime * math.pi * 2 / 0.35));
+        paw = Offset.lerp(paw, socket + const Offset(44, -8), strike * envelope.clamp(0.0, 1.0) * 1.2)!;
+      }
       // Spinning: quick alternating steps as it turns.
       if (spinSteps > 0.01) {
         final step = math.sin(_actionTime * 26 + (isFront ? 0 : math.pi) + (far ? math.pi / 2 : 0));
