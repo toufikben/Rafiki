@@ -126,11 +126,6 @@ jobs:
     needs: analyze-and-test
     runs-on: ubuntu-latest
     continue-on-error: true
-    env:
-      RAFIQ_AD_UNIT_ID: ${{ secrets.RAFIQ_AD_UNIT_ID }}
-      RAFIQ_ADMOB_APP_ID: ${{ secrets.RAFIQ_ADMOB_APP_ID }}
-      RAFIQ_PREMIUM_PRODUCT_ID: ${{ secrets.RAFIQ_PREMIUM_PRODUCT_ID }}
-      RAFIQ_MONTHLY_PRODUCT_ID: ${{ secrets.RAFIQ_MONTHLY_PRODUCT_ID }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -157,8 +152,67 @@ jobs:
         run: dart run build_runner build --delete-conflicting-outputs
 
       - name: Build release APK
+        # Production ids are defaults in lib/config/release_config.dart; an
+        # empty --dart-define would override them with "", so none is passed.
+        run: flutter build apk --release --target-platform android-arm64
+
+  build-bundle:
+    name: Signed release AAB for Google Play
+    needs: analyze-and-test
+    # On demand (Actions > Run workflow) and on main only.
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Free runner disk space
         run: |
-          flutter build apk --release --target-platform android-arm64 \
-            --dart-define=RAFIQ_AD_UNIT_ID="$RAFIQ_AD_UNIT_ID" \
-            --dart-define=RAFIQ_PREMIUM_PRODUCT_ID="$RAFIQ_PREMIUM_PRODUCT_ID" \
-            --dart-define=RAFIQ_MONTHLY_PRODUCT_ID="$RAFIQ_MONTHLY_PRODUCT_ID"
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/local/lib/node_modules /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+
+      - name: Generate localizations
+        run: flutter gen-l10n
+
+      - name: Generate Isar sources
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Restore the upload key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "KEYSTORE_BASE64 secret missing"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+
+      - name: Build signed AAB
+        env:
+          RAFIQ_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
+          RAFIQ_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          RAFIQ_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          RAFIQ_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: flutter build appbundle --release
+
+      - name: Refuse a debug-signed bundle
+        run: |
+          aab=build/app/outputs/bundle/release/app-release.aab
+          cert=$(keytool -printcert -jarfile "$aab")
+          echo "$cert" | grep -E "Owner|SHA256" | head -3
+          if echo "$cert" | grep -q "CN=Android Debug"; then echo "Signed with the debug key"; exit 1; fi
+
+      - name: Upload AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: animai-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 14
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
