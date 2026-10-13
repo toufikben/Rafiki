@@ -766,7 +766,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         _brain.perform(DogAction.jump);
       case Trick.rollOver:
         _brain.settle(DogPosture.lie, seconds: 4);
-        _brain.perform(DogAction.bellyKick);
+        _brain.perform(DogAction.rollOver);
     }
     if (!wasMastered && book.mastered(trick)) {
       _brain.particles.sparkles(_brain.skeleton.headCenter, count: 16);

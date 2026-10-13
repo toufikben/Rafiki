@@ -141,6 +141,13 @@ class DogPainter extends CustomPainter {
     if (s.prop != DogProp.none) _drawProp(canvas, s, behind: true);
 
     canvas.save();
+    // A roll-over turns the whole body about its middle, drifting a little.
+    if (s.roll != 0) {
+      final pivot = Offset((s.hip.dx + s.shoulder.dx) / 2, (s.hip.dy + s.shoulder.dy) / 2 + 6);
+      canvas.translate(pivot.dx + math.sin(s.roll) * 10, pivot.dy);
+      canvas.rotate(s.roll);
+      canvas.translate(-pivot.dx, -pivot.dy);
+    }
     // Roll and squash about the feet.
     canvas.rotate(s.bodyRoll);
     canvas.scale(1 + s.squash * 0.6, 1 - s.squash);
