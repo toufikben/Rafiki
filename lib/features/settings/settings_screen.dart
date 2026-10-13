@@ -374,9 +374,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             subtitle: Text(PurchaseService.isPremium
                 ? l10n.premiumActive
                 : l10n.premiumSubtitle),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const PremiumScreen()),
-            ),
+            onTap: () => openPremium(context, ref),
           ),
           ListTile(
             leading: const Icon(Icons.psychology_rounded),

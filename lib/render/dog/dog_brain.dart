@@ -28,6 +28,12 @@ enum DogAction {
   bellyKick,
   startle,
   lick,
+
+  /// The trick: lie down, roll belly-up (paws pedalling), roll back over.
+  rollOver,
+
+  /// A quick strike with the near front paw (a cat batting at a dog).
+  swat,
 }
 
 /// Sounds the body asks for. The stage turns them into audio, so the brain
@@ -561,7 +567,12 @@ class DogBrain {
 
   static int _priority(DogAction a) => switch (a) {
         DogAction.eat || DogAction.drink => 3,
-        DogAction.startle || DogAction.jump || DogAction.bellyKick => 2,
+        DogAction.startle ||
+        DogAction.jump ||
+        DogAction.bellyKick ||
+        DogAction.rollOver ||
+        DogAction.swat =>
+          2,
         DogAction.shake || DogAction.wiggle || DogAction.lick => 2,
         _ => 1,
       };
@@ -582,6 +593,8 @@ class DogBrain {
         DogAction.bellyKick => 1.6,
         DogAction.startle => 0.9,
         DogAction.lick => 1.0,
+        DogAction.rollOver => 2.4,
+        DogAction.swat => 0.7,
         DogAction.none => 0,
       };
 
@@ -1033,6 +1046,38 @@ class DogBrain {
 
     // Shake-off and chase-tail spin are whole-body motions.
     final shake = act(DogAction.shake) * math.sin(_time * 32) * 0.12;
+    // Spin (chasing its tail): the body turns round twice in place, passing
+    // through the front view each half turn, with quick little steps.
+    var spinFacing = 1.0;
+    var spinSteps = 0.0;
+    if (_action == DogAction.chaseTail && _actionLength > 0) {
+      final u = (_actionTime / _actionLength).clamp(0.0, 1.0);
+      final eased = u * u * (3 - 2 * u);
+      spinFacing = math.cos(eased * math.pi * 2 * 2);
+      spinSteps = math.sin(math.pi * u);
+    }
+
+    // Roll-over: once lying, the body rolls belly-up, holds there with the
+    // paws pedalling, and rolls on back over.
+    var roll = 0.0;
+    var pedal = 0.0;
+    if (_action == DogAction.rollOver && _actionLength > 0) {
+      final u = (_actionTime / _actionLength).clamp(0.0, 1.0);
+      double ease(double x) => x * x * (3 - 2 * x);
+      if (u < 0.2) {
+        roll = 0;
+      } else if (u < 0.45) {
+        roll = math.pi * ease((u - 0.2) / 0.25);
+      } else if (u < 0.65) {
+        roll = math.pi;
+        pedal = math.sin((u - 0.45) / 0.2 * math.pi);
+      } else if (u < 0.9) {
+        roll = math.pi + math.pi * ease((u - 0.65) / 0.25);
+      } else {
+        roll = 0;
+      }
+    }
+
     final spin = _action == DogAction.chaseTail
         ? math.sin(_actionTime * 7) * 0.5 * envelope
         : 0.0;
@@ -1148,6 +1193,21 @@ class DogBrain {
         )!;
       }
       // Belly kick: the near hind leg pedals.
+      // Swat: the near front paw shoots forward and up, twice, fast.
+      if (isFront && !far && _action == DogAction.swat) {
+        final strike = math.max(0.0, math.sin(_actionTime * math.pi * 2 / 0.35));
+        paw = Offset.lerp(paw, socket + const Offset(44, -8), strike * envelope.clamp(0.0, 1.0) * 1.2)!;
+      }
+      // Spinning: quick alternating steps as it turns.
+      if (spinSteps > 0.01) {
+        final step = math.sin(_actionTime * 26 + (isFront ? 0 : math.pi) + (far ? math.pi / 2 : 0));
+        paw += Offset(step * 6 * spinSteps, -math.max(0.0, step) * 7 * spinSteps);
+      }
+      // Belly-up in a roll: all four paws pedal in the air.
+      if (pedal > 0.01) {
+        final kick = math.sin(_actionTime * 20 + i * 1.7);
+        paw += Offset(kick * 9 * pedal, -10 * pedal);
+      }
       if (!isFront && !far && _action == DogAction.bellyKick) {
         paw += Offset(math.sin(_actionTime * 22) * 10 * envelope,
             -8 * envelope);
@@ -1302,7 +1362,10 @@ class DogBrain {
       arch: arch,
       headCenter: headCenter,
       headPitch: headPitch + tilt * 0.0,
-      headTurn: math.max(_headTurn.value, _turning * 1.3).clamp(0.0, 1.0),
+      headTurn: math.max(
+        math.max(_headTurn.value, _turning * 1.3),
+        (1 - spinFacing.abs()) * 1.3,
+      ).clamp(0.0, 1.0),
       headScale: _prop.headScale,
       frontNear: legs[1],
       frontFar: legs[3],
@@ -1332,8 +1395,12 @@ class DogBrain {
           // A rabbit's binky: a twist in mid-air.
           (_binky > 0 ? math.sin(_binky * 18) * 0.3 * (_binky / 0.6) : 0),
       // Never paper-thin: the body narrows to 45% at the middle of a turn.
-      facing: (_turn.value.abs() < 1e-3 ? _facing : _turn.value.sign) *
-          math.max(0.45, _turn.value.abs()),
+      facing: _action == DogAction.chaseTail
+          ? (spinFacing.abs() < 1e-3 ? _facing : spinFacing.sign * _facing) *
+              math.max(0.45, spinFacing.abs())
+          : (_turn.value.abs() < 1e-3 ? _facing : _turn.value.sign) *
+              math.max(0.45, _turn.value.abs()),
+      roll: roll,
       prop: prop,
       propAmount: prop == DogProp.none ? 0 : math.min(1.0, actionProgress * 6),
       twitch: switch (kind) {

@@ -42,6 +42,7 @@ class DogSkeleton {
     required this.prop,
     required this.propAmount,
     this.twitch = 0,
+    this.roll = 0,
     this.bed = 0,
     this.time = 0,
   });
@@ -55,6 +56,10 @@ class DogSkeleton {
 
   /// 0..1 nose twitch (a rabbit's nose never stops; a cat's while sniffing).
   final double twitch;
+
+  /// A roll-over, in radians: the whole body turns about its middle
+  /// (0 upright, pi belly-up, 2pi back over).
+  final double roll;
 
   /// Hip and shoulder joints (spine ends).
   final Offset hip;

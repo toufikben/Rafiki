@@ -170,6 +170,19 @@ void main() {
             seconds: t, look: DogLook.fromSeed(77, kind: kind));
       }
     }
+    // Roll-over and spin, frame by frame.
+    for (final kind in PetKind.values) {
+      for (final t in const [0.6, 0.85, 1.25, 1.85]) {
+        await render(tester, '${i++}_roll_${kind.name}_${(t * 100).round()}', (b) {
+          b.settle(DogPosture.lie, seconds: 6);
+          b.perform(DogAction.rollOver);
+        }, seconds: t, look: DogLook.fromSeed(77, kind: kind));
+      }
+      for (final t in const [0.5, 0.9, 1.3]) {
+        await render(tester, '${i++}_spin_${kind.name}_${(t * 100).round()}', (b) => b.perform(DogAction.chaseTail),
+            seconds: t, look: DogLook.fromSeed(77, kind: kind));
+      }
+    }
     // Every bed under every kind of pet, asleep.
     for (final bed in DogBed.values.skip(1)) {
       for (final kind in PetKind.values) {

@@ -47,7 +47,9 @@ import '../../services/voice_service.dart';
 import '../../services/call_sense.dart';
 import '../../engine/trick_book.dart';
 import '../../engine/voice_commands.dart';
+import '../../engine/free_command.dart';
 import '../wardrobe/wardrobe_screen.dart';
+import '../premium/premium_screen.dart';
 import '../../render/dog/pet_look.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -463,7 +465,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (!heard.calledByName && !_recentlyCalled && !direct && !order) return;
     if (order && !heard.calledByName && !_recentlyCalled) _onCalled();
     _calledAt = DateTime.now();
-    final command = heard.command;
+    var command = heard.command;
+    if (command == null) {
+      // Not in the lists: when the pet was clearly addressed and an
+      // on-device model is installed, let it work out the meaning.
+      final ai = ref.read(petProvider.notifier).ai;
+      if ((heard.calledByName || direct) && ai.localModelAvailable) {
+        _brain.perform(DogAction.headTilt);
+        _speech.say(l10n.voiceThinking(pet.name), seconds: 3);
+        final answer = await ai.localChat
+            .classify(FreeCommand.prompt(words, pet.name), preferGpu: pet.preferGpuChat)
+            .timeout(const Duration(seconds: 8), onTimeout: () => null);
+        if (!mounted) return;
+        command = FreeCommand.parse(answer);
+        debugPrint('Voice AI: "$words" -> "$answer" -> ${command?.intent.name}');
+      }
+    }
     if (command == null) {
       _brain.perform(DogAction.headTilt);
       _speech.say(
@@ -476,7 +493,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     unawaited(ref.read(diaryProvider).count('voice'));
     switch (command.intent) {
       case VoiceIntent.trick:
-        await _onCommand(words);
+        await _onCommand(words, trick: command.trick);
       case VoiceIntent.praise:
         await _praiseTrick();
       case VoiceIntent.love:
@@ -723,17 +740,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     voice.listening.addListener(check);
   }
 
-  Future<void> _onCommand(String heard) async {
+  Future<void> _onCommand(String heard, {Trick? trick}) async {
     if (!mounted || heard.isEmpty) return;
     final l10n = AppLocalizations.of(context)!;
     final pet = ref.read(petProvider);
     if (pet == null) return;
     final book = ref.read(trickProvider);
-    if (TrickBook.isPraise(heard)) {
+    if (trick == null && TrickBook.isPraise(heard)) {
       await _praiseTrick();
       return;
     }
-    final trick = TrickBook.parse(heard);
+    trick ??= TrickBook.parse(heard);
     if (trick == null) {
       _brain.perform(DogAction.headTilt);
       _speech.say(l10n.trickUnknown(pet.name, heard), seconds: 3.5);
@@ -765,7 +782,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         _brain.perform(DogAction.jump);
       case Trick.rollOver:
         _brain.settle(DogPosture.lie, seconds: 4);
-        _brain.perform(DogAction.bellyKick);
+        _brain.perform(DogAction.rollOver);
     }
     if (!wasMastered && book.mastered(trick)) {
       _brain.particles.sparkles(_brain.skeleton.headCenter, count: 16);
@@ -1243,7 +1260,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       _giveTreat();
       return;
     }
-    final watch = await showDialog<bool>(
+    final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         icon: const Icon(Icons.auto_awesome, color: Color(0xFFFFC94A), size: 40),
@@ -1251,17 +1268,53 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         content: Text(l10n.rewardTreatDesc),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
+            onPressed: () => Navigator.pop(ctx, 'no'),
             child: Text(l10n.notNow),
           ),
+          // The honest alternative to the ad, right where the ad is offered.
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'premium'),
+            child: Text(l10n.premiumNoAdsShort),
+          ),
           FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
+            onPressed: () => Navigator.pop(ctx, 'watch'),
             child: Text(l10n.allow),
           ),
         ],
       ),
     );
-    if (watch == true) AdService.showRewarded(onReward: _giveTreat);
+    if (!mounted) return;
+    if (choice == 'premium') {
+      await openPremium(context, ref, reason: l10n.premiumPerkTreats);
+    } else if (choice == 'watch') {
+      AdService.showRewarded(onReward: () {
+        _giveTreat();
+        _nudgePremiumAfterAd();
+      });
+    }
+  }
+
+  /// After a rewarded ad, at most once a day and never in kids mode, a quiet
+  /// hint that AnimAi+ gives the treat without ads.
+  DateTime? _lastAdNudge;
+
+  void _nudgePremiumAfterAd() {
+    if (!mounted || ref.read(kidsModeProvider).enabled) return;
+    final now = DateTime.now();
+    if (_lastAdNudge != null && now.difference(_lastAdNudge!) < const Duration(hours: 20)) return;
+    _lastAdNudge = now;
+    final l10n = AppLocalizations.of(context)!;
+    Future<void>.delayed(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(l10n.premiumAfterAd),
+        duration: const Duration(seconds: 6),
+        action: SnackBarAction(
+          label: l10n.premiumTitle,
+          onPressed: () => unawaited(openPremium(context, ref)),
+        ),
+      ));
+    });
   }
 
   void _giveTreat() {
