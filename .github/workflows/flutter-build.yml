@@ -122,10 +122,17 @@ jobs:
           fi
 
   build-release:
-    name: Build release APK (R8 check; debug-signed until secrets exist)
+    name: Build signed release APK and AAB
     needs: analyze-and-test
+    # This repository is private, so every job here costs billed minutes: a pull
+    # request only needs the R8 check, and the signed pair is what a push or a
+    # manual run has to produce.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    continue-on-error: true
+    # Publishes the signed pair as release assets; artifact storage is over the
+    # account cap while release assets have a separate budget.
+    permissions:
+      contents: write
     env:
       RAFIQ_AD_UNIT_ID: ${{ secrets.RAFIQ_AD_UNIT_ID }}
       RAFIQ_ADMOB_APP_ID: ${{ secrets.RAFIQ_ADMOB_APP_ID }}
@@ -156,9 +163,64 @@ jobs:
       - name: Generate Isar sources
         run: dart run build_runner build --delete-conflicting-outputs
 
-      - name: Build release APK
+      - name: Write the signing key and key.properties
+        # android/app/build.gradle already reads android/key.properties and falls back
+        # to the debug key when it is missing, so this step is the whole difference
+        # between an uploadable build and a debug-signed one. The key itself lives in
+        # the KEYSTORE_BASE64 repository secret and never in the tree.
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "Repository secret KEYSTORE_BASE64 is not set - add it before this job can sign a build." >&2
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/app/release-keystore.jks
+          printf 'storeFile=release-keystore.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
+
+      - name: Build signed release APK and AAB
+        env:
+          RAFIQ_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          ver=$(grep '^version:' pubspec.yaml | cut -d' ' -f2)
           flutter build apk --release --target-platform android-arm64 \
+            --dart-define=RAFIQ_BUILD_TAG=${RAFIQ_SOURCE_SHA::7} \
+            --dart-define=RAFIQ_APP_VERSION=$ver \
             --dart-define=RAFIQ_AD_UNIT_ID="$RAFIQ_AD_UNIT_ID" \
             --dart-define=RAFIQ_PREMIUM_PRODUCT_ID="$RAFIQ_PREMIUM_PRODUCT_ID" \
             --dart-define=RAFIQ_MONTHLY_PRODUCT_ID="$RAFIQ_MONTHLY_PRODUCT_ID"
+          flutter build appbundle \
+            --dart-define=RAFIQ_AD_UNIT_ID="$RAFIQ_AD_UNIT_ID" \
+            --dart-define=RAFIQ_PREMIUM_PRODUCT_ID="$RAFIQ_PREMIUM_PRODUCT_ID" \
+            --dart-define=RAFIQ_MONTHLY_PRODUCT_ID="$RAFIQ_MONTHLY_PRODUCT_ID"
+
+      - name: Prove the APK carries the release certificate
+        run: |
+          set -euo pipefail
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          APKSIGNER=$(find "$SDK_DIR/build-tools" -name apksigner -type f | sort | tail -1)
+          "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Publish the signed pair as release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RAFIQ_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          aab=build/app/outputs/bundle/release/app-release.aab
+          if gh release view release-latest >/dev/null 2>&1; then
+            gh release upload release-latest "$apk" "$aab" --clobber
+            gh release edit release-latest --notes "Signed release from ${RAFIQ_SOURCE_SHA::7} — CI run $GITHUB_RUN_ID. The AAB is the file Play accepts."
+          else
+            gh release create release-latest "$apk" "$aab" \
+              --prerelease \
+              --title "Rafiq signed release (latest CI build)" \
+              --notes "Signed release from ${RAFIQ_SOURCE_SHA::7} — CI run $GITHUB_RUN_ID. The AAB is the file Play accepts." \
+              --target "$RAFIQ_SOURCE_SHA"
+          fi
