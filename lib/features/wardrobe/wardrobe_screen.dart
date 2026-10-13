@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +16,7 @@ import '../../render/dog/dog_stage.dart';
 import '../../render/dog/pet_look.dart';
 import '../../services/purchase_service.dart';
 import '../home/home_screen.dart' show stageName;
+import '../premium/premium_screen.dart';
 
 /// A bed drawn small and alive for the wardrobe; premium ones twinkle.
 class _BedPreview extends StatefulWidget {
@@ -147,23 +150,100 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
   );
   final ValueNotifier<Rect> _hit = ValueNotifier<Rect>(Rect.zero);
 
+  // --- Try before you buy -------------------------------------------------
+  //
+  // Tapping an AnimAi+ item does not just say "locked": the pet puts it on
+  // (or naps on the bed) right there, and a moment later a small sheet
+  // offers AnimAi+. Nothing is saved unless the user buys.
+
+  /// The look being tried on, shown instead of the pet's own.
+  DogLook? _tryLook;
+  bool _previewing = false;
+  Timer? _tryTimer;
+
   @override
   void dispose() {
+    _tryTimer?.cancel();
     _hit.dispose();
     super.dispose();
   }
 
+  void _preview(DogOutfit outfit) {
+    final pet = ref.read(petProvider);
+    if (pet == null) return;
+    setState(() => _tryLook = pet.look.withOutfit(outfit));
+  }
+
+  void _tryOn(VoidCallback apply, String label) {
+    _previewing = true;
+    apply();
+    _previewing = false;
+    _tryTimer?.cancel();
+    _tryTimer = Timer(const Duration(milliseconds: 1400), () {
+      if (mounted) unawaited(_offerPremium(apply, label));
+    });
+  }
+
+  Future<void> _offerPremium(VoidCallback apply, String label) async {
+    final l10n = AppLocalizations.of(context)!;
+    final pet = ref.read(petProvider);
+    if (pet == null) return;
+    final go = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.workspace_premium_rounded, color: Color(0xFFFFC94A), size: 40),
+              const SizedBox(height: 8),
+              Text(
+                l10n.premiumTryOnTitle(pet.name, label),
+                textAlign: TextAlign.center,
+                style: Theme.of(ctx).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 6),
+              Text(l10n.premiumTryOnBody, textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () => Navigator.pop(ctx, true),
+                icon: const Icon(Icons.auto_awesome),
+                label: Text(l10n.premiumSeePlans),
+              ),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.notNow)),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (go == true && mounted) await openPremium(context, ref, reason: label);
+    if (!mounted) return;
+    setState(() => _tryLook = null);
+    // Bought it: put it on for real.
+    if (PurchaseService.isPremium) apply();
+  }
+
   void _setOutfit(DogOutfit outfit) {
     HapticFeedback.selectionClick();
-    ref.read(petProvider.notifier).setLook(outfitJson: outfit.toJson());
     _brain.perform(DogAction.wiggle);
+    if (_previewing) {
+      _preview(outfit);
+      return;
+    }
+    ref.read(petProvider.notifier).setLook(outfitJson: outfit.toJson());
   }
 
   /// Choosing a bed: the pet tries it out with a short nap.
   void _setBed(DogOutfit outfit, DogBed bed) {
     HapticFeedback.selectionClick();
-    ref.read(petProvider.notifier).setLook(outfitJson: outfit.copyWith(bed: bed).toJson());
     if (bed != DogBed.none) _brain.settle(DogPosture.sleep, seconds: 4);
+    if (_previewing) {
+      _preview(outfit.copyWith(bed: bed));
+      return;
+    }
+    ref.read(petProvider.notifier).setLook(outfitJson: outfit.copyWith(bed: bed).toJson());
   }
 
   String _bedName(AppLocalizations l10n, DogBed bed) => switch (bed) {
@@ -189,9 +269,11 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
     return GestureDetector(
       onTap: open
           ? () => _setBed(outfit, bed)
-          : () => ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(_lockText(l10n, unlock)))),
+          : premium
+              ? () => _tryOn(() => _setBed(outfit, bed), _bedName(l10n, bed))
+              : () => ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(SnackBar(content: Text(_lockText(l10n, unlock)))),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         width: 104,
@@ -287,9 +369,11 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
         selected: selected,
         onSelected: open
             ? (_) => onTap()
-            : (_) => ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(_lockText(l10n, unlock)))),
+            : unlock.premium
+                ? (_) => _tryOn(onTap, label)
+                : (_) => ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(SnackBar(content: Text(_lockText(l10n, unlock)))),
       ),
     );
   }
@@ -379,7 +463,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
             height: 220,
             child: DogStage(
               brain: _brain,
-              look: look,
+              look: _tryLook ?? look,
               world: () => const Offset(0.5, 0),
               velocity: () => Offset.zero,
               behavior: () => BehaviorType.idle,

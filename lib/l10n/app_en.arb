@@ -1398,5 +1398,22 @@
   "voiceLanguage": "Voice command language",
   "voiceLangAuto": "Automatic: Arabic and English together",
   "voiceLangAr": "Arabic only",
-  "voiceLangEn": "English only"
+  "voiceLangEn": "English only",
+  "premiumParentPin": "Parent PIN to open AnimAi+",
+  "premiumUnlockReason": "Unlock {item} with AnimAi+",
+  "@premiumUnlockReason": {"placeholders":{"item":{"type":"String"}}},
+  "premiumPerkNoAds": "No ads, ever",
+  "premiumPerkTreats": "A golden treat every day, no ad to watch",
+  "premiumPerkBeds": "Four dreamy beds: cloud, royal velvet, starry night, strawberry",
+  "premiumPerkOutfits": "The crown, the sunglasses and the gold collar",
+  "premiumPerkSupport": "You keep AnimAi growing: new companions and features",
+  "premiumLifetimeNote": "Pay once, keep it forever",
+  "premiumMonthlyNote": "Cancel any time in Google Play",
+  "premiumBestValue": "BEST VALUE",
+  "premiumTryOnTitle": "{name} looks wonderful with {item}!",
+  "@premiumTryOnTitle": {"placeholders":{"name":{"type":"String"},"item":{"type":"String"}}},
+  "premiumTryOnBody": "It is part of AnimAi+. Keep it, and enjoy the app without ads.",
+  "premiumSeePlans": "See AnimAi+",
+  "premiumNoAdsShort": "AnimAi+: no ads",
+  "premiumAfterAd": "Thanks for watching! With AnimAi+ the treat comes every day, without ads."
 }

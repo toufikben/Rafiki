@@ -48,6 +48,7 @@ import '../../services/call_sense.dart';
 import '../../engine/trick_book.dart';
 import '../../engine/voice_commands.dart';
 import '../wardrobe/wardrobe_screen.dart';
+import '../premium/premium_screen.dart';
 import '../../render/dog/pet_look.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -1243,7 +1244,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       _giveTreat();
       return;
     }
-    final watch = await showDialog<bool>(
+    final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         icon: const Icon(Icons.auto_awesome, color: Color(0xFFFFC94A), size: 40),
@@ -1251,17 +1252,53 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         content: Text(l10n.rewardTreatDesc),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
+            onPressed: () => Navigator.pop(ctx, 'no'),
             child: Text(l10n.notNow),
           ),
+          // The honest alternative to the ad, right where the ad is offered.
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'premium'),
+            child: Text(l10n.premiumNoAdsShort),
+          ),
           FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
+            onPressed: () => Navigator.pop(ctx, 'watch'),
             child: Text(l10n.allow),
           ),
         ],
       ),
     );
-    if (watch == true) AdService.showRewarded(onReward: _giveTreat);
+    if (!mounted) return;
+    if (choice == 'premium') {
+      await openPremium(context, ref, reason: l10n.premiumPerkTreats);
+    } else if (choice == 'watch') {
+      AdService.showRewarded(onReward: () {
+        _giveTreat();
+        _nudgePremiumAfterAd();
+      });
+    }
+  }
+
+  /// After a rewarded ad, at most once a day and never in kids mode, a quiet
+  /// hint that AnimAi+ gives the treat without ads.
+  DateTime? _lastAdNudge;
+
+  void _nudgePremiumAfterAd() {
+    if (!mounted || ref.read(kidsModeProvider).enabled) return;
+    final now = DateTime.now();
+    if (_lastAdNudge != null && now.difference(_lastAdNudge!) < const Duration(hours: 20)) return;
+    _lastAdNudge = now;
+    final l10n = AppLocalizations.of(context)!;
+    Future<void>.delayed(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(l10n.premiumAfterAd),
+        duration: const Duration(seconds: 6),
+        action: SnackBarAction(
+          label: l10n.premiumTitle,
+          onPressed: () => unawaited(openPremium(context, ref)),
+        ),
+      ));
+    });
   }
 
   void _giveTreat() {

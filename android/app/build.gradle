@@ -68,6 +68,11 @@ android {
 
     buildTypes {
         release {
+            // The real AdMob app (public id); debug keeps Google's sample id
+            // from defaultConfig so test installs never touch live ads.
+            manifestPlaceholders += [
+                admobAppId: System.getenv("RAFIQ_ADMOB_APP_ID") ?: "ca-app-pub-2934454612171100~1525668727"
+            ]
             signingConfig = hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
             minifyEnabled = true
             shrinkResources = true
