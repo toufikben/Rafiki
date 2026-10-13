@@ -147,7 +147,7 @@ class DogPainter extends CustomPainter {
       // Standing on end mid-roll the body would sink into the floor: lift it
       // by however much of its length points down.
       final halfLength = (s.shoulder.dx - s.hip.dx).abs() / 2;
-      final lift = math.sin(s.roll).abs() * math.max(0.0, halfLength - 12);
+      final lift = math.sin(s.roll).abs() * (halfLength + 8) + (1 - math.cos(s.roll)) * 9;
       canvas.translate(pivot.dx + math.sin(s.roll) * 10, pivot.dy - lift);
       canvas.rotate(s.roll);
       canvas.translate(-pivot.dx, -pivot.dy);
