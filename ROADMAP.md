@@ -227,8 +227,36 @@ A production release should not be tagged until the following gates are all gree
 6. Data deletion, consent, notification and model-storage behavior are documented and tested.
 7. Play Console internal testing passes on representative Android devices.
 
-## Next (waiting for the dog to be approved on device)
+## Shipped in v3.1 (2026-10-13)
 
-- Redesign the cat and the bunny on the same procedural rig, then:
-- Nearby play-dates (Bluetooth / Nearby Connections): when two phones are close, the pets meet without a QR code.
-- Cross-species play: a dog chases a cat across one screen, the cat swats the dog, they make up; each pet's owner sees it from their side.
+- Cat and bunny on the procedural rig; nearby play-dates (Nearby Connections) with cat–dog chase and swats.
+- Voice: whistle/clap/voice detector feeding the recogniser through a pipe; free-form commands understood by the on-device model.
+- Authored jump, spin and roll-over; sleeping beds; AnimAi+ paywall with try-before-you-buy.
+
+## Performance and battery: a standing rule for every feature
+
+The app must stay light on every Android phone from 3 GB RAM up. Every AI feature below ships only with:
+
+1. **A device tier.** RAM and CPU class decide the default model (230M on 2–3 GB, 1.2B on 4–6 GB, Gemma 4 E2B only on 6 GB+) and which features run at all. Low tier gets rule-based fallbacks, never a frozen screen.
+2. **Work on demand, never on a loop.** The model runs on a user action or a rare scheduled moment (minutes apart), never per frame. No background inference while the screen is off.
+3. **Short and cached.** Small token budgets, closed-label classification where possible, results cached (same question, same day = no second run).
+4. **Battery and heat guards.** Below 20 % battery, in battery-saver, or when the phone reports thermal throttling, AI extras pause and the pet uses its built-in behaviours.
+5. **Measured each release.** Cold start, frame time on the home screen, idle drain per hour and model latency are measured on the Realme (and a low-end phone) before merging; a regression blocks the merge.
+
+## AI roadmap
+
+1. **"Show it something" (camera, Gemma 4 vision, AnimAi+).** Point the camera at a ball, food, a real cat: the pet names it and reacts (wants to play, pretends to eat, gets jealous). One photo per tap, processed on the phone.
+2. **An inner life.** Every few minutes (and on events) the model picks what the pet is thinking from a closed set, shown as a thought bubble ("still thinking about yesterday's ball…"), and the pet acts on it.
+3. **A relationship memory.** It remembers the owner's name, events and habits from chat and returns to them ("how did the exam go?"); a short weekly letter in its own voice.
+4. **Smart games.** 20 Questions (it guesses what you think of), riddles that adapt to the player, interactive stories where the pet is the hero and the owner chooses (story mode in AnimAi+).
+5. **Hands-free conversation.** Call it, talk, it answers aloud, back and forth, through the existing ear and HearWindow.
+6. **Empathy with the owner's mood.** Tone of messages and replies (never audio recording) informs a gentler pet and an offer to breathe together; the crisis-safety layer stays first.
+7. **Pets talking in play-dates.** The two pets exchange short generated lines during a nearby play-date.
+8. **A unique personality at adoption.** Likes, dislikes and quirks generated once, stored, and actually steering behaviour weights.
+
+### Helper features (the pet as a clever friend)
+
+9. **Idea partner.** "Help me find an idea for…" (a gift, a project, a post, a name): the pet brainstorms a short list in its own voice and can expand one.
+10. **Maths helper.** Calculations and equations are solved by an exact on-device solver (arithmetic, fractions, percentages, linear and quadratic equations, unit conversion), so the answer is always correct; the model only explains the steps. A photo of an exercise is read with the vision model (step 1) on capable phones. Kids mode explains instead of just answering.
+11. **Real-life problem solving.** Practical, step-by-step suggestions for everyday problems (organising a day, a budget, a conflict with a friend, studying), always framed as suggestions; health, legal and money questions get general information plus "see a professional", and the crisis layer always wins.
+12. **Daily planner coach.** Turns a messy message ("exam Thursday, gym, call mum") into a plan with reminders, using the existing reminder parser.
