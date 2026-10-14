@@ -47,6 +47,7 @@ class AdService {
     if (_initialized || !_configured) return;
     _initialized = true;
     _canRequestAds = await _gatherConsent();
+    debugPrint('Ads: consent allows requests = $_canRequestAds, unit = $_unitId');
     if (!_canRequestAds) return;
     await MobileAds.instance.updateRequestConfiguration(
       RequestConfiguration(
@@ -89,22 +90,42 @@ class AdService {
     );
   }
 
+  static int _failures = 0;
+  static Timer? _retry;
+
+  /// The last load error, for diagnostics ("3: No fill" while a new AdMob
+  /// app is still under review).
+  static String? lastLoadError;
+
   static void loadRewarded() {
     if (_isPremium || !_canRequestAds || _loading || _rewarded != null) return;
     _loading = true;
+    _retry?.cancel();
     RewardedAd.load(
       adUnitId: _unitId,
       request: const AdRequest(nonPersonalizedAds: true),
       rewardedAdLoadCallback: RewardedAdLoadCallback(
         onAdLoaded: (ad) {
           _loading = false;
+          _failures = 0;
+          lastLoadError = null;
           _rewarded = ad;
           rewardReady.value = true;
+          debugPrint('Ads: rewarded ad loaded');
         },
-        onAdFailedToLoad: (_) {
+        onAdFailedToLoad: (error) {
           _loading = false;
           _rewarded = null;
           rewardReady.value = false;
+          lastLoadError = '${error.code}: ${error.message}';
+          debugPrint('Ads: rewarded failed to load ($lastLoadError)');
+          // No fill is common for a new app: try again later, backing off
+          // (30 s, 1, 2, 4 min… at most every 10 min).
+          _failures++;
+          final shift = _failures - 1 > 5 ? 5 : _failures - 1;
+          final seconds = 30 * (1 << shift);
+          final wait = Duration(seconds: seconds > 600 ? 600 : seconds);
+          _retry = Timer(wait, loadRewarded);
         },
       ),
     );

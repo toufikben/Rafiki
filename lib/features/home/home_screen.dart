@@ -1260,6 +1260,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       _giveTreat();
       return;
     }
+    // No ad ready right now: offer AnimAi+ and try loading another.
+    if (!AdService.rewardReady.value) {
+      AdService.loadRewarded();
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          icon: const Icon(Icons.auto_awesome, color: Color(0xFFFFC94A), size: 40),
+          title: Text(l10n.rewardTreat),
+          content: Text(l10n.rewardNotReady),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.notNow)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.premiumNoAdsShort)),
+          ],
+        ),
+      );
+      if (go == true && mounted) await openPremium(context, ref, reason: l10n.premiumPerkTreats);
+      return;
+    }
     final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -1547,6 +1565,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 child: _GoldenTreatButton(
                   premiumAvailable: PurchaseService.isPremium &&
                       !ref.read(habitsProvider).treatUsedToday,
+                  // Without AnimAi+ the treat is always on offer: by ad when
+                  // one is ready, otherwise through AnimAi+.
+                  alwaysShow: !PurchaseService.isPremium,
                   onTap: _goldenTreat,
                 ),
               ),
@@ -2033,9 +2054,14 @@ class _FloatingToastState extends State<_FloatingToast>
 
 /// A small golden bone: appears only when a treat can actually be given.
 class _GoldenTreatButton extends StatelessWidget {
-  const _GoldenTreatButton({required this.premiumAvailable, required this.onTap});
+  const _GoldenTreatButton({
+    required this.premiumAvailable,
+    required this.onTap,
+    this.alwaysShow = false,
+  });
 
   final bool premiumAvailable;
+  final bool alwaysShow;
   final VoidCallback onTap;
 
   @override
@@ -2043,7 +2069,7 @@ class _GoldenTreatButton extends StatelessWidget {
     return ValueListenableBuilder<bool>(
       valueListenable: AdService.rewardReady,
       builder: (context, adReady, _) {
-        if (!premiumAvailable && !adReady) return const SizedBox.shrink();
+        if (!premiumAvailable && !adReady && !alwaysShow) return const SizedBox.shrink();
         return Semantics(
           button: true,
           label: AppLocalizations.of(context)!.rewardTreat,

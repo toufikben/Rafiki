@@ -563,5 +563,6 @@
   "nearbyPlay": "العب",
   "nearbyRequestTitle": "{name} يريد اللعب!",
   "nearbyFriendLeft": "{name} عاد إلى البيت.",
-  "nearbyNeedsPermission": "اللعب عن قرب يحتاج إذن البلوتوث والأجهزة القريبة."
+  "nearbyNeedsPermission": "اللعب عن قرب يحتاج إذن البلوتوث والأجهزة القريبة.",
+  "rewardNotReady": "لا يوجد فيديو للحلوى الآن، جرّب بعد قليل. مع AnimAi+ تأتيك الحلوى الذهبية كل يوم بلا إعلانات."
 }

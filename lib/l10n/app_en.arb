@@ -1429,5 +1429,6 @@
   "@nearbyRequestTitle": {"placeholders":{"name":{"type":"String"}}},
   "nearbyFriendLeft": "{name} went home.",
   "@nearbyFriendLeft": {"placeholders":{"name":{"type":"String"}}},
-  "nearbyNeedsPermission": "Playing nearby needs the Bluetooth and nearby devices permissions."
+  "nearbyNeedsPermission": "Playing nearby needs the Bluetooth and nearby devices permissions.",
+  "rewardNotReady": "No treat video is available right now; try again a little later. With AnimAi+ the golden treat comes every day, no ads."
 }
