@@ -1435,5 +1435,7 @@
   "@devBachelorPitch": {"placeholders":{"name":{"type":"String"}}},
   "devBachelorFooter": "Every AnimAi+ goes straight into our bachelor developer's wedding fund. He's not getting any younger, and his mother keeps asking 💍",
   "rateApp": "Rate AnimAi",
-  "rateAppSubtitle": "Five stars make the developer's mother smile ⭐"
+  "rateAppSubtitle": "Five stars make the developer's mother smile ⭐",
+  "premiumRestored": "AnimAi+ restored. Welcome back! 🎉",
+  "premiumNothingToRestore": "No AnimAi+ purchase on the Google account used by Play Store. If you bought it with another account, switch to it in Play Store and try again."
 }

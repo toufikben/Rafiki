@@ -58,7 +58,8 @@ class _PremiumScreenState extends State<PremiumScreen> with SingleTickerProvider
         builder: (context, snapshot) {
           final premium = snapshot.data ?? false;
           return ListView(
-            padding: const EdgeInsets.all(20),
+            // Clear of the system navigation bar.
+            padding: EdgeInsets.fromLTRB(20, 20, 20, 28 + MediaQuery.paddingOf(context).bottom),
             children: [
               if (widget.reason != null && !premium)
                 Padding(
@@ -158,8 +159,14 @@ class _PremiumScreenState extends State<PremiumScreen> with SingleTickerProvider
               const SizedBox(height: 16),
               TextButton.icon(
                 onPressed: () async {
-                  await PurchaseService.restore();
-                  if (mounted) setState(() {});
+                  final messenger = ScaffoldMessenger.of(context);
+                  final restored = await PurchaseService.restore();
+                  if (!mounted) return;
+                  setState(() {});
+                  messenger.showSnackBar(SnackBar(
+                    duration: const Duration(seconds: 6),
+                    content: Text(restored ? l10n.premiumRestored : l10n.premiumNothingToRestore),
+                  ));
                 },
                 icon: const Icon(Icons.restore),
                 label: Text(l10n.premiumRestore),

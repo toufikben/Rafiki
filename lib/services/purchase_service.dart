@@ -81,6 +81,9 @@ class PurchaseService {
         final addition =
             _iap.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
         final past = await addition.queryPastPurchases();
+        debugPrint('Purchases: ${past.pastPurchases.length} owned on this Play account '
+            '(${past.pastPurchases.map((p) => '${p.productID}:${p.status.name}').join(', ')}), '
+            'error: ${past.error?.message}');
         if (past.error == null) {
           final owned = past.pastPurchases.any(
             (p) =>
@@ -151,9 +154,19 @@ class PurchaseService {
 
   static Future<PurchaseResult> buyPremium() => buy(premiumId);
 
-  static Future<void> restore() async {
+  /// Restores what the Play account owns. Returns true when AnimAi+ is
+  /// active afterwards (so the screen can say so either way).
+  static Future<bool> restore() async {
     lastError.value = null;
-    await refreshEntitlement();
+    busy.value = true;
+    try {
+      await refreshEntitlement();
+      // The fallback path delivers restored purchases on the stream.
+      if (!_isPremium) await Future<void>.delayed(const Duration(milliseconds: 1500));
+    } finally {
+      busy.value = false;
+    }
+    return _isPremium;
   }
 
   static void dispose() {

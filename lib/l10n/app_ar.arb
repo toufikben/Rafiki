@@ -568,5 +568,7 @@
   "devBachelorPitch": "{name}: همسة… اشترِ AnimAi+ وساعد مطوّري يتزوّج. كبر في السن وصار يكلّم الكود 💍👴",
   "devBachelorFooter": "كل اشتراك في AnimAi+ يذهب مباشرة إلى صندوق عرس مطوّرنا العازب. الشيب بدأ يغزو رأسه، وأمه لا تتوقف عن السؤال 💍",
   "rateApp": "قيّم AnimAi",
-  "rateAppSubtitle": "خمس نجوم تُفرح أم المطوّر ⭐"
+  "rateAppSubtitle": "خمس نجوم تُفرح أم المطوّر ⭐",
+  "premiumRestored": "تمت استعادة AnimAi+. أهلاً بعودتك! 🎉",
+  "premiumNothingToRestore": "لا يوجد شراء AnimAi+ على حساب Google المستخدم في متجر Play. إن اشتريته بحساب آخر، بدّل إليه في متجر Play ثم أعد المحاولة."
 }
