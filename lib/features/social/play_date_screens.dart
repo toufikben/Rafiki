@@ -16,6 +16,8 @@ import '../../render/dog/pet_look.dart';
 import '../../services/system_service.dart';
 import '../../social/friend_card.dart';
 import '../../social/nearby_play.dart';
+import '../../core/kids_mode.dart';
+import '../../services/review_service.dart';
 import '../../social/qr_view.dart';
 
 final friendsProvider = Provider<FriendsStore>((ref) {
@@ -461,6 +463,12 @@ class _PlayDateSceneState extends ConsumerState<PlayDateScene> {
           ? l10n.playNewFriend(widget.friend.name)
           : l10n.playWelcomeBack(widget.friend.name, friend.visits)),
     ));
+    // A happy ending: maybe Play's review sheet (never in kids mode).
+    if (!ref.read(kidsModeProvider).enabled) {
+      Future<void>.delayed(const Duration(seconds: 4), () {
+        if (mounted) unawaited(ReviewService.instance.afterHappyMoment());
+      });
+    }
   }
 
   BehaviorType _behavior(Offset vel) {

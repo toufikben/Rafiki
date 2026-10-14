@@ -146,6 +146,15 @@ class _PremiumScreenState extends State<PremiumScreen> with SingleTickerProvider
                             style: const TextStyle(color: Colors.redAccent)),
                       ),
               ),
+              if (!premium)
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Text(
+                    l10n.devBachelorFooter,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white60, fontStyle: FontStyle.italic, height: 1.4),
+                  ),
+                ),
               const SizedBox(height: 16),
               TextButton.icon(
                 onPressed: () async {

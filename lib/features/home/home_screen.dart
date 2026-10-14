@@ -50,6 +50,7 @@ import '../../engine/voice_commands.dart';
 import '../../engine/free_command.dart';
 import '../wardrobe/wardrobe_screen.dart';
 import '../premium/premium_screen.dart';
+import '../../services/review_service.dart';
 import '../../render/dog/pet_look.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -140,6 +141,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         VoiceService.instance.voiceLanguage = s.voiceLanguage.isEmpty ? 'auto' : s.voiceLanguage;
       });
       if (_listenForName) _startNameLoop();
+      Future<void>.delayed(const Duration(seconds: 25), () {
+        if (mounted && _active) unawaited(_maybePitch());
+      });
     }).catchError((_) {});
   }
 
@@ -791,6 +795,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       });
       _speech.say(l10n.trickMastered(pet.name, _trickName(l10n, trick)), seconds: 4);
       _showToast('+20 XP');
+      _happyMoment();
     } else {
       _speech.say(l10n.trickDone(pet.name), seconds: 3);
     }
@@ -1047,7 +1052,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final evolved = event.evolvedTo;
     if (evolved != null) {
       _brain.react('evolved');
-      unawaited(_celebrateEvolution(evolved));
+      unawaited(_celebrateEvolution(evolved).then((_) => _happyMoment()));
       return;
     }
     final outcome = event.outcome!;
@@ -1310,6 +1315,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         _nudgePremiumAfterAd();
       });
     }
+  }
+
+  /// Right after a moment of joy, maybe Play's review sheet (rules in
+  /// ReviewService; never in kids mode).
+  void _happyMoment() {
+    if (ref.read(kidsModeProvider).enabled) return;
+    Future<void>.delayed(const Duration(seconds: 4), () {
+      if (mounted && _active) unawaited(ReviewService.instance.afterHappyMoment());
+    });
+  }
+
+  /// Every few days, without AnimAi+ and never in kids mode, the pet makes a
+  /// little joke on the developer's behalf.
+  Future<void> _maybePitch() async {
+    if (PurchaseService.isPremium || ref.read(kidsModeProvider).enabled) return;
+    if (!await ReviewService.instance.mayPitch() || !mounted) return;
+    final pet = ref.read(petProvider);
+    if (pet == null) return;
+    _speech.say(AppLocalizations.of(context)!.devBachelorPitch(pet.name), seconds: 7);
   }
 
   /// After a rewarded ad, at most once a day and never in kids mode, a quiet

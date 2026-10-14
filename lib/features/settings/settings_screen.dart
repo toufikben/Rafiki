@@ -20,6 +20,7 @@ import '../../services/floating_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/purchase_service.dart';
 import '../../services/voice_service.dart';
+import '../../services/system_service.dart';
 import '../../providers/habits_provider.dart';
 import '../brain/brain_screen.dart';
 import '../diagnostics/diagnostics_screen.dart';
@@ -375,6 +376,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                 ? l10n.premiumActive
                 : l10n.premiumSubtitle),
             onTap: () => openPremium(context, ref),
+          ),
+          ListTile(
+            leading: const Icon(Icons.star_rate_rounded, color: Color(0xFFFFC94A)),
+            title: Text(l10n.rateApp),
+            subtitle: Text(l10n.rateAppSubtitle),
+            onTap: SystemService.openStore,
           ),
           ListTile(
             leading: const Icon(Icons.psychology_rounded),

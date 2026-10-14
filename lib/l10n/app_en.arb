@@ -1430,5 +1430,10 @@
   "nearbyFriendLeft": "{name} went home.",
   "@nearbyFriendLeft": {"placeholders":{"name":{"type":"String"}}},
   "nearbyNeedsPermission": "Playing nearby needs the Bluetooth and nearby devices permissions.",
-  "rewardNotReady": "No treat video is available right now; try again a little later. With AnimAi+ the golden treat comes every day, no ads."
+  "rewardNotReady": "No treat video is available right now; try again a little later. With AnimAi+ the golden treat comes every day, no ads.",
+  "devBachelorPitch": "{name}: Psst… get AnimAi+ and help my developer find a bride. He's getting old and has started talking to his code 💍👴",
+  "@devBachelorPitch": {"placeholders":{"name":{"type":"String"}}},
+  "devBachelorFooter": "Every AnimAi+ goes straight into our bachelor developer's wedding fund. He's not getting any younger, and his mother keeps asking 💍",
+  "rateApp": "Rate AnimAi",
+  "rateAppSubtitle": "Five stars make the developer's mother smile ⭐"
 }

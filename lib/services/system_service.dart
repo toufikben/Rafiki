@@ -60,6 +60,24 @@ class SystemService {
     });
   }
 
+  /// Google Play's in-app review sheet (Play may decide not to show it).
+  static Future<bool> requestReview() async {
+    try {
+      return await _channel.invokeMethod<bool>('requestReview') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Opens the app's page in Google Play.
+  static Future<bool> openStore() async {
+    try {
+      return await _channel.invokeMethod<bool>('openStore') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<bool> shareText(String text) async {
     try {
       return await _channel.invokeMethod<bool>('shareText', {'text': text}) ?? false;

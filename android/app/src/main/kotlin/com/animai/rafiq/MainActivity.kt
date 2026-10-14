@@ -179,6 +179,32 @@ class MainActivity : FlutterActivity() {
                         Intent(Intent.ACTION_VIEW, Uri.parse(call.argument<String>("url") ?: "")),
                         result,
                     )
+                    // Google Play's in-app review sheet. Play decides whether
+                    // it actually shows (quota); the app never learns the rating.
+                    "requestReview" -> {
+                        val manager = com.google.android.play.core.review.ReviewManagerFactory.create(this@MainActivity)
+                        manager.requestReviewFlow().addOnCompleteListener { request ->
+                            if (request.isSuccessful) {
+                                manager.launchReviewFlow(this@MainActivity, request.result)
+                                    .addOnCompleteListener { result.success(true) }
+                            } else {
+                                result.success(false)
+                            }
+                        }
+                    }
+                    // The store page, for the "Rate AnimAi" button.
+                    "openStore" -> {
+                        val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))
+                        try {
+                            startActivity(market)
+                            result.success(true)
+                        } catch (e: ActivityNotFoundException) {
+                            startSafely(
+                                Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$packageName")),
+                                result,
+                            )
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }

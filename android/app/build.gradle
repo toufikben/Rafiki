@@ -91,4 +91,6 @@ dependencies {
     implementation 'androidx.core:core:1.13.1'
     // Phone-to-phone play-dates (Bluetooth/Wi-Fi, no internet).
     implementation 'com.google.android.gms:play-services-nearby:19.3.0'
+    // Google Play in-app review sheet.
+    implementation 'com.google.android.play:review:2.0.2'
 }
