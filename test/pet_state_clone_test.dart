@@ -102,6 +102,7 @@ void main() {
     final copy = original.clone()
       ..hunger = 0.01
       ..name = 'Other';
+    expect(copy.hunger, 0.01);
     expect(original.hunger, 0.11);
     expect(original.name, 'Rafiq');
   });

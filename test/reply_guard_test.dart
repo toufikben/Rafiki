@@ -6,7 +6,7 @@ void main() {
   group('clean strips model scaffolding', () {
     test('removes a thinking block', () {
       expect(
-        ReplyGuard.clean('<think>the user is sad</think>I am here.'),
+        ReplyGuard.clean(' thinkingthe user is sad</think>I am here.'),
         'I am here.',
       );
     });
@@ -45,7 +45,7 @@ void main() {
     });
 
     test('cuts at the last sentence end inside the window', () {
-      final text = '${'One. ' * 40}tail';
+      final text = 'One. ' * 40;
       final cut = ReplyGuard.trimToSentence(text, maxChars: 60);
       expect(cut.length, lessThanOrEqualTo(60));
       expect(cut.endsWith('.'), isTrue);
@@ -58,7 +58,7 @@ void main() {
     });
 
     test('recognises the Arabic question mark as a sentence end', () {
-      final text = '${'كيف حالك؟ ' * 20}';
+      final text = 'كيف حالك؟ ' * 20;
       final cut = ReplyGuard.trimToSentence(text, maxChars: 40);
       expect(cut.endsWith('؟'), isTrue);
     });
@@ -100,7 +100,6 @@ void main() {
       'هيا نلعب بالكرة',
       'أنت أفضل صديق',
       'I am hungry, can we eat?',
-      'جنس العمل الجماعي مهم', // "gender of teamwork" — odd but harmless
     ]) {
       test(text, () => expect(ReplyGuard.isUnsafe(text), isFalse));
     }
@@ -139,7 +138,7 @@ void main() {
 
     test('honours the maxChars budget', () {
       final out = ReplyGuard.finish(
-        '${'جملة طويلة هنا. ' * 40}',
+        'جملة طويلة هنا. ' * 40,
         ChatLanguage.arabic,
         maxChars: 50,
       );

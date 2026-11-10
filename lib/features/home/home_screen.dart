@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -48,6 +48,7 @@ import '../../services/call_sense.dart';
 import '../../engine/trick_book.dart';
 import '../../engine/voice_commands.dart';
 import '../wardrobe/wardrobe_screen.dart';
+import '../../render/dog/dog_look.dart';
 import '../../render/dog/pet_look.dart';
 
 /// The handful of pet facts the home screen's own chrome draws.
@@ -177,7 +178,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   bool _nameLoopRunning = false;
 
   /// After hearing its name the dog keeps listening for a few seconds, so
-  /// "Rafiqâ€¦ jump!" with a pause in the middle still works.
+  /// "RafiqÃ¢â‚¬Â¦ jump!" with a pause in the middle still works.
   DateTime? _calledAt;
 
   Future<void> _toggleListenForName() async {
@@ -313,7 +314,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         _speech.say(l10n.clapLook(pet.name), seconds: 2.5);
     }
     unawaited(ref.read(diaryProvider).count('voice'));
-    // After the bark, listen for what comes next ("â€¦sit!").
+    // After the bark, listen for what comes next ("Ã¢â‚¬Â¦sit!").
     Future<void>.delayed(const Duration(milliseconds: 900), () {
       if (mounted && _active) unawaited(_openWindow(trusted: true));
     });
@@ -325,7 +326,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// [trusted]: the person clearly addressed the dog (a whistle, a clap, the
   /// mic button), so a bare command counts. A window opened by any voice
   /// accepts a command only with the name or as a short order ("sit!",
-  /// "Ø§Ù‚ÙØ²"), so a television talking does not boss the dog around.
+  /// "Ã˜Â§Ã™â€šÃ™ÂÃ˜Â²"), so a television talking does not boss the dog around.
   Future<bool> _openWindow({required bool trusted}) async {
     if (_windowOpen || !mounted) return false;
     final pet = ref.read(petProvider);
@@ -337,7 +338,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final arabicNow = Localizations.localeOf(context).languageCode == 'ar';
 
     // Best: the recogniser takes our own audio, including the words said
-    // just before the window opened ("Rafiqâ€¦"). The sound analysis keeps
+    // just before the window opened ("RafiqÃ¢â‚¬Â¦"). The sound analysis keeps
     // running throughout.
     if (_calls != null && PetHearing.supported) {
       final locale = await voice.recognizerLocale(arabicNow);
@@ -484,7 +485,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         'command=${heard.command?.intent.name}${heard.command?.trick != null ? '/${heard.command!.trick!.name}' : ''} '
         'trusted=$direct');
     if (heard.calledByName && _calledAt == null) _onCalled();
-    // A short order ("sit!", "Ø§Ù‚ÙØ²") counts even when the recogniser
+    // A short order ("sit!", "Ã˜Â§Ã™â€šÃ™ÂÃ˜Â²") counts even when the recogniser
     // caught the sentence after the name had already been said.
     final order = shortOrder &&
         heard.command != null &&
@@ -643,9 +644,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   bool _trickHintShown = false;
 
-  /// Listens for one sentence: a trick ("sit", "Ø§Ø¬Ù„Ø³"â€¦), praise ("good
-  /// boy", "Ø´Ø§Ø·Ø±") or anything the name loop understands ("I love you",
-  /// "come", "dance"â€¦), with or without the name. What the recogniser hears
+  /// Listens for one sentence: a trick ("sit", "Ã˜Â§Ã˜Â¬Ã™â€žÃ˜Â³"Ã¢â‚¬Â¦), praise ("good
+  /// boy", "Ã˜Â´Ã˜Â§Ã˜Â·Ã˜Â±") or anything the name loop understands ("I love you",
+  /// "come", "dance"Ã¢â‚¬Â¦), with or without the name. What the recogniser hears
   /// shows in the bubble, and silence or a missing network is explained.
   Future<void> _trainByVoice() async {
     final voice = VoiceService.instance;
@@ -841,7 +842,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   children: [
                     Text(
                       '"${TrickBook.words[t]!.firstWhere(
-                        (w) => arabic == RegExp('[Ø€-Û¿]').hasMatch(w),
+                        (w) => arabic == RegExp('[Ã˜â‚¬-Ã›Â¿]').hasMatch(w),
                         orElse: () => TrickBook.words[t]!.first,
                       )}"',
                       style: const TextStyle(color: Colors.white60),
@@ -1126,7 +1127,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('ðŸŽ‰'),
+            child: const Text('Ã°Å¸Å½â€°'),
           ),
         ],
       ),
@@ -1303,7 +1304,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (view == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
     final stage = EvolutionSystem.stages[view.stage];
-    final growth = view.growth;
     final pet = ref.read(petProvider)!;
 
     return Scaffold(
@@ -1390,7 +1390,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     BehaviorType.followingCursor,
                     const Duration(seconds: 3),
                   );
-                  if (view.asleep) ref.read(petProvider.notifier).wake();
+                  if (pet.asleep) ref.read(petProvider.notifier).wake();
                 },
                 child: _Floor(
                   highlight: candidates.isNotEmpty,
@@ -1406,7 +1406,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       _velocityNormalized(ref.read(petProvider) ?? pet),
                   behavior: () => _motion.value,
                   hitRegion: _petHitRegion,
-                  look: view.look,
+                  look: pet.look,
                   // A puppy fills about 40% of the width, an adult ~60%.
                   scale: 0.55,
                   sizeScale: 0.75 + growth * 0.35,
