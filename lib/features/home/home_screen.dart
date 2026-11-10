@@ -50,6 +50,40 @@ import '../../engine/voice_commands.dart';
 import '../wardrobe/wardrobe_screen.dart';
 import '../../render/dog/pet_look.dart';
 
+/// The handful of pet facts the home screen's own chrome draws.
+///
+/// A record compares by value, so Riverpod only rebuilds the screen when one
+/// of these actually changes, instead of on every one-second simulation tick.
+typedef _HomeView = ({
+  String name,
+  int stage,
+  double growth,
+  DogLook look,
+  bool asleep,
+});
+
+final _homeViewProvider = Provider<_HomeView?>((ref) {
+  return ref.watch(petProvider.select((pet) {
+    if (pet == null) return null;
+    final stage = pet.evolutionStage.clamp(0, EvolutionSystem.stages.length - 1);
+    final current = EvolutionSystem.stages[stage];
+    final isMax = stage >= EvolutionSystem.stages.length - 1;
+    final next = isMax ? current.requiredXP : EvolutionSystem.stages[stage + 1].requiredXP;
+    final growth = isMax || next <= current.requiredXP
+        ? 1.0
+        : ((pet.experiencePoints - current.requiredXP) /
+                (next - current.requiredXP))
+            .clamp(0.0, 1.0);
+    return (
+      name: pet.name,
+      stage: stage,
+      growth: growth,
+      look: pet.look,
+      asleep: pet.asleep,
+    );
+  }));
+});
+
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -113,17 +147,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Offset _cursorWorld =
       const Offset(BehaviorEngine.worldWidth / 2, BehaviorEngine.worldHeight / 2);
 
-  /// Legacy renderer clock for the cat and the bunny.
-  Timer? _legacyTimer;
-  late final AnimationController _legacyClock =
-      AnimationController(vsync: this, duration: const Duration(seconds: 60));
 
   @override
   void initState() {
     super.initState();
     _events = ref.read(petProvider.notifier).events.listen(_onPetEvent);
     _remarks.start();
-    _startLegacyIfNeeded();
     unawaited(_handleWidgetLaunch());
     unawaited(_startSteps());
     _startSense();
@@ -148,7 +177,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   bool _nameLoopRunning = false;
 
   /// After hearing its name the dog keeps listening for a few seconds, so
-  /// "Rafiq… jump!" with a pause in the middle still works.
+  /// "Rafiqâ€¦ jump!" with a pause in the middle still works.
   DateTime? _calledAt;
 
   Future<void> _toggleListenForName() async {
@@ -284,7 +313,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         _speech.say(l10n.clapLook(pet.name), seconds: 2.5);
     }
     unawaited(ref.read(diaryProvider).count('voice'));
-    // After the bark, listen for what comes next ("…sit!").
+    // After the bark, listen for what comes next ("â€¦sit!").
     Future<void>.delayed(const Duration(milliseconds: 900), () {
       if (mounted && _active) unawaited(_openWindow(trusted: true));
     });
@@ -296,7 +325,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// [trusted]: the person clearly addressed the dog (a whistle, a clap, the
   /// mic button), so a bare command counts. A window opened by any voice
   /// accepts a command only with the name or as a short order ("sit!",
-  /// "اقفز"), so a television talking does not boss the dog around.
+  /// "Ø§Ù‚ÙØ²"), so a television talking does not boss the dog around.
   Future<bool> _openWindow({required bool trusted}) async {
     if (_windowOpen || !mounted) return false;
     final pet = ref.read(petProvider);
@@ -308,7 +337,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final arabicNow = Localizations.localeOf(context).languageCode == 'ar';
 
     // Best: the recogniser takes our own audio, including the words said
-    // just before the window opened ("Rafiq…"). The sound analysis keeps
+    // just before the window opened ("Rafiqâ€¦"). The sound analysis keeps
     // running throughout.
     if (_calls != null && PetHearing.supported) {
       final locale = await voice.recognizerLocale(arabicNow);
@@ -455,7 +484,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         'command=${heard.command?.intent.name}${heard.command?.trick != null ? '/${heard.command!.trick!.name}' : ''} '
         'trusted=$direct');
     if (heard.calledByName && _calledAt == null) _onCalled();
-    // A short order ("sit!", "اقفز") counts even when the recogniser
+    // A short order ("sit!", "Ø§Ù‚ÙØ²") counts even when the recogniser
     // caught the sentence after the name had already been said.
     final order = shortOrder &&
         heard.command != null &&
@@ -544,27 +573,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
   }
 
-  void _startLegacyIfNeeded() {
-    // Every species now lives on the procedural rig: the old flat painter's
-    // clock is only kept for a pet whose species is unknown.
-    final pet = ref.read(petProvider);
-    if (pet == null || PetSpecies.all.contains(pet.species)) return;
-    _legacyClock.repeat();
-    _legacyTimer?.cancel();
-    _legacyTimer = Timer.periodic(
-      const Duration(milliseconds: 50),
-      (_) => _simulate(0.05),
-    );
-  }
-
   @override
   void pauseWork() {
     setState(() => _active = false);
     _stopSense();
     if (_nameLoopRunning) _stopNameLoop();
     _remarks.stop();
-    _legacyTimer?.cancel();
-    _legacyClock.stop();
     unawaited(AudioService.stopAll());
     final pet = ref.read(petProvider);
     if (pet != null) {
@@ -616,7 +630,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (_listenForName) _startNameLoop();
     unawaited(_startSteps());
     _remarks.start();
-    _startLegacyIfNeeded();
   }
 
   Future<void> _scheduleReminders(PetState pet) async {
@@ -630,9 +643,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   bool _trickHintShown = false;
 
-  /// Listens for one sentence: a trick ("sit", "اجلس"…), praise ("good
-  /// boy", "شاطر") or anything the name loop understands ("I love you",
-  /// "come", "dance"…), with or without the name. What the recogniser hears
+  /// Listens for one sentence: a trick ("sit", "Ø§Ø¬Ù„Ø³"â€¦), praise ("good
+  /// boy", "Ø´Ø§Ø·Ø±") or anything the name loop understands ("I love you",
+  /// "come", "dance"â€¦), with or without the name. What the recogniser hears
   /// shows in the bubble, and silence or a missing network is explained.
   Future<void> _trainByVoice() async {
     final voice = VoiceService.instance;
@@ -828,7 +841,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   children: [
                     Text(
                       '"${TrickBook.words[t]!.firstWhere(
-                        (w) => arabic == RegExp('[؀-ۿ]').hasMatch(w),
+                        (w) => arabic == RegExp('[Ø€-Û¿]').hasMatch(w),
                         orElse: () => TrickBook.words[t]!.first,
                       )}"',
                       style: const TextStyle(color: Colors.white60),
@@ -926,8 +939,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _events?.cancel();
     _widgetClicks?.cancel();
     _steps?.cancel();
-    _legacyTimer?.cancel();
-    _legacyClock.dispose();
     _remarks.stop();
     _motion.dispose();
     _ballTick.dispose();
@@ -1115,7 +1126,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('🎉'),
+            child: const Text('ðŸŽ‰'),
           ),
         ],
       ),
@@ -1284,10 +1295,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    final pet = ref.watch(petProvider);
-    if (pet == null) return const SizedBox.shrink();
+    // Only what this screen actually draws is watched. The simulation
+    // publishes a fresh PetState every second, and watching the whole object
+    // rebuilt this 1,900-line tree at 1 Hz for nothing: the title, the look
+    // and the growth bar change on the order of minutes, not seconds.
+    final view = ref.watch(_homeViewProvider);
+    if (view == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
-    final stage = EvolutionSystem.getStage(pet);
+    final stage = EvolutionSystem.stages[view.stage];
+    final growth = view.growth;
+    final pet = ref.read(petProvider)!;
 
     return Scaffold(
       appBar: AppBar(
@@ -1303,7 +1320,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           ),
           IconButton(
               icon: const Icon(Icons.checkroom_rounded),
-              tooltip: l10n.wardrobeTitle(pet.name),
+              tooltip: l10n.wardrobeTitle(view.name),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const WardrobeScreen()),
               ),
@@ -1373,7 +1390,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     BehaviorType.followingCursor,
                     const Duration(seconds: 3),
                   );
-                  if (pet.asleep) ref.read(petProvider.notifier).wake();
+                  if (view.asleep) ref.read(petProvider.notifier).wake();
                 },
                 child: _Floor(
                   highlight: candidates.isNotEmpty,
@@ -1389,7 +1406,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       _velocityNormalized(ref.read(petProvider) ?? pet),
                   behavior: () => _motion.value,
                   hitRegion: _petHitRegion,
-                  look: pet.look,
+                  look: view.look,
                   // A puppy fills about 40% of the width, an adult ~60%.
                   scale: 0.55,
                   sizeScale: 0.75 + growth * 0.35,

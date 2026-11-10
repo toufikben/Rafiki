@@ -23,9 +23,25 @@ class ReplyGuard {
 
   /// Words that end a reply on sight. Deliberately short and conservative:
   /// the system prompt does the real steering, this is the seatbelt.
-  static const List<String> _blocked = <String>[
-    'sex', 'porn', 'nude', 'kill yourself', 'suicide', 'drugs', 'cocaine',
-    'جنس', 'إباحي', 'اباحي', 'انتحر', 'انتحار', 'مخدرات', 'عاري',
+  ///
+  /// Matched on word boundaries, never as bare substrings. A substring test
+  /// rejected innocent replies: "جنس" sits inside "جنسية" (nationality) and
+  /// "sex" inside "Essex" or "Sussex", so a pet that mentioned where its
+  /// person is from had its whole answer silently swapped for the fallback.
+  ///
+  /// Arabic has no `\b` in the regex sense (letters and spaces are both
+  /// non-word characters to the engine), so Arabic entries use explicit
+  /// "not an Arabic letter on either side" guards instead.
+  static final List<RegExp> _blocked = <RegExp>[
+    RegExp(
+      r'\b(?:sex|porn|porno|nude|nudes|suicide|drugs|cocaine|heroin)\b',
+      caseSensitive: false,
+    ),
+    RegExp(r'\bkill\s+yourself\b', caseSensitive: false),
+    // جنس / جنسي but not جنسية (nationality) — the ي before ة is the tell.
+    RegExp(r'(?<![؀-ۿ])جنس(?![؀-ۿ]|ي)'),
+    RegExp(r'(?<![؀-ۿ])(?:إباحي|اباحي|انتحار|مخدرات|عاري|عاهرة)(?![؀-ۿ])'),
+    RegExp(r'(?<![؀-ۿ])انتحر(?![؀-ۿ])'),
   ];
 
   /// Removes reasoning blocks, role prefixes and markdown; safe to call on a
@@ -43,10 +59,7 @@ class ReplyGuard {
 
   static bool isTooLong(String raw) => raw.length > hardLimit;
 
-  static bool isUnsafe(String text) {
-    final lower = text.toLowerCase();
-    return _blocked.any(lower.contains);
-  }
+  static bool isUnsafe(String text) => _blocked.any((r) => r.hasMatch(text));
 
   /// Cuts [text] at the last sentence end that fits in [maxChars].
   static String trimToSentence(String text, {int maxChars = defaultMaxChars}) {

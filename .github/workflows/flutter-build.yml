@@ -36,8 +36,34 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
+      - name: Check formatting
+        # Formatting drift makes every later diff unreadable. This is a check,
+        # not a rewrite: it fails the build instead of silently reformatting.
+        run: dart format --output=none --set-exit-if-changed lib test
+
       - name: Test
-        run: flutter test -j 1 --exclude-tags preview
+        # Coverage is collected so the gate below has something to read.
+        run: flutter test -j 1 --exclude-tags preview --coverage
+
+      - name: Coverage gate
+        # A floor, not a target: it stops the number sliding backwards while
+        # the suite grows. Raise it as tests land; never lower it to go green.
+        run: |
+          set -euo pipefail
+          pct=$(awk -F: '/^LF:/{lf+=$2} /^LH:/{lh+=$2} END{if(lf>0) printf "%.1f", lh*100/lf; else print "0"}' coverage/lcov.info)
+          echo "Line coverage: ${pct}%"
+          floor=20
+          if awk -v p="$pct" -v f="$floor" 'BEGIN{exit !(p<f)}'; then
+            echo "::error::Coverage ${pct}% is below the ${floor}% floor."
+            exit 1
+          fi
+
+      - name: Scan dependencies for known vulnerabilities
+        uses: google/osv-scanner-action/osv-scanner-action@v1.9.0
+        continue-on-error: true
+        with:
+          scan-args: |-
+            --lockfile=pubspec.lock
 
       - name: Render dog previews
         if: always()
