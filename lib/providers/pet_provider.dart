@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
@@ -11,6 +11,7 @@ import '../engine/behavior_engine.dart';
 import '../engine/needs_system.dart';
 import '../engine/evolution_system.dart';
 import '../ai/ai_service.dart';
+import '../ai/pet_action.dart';
 import '../data/database.dart';
 import '../l10n/app_localizations.dart';
 import '../services/ad_service.dart';
@@ -378,7 +379,7 @@ class PetNotifier extends StateNotifier<PetState?> {
     )));
   }
 
-  /// Applies a real-life habit to the pet (the user drank water, walked…).
+  /// Applies a real-life habit to the pet (the user drank water, walkedâ€¦).
   /// Kept here so the shared habits always go through the same save path.
   void applyHabit(void Function(PetState pet) change) {
     final pet = state;
@@ -464,6 +465,22 @@ class PetNotifier extends StateNotifier<PetState?> {
     state = pet.clone();
     await _persist(pet);
   }
+
+  /// Asks the home screen's behaviour engine to show [behavior] for a few
+  /// seconds, so a spoken "sit!" or "play!" is something the pet *does*.
+  ///
+  /// The engine lives on the home screen, not here, so this is a request the
+  /// screen picks up rather than a direct call. An unknown name is ignored:
+  /// the action layer validates before it gets here, and this is the second
+  /// gate.
+  void forceBehavior(String behavior) {
+    if (!PetAction.knownBehaviors.contains(behavior)) return;
+    _behaviorRequest.value = behavior;
+  }
+
+  /// The last behaviour the chat asked for, consumed by the home screen.
+  final ValueNotifier<String?> _behaviorRequest = ValueNotifier<String?>(null);
+  ValueListenable<String?> get behaviorRequest => _behaviorRequest;
 
   Future<void> cancelChat() => _ai.cancelChat();
 

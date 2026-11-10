@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ai/learning_profile.dart';
 import '../../ai/pet_remarks.dart';
-import '../../core/constants/pet_species.dart';
 import '../../core/models/behavior_type.dart';
 import '../../core/models/pet_state.dart';
 import '../../core/utils/background_pause.dart';
@@ -153,6 +152,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void initState() {
     super.initState();
     _events = ref.read(petProvider.notifier).events.listen(_onPetEvent);
+    // A chat action ("play!", "sit!") asks the engine to show a behaviour.
+    ref.read(petProvider.notifier).behaviorRequest.addListener(_onBehaviorRequest);
     _remarks.start();
     unawaited(_handleWidgetLaunch());
     unawaited(_startSteps());
@@ -929,10 +930,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
   }
 
+  /// The chat asked the pet to do something physical. The engine holds it for
+  /// a few seconds, then the pet's own choices resume.
+  void _onBehaviorRequest() {
+    final requested = ref.read(petProvider.notifier).behaviorRequest.value;
+    if (requested == null || !mounted) return;
+    final type = BehaviorType.values
+        .where((t) => t.name == requested)
+        .firstOrNull;
+    if (type == null) return;
+    _engine.force(type, const Duration(seconds: 5));
+    _brain.react(requested);
+  }
+
   @override
   void dispose() {
     _stopSense();
     _stopCalls();
+    ref.read(petProvider.notifier).behaviorRequest.removeListener(_onBehaviorRequest);
     VoiceService.instance
       ..onMicNeeded = null
       ..onMicFree = null;

@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ai/chat_context.dart';
 import '../../ai/chat_memory.dart';
+import '../../ai/pet_action.dart';
 import '../../core/kids_mode.dart';
 import '../../core/constants/pet_species.dart';
 import '../../core/models/behavior_type.dart';
@@ -179,6 +180,73 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (_speak) unawaited(_voice.speak(reply, arabic: _arabic));
   }
 
+  /// Runs an action the model chose, if it chose one.
+  ///
+  /// Returns false when there is nothing to do, so the caller falls through
+  /// to the rule-based parser. Every action here is something the app already
+  /// knew how to do; the model only decides *when* to do it.
+  Future<bool> _handleModelAction(String text, String name) async {
+    final pet = ref.read(petProvider);
+    if (pet == null) return false;
+    if (ref.read(kidsModeProvider).enabled) return false;
+    final ai = ref.read(petProvider.notifier).ai;
+    if (!ai.localModelAvailable) return false;
+    final action = await ai.detectAction(
+      pet: pet,
+      text: text,
+      userLanguage: _arabic ? 'ar' : 'en',
+      preferGpu: pet.preferGpuChat,
+    );
+    if (action == null || !mounted) return false;
+    final l10n = AppLocalizations.of(context)!;
+    switch (action) {
+      case AddReminder(:final at, :final what):
+        final reminder = await ref.read(plannerProvider).addReminder(at, what);
+        await NotificationService.requestPermission();
+        await NotificationService.scheduleOnce(
+          id: reminder.notificationId,
+          at: at,
+          title: l10n.reminderNotifTitle(name),
+          body: what,
+        );
+        if (!mounted) return true;
+        final now = DateTime.now();
+        final time = TimeOfDay.fromDateTime(at).format(context);
+        final sameDay =
+            at.year == now.year && at.month == now.month && at.day == now.day;
+        await _answerLocally(
+          text,
+          l10n.reminderSet(sameDay ? time : l10n.reminderTomorrowAt(time), what),
+        );
+        return true;
+      case AddTask(:final what):
+        await ref.read(plannerProvider).addTask(what);
+        await _answerLocally(text, l10n.taskAdded(what));
+        return true;
+      case LogMood(:final level):
+        await ref.read(habitsProvider).logMood(level);
+        await _answerLocally(text, action.describe(english: !_arabic));
+        return true;
+      case StartBreathing():
+        await _answerLocally(text, action.describe(english: !_arabic));
+        if (!mounted) return true;
+        unawaited(Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const BreathingScreen()),
+        ));
+        return true;
+      case RememberFact(:final kind, :final value):
+        ai.memory.remember(MemoryFact(kind: kind, value: value));
+        await _answerLocally(text, action.describe(english: !_arabic));
+        return true;
+      case ChangeBehavior(:final behavior):
+        // The pet does it rather than saying it: the home screen's engine
+        // holds the behaviour for a few seconds.
+        ref.read(petProvider.notifier).forceBehavior(behavior);
+        await _answerLocally(text, action.describe(english: !_arabic));
+        return true;
+    }
+  }
+
   /// Safety first, then reminders and tasks; true when handled here.
   Future<bool> _handleLocally(String text, String name) async {
     final l10n = AppLocalizations.of(context)!;
@@ -198,6 +266,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       }
       return true;
     }
+    // The model gets first refusal on acting, because it reads phrasing the
+    // rule-based parser cannot ("remind me after my meeting"). A null answer
+    // â€” no model installed, ordinary conversation, or an action that failed
+    // validation â€” falls through to the parser below, which is unchanged.
+    if (await _handleModelAction(text, name)) return true;
     final command = AssistantParser.parse(text, DateTime.now());
     switch (command) {
       case ReminderCommand(:final at, :final what):

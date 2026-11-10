@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:math';
 
 import '../core/models/pet_state.dart';
@@ -9,6 +9,7 @@ import 'chat_memory.dart';
 import 'joke_book.dart';
 import 'learning_profile.dart';
 import 'local_chat_service.dart';
+import 'pet_action.dart';
 import 'riddle_game.dart';
 
 /// Lightweight on-device pet intelligence.
@@ -100,17 +101,17 @@ class AIService {
     if (context != null) {
       notes.add(english
           ? 'Today: ${context.describe(english: true)}'
-          : 'اليوم: ${context.describe(english: false)}');
+          : 'Ø§Ù„ÙŠÙˆÙ…: ${context.describe(english: false)}');
     }
     final moodHint =
         ChatContext.moodHint(ChatContext.moodOf(text), english: english);
     if (moodHint != null) notes.add(moodHint);
     final recalled = ChatRecall.related(memory, text);
     if (recalled.isNotEmpty) {
-      final lines = recalled.map((m) => '"${m.text}"').join(english ? ', ' : '، ');
+      final lines = recalled.map((m) => '"${m.text}"').join(english ? ', ' : 'ØŒ ');
       notes.add(english
           ? 'earlier your person told you: $lines'
-          : 'سبق أن قال لك صاحبك: $lines');
+          : 'Ø³Ø¨Ù‚ Ø£Ù† Ù‚Ø§Ù„ Ù„Ùƒ ØµØ§Ø­Ø¨Ùƒ: $lines');
     }
     var last = '';
     await for (final value in _localChat.stream(
@@ -144,6 +145,24 @@ class AIService {
   }
 
   Future<void> cancelChat() => _localChat.cancelGeneration();
+
+  /// Whether the person's message is a request to do something, and if so
+  /// what. Returns null for ordinary conversation, for a model that is not
+  /// installed, and for any action that fails validation.
+  Future<PetAction?> detectAction({
+    required PetState pet,
+    required String text,
+    String? userLanguage,
+    bool preferGpu = false,
+  }) {
+    return _localChat.detectAction(
+      pet: pet,
+      text: text,
+      memory: memory,
+      userLanguage: userLanguage,
+      preferGpu: preferGpu,
+    );
+  }
 
   /// Called after a model is installed, removed or the backend changes.
   Future<void> modelChanged() => _localChat.invalidate();
