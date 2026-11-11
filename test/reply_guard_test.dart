@@ -10,19 +10,22 @@ void main() {
   // had nothing to do with the code under test.
   final lt = String.fromCharCode(0x3C);
   final gt = String.fromCharCode(0x3E);
-  final openThink = '$lt' 'think$gt';
-  final closeThink = '$lt' '/think$gt';
+  // Concatenated, never interpolated: a `$` in this content has also been
+  // dropped by the editor, which silently turned '{openThink}the user is sad'
+  // into an undefined identifier at analyze time.
+  final openTag = lt + 'think' + gt;
+  final closeTag = lt + '/think' + gt;
 
   group('clean strips model scaffolding', () {
     test('removes a thinking block', () {
       expect(
-        ReplyGuard.clean('$openThinkthe user is sad$closeThinkI am here.'),
+        ReplyGuard.clean(openTag + 'the user is sad' + closeTag + 'I am here.'),
         'I am here.',
       );
     });
 
     test('removes an unterminated thinking block', () {
-      expect(ReplyGuard.clean('Hello! $openThink still going'), 'Hello!');
+      expect(ReplyGuard.clean('Hello! ' + openTag + ' still going'), 'Hello!');
     });
 
     test('removes a role prefix', () {
