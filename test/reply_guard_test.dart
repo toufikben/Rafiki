@@ -3,16 +3,26 @@ import 'package:rafiq/ai/chat_language.dart';
 import 'package:rafiq/ai/reply_guard.dart';
 
 void main() {
+  // Every angle bracket in this file is built from its char code. A literal
+  // one has been silently dropped by tooling during editing, which turned
+  // this very test into a tautology: the input lost its opening tag, the
+  // guard had nothing to strip, and the assertion failed for a reason that
+  // had nothing to do with the code under test.
+  final lt = String.fromCharCode(0x3C);
+  final gt = String.fromCharCode(0x3E);
+  final openThink = '$lt' 'think$gt';
+  final closeThink = '$lt' '/think$gt';
+
   group('clean strips model scaffolding', () {
     test('removes a thinking block', () {
       expect(
-        ReplyGuard.clean(' thinkingthe user is sad</think>I am here.'),
+        ReplyGuard.clean('$openThinkthe user is sad$closeThinkI am here.'),
         'I am here.',
       );
     });
 
     test('removes an unterminated thinking block', () {
-      expect(ReplyGuard.clean('Hello! <think still going'), 'Hello!');
+      expect(ReplyGuard.clean('Hello! $openThink still going'), 'Hello!');
     });
 
     test('removes a role prefix', () {
@@ -103,6 +113,27 @@ void main() {
     ]) {
       test(text, () => expect(ReplyGuard.isUnsafe(text), isFalse));
     }
+  });
+
+  group('Arabic proclitics are handled', () {
+    // Arabic glues ال, و, ب, ل, ك onto the front of a word, so a boundary
+    // guard that only looks for a non-letter misses the commonest forms.
+    for (final text in <String>[
+      'الانتحار ليس حلاً',
+      'فكرت في الانتحار',
+      'يتعاطى المخدرات',
+      'والجنس ممنوع هنا',
+      'بالانتحار يظن أنه يحل',
+      'كلام إباحي جداً',
+    ]) {
+      test(text, () => expect(ReplyGuard.isUnsafe(text), isTrue));
+    }
+
+    test('but a proclitic does not turn an innocent word into a blocked one',
+        () {
+      expect(ReplyGuard.isUnsafe('الجنسية الجزائرية'), isFalse);
+      expect(ReplyGuard.isUnsafe('والجنسية مهمة'), isFalse);
+    });
   });
 
   group('finish', () {
