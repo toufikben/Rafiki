@@ -3,29 +3,29 @@ import 'package:rafiq/ai/chat_language.dart';
 import 'package:rafiq/ai/reply_guard.dart';
 
 void main() {
-  // Every angle bracket in this file is built from its char code. A literal
-  // one has been silently dropped by tooling during editing, which turned
-  // this very test into a tautology: the input lost its opening tag, the
-  // guard had nothing to strip, and the assertion failed for a reason that
-  // had nothing to do with the code under test.
-  final lt = String.fromCharCode(0x3C);
-  final gt = String.fromCharCode(0x3E);
-  // Concatenated, never interpolated: a `$` in this content has also been
-  // dropped by the editor, which silently turned '{openThink}the user is sad'
-  // into an undefined identifier at analyze time.
-  final openTag = lt + 'think' + gt;
-  final closeTag = lt + '/think' + gt;
+  // Built from char codes and joined, never written literally and never
+  // interpolated: both a literal angle bracket and a `$` have been silently
+  // dropped by the editor during this work, which turned the assertion below
+  // into a tautology that failed for reasons unrelated to the code.
+  final openTag = String.fromCharCodes([0x3C, 0x74, 0x68, 0x69, 0x6E, 0x6B, 0x3E]);
+  final closeTag =
+      String.fromCharCodes([0x3C, 0x2F, 0x74, 0x68, 0x69, 0x6E, 0x6B, 0x3E]);
 
   group('clean strips model scaffolding', () {
     test('removes a thinking block', () {
       expect(
-        ReplyGuard.clean(openTag + 'the user is sad' + closeTag + 'I am here.'),
+        ReplyGuard.clean(
+          [openTag, 'the user is sad', closeTag, 'I am here.'].join(),
+        ),
         'I am here.',
       );
     });
 
     test('removes an unterminated thinking block', () {
-      expect(ReplyGuard.clean('Hello! ' + openTag + ' still going'), 'Hello!');
+      expect(
+        ReplyGuard.clean(['Hello! ', openTag, ' still going'].join()),
+        'Hello!',
+      );
     });
 
     test('removes a role prefix', () {
