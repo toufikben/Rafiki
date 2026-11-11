@@ -109,7 +109,8 @@ sealed class PetAction {
       ..writeln('- remember_fact(kind, value) — they told you a lasting fact '
           'about themselves.')
       ..writeln('- change_behavior(behavior) — they told you to do something '
-          'physical right now.')
+          'physical right now. behavior is one of: '
+          '${knownBehaviors.join(', ')}.')
       ..writeln('If the message is just conversation, do NOT call a tool: '
           'answer normally, in character, in one or two short sentences.');
     return buffer.toString();
