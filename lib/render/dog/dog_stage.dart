@@ -272,6 +272,7 @@ class DogStageState extends State<DogStage>
             ),
           ),
           ),
+          ),
         );
       },
     );
