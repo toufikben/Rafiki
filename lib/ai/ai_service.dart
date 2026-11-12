@@ -194,10 +194,19 @@ class AIService {
     required double reward,
   }) {
     final profile = LearningProfile.fromPet(pet);
-    profile.learn(action, reward);
+    final now = DateTime.now();
+    // Learn the action in the context it happened in as well as in general:
+    // "likes play" is a preference, "likes play in the evening when excited"
+    // is a personality.
+    profile.learnInContext(
+      action: action,
+      reward: reward,
+      at: now,
+      mood: pet.mood,
+    );
     profile.writeTo(pet);
     pet.totalInteractions++;
-    pet.lastInteraction = DateTime.now();
+    pet.lastInteraction = now;
   }
 
   String _pick(List<String> options) =>

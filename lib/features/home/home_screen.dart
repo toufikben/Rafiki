@@ -1422,6 +1422,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   behavior: () => _motion.value,
                   hitRegion: _petHitRegion,
                   look: pet.look,
+                  semanticLabel: l10n.petSemantics(pet.name, _motion.value.name),
                   // A puppy fills about 40% of the width, an adult ~60%.
                   scale: 0.55,
                   sizeScale: 0.75 + growth * 0.35,

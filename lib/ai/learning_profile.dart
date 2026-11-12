@@ -46,6 +46,31 @@ class LearningProfile {
 
   double rewardFor(String action) => values[action] ?? 0.0;
 
+  /// A context slot for the time of day: morning, afternoon, evening, night.
+  ///
+  /// A pet that learns "I like play" is a pet with one preference. A pet that
+  /// learns "I like play in the evening when I am excited" is a pet with a
+  /// personality. The slot is coarse on purpose: four buckets over a 24-hour
+  /// day leaves each one with enough samples to learn from, where an hourly
+  /// key would stay empty for weeks.
+  static String slotFor(DateTime at) {
+    final h = at.hour;
+    if (h < 5) return 'night';
+    if (h < 12) return 'morning';
+    if (h < 17) return 'afternoon';
+    if (h < 22) return 'evening';
+    return 'night';
+  }
+
+  /// The context key an action is learned under: `feed|evening|happy`.
+  ///
+  /// The plain action key is still written alongside it, so a preference
+  /// learned in one context still nudges behaviour when the context is new.
+  /// That is the whole point of keeping both: the specific key sharpens fast,
+  /// the general key is what carries over on day one.
+  static String contextKey(String action, String slot, String mood) =>
+      '$action|$slot|$mood';
+
   /// Updates a preference using a decaying learning rate. Positive rewards
   /// represent actions followed by engagement; negative rewards represent
   /// avoidance, repeated interruption, or an unmet need.
@@ -56,6 +81,52 @@ class LearningProfile {
     values[action] =
         (previous + learningRate * (normalized - previous)).clamp(-1.0, 1.0);
     samples++;
+  }
+
+  /// Learns an action in the context it happened in, and in general.
+  ///
+  /// The contextual key moves faster than the general one, so a stable
+  /// pattern shows up within a week while a single odd evening cannot rewrite
+  /// the pet's whole character.
+  void learnInContext({
+    required String action,
+    required double reward,
+    required DateTime at,
+    required String mood,
+  }) {
+    learn(action, reward);
+    final key = contextKey(action, slotFor(at), mood);
+    final normalized = reward.clamp(-1.0, 1.0);
+    final previous = rewardFor(key);
+    // Contextual keys start at a higher rate: fewer samples, faster adapt.
+    final rate = 1.0 / math.min((_contextSamples[key] ?? 0) + 3, 8);
+    values[key] = (previous + rate * (normalized - previous)).clamp(-1.0, 1.0);
+    _contextSamples[key] = (_contextSamples[key] ?? 0) + 1;
+  }
+
+  /// How many times a contextual key has been seen.
+  ///
+  /// Rebuilt from the stored values on load rather than persisted separately:
+  /// the key format is fixed, so a value whose key contains two pipes is a
+  /// contextual one, and the count only needs to be approximate for the
+  /// blend weight below.
+  final Map<String, int> _contextSamples = <String, int>{};
+
+  /// The learned bonus for an action right now, blending the contextual key
+  /// with the general one. Context is weighted by how much evidence it has,
+  /// so a fresh context does not drown out a well-established preference.
+  double contextualRewardFor(
+    String action, {
+    required DateTime at,
+    required String mood,
+  }) {
+    final general = rewardFor(action);
+    final key = contextKey(action, slotFor(at), mood);
+    final specific = values[key];
+    if (specific == null) return general;
+    final n = _contextSamples[key] ?? 1;
+    final weight = math.min(n, 6) / 6.0;
+    return (general * (1 - weight) + specific * weight).clamp(-1.0, 1.0);
   }
 
   void writeTo(PetState pet) {

@@ -33,3 +33,6 @@ third_party/isar_flutter_libs/windows/
 /apk-perf/
 /Rafiq-debug-apk/
 /isar.dll
+
+# Local APK downloads for device testing
+/_apk/
