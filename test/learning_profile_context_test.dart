@@ -126,7 +126,27 @@ void main() {
       expect(value, closeTo(0.8, 1e-9));
     });
 
-    test('blends toward the contextual key as evidence accumulates', () {
+    test('a context that agrees with the general key adds nothing', () {
+      final p = pet();
+      final profile = LearningProfile.fromPet(p);
+      profile.learn('play', 0.8);
+      // Same context, same direction: divergence is zero, so the blend is a
+      // no-op and the answer stays the general value.
+      profile.learnInContext(
+        action: 'play',
+        reward: 0.8,
+        at: DateTime(2026, 1, 1, 19),
+        mood: 'happy',
+      );
+      final value = profile.contextualRewardFor(
+        'play',
+        at: DateTime(2026, 1, 1, 19),
+        mood: 'happy',
+      );
+      expect(value, closeTo(profile.rewardFor('play'), 1e-9));
+    });
+
+    test('a disagreeing context pulls the answer toward itself', () {
       final p = pet();
       final profile = LearningProfile.fromPet(p);
       profile.learn('play', 1.0);

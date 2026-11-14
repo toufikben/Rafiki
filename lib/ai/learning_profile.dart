@@ -98,23 +98,19 @@ class LearningProfile {
     final key = contextKey(action, slotFor(at), mood);
     final normalized = reward.clamp(-1.0, 1.0);
     final previous = rewardFor(key);
-    // Contextual keys start at a higher rate: fewer samples, faster adapt.
-    final rate = 1.0 / math.min((_contextSamples[key] ?? 0) + 3, 8);
+    // A fixed, faster rate than the general key. It is deliberately not
+    // sample-counted: the counter would not survive a restart, and a rate
+    // that silently changes after a reload is worse than a simple constant.
+    const rate = 0.35;
     values[key] = (previous + rate * (normalized - previous)).clamp(-1.0, 1.0);
-    _contextSamples[key] = (_contextSamples[key] ?? 0) + 1;
   }
 
-  /// How many times a contextual key has been seen.
-  ///
-  /// Rebuilt from the stored values on load rather than persisted separately:
-  /// the key format is fixed, so a value whose key contains two pipes is a
-  /// contextual one, and the count only needs to be approximate for the
-  /// blend weight below.
-  final Map<String, int> _contextSamples = <String, int>{};
-
   /// The learned bonus for an action right now, blending the contextual key
-  /// with the general one. Context is weighted by how much evidence it has,
-  /// so a fresh context does not drown out a well-established preference.
+  /// with the general one.
+  ///
+  /// The weight comes from how far the contextual value has moved from the
+  /// general one, not from a sample counter: divergence is the evidence, and
+  /// it survives a restart because it lives in the stored values themselves.
   double contextualRewardFor(
     String action, {
     required DateTime at,
@@ -124,8 +120,10 @@ class LearningProfile {
     final key = contextKey(action, slotFor(at), mood);
     final specific = values[key];
     if (specific == null) return general;
-    final n = _contextSamples[key] ?? 1;
-    final weight = math.min(n, 6) / 6.0;
+    // A context that agrees with the general preference adds nothing; one
+    // that disagrees is exactly the information worth surfacing.
+    final divergence = (specific - general).abs();
+    final weight = math.min(divergence, 1.0);
     return (general * (1 - weight) + specific * weight).clamp(-1.0, 1.0);
   }
 
@@ -170,9 +168,15 @@ class LearningProfile {
     'walk': {BehaviorType.walking: 1.0, BehaviorType.running: 0.3},
   };
 
+  /// The action the pet has learned to prefer, as a plain action name.
+  ///
+  /// Contextual keys ("play|evening|happy") are skipped: this answers "what
+  /// does the pet like", not "what does it like right now", and returning a
+  /// composite key would leak into the reaction lines that call this.
   String preferredInteraction() {
-    if (values.isEmpty) return 'play';
-    return values.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
+    final plain = values.entries.where((e) => !e.key.contains('|'));
+    if (plain.isEmpty) return 'play';
+    return plain.reduce((a, b) => a.value >= b.value ? a : b).key;
   }
 }
 
