@@ -109,7 +109,7 @@ class ModelRouter {
     if (trimmed.isEmpty) return TaskKind.quick;
     final lower = trimmed.toLowerCase();
     const longFormMarkers = <String>[
-      'Ø§ÙƒØªØ¨', 'Ø§ÙƒØªØ¨ÙŠ', 'Ù‚ØµØ©', 'Ø­ÙƒØ§ÙŠØ©', 'ÙŠÙˆÙ…ÙŠØ§Øª', 'Ù„Ø®Øµ', 'Ù…Ù„Ø®Øµ',
+      'Ø§ÙƒØªØ¨', 'Ø§ÙƒØªØ¨ÙŠ', 'Ù‚ØµØ©', 'حكاية', 'ÙŠÙˆÙ…ÙŠØ§Øª', 'Ù„Ø®Øµ', 'Ù…Ù„Ø®Øµ',
       'write', 'story', 'diary', 'summarize', 'summary', 'essay',
     ];
     if (longFormMarkers.any(lower.contains)) return TaskKind.longForm;
