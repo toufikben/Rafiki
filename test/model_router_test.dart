@@ -1,21 +1,12 @@
-import 'package:flutter_test/flutter_test.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
 import 'package:rafiq/ai/chat_language.dart';
 import 'package:rafiq/ai/model_router.dart';
 import 'package:rafiq/ai/recommended_models.dart';
-import 'package:rafiq/core/models/pet_state.dart';
 
 /// The router's whole job is to not do something stupid: not propose a model
 /// that is not installed, not spend a reload for no gain, and not classify a
 /// one-line joke as a request for an essay.
 void main() {
-  PetState pet() => PetState()
-    ..name = 'Rafiq'
-    ..species = 'dog'
-    ..birthDate = DateTime(2026, 1, 1)
-    ..lastInteraction = DateTime(2026, 1, 1)
-    ..lastFed = DateTime(2026, 1, 1)
-    ..lastPlayed = DateTime(2026, 1, 1)
-    ..lastUpdated = DateTime(2026, 1, 1);
 
   group('modelFor never proposes an uninstalled model', () {
     test('returns null when nothing is installed', () {
@@ -114,19 +105,19 @@ void main() {
     });
 
     test('a short line is quick', () {
-      expect(ModelRouter.classifyMessage('مرحبا'), TaskKind.quick);
+      expect(ModelRouter.classifyMessage('Ù…Ø±Ø­Ø¨Ø§'), TaskKind.quick);
       expect(ModelRouter.classifyMessage('hi'), TaskKind.quick);
     });
 
     test('a long-form marker wins over length', () {
-      expect(ModelRouter.classifyMessage('اكتب لي قصة'), TaskKind.longForm);
+      expect(ModelRouter.classifyMessage('Ø§ÙƒØªØ¨ Ù„ÙŠ Ù‚ØµØ©'), TaskKind.longForm);
       expect(ModelRouter.classifyMessage('write me a story'), TaskKind.longForm);
-      expect(ModelRouter.classifyMessage('لخص يومي'), TaskKind.longForm);
+      expect(ModelRouter.classifyMessage('Ù„Ø®Øµ ÙŠÙˆÙ…ÙŠ'), TaskKind.longForm);
     });
 
     test('a long message with no marker is conversation', () {
-      final long = 'أنا أشعر بالتوتر الشديد اليوم لأن العمل كان صعباً جداً '
-          'ولم أنم جيداً ولا أعرف ماذا أفعل';
+      final long = 'Ø£Ù†Ø§ Ø£Ø´Ø¹Ø± Ø¨Ø§Ù„ØªÙˆØªØ± Ø§Ù„Ø´Ø¯ÙŠØ¯ Ø§Ù„ÙŠÙˆÙ… Ù„Ø£Ù† Ø§Ù„Ø¹Ù…Ù„ ÙƒØ§Ù† ØµØ¹Ø¨Ø§Ù‹ Ø¬Ø¯Ø§Ù‹ '
+          'ÙˆÙ„Ù… Ø£Ù†Ù… Ø¬ÙŠØ¯Ø§Ù‹ ÙˆÙ„Ø§ Ø£Ø¹Ø±Ù Ù…Ø§Ø°Ø§ Ø£ÙØ¹Ù„';
       expect(ModelRouter.classifyMessage(long), TaskKind.conversation);
     });
 
@@ -134,9 +125,9 @@ void main() {
       for (final text in <String>[
         '',
         'hi',
-        'اكتب قصة',
+        'Ø§ÙƒØªØ¨ Ù‚ØµØ©',
         'a' * 200,
-        'كيف حالك؟',
+        'ÙƒÙŠÙ Ø­Ø§Ù„ÙƒØŸ',
       ]) {
         expect(TaskKind.values, contains(ModelRouter.classifyMessage(text)));
       }
@@ -146,7 +137,7 @@ void main() {
   group('languageFor', () {
     test('detects Arabic from the message', () {
       expect(
-        ModelRouter.languageFor('كيف حالك'),
+        ModelRouter.languageFor('ÙƒÙŠÙ Ø­Ø§Ù„Ùƒ'),
         ChatLanguage.arabic,
       );
     });
@@ -173,12 +164,12 @@ void main() {
   group('describe', () {
     test('names the model when one is chosen', () {
       final router = ModelRouter(installedModelIds: const {'lfm2.5-230m'});
-      expect(router.describe(TaskKind.quick, pet()), contains('230M'));
+      expect(router.describe(TaskKind.quick), contains('230M'));
     });
 
     test('says it keeps the active model when none is chosen', () {
       final router = ModelRouter(installedModelIds: const {});
-      expect(router.describe(TaskKind.quick, pet()), contains('active'));
+      expect(router.describe(TaskKind.quick), contains('active'));
     });
   });
 }
