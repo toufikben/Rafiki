@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:math';
 
 import '../core/models/pet_state.dart';
@@ -101,17 +101,17 @@ class AIService {
     if (context != null) {
       notes.add(english
           ? 'Today: ${context.describe(english: true)}'
-          : 'Ø§Ù„ÙŠÙˆÙ…: ${context.describe(english: false)}');
+          : 'اليوم: ${context.describe(english: false)}');
     }
     final moodHint =
         ChatContext.moodHint(ChatContext.moodOf(text), english: english);
     if (moodHint != null) notes.add(moodHint);
     final recalled = ChatRecall.related(memory, text);
     if (recalled.isNotEmpty) {
-      final lines = recalled.map((m) => '"${m.text}"').join(english ? ', ' : 'ØŒ ');
+      final lines = recalled.map((m) => '"${m.text}"').join(english ? ', ' : '، ');
       notes.add(english
           ? 'earlier your person told you: $lines'
-          : 'Ø³Ø¨Ù‚ Ø£Ù† Ù‚Ø§Ù„ Ù„Ùƒ ØµØ§Ø­Ø¨Ùƒ: $lines');
+          : 'سبق أن قال لك صاحبك: $lines');
     }
     var last = '';
     await for (final value in _localChat.stream(
@@ -194,19 +194,10 @@ class AIService {
     required double reward,
   }) {
     final profile = LearningProfile.fromPet(pet);
-    final now = DateTime.now();
-    // Learn the action in the context it happened in as well as in general:
-    // "likes play" is a preference, "likes play in the evening when excited"
-    // is a personality.
-    profile.learnInContext(
-      action: action,
-      reward: reward,
-      at: now,
-      mood: pet.mood,
-    );
+    profile.learn(action, reward);
     profile.writeTo(pet);
     pet.totalInteractions++;
-    pet.lastInteraction = now;
+    pet.lastInteraction = DateTime.now();
   }
 
   String _pick(List<String> options) =>

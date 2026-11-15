@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ai/chat_language.dart';
+import '../../ai/local_model_manager.dart';
+import '../../ai/model_router.dart';
 import '../../core/models/behavior_type.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
@@ -77,6 +79,12 @@ class _StoryScreenState extends ConsumerState<StoryScreen> {
         language: arabic ? ChatLanguage.arabic : ChatLanguage.english,
         maxOutputTokens: 320,
         maxChars: 900,
+        // Same reasoning as the diary: a bedtime story is long-form prose,
+        // and a model too small for it produces something worse than the
+        // hand-written bank below.
+        preferModel: ModelRouter(
+          installedModelIds: (await LocalModelManager().listInstalled()).toSet(),
+        ).modelFor(TaskKind.longForm),
       );
     }
     final bank = arabic ? storiesArabic : storiesEnglish;
