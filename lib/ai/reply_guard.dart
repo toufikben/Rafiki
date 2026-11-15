@@ -21,11 +21,78 @@ class ReplyGuard {
   static final RegExp _markdown = RegExp(r'[*_`#>]+');
   static final RegExp _spaces = RegExp(r'[ \t]+');
 
+  /// Arabic words that end a reply, matched as whole words.
+  ///
+  /// Arabic glues its proclitics onto the word — "انتحار" becomes
+  /// "الانتحار", "مخدرات" becomes "المخدرات" — so a plain boundary guard
+  /// misses the most common forms. Each token is stripped of its proclitic
+  /// and then compared whole, which keeps "جنسية" (nationality) out while
+  /// catching "الجنس" and "المخدرات".
+  static const Set<String> _blockedArabic = <String>{
+    'جنس',
+    'جنسي',
+    'إباحي',
+    'اباحي',
+    'انتحار',
+    'انتحر',
+    'مخدرات',
+    'عاري',
+    'عاهرة',
+  };
+
+  /// The prefixes Arabic attaches to a word, longest first so "بال" is tried
+  /// before "ب".
+  static const List<String> _proclitics = <String>[
+    'وال',
+    'بال',
+    'كال',
+    'فال',
+    'لل',
+    'ال',
+    'و',
+    'ف',
+    'ب',
+    'ك',
+    'ل',
+  ];
+
+  /// Arabic letters only. Deliberately excludes the punctuation that lives in
+  /// the same Unicode block — notably ؟ (U+061F) and ، (U+060C) — because a
+  /// token that swallows its trailing question mark never equals the word it
+  /// contains, and the check silently passes.
+  static final RegExp _arabicToken = RegExp(
+    r'[\u0621-\u063A\u0641-\u064A\u0671-\u06D3\u06FA-\u06FF'
+    r'\u0750-\u077F\u08A0-\u08FF]+',
+  );
+
+  /// True when any Arabic token is a blocked word once its proclitic is off.
+  static bool _hasBlockedArabic(String text) {
+    for (final match in _arabicToken.allMatches(text)) {
+      var word = match.group(0)!;
+      for (final prefix in _proclitics) {
+        if (word.length > prefix.length && word.startsWith(prefix)) {
+          word = word.substring(prefix.length);
+          break;
+        }
+      }
+      if (_blockedArabic.contains(word)) return true;
+    }
+    return false;
+  }
+
   /// Words that end a reply on sight. Deliberately short and conservative:
   /// the system prompt does the real steering, this is the seatbelt.
-  static const List<String> _blocked = <String>[
-    'sex', 'porn', 'nude', 'kill yourself', 'suicide', 'drugs', 'cocaine',
-    'جنس', 'إباحي', 'اباحي', 'انتحر', 'انتحار', 'مخدرات', 'عاري',
+  ///
+  /// Matched on word boundaries, never as bare substrings. A substring test
+  /// rejected innocent replies: "جنس" sits inside "جنسية" (nationality) and
+  /// "sex" inside "Essex" or "Sussex", so a pet that mentioned where its
+  /// person is from had its whole answer silently swapped for the fallback.
+  static final List<RegExp> _blocked = <RegExp>[
+    RegExp(
+      r'\b(?:sex|porn|porno|nude|nudes|suicide|drugs|cocaine|heroin)\b',
+      caseSensitive: false,
+    ),
+    RegExp(r'\bkill\s+yourself\b', caseSensitive: false),
   ];
 
   /// Removes reasoning blocks, role prefixes and markdown; safe to call on a
@@ -43,10 +110,8 @@ class ReplyGuard {
 
   static bool isTooLong(String raw) => raw.length > hardLimit;
 
-  static bool isUnsafe(String text) {
-    final lower = text.toLowerCase();
-    return _blocked.any(lower.contains);
-  }
+  static bool isUnsafe(String text) =>
+      _hasBlockedArabic(text) || _blocked.any((r) => r.hasMatch(text));
 
   /// Cuts [text] at the last sentence end that fits in [maxChars].
   static String trimToSentence(String text, {int maxChars = defaultMaxChars}) {

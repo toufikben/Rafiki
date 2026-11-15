@@ -6,6 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ai/chat_language.dart';
+import '../../ai/local_model_manager.dart';
+import '../../ai/model_router.dart';
 import '../../core/models/behavior_type.dart';
 import '../../diary/diary_store.dart';
 import '../../l10n/app_localizations.dart';
@@ -110,6 +112,13 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
         language: arabic ? ChatLanguage.arabic : ChatLanguage.english,
         maxOutputTokens: 220,
         maxChars: 600,
+        // A diary page is where prose quality shows. Ask the router which
+        // model deserves it; if that model is not the loaded one, oneShot
+        // declines and the template below runs, which reads better than
+        // three rambling sentences from a 230M.
+        preferModel: ModelRouter(
+          installedModelIds: (await LocalModelManager().listInstalled()).toSet(),
+        ).modelFor(TaskKind.longForm),
       );
     }
     text ??= facts.template(english: !arabic);

@@ -46,6 +46,31 @@ class LearningProfile {
 
   double rewardFor(String action) => values[action] ?? 0.0;
 
+  /// A context slot for the time of day: morning, afternoon, evening, night.
+  ///
+  /// A pet that learns "I like play" is a pet with one preference. A pet that
+  /// learns "I like play in the evening when I am excited" is a pet with a
+  /// personality. The slot is coarse on purpose: four buckets over a 24-hour
+  /// day leaves each one with enough samples to learn from, where an hourly
+  /// key would stay empty for weeks.
+  static String slotFor(DateTime at) {
+    final h = at.hour;
+    if (h < 5) return 'night';
+    if (h < 12) return 'morning';
+    if (h < 17) return 'afternoon';
+    if (h < 22) return 'evening';
+    return 'night';
+  }
+
+  /// The context key an action is learned under: `feed|evening|happy`.
+  ///
+  /// The plain action key is still written alongside it, so a preference
+  /// learned in one context still nudges behaviour when the context is new.
+  /// That is the whole point of keeping both: the specific key sharpens fast,
+  /// the general key is what carries over on day one.
+  static String contextKey(String action, String slot, String mood) =>
+      '$action|$slot|$mood';
+
   /// Updates a preference using a decaying learning rate. Positive rewards
   /// represent actions followed by engagement; negative rewards represent
   /// avoidance, repeated interruption, or an unmet need.
@@ -56,6 +81,50 @@ class LearningProfile {
     values[action] =
         (previous + learningRate * (normalized - previous)).clamp(-1.0, 1.0);
     samples++;
+  }
+
+  /// Learns an action in the context it happened in, and in general.
+  ///
+  /// The contextual key moves faster than the general one, so a stable
+  /// pattern shows up within a week while a single odd evening cannot rewrite
+  /// the pet's whole character.
+  void learnInContext({
+    required String action,
+    required double reward,
+    required DateTime at,
+    required String mood,
+  }) {
+    learn(action, reward);
+    final key = contextKey(action, slotFor(at), mood);
+    final normalized = reward.clamp(-1.0, 1.0);
+    final previous = rewardFor(key);
+    // A fixed, faster rate than the general key. It is deliberately not
+    // sample-counted: the counter would not survive a restart, and a rate
+    // that silently changes after a reload is worse than a simple constant.
+    const rate = 0.35;
+    values[key] = (previous + rate * (normalized - previous)).clamp(-1.0, 1.0);
+  }
+
+  /// The learned bonus for an action right now, blending the contextual key
+  /// with the general one.
+  ///
+  /// The weight comes from how far the contextual value has moved from the
+  /// general one, not from a sample counter: divergence is the evidence, and
+  /// it survives a restart because it lives in the stored values themselves.
+  double contextualRewardFor(
+    String action, {
+    required DateTime at,
+    required String mood,
+  }) {
+    final general = rewardFor(action);
+    final key = contextKey(action, slotFor(at), mood);
+    final specific = values[key];
+    if (specific == null) return general;
+    // A context that agrees with the general preference adds nothing; one
+    // that disagrees is exactly the information worth surfacing.
+    final divergence = (specific - general).abs();
+    final weight = math.min(divergence, 1.0);
+    return (general * (1 - weight) + specific * weight).clamp(-1.0, 1.0);
   }
 
   void writeTo(PetState pet) {
@@ -99,9 +168,15 @@ class LearningProfile {
     'walk': {BehaviorType.walking: 1.0, BehaviorType.running: 0.3},
   };
 
+  /// The action the pet has learned to prefer, as a plain action name.
+  ///
+  /// Contextual keys ("play|evening|happy") are skipped: this answers "what
+  /// does the pet like", not "what does it like right now", and returning a
+  /// composite key would leak into the reaction lines that call this.
   String preferredInteraction() {
-    if (values.isEmpty) return 'play';
-    return values.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
+    final plain = values.entries.where((e) => !e.key.contains('|'));
+    if (plain.isEmpty) return 'play';
+    return plain.reduce((a, b) => a.value >= b.value ? a : b).key;
   }
 }
 

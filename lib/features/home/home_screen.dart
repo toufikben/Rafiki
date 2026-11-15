@@ -24,6 +24,7 @@ import '../../render/dog/dog_stage.dart';
 import '../../render/pet_2d/pet_emotion.dart';
 import '../../render/pet_2d/pet_speech_bubble.dart';
 import '../../render/dog/dog_rig.dart';
+import '../../render/dog/dog_look.dart';
 import '../../services/ad_service.dart';
 import '../../services/audio_service.dart';
 import '../../providers/habits_provider.dart';
@@ -49,6 +50,41 @@ import '../../engine/trick_book.dart';
 import '../../engine/voice_commands.dart';
 import '../wardrobe/wardrobe_screen.dart';
 import '../../render/dog/pet_look.dart';
+
+/// The handful of pet facts the home screen's own chrome draws.
+///
+/// A record compares by value, so Riverpod only rebuilds the screen when one
+/// of these actually changes, instead of on every one-second simulation tick.
+typedef _HomeView = ({
+  String name,
+  int stage,
+  double growth,
+  DogLook look,
+  bool asleep,
+});
+
+final _homeViewProvider = Provider<_HomeView?>((ref) {
+  return ref.watch(petProvider.select((pet) {
+    if (pet == null) return null;
+    final stage = pet.evolutionStage.clamp(0, EvolutionSystem.stages.length - 1);
+    final current = EvolutionSystem.stages[stage];
+    final isMax = stage >= EvolutionSystem.stages.length - 1;
+    final next =
+        isMax ? current.requiredXP : EvolutionSystem.stages[stage + 1].requiredXP;
+    final growth = isMax || next <= current.requiredXP
+        ? 1.0
+        : ((pet.experiencePoints - current.requiredXP) /
+                (next - current.requiredXP))
+            .clamp(0.0, 1.0);
+    return (
+      name: pet.name,
+      stage: stage,
+      growth: growth,
+      look: pet.look,
+      asleep: pet.asleep,
+    );
+  }));
+});
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -122,6 +158,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void initState() {
     super.initState();
     _events = ref.read(petProvider.notifier).events.listen(_onPetEvent);
+    // A chat action ("play!", "sit!") asks the engine to show a behaviour.
+    ref.read(petProvider.notifier).behaviorRequest.addListener(_onBehaviorRequest);
     _remarks.start();
     _startLegacyIfNeeded();
     unawaited(_handleWidgetLaunch());
@@ -915,8 +953,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
   }
 
+  /// The chat asked the pet to do something physical. The engine holds it
+  /// for a few seconds, then the pet's own choices resume.
+  void _onBehaviorRequest() {
+    final requested = ref.read(petProvider.notifier).behaviorRequest.value;
+    if (requested == null || !mounted) return;
+    final type = BehaviorType.values
+        .where((t) => t.name == requested)
+        .firstOrNull;
+    if (type == null) return;
+    _engine.force(type, const Duration(seconds: 5));
+    _brain.react(requested);
+  }
+
   @override
   void dispose() {
+    ref.read(petProvider.notifier).behaviorRequest
+        .removeListener(_onBehaviorRequest);
     _stopSense();
     _stopCalls();
     VoiceService.instance
@@ -1284,10 +1337,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    final pet = ref.watch(petProvider);
-    if (pet == null) return const SizedBox.shrink();
+    // Only what this screen actually draws is watched. The simulation
+    // publishes a fresh PetState every second, and watching the whole object
+    // rebuilt this 1,900-line tree at 1 Hz for nothing: the title, the look
+    // and the growth bar change on the order of minutes, not seconds.
+    final view = ref.watch(_homeViewProvider);
+    if (view == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
-    final stage = EvolutionSystem.getStage(pet);
+    final stage = EvolutionSystem.stages[view.stage];
+    final pet = ref.read(petProvider)!;
 
     return Scaffold(
       appBar: AppBar(
@@ -1303,7 +1361,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           ),
           IconButton(
               icon: const Icon(Icons.checkroom_rounded),
-              tooltip: l10n.wardrobeTitle(pet.name),
+              tooltip: l10n.wardrobeTitle(view.name),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const WardrobeScreen()),
               ),
@@ -1390,6 +1448,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   behavior: () => _motion.value,
                   hitRegion: _petHitRegion,
                   look: pet.look,
+                  semanticLabel: AppLocalizations.of(context)!
+                      .petSemantics(pet.name, _motion.value.name),
                   // A puppy fills about 40% of the width, an adult ~60%.
                   scale: 0.55,
                   sizeScale: 0.75 + growth * 0.35,

@@ -7,6 +7,8 @@ import '../core/utils/diag_log.dart';
 import 'chat_fallback_policy.dart';
 import 'chat_language.dart';
 import 'chat_memory.dart';
+import 'pet_action.dart';
+import 'recommended_models.dart';
 import 'reply_guard.dart';
 
 /// On-device chat adapter backed by a small LiteRT-LM model when installed.
@@ -53,6 +55,27 @@ class LocalChatService {
 
   bool get isModelAvailable => _modelAvailable;
   bool get isGenerating => _generating;
+
+  /// The action menu handed to the model on every session.
+  ///
+  /// Built once from [PetAction.schemas] so the declarations the model sees
+  /// and the parser that validates its answer cannot drift apart.
+  static final List<Tool> _tools = PetAction.schemas.entries
+      .map((entry) => Tool(
+            name: entry.key,
+            description: _toolDescriptions[entry.key] ?? entry.key,
+            parameters: entry.value,
+          ))
+      .toList(growable: false);
+
+  static const Map<String, String> _toolDescriptions = {
+    'add_reminder': 'Set a reminder that rings later.',
+    'add_task': 'Add something to the person\'s task list.',
+    'log_mood': 'Record how the person says they feel.',
+    'start_breathing': 'Start a guided breathing session.',
+    'remember_fact': 'Store a lasting fact about the person.',
+    'change_behavior': 'Do something physical right now.',
+  };
 
   /// True when a model is installed and selected, whether or not a session
   /// is open yet.
@@ -274,8 +297,21 @@ class LocalChatService {
     bool preferGpu = false,
     int maxOutputTokens = 80,
     int maxChars = 180,
+    ModelRecommendation? preferModel,
   }) async {
     if (!hasActiveModel || _generating) return null;
+    // A long-form task (a diary page, a bedtime story) asks for the model the
+    // router thinks it deserves. If that model is not the one currently
+    // loaded, the request is declined rather than silently answered by a
+    // model too small for it: the caller falls back to its template, which is
+    // a better outcome than a rambling three-sentence story from a 230M.
+    if (preferModel != null &&
+        FlutterGemma.activeModelSpec?.name != preferModel.id) {
+      DiagLog.event(
+        'one-shot: declined, ${preferModel.id} is not the active model',
+      );
+      return null;
+    }
     final previous = _lock;
     final done = Completer<void>();
     _lock = done.future;
@@ -306,6 +342,94 @@ class LocalChatService {
       return ReplyGuard.finish(buffer.toString(), language, maxChars: maxChars);
     } catch (error) {
       DiagLog.event('one-shot failed (${_short(error)})');
+      return null;
+    } finally {
+      try {
+        await chat?.close();
+      } catch (_) {}
+      _generating = false;
+      done.complete();
+    }
+  }
+
+  /// Asks the model whether the person's message is a request to *do*
+  /// something, and returns the validated action if it is.
+  ///
+  /// This is the difference between a pet that answers and a pet that acts.
+  /// The model gets the same persona and memory as a normal turn, plus the
+  /// action menu, and is told to call a tool only when the message is a
+  /// request. Anything it returns that [PetAction.parse] rejects comes back
+  /// as null, and the caller falls back to the rule-based parser. A wrong
+  /// action is worse than no action.
+  ///
+  /// Runs in a throwaway session so a tool call never pollutes the
+  /// conversation history the chat is building.
+  Future<PetAction?> detectAction({
+    required PetState pet,
+    required String text,
+    ChatMemory? memory,
+    String? userLanguage,
+    bool preferGpu = false,
+  }) async {
+    if (!hasActiveModel || _generating) return null;
+    final detected = ChatLanguageDetector.detect(text);
+    final language = detected == ChatLanguage.unknown
+        ? (userLanguage == 'ar' ? ChatLanguage.arabic : ChatLanguage.english)
+        : detected;
+    final previous = _lock;
+    final done = Completer<void>();
+    _lock = done.future;
+    await previous;
+    InferenceChat? chat;
+    try {
+      _generating = true;
+      final model = await FlutterGemma.getActiveModel(
+        maxTokens: 1024,
+        preferredBackend:
+            preferGpu ? PreferredBackend.gpu : PreferredBackend.cpu,
+      );
+      chat = await model.createChat(
+        temperature: 0.1,
+        topK: 20,
+        topP: 0.9,
+        randomSeed: DateTime.now().microsecondsSinceEpoch & 0x7fffffff,
+        maxOutputTokens: 120,
+        isThinking: false,
+        modelType: FlutterGemma.activeModelSpec?.modelType,
+        systemInstruction:
+            '${systemInstruction(pet, memory, language)}\n${PetAction.instruction}',
+        tools: _tools,
+        supportsFunctionCalls: true,
+        // The menu is offered, not forced: most messages are conversation,
+        // and a model told it must call a tool will invent one.
+        toolChoice: ToolChoice.auto,
+      );
+      await chat.addQueryChunk(Message(text: text, isUser: true));
+      final now = DateTime.now();
+      await for (final response in chat.generateChatResponseAsync()) {
+        if (response is FunctionCallResponse) {
+          final action =
+              PetAction.parse(response.name, response.args, now: now);
+          DiagLog.event(action == null
+              ? 'action: rejected ${response.name}'
+              : 'action: ${action.name}');
+          return action;
+        }
+        if (response is ParallelFunctionCallResponse) {
+          // The first valid call wins; the menu has no actions that should be
+          // combined, and executing several at once is not worth the risk.
+          for (final call in response.calls) {
+            final action = PetAction.parse(call.name, call.args, now: now);
+            if (action != null) return action;
+          }
+          return null;
+        }
+        // Text means the model chose to answer instead of acting.
+        if (response is TextResponse) return null;
+      }
+      return null;
+    } catch (error) {
+      DiagLog.event('action: failed (${_short(error)})');
       return null;
     } finally {
       try {

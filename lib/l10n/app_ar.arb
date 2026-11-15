@@ -182,6 +182,7 @@
   "statClean": "النظافة",
   "statLove": "الحب",
   "statCalm": "الهدوء",
+  "petSemantics": "{name} الآن {behavior}",
   "statSemantics": "{label} {percent} بالمئة",
   "dragHint": "تلميح: اسحب الطعام أو الماء إلى رفيقك",
   "chatTitle": "دردشة مع {name}",

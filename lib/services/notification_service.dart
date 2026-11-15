@@ -68,6 +68,41 @@ class NotificationService {
       _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
 
+  /// A wall-clock moment in the phone's own timezone.
+  ///
+  /// This used to be `tz.TZDateTime.from(at.toUtc(), tz.UTC)`, which is the
+  /// right instant but the wrong zone: a reminder repeating with
+  /// [DateTimeComponents.time] is pinned to the zone it was scheduled in, so
+  /// every daily alarm drifted by an hour the moment daylight saving changed.
+  /// The zone database is loaded in [init]; an unknown zone name falls back
+  /// to UTC rather than throwing.
+  @visibleForTesting
+  static tz.TZDateTime localTime(DateTime at) {
+    final zone = _zone();
+    return tz.TZDateTime.from(at, zone);
+  }
+
+  static tz.Location _zone() {
+    final name = _deviceZoneName();
+    try {
+      return tz.getLocation(name);
+    } catch (_) {
+      return tz.UTC;
+    }
+  }
+
+  /// The IANA name the platform reports ("Europe/Paris"), or "UTC" when the
+  /// platform offers nothing better.
+  static String _deviceZoneName() {
+    try {
+      final name = DateTime.now().timeZoneName;
+      // Android reports an abbreviation ("CET") on some builds, which the
+      // zone database does not accept. Only an IANA-style name is usable.
+      if (name.contains('/')) return name;
+    } catch (_) {}
+    return 'UTC';
+  }
+
   /// Exact alarms need a special permission on Android 12+; without it the
   /// alarm still rings, only a few minutes late.
   static Future<bool> canRingExactly() async {
@@ -123,7 +158,7 @@ class NotificationService {
       final exact = await canRingExactly();
       await _plugin.zonedSchedule(
         id: id,
-        scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
+        scheduledDate: localTime(at),
         notificationDetails: _alarmDetails,
         androidScheduleMode: exact
             ? AndroidScheduleMode.alarmClock
@@ -186,7 +221,7 @@ class NotificationService {
         if (!at.isAfter(now.add(const Duration(minutes: 5)))) continue;
         await _plugin.zonedSchedule(
           id: _careIdBase + (reminder.id % _careIdCount),
-          scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
+          scheduledDate: localTime(at),
           notificationDetails: _careDetails,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           title: reminder.title,
@@ -219,7 +254,7 @@ class NotificationService {
       if (at == null) return;
       await _plugin.zonedSchedule(
         id: id,
-        scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
+        scheduledDate: localTime(at),
         notificationDetails: _careDetails,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         matchDateTimeComponents: DateTimeComponents.time,
@@ -255,7 +290,7 @@ class NotificationService {
       await init();
       await _plugin.zonedSchedule(
         id: id,
-        scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
+        scheduledDate: localTime(at),
         notificationDetails: _reminderDetails,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         title: title,

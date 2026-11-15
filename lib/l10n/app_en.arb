@@ -349,7 +349,7 @@
     }
   },
   "sleep": "Sleep",
-  "reactionSleep": "{name} curls up and closes {gender, select, f{her} other{his}} eyes… zzz",
+  "reactionSleep": "{name} curls up and closes {gender, select, f{her} other{his}} eyesâ€¦ zzz",
   "@reactionSleep": {
     "placeholders": {
       "name": {},
@@ -376,7 +376,7 @@
       }
     }
   },
-  "reactionRefuseFull": "{name} sniffs the bowl and turns away: “I’m full!”",
+  "reactionRefuseFull": "{name} sniffs the bowl and turns away: â€œIâ€™m full!â€",
   "@reactionRefuseFull": {
     "placeholders": {
       "name": {},
@@ -385,7 +385,7 @@
       }
     }
   },
-  "reactionRefuseTired": "{name} yawns: too tired to play right now… maybe a nap first?",
+  "reactionRefuseTired": "{name} yawns: too tired to play right nowâ€¦ maybe a nap first?",
   "@reactionRefuseTired": {
     "placeholders": {
       "name": {},
@@ -412,7 +412,7 @@
       }
     }
   },
-  "reactionRefuseNotTired": "{name} is way too excited to sleep — let’s play!",
+  "reactionRefuseNotTired": "{name} is way too excited to sleep â€” letâ€™s play!",
   "@reactionRefuseNotTired": {
     "placeholders": {
       "name": {},
@@ -433,7 +433,7 @@
   "stageChild": "Puppy",
   "stageTeen": "Teen",
   "stageAdult": "Adult",
-  "levelProgress": "{stage} · {xp}/{next} XP",
+  "levelProgress": "{stage} Â· {xp}/{next} XP",
   "@levelProgress": {
     "placeholders": {
       "stage": {},
@@ -445,7 +445,7 @@
       }
     }
   },
-  "levelMax": "{stage} · fully grown",
+  "levelMax": "{stage} Â· fully grown",
   "@levelMax": {
     "placeholders": {
       "stage": {}
@@ -461,7 +461,7 @@
       }
     }
   },
-  "asleepTapToWake": "Sleeping… tap to wake",
+  "asleepTapToWake": "Sleepingâ€¦ tap to wake",
   "statFood": "Food",
   "statWater": "Water",
   "statEnergy": "Energy",
@@ -469,6 +469,14 @@
   "statClean": "Clean",
   "statLove": "Love",
   "statCalm": "Calm",
+  "petSemantics": "{name} is {behavior}",
+  "@petSemantics": {
+    "description": "Screen-reader label for the drawn pet, which has no widgets of its own.",
+    "placeholders": {
+      "name": {},
+      "behavior": {}
+    }
+  },
   "statSemantics": "{label} {percent} percent",
   "@statSemantics": {
     "placeholders": {
@@ -485,13 +493,13 @@
       "name": {}
     }
   },
-  "chatTyping": "{name} is typing…",
+  "chatTyping": "{name} is typingâ€¦",
   "@chatTyping": {
     "placeholders": {
       "name": {}
     }
   },
-  "chatListening": "Listening… speak now",
+  "chatListening": "Listeningâ€¦ speak now",
   "chatMic": "Speak to your pet",
   "chatSpeakReplies": "Read replies aloud",
   "chatClearMemory": "Forget everything",
@@ -544,9 +552,9 @@
   },
   "brainBasic": "Basic (built in)",
   "tierLight": "Light",
-  "tierSmart": "Smart · recommended",
+  "tierSmart": "Smart Â· recommended",
   "tierGenius": "Genius",
-  "brainSize": "{mb} MB · needs {ram} GB RAM",
+  "brainSize": "{mb} MB Â· needs {ram} GB RAM",
   "@brainSize": {
     "placeholders": {
       "mb": {
@@ -560,8 +568,8 @@
   "brainInstall": "Install",
   "brainInstalled": "Installed",
   "brainActive": "Active",
-  "brainVerifying": "Checking the file…",
-  "brainDownloading": "Downloading… {percent}%",
+  "brainVerifying": "Checking the fileâ€¦",
+  "brainDownloading": "Downloadingâ€¦ {percent}%",
   "@brainDownloading": {
     "placeholders": {
       "percent": {
@@ -614,7 +622,7 @@
   "legalModelsTitle": "Smart brain downloads",
   "legalModelsBody": "A model is downloaded only when you tap Install, from Hugging Face, and is checked against its published fingerprint before use. Each model has its own license, shown before download.",
   "legalDeleteTitle": "Deleting your data",
-  "legalDeleteBody": "Settings › Delete all data removes your pet, the chat history and everything the pet remembers. Installed brains are removed from the Pet brain page.",
+  "legalDeleteBody": "Settings â€º Delete all data removes your pet, the chat history and everything the pet remembers. Installed brains are removed from the Pet brain page.",
   "legalTermsTitle": "Terms",
   "legalTermsBody": "AnimAi is a companion for fun and wellbeing. It does not give medical, legal, financial or emergency advice.",
   "dailyTitle": "My day",
@@ -632,7 +640,7 @@
     }
   },
   "waterDrank": "I drank a glass",
-  "waterPetDrinks": "{name} drinks with you! 💧",
+  "waterPetDrinks": "{name} drinks with you! ðŸ’§",
   "@waterPetDrinks": {
     "placeholders": {
       "name": {}
@@ -652,7 +660,7 @@
       "name": {}
     }
   },
-  "moodReplyLow": "{name} snuggles up close. I'm here for you. 💛",
+  "moodReplyLow": "{name} snuggles up close. I'm here for you. ðŸ’›",
   "@moodReplyLow": {
     "placeholders": {
       "name": {}
@@ -675,7 +683,7 @@
       "name": {}
     }
   },
-  "focusBroken": "You left early… {name} woke up alone.",
+  "focusBroken": "You left earlyâ€¦ {name} woke up alone.",
   "@focusBroken": {
     "placeholders": {
       "name": {}
@@ -698,18 +706,18 @@
       "name": {}
     }
   },
-  "bedtimeNotifBody": "Time to rest. Put the phone down and sleep well! 🌙",
+  "bedtimeNotifBody": "Time to rest. Put the phone down and sleep well! ðŸŒ™",
   "ramadanTitle": "Ramadan",
   "ramadanGreeting": "Ramadan Kareem!",
   "ramadanSuhoor": "Suhoor reminder",
   "ramadanIftar": "Iftar reminder",
-  "ramadanSuhoorNotif": "{name}: time for suhoor! 🌙",
+  "ramadanSuhoorNotif": "{name}: time for suhoor! ðŸŒ™",
   "@ramadanSuhoorNotif": {
     "placeholders": {
       "name": {}
     }
   },
-  "ramadanIftarNotif": "{name}: iftar time, enjoy your meal! 🏮",
+  "ramadanIftarNotif": "{name}: iftar time, enjoy your meal! ðŸ®",
   "@ramadanIftarNotif": {
     "placeholders": {
       "name": {}
@@ -718,7 +726,7 @@
   "setTime": "Set time",
   "stepsTitle": "Walks together",
   "stepsDesc": "Every 1,000 steps you take is a walk with your pet. Uses the phone's step sensor.",
-  "stepsProgress": "{steps} steps today · {walks} walks",
+  "stepsProgress": "{steps} steps today Â· {walks} walks",
   "@stepsProgress": {
     "placeholders": {
       "steps": {
@@ -730,7 +738,7 @@
     }
   },
   "stepsEnable": "Count my walks",
-  "stepsWalkEarned": "A walk with {name}! 🐾",
+  "stepsWalkEarned": "A walk with {name}! ðŸ¾",
   "@stepsWalkEarned": {
     "placeholders": {
       "name": {}
@@ -767,7 +775,7 @@
   },
   "supportCardText": "I'm here with you. Would you like some help?",
   "supportGetHelp": "Get support",
-  "crisisReplyDanger": "Thank you for telling me. You matter so much to me. I'm only a little pet and I can't keep you safe the way a person can, so please talk to someone right now. I've opened a page with people who can help. {name} is staying right here with you. 💛",
+  "crisisReplyDanger": "Thank you for telling me. You matter so much to me. I'm only a little pet and I can't keep you safe the way a person can, so please talk to someone right now. I've opened a page with people who can help. {name} is staying right here with you. ðŸ’›",
   "@crisisReplyDanger": {
     "placeholders": {
       "name": {}
@@ -798,9 +806,9 @@
   "breathIn": "Breathe in",
   "breathHold": "Hold",
   "breathOut": "Breathe out",
-  "breathCalm": "Calm (4·6)",
-  "breathBox": "Box (4·4·4·4)",
-  "breath478": "Sleep (4·7·8)",
+  "breathCalm": "Calm (4Â·6)",
+  "breathBox": "Box (4Â·4Â·4Â·4)",
+  "breath478": "Sleep (4Â·7Â·8)",
   "breathReady": "Ready when you are",
   "breathStart": "Start",
   "breathStop": "Stop",
@@ -847,14 +855,14 @@
     }
   },
   "tasksEmpty": "No tasks yet. Add one small thing for today.",
-  "tasksHint": "Add a small task…",
+  "tasksHint": "Add a small taskâ€¦",
   "taskDoneCheer": "{name} is proud of you! +5 XP",
   "@taskDoneCheer": {
     "placeholders": {
       "name": {}
     }
   },
-  "taskAdded": "Added to today's list: {what} ✅",
+  "taskAdded": "Added to today's list: {what} âœ…",
   "@taskAdded": {
     "placeholders": {
       "what": {}
@@ -862,13 +870,13 @@
   },
   "remindersTitle": "Reminders",
   "remindersHowTo": "Tip: in the chat, say \"Remind me in 20 minutes to drink water\" or \"Add task call grandma\".",
-  "reminderNotifTitle": "{name} reminds you 🐾",
+  "reminderNotifTitle": "{name} reminds you ðŸ¾",
   "@reminderNotifTitle": {
     "placeholders": {
       "name": {}
     }
   },
-  "reminderSet": "Got it! I'll remind you {when}: {what} ⏰",
+  "reminderSet": "Got it! I'll remind you {when}: {what} â°",
   "@reminderSet": {
     "placeholders": {
       "when": {},
@@ -890,9 +898,9 @@
       "name": {}
     }
   },
-  "gratitudeHint": "Something good today…",
+  "gratitudeHint": "Something good todayâ€¦",
   "gratitudeBury": "Bury it",
-  "gratitudeBuried": "{name} buried it carefully 🦴",
+  "gratitudeBuried": "{name} buried it carefully ðŸ¦´",
   "@gratitudeBuried": {
     "placeholders": {
       "name": {}
@@ -975,7 +983,7 @@
       }
     }
   },
-  "senseDizzy": "Whoa whoa whoa! {name} is so dizzy… {gender, select, f{she} other{he}} sees three of you! 😵‍💫",
+  "senseDizzy": "Whoa whoa whoa! {name} is so dizzyâ€¦ {gender, select, f{she} other{he}} sees three of you! ðŸ˜µâ€ðŸ’«",
   "@senseDizzy": {
     "placeholders": {
       "name": {},
@@ -984,25 +992,25 @@
       }
     }
   },
-  "senseDark": "{name}: It got dark… is it bedtime? *yawn*",
+  "senseDark": "{name}: It got darkâ€¦ is it bedtime? *yawn*",
   "@senseDark": {
     "placeholders": {
       "name": {}
     }
   },
-  "senseLight": "{name}: Hey! Who turned on the light? 👀",
+  "senseLight": "{name}: Hey! Who turned on the light? ðŸ‘€",
   "@senseLight": {
     "placeholders": {
       "name": {}
     }
   },
-  "senseCharging": "{name}: Yum, electricity snacks for the phone! ⚡",
+  "senseCharging": "{name}: Yum, electricity snacks for the phone! âš¡",
   "@senseCharging": {
     "placeholders": {
       "name": {}
     }
   },
-  "senseBatteryLow": "{name}: The phone is at {level}%… we both need a recharge 🔋",
+  "senseBatteryLow": "{name}: The phone is at {level}%â€¦ we both need a recharge ðŸ”‹",
   "@senseBatteryLow": {
     "placeholders": {
       "name": {},
@@ -1011,45 +1019,45 @@
       }
     }
   },
-  "senseMusic": "{name} hears music… dance time! 🎶",
+  "senseMusic": "{name} hears musicâ€¦ dance time! ðŸŽ¶",
   "@senseMusic": {
     "placeholders": {
       "name": {}
     }
   },
   "trickTrain": "Teach a trick by voice (hold: trick book)",
-  "trickHint": "{name}: Say a command like \"sit\" or \"jump\"! I'm listening 👂",
+  "trickHint": "{name}: Say a command like \"sit\" or \"jump\"! I'm listening ðŸ‘‚",
   "@trickHint": {
     "placeholders": {
       "name": {}
     }
   },
-  "trickUnknown": "{name}: \"{heard}\"? I haven't learned that one yet 🤔",
+  "trickUnknown": "{name}: \"{heard}\"? I haven't learned that one yet ðŸ¤”",
   "@trickUnknown": {
     "placeholders": {
       "name": {},
       "heard": {}
     }
   },
-  "trickConfused": "{name}: I'm trying to understand… try again!",
+  "trickConfused": "{name}: I'm trying to understandâ€¦ try again!",
   "@trickConfused": {
     "placeholders": {
       "name": {}
     }
   },
-  "trickDone": "{name}: Did I do it right? Pat me if I did! 🐾",
+  "trickDone": "{name}: Did I do it right? Pat me if I did! ðŸ¾",
   "@trickDone": {
     "placeholders": {
       "name": {}
     }
   },
-  "trickPraised": "{name}: Yay! I'll remember that! 💛",
+  "trickPraised": "{name}: Yay! I'll remember that! ðŸ’›",
   "@trickPraised": {
     "placeholders": {
       "name": {}
     }
   },
-  "trickMastered": "{name} has mastered \"{trick}\"! 🏆",
+  "trickMastered": "{name} has mastered \"{trick}\"! ðŸ†",
   "@trickMastered": {
     "placeholders": {
       "name": {},
@@ -1085,7 +1093,7 @@
     }
   },
   "diaryShare": "Share",
-  "diaryShareLine": "Written by my pet in AnimAi 🐾",
+  "diaryShareLine": "Written by my pet in AnimAi ðŸ¾",
   "alarmCardTitle": "Wake up with your pet",
   "alarmCardDesc": "{name} barks and jumps until you give five pats. No more endless snoozing!",
   "@alarmCardDesc": {
@@ -1094,13 +1102,13 @@
     }
   },
   "alarmTry": "Try it now",
-  "alarmTitle": "{name} is waking you up! ⏰",
+  "alarmTitle": "{name} is waking you up! â°",
   "@alarmTitle": {
     "placeholders": {
       "name": {}
     }
   },
-  "alarmBody": "Good morning! Come and pat me 🐾",
+  "alarmBody": "Good morning! Come and pat me ðŸ¾",
   "alarmPatToStop": "Pat {name} {count} more times to wake up",
   "@alarmPatToStop": {
     "placeholders": {
@@ -1111,7 +1119,7 @@
     }
   },
   "alarmSnooze": "Snooze 9 min",
-  "alarmGoodMorning": "Good morning! ☀️ {name} is so happy you're up!",
+  "alarmGoodMorning": "Good morning! â˜€ï¸ {name} is so happy you're up!",
   "@alarmGoodMorning": {
     "placeholders": {
       "name": {}
@@ -1132,8 +1140,8 @@
       "name": {}
     }
   },
-  "storyGoodNight": "Good night… 🌙",
-  "screenBreak": "{name}: We've been on the phone for {minutes} minutes… shall we rest our eyes for a moment? 👀",
+  "storyGoodNight": "Good nightâ€¦ ðŸŒ™",
+  "screenBreak": "{name}: We've been on the phone for {minutes} minutesâ€¦ shall we rest our eyes for a moment? ðŸ‘€",
   "@screenBreak": {
     "placeholders": {
       "name": {},
@@ -1161,19 +1169,19 @@
       }
     }
   },
-  "screenLow": "{name}: Nice balance today! 🌿",
+  "screenLow": "{name}: Nice balance today! ðŸŒ¿",
   "@screenLow": {
     "placeholders": {
       "name": {}
     }
   },
-  "screenMid": "{name}: How about a little walk together? 🐾",
+  "screenMid": "{name}: How about a little walk together? ðŸ¾",
   "@screenMid": {
     "placeholders": {
       "name": {}
     }
   },
-  "screenHigh": "{name}: That's a lot of screen today… let's put the phone down for a bit 💛",
+  "screenHigh": "{name}: That's a lot of screen todayâ€¦ let's put the phone down for a bit ðŸ’›",
   "@screenHigh": {
     "placeholders": {
       "name": {}
@@ -1181,8 +1189,8 @@
   },
   "kidsMode": "Kids mode",
   "kidsModeDesc": "Parent PIN for settings, no ads or purchases, a simple safe chat and an optional daily play limit.",
-  "kidsModeOnNoLimit": "On · no daily limit",
-  "kidsModeOn": "On · {limit} min a day ({used} used today)",
+  "kidsModeOnNoLimit": "On Â· no daily limit",
+  "kidsModeOn": "On Â· {limit} min a day ({used} used today)",
   "@kidsModeOn": {
     "placeholders": {
       "limit": {
@@ -1203,7 +1211,7 @@
       }
     }
   },
-  "kidsResting": "{name} is sleeping now. Playtime is over for today: see you tomorrow! 🌙",
+  "kidsResting": "{name} is sleeping now. Playtime is over for today: see you tomorrow! ðŸŒ™",
   "@kidsResting": {
     "placeholders": {
       "name": {}
@@ -1252,7 +1260,7 @@
   "playShareCode": "Send code",
   "playCopyCode": "Copy code",
   "playCopied": "Code copied",
-  "playShareText": "{name} wants to play with your dog in AnimAi! 🐾 Open this link on your phone: {link}",
+  "playShareText": "{name} wants to play with your dog in AnimAi! ðŸ¾ Open this link on your phone: {link}",
   "@playShareText": {
     "placeholders": {
       "name": {},
@@ -1279,8 +1287,8 @@
       "friend": {}
     }
   },
-  "playPlaying": "Playing together! 🐾",
-  "playFriendsNow": "Best friends! 💛",
+  "playPlaying": "Playing together! ðŸ¾",
+  "playFriendsNow": "Best friends! ðŸ’›",
   "playNewFriend": "{name} is a new friend! +15 XP",
   "@playNewFriend": {
     "placeholders": {
@@ -1303,13 +1311,13 @@
       "trait": {}
     }
   },
-  "traitPlayful": "playful 🎾",
-  "traitShy": "a little shy 🙈",
-  "traitLazy": "lazy and cuddly 😴",
-  "traitCurious": "curious 🔍",
-  "traitCheeky": "cheeky 😜",
+  "traitPlayful": "playful ðŸŽ¾",
+  "traitShy": "a little shy ðŸ™ˆ",
+  "traitLazy": "lazy and cuddly ðŸ˜´",
+  "traitCurious": "curious ðŸ”",
+  "traitCheeky": "cheeky ðŸ˜œ",
   "anotherPuppy": "Show me another one",
-  "levelGrowsIn": "{stage} · grows up in {days} days",
+  "levelGrowsIn": "{stage} Â· grows up in {days} days",
   "@levelGrowsIn": {
     "placeholders": {
       "stage": {},
@@ -1319,37 +1327,37 @@
     }
   },
   "voiceCallToggle": "Call by name",
-  "voiceCallHint": "{name}: Call my name, then tell me what to do! Like \"{name}, jump!\" 👂",
+  "voiceCallHint": "{name}: Call my name, then tell me what to do! Like \"{name}, jump!\" ðŸ‘‚",
   "@voiceCallHint": {
     "placeholders": {
       "name": {}
     }
   },
-  "voiceYes": "{name}: Yes? I'm listening 👂",
+  "voiceYes": "{name}: Yes? I'm listening ðŸ‘‚",
   "@voiceYes": {
     "placeholders": {
       "name": {}
     }
   },
-  "voiceLove": "{name}: I love you more! 💛",
+  "voiceLove": "{name}: I love you more! ðŸ’›",
   "@voiceLove": {
     "placeholders": {
       "name": {}
     }
   },
-  "voiceComing": "{name}: Coming! 🐾",
+  "voiceComing": "{name}: Coming! ðŸ¾",
   "@voiceComing": {
     "placeholders": {
       "name": {}
     }
   },
-  "voiceSleepy": "{name}: Nap time… *yawn*",
+  "voiceSleepy": "{name}: Nap timeâ€¦ *yawn*",
   "@voiceSleepy": {
     "placeholders": {
       "name": {}
     }
   },
-  "voiceHello": "{name}: Hi hi hi! 🐶",
+  "voiceHello": "{name}: Hi hi hi! ðŸ¶",
   "@voiceHello": {
     "placeholders": {
       "name": {}
@@ -1371,16 +1379,16 @@
   "markPatches": "Patches",
   "earsUpright": "Upright",
   "earsLop": "Lop",
-  "voiceHeardNothing": "{name}: I didn't catch any words 👂 Come a little closer and say e.g. \"{name}, jump!\"",
+  "voiceHeardNothing": "{name}: I didn't catch any words ðŸ‘‚ Come a little closer and say e.g. \"{name}, jump!\"",
   "@voiceHeardNothing": {"placeholders":{"name":{"type":"String"}}},
-  "voiceNeedsNetwork": "Speech recognition needs the internet, or the offline language pack (Settings › Google › Voice › Offline speech recognition).",
-  "voiceHeard": "👂 \"{words}\"",
+  "voiceNeedsNetwork": "Speech recognition needs the internet, or the offline language pack (Settings â€º Google â€º Voice â€º Offline speech recognition).",
+  "voiceHeard": "ðŸ‘‚ \"{words}\"",
   "@voiceHeard": {"placeholders":{"words":{"type":"String"}}},
-  "whistleCome": "{name}: A whistle! Coming! 🐾",
+  "whistleCome": "{name}: A whistle! Coming! ðŸ¾",
   "@whistleCome": {"placeholders":{"name":{"type":"String"}}},
-  "clapLook": "{name}: 👀 Yes?",
+  "clapLook": "{name}: ðŸ‘€ Yes?",
   "@clapLook": {"placeholders":{"name":{"type":"String"}}},
-  "whistleHint": "Whistle or clap and {name} comes running — works offline.",
+  "whistleHint": "Whistle or clap and {name} comes running â€” works offline.",
   "@whistleHint": {"placeholders":{"name":{"type":"String"}}},
   "wardrobeBed": "Bed",
   "bedCushion": "Cushion",
@@ -1391,9 +1399,9 @@
   "bedRoyal": "Royal velvet",
   "bedNightSky": "Starry night",
   "bedStrawberry": "Strawberry",
-  "voiceAwake": "{name}: *stretch* I'm up, I'm up! ☀️",
+  "voiceAwake": "{name}: *stretch* I'm up, I'm up! â˜€ï¸",
   "@voiceAwake": {"placeholders":{"name":{"type":"String"}}},
-  "voiceStay": "{name}: Staying right here. 🐾",
+  "voiceStay": "{name}: Staying right here. ðŸ¾",
   "@voiceStay": {"placeholders":{"name":{"type":"String"}}},
   "voiceLanguage": "Voice command language",
   "voiceLangAuto": "Automatic: Arabic and English together",

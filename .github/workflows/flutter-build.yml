@@ -1,4 +1,4 @@
-name: Flutter Android builds
+﻿name: Flutter Android builds
 
 on:
   push:
@@ -20,6 +20,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Java 17
+        # The runner image now ships Java 25, which Gradle 8.14 and AGP 8.11
+        # cannot parse ("Unsupported class file major version 69"). The app
+        # already targets Java 17 in android/app/build.gradle, so pin the JDK
+        # rather than chasing a Gradle major Flutter has not adopted.
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -36,8 +46,37 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
+      - name: Check formatting
+        # Advisory for now: the tree was never `dart format`ed, so a hard gate
+        # would fail on ~90 untouched files and block every real change. Run
+        # `dart format lib test` once, commit that alone, then drop
+        # continue-on-error to turn this into a real gate.
+        continue-on-error: true
+        run: dart format --output=none --set-exit-if-changed lib test
+
       - name: Test
-        run: flutter test -j 1 --exclude-tags preview
+        # Coverage is collected so the gate below has something to read.
+        run: flutter test -j 1 --exclude-tags preview --coverage
+
+      - name: Coverage gate
+        # A floor, not a target: it stops the number sliding backwards while
+        # the suite grows. Raise it as tests land; never lower it to go green.
+        run: |
+          set -euo pipefail
+          pct=$(awk -F: '/^LF:/{lf+=$2} /^LH:/{lh+=$2} END{if(lf>0) printf "%.1f", lh*100/lf; else print "0"}' coverage/lcov.info)
+          echo "Line coverage: ${pct}%"
+          floor=20
+          if awk -v p="$pct" -v f="$floor" 'BEGIN{exit !(p<f)}'; then
+            echo "::error::Coverage ${pct}% is below the ${floor}% floor."
+            exit 1
+          fi
+
+      - name: Scan dependencies for known vulnerabilities
+        uses: google/osv-scanner-action/osv-scanner-action@v1.9.0
+        continue-on-error: true
+        with:
+          scan-args: |-
+            --lockfile=pubspec.lock
 
       - name: Render dog previews
         if: always()
@@ -81,6 +120,16 @@ jobs:
           sudo docker image prune --all --force >/dev/null 2>&1 || true
           df -h /
 
+      - name: Set up Java 17
+        # The runner image now ships Java 25, which Gradle 8.14 and AGP 8.11
+        # cannot parse ("Unsupported class file major version 69"). The app
+        # already targets Java 17 in android/app/build.gradle, so pin the JDK
+        # rather than chasing a Gradle major Flutter has not adopted.
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -112,12 +161,12 @@ jobs:
           apk=build/app/outputs/flutter-apk/app-debug.apk
           if gh release view ci-debug-latest >/dev/null 2>&1; then
             gh release upload ci-debug-latest "$apk" --clobber
-            gh release edit ci-debug-latest --notes "Debug APK from ${RAFIQ_SOURCE_SHA::7} — CI run $GITHUB_RUN_ID."
+            gh release edit ci-debug-latest --notes "Debug APK from ${RAFIQ_SOURCE_SHA::7} â€” CI run $GITHUB_RUN_ID."
           else
             gh release create ci-debug-latest "$apk" \
               --prerelease \
               --title "Rafiq debug APK (latest CI build)" \
-              --notes "Debug APK from ${RAFIQ_SOURCE_SHA::7} — CI run $GITHUB_RUN_ID." \
+              --notes "Debug APK from ${RAFIQ_SOURCE_SHA::7} â€” CI run $GITHUB_RUN_ID." \
               --target "$RAFIQ_SOURCE_SHA"
           fi
 
@@ -149,6 +198,16 @@ jobs:
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/local/lib/node_modules /opt/hostedtoolcache/CodeQL
           sudo docker image prune --all --force >/dev/null 2>&1 || true
           df -h /
+
+      - name: Set up Java 17
+        # The runner image now ships Java 25, which Gradle 8.14 and AGP 8.11
+        # cannot parse ("Unsupported class file major version 69"). The app
+        # already targets Java 17 in android/app/build.gradle, so pin the JDK
+        # rather than chasing a Gradle major Flutter has not adopted.
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -216,11 +275,11 @@ jobs:
           aab=build/app/outputs/bundle/release/app-release.aab
           if gh release view release-latest >/dev/null 2>&1; then
             gh release upload release-latest "$apk" "$aab" --clobber
-            gh release edit release-latest --notes "Signed release from ${RAFIQ_SOURCE_SHA::7} — CI run $GITHUB_RUN_ID. The AAB is the file Play accepts."
+            gh release edit release-latest --notes "Signed release from ${RAFIQ_SOURCE_SHA::7} â€” CI run $GITHUB_RUN_ID. The AAB is the file Play accepts."
           else
             gh release create release-latest "$apk" "$aab" \
               --prerelease \
               --title "Rafiq signed release (latest CI build)" \
-              --notes "Signed release from ${RAFIQ_SOURCE_SHA::7} — CI run $GITHUB_RUN_ID. The AAB is the file Play accepts." \
+              --notes "Signed release from ${RAFIQ_SOURCE_SHA::7} â€” CI run $GITHUB_RUN_ID. The AAB is the file Play accepts." \
               --target "$RAFIQ_SOURCE_SHA"
           fi

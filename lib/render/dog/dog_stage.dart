@@ -38,6 +38,7 @@ class DogStage extends StatefulWidget {
     this.onTouch,
     this.active = true,
     this.look = DogLook.classic,
+    this.semanticLabel = 'Your pet',
   });
 
   /// Coat, marks, ears and outfit.
@@ -62,6 +63,10 @@ class DogStage extends StatefulWidget {
   final void Function(double dt)? onTick;
   final DogCueHandler? onCue;
   final VoidCallback? onTapPet;
+
+  /// What a screen reader announces for the drawn pet. The animal is a
+  /// CustomPaint, so without this the whole viewport is an unlabelled box.
+  final String semanticLabel;
 
   /// The user stroked the pet (rate-limited by the receiver).
   final VoidCallback? onStroke;
@@ -201,7 +206,16 @@ class DogStageState extends State<DogStage>
         _viewport = Size(constraints.maxWidth, constraints.maxHeight);
         return PetHitRegion(
           region: widget.hitRegion,
-          child: Listener(
+          // The pet is drawn, not built from widgets, so a screen reader sees
+          // an empty box where the animal is. This label is what makes the
+          // whole app reachable without sight: it names the pet, says what it
+          // is doing, and offers the one gesture that matters.
+          child: Semantics(
+            label: widget.semanticLabel,
+            button: true,
+            onTap: widget.onTapPet,
+            excludeSemantics: true,
+            child: Listener(
             onPointerDown: (_) => widget.onTouch?.call(),
             child: GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -256,6 +270,7 @@ class DogStageState extends State<DogStage>
                 child: const SizedBox.expand(),
               ),
             ),
+          ),
           ),
           ),
         );

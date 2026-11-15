@@ -9,6 +9,7 @@ import 'chat_memory.dart';
 import 'joke_book.dart';
 import 'learning_profile.dart';
 import 'local_chat_service.dart';
+import 'pet_action.dart';
 import 'riddle_game.dart';
 
 /// Lightweight on-device pet intelligence.
@@ -144,6 +145,24 @@ class AIService {
   }
 
   Future<void> cancelChat() => _localChat.cancelGeneration();
+
+  /// Whether the person's message is a request to do something, and if so
+  /// what. Returns null for ordinary conversation, for a model that is not
+  /// installed, and for any action that fails validation.
+  Future<PetAction?> detectAction({
+    required PetState pet,
+    required String text,
+    String? userLanguage,
+    bool preferGpu = false,
+  }) {
+    return _localChat.detectAction(
+      pet: pet,
+      text: text,
+      memory: memory,
+      userLanguage: userLanguage,
+      preferGpu: preferGpu,
+    );
+  }
 
   /// Called after a model is installed, removed or the backend changes.
   Future<void> modelChanged() => _localChat.invalidate();
