@@ -1,4 +1,4 @@
-﻿import 'chat_memory.dart';
+import 'chat_memory.dart';
 import 'joke_book.dart';
 
 /// One remembered line, scored against a query.
@@ -28,9 +28,9 @@ class RecallHit {
 /// The previous implementation compared whole messages with a Jaccard overlap
 /// over every word. That fails in the two cases that matter most:
 ///
-/// - **Arabic attaches its particles.** "Ø£Ù†Ø§ Ù…ØªØ¶Ø§ÙŠÙ‚ Ù…Ù† Ø§Ù„Ø´ØºÙ„" and "Ù…Ø¯ÙŠØ±ÙŠ Ø¶ØºØ·
-///   Ø¹Ù„ÙŠÙ‘ ÙÙŠ Ø§Ù„Ø¹Ù…Ù„" share no word, because one says Ø§Ù„Ø´ØºÙ„ and the other
-///   Ø§Ù„Ø¹Ù…Ù„, and both carry prefixes that make even identical stems differ.
+/// - **Arabic attaches its particles.** "أنا متضايق من الشغل" and "مديري ضغط
+///   عليّ في العمل" share no word, because one says الشغل and the other
+///   العمل, and both carry prefixes that make even identical stems differ.
 /// - **Short messages drown.** A three-word question compared against a
 ///   twenty-word message scores near zero even when it is exactly on topic,
 ///   because the denominator is the union of both vocabularies.
@@ -41,42 +41,40 @@ class RecallHit {
 /// question can score high against a long message.
 ///
 /// It is still lexical, not semantic. A real embedding model would find
-/// "Ù…ØªØ¶Ø§ÙŠÙ‚" related to "Ø¶ØºØ·" where this cannot. The seam for that is
+/// "متضايق" related to "ضغط" where this cannot. The seam for that is
 /// [Scorer]: an embedding-backed scorer implements the same interface and
 /// the ranking code below does not change.
 class ChatRecall {
   ChatRecall._();
 
-  /// Arabic proclitics, longest first so "Ø¨Ø§Ù„" is tried before "Ø¨".
+  /// Arabic proclitics, longest first so "بال" is tried before "ب".
   static const List<String> _proclitics = <String>[
-    'ÙˆØ§Ù„',
-    'Ø¨Ø§Ù„',
-    'ÙƒØ§Ù„',
-    'ÙØ§Ù„',
-    'Ù„Ù„',
-    'Ø§Ù„',
-    'Ùˆ',
-    'Ù',
-    'Ø¨',
-    'Ùƒ',
-    'Ù„',
+    'وال',
+    'بال',
+    'كال',
+    'فال',
+    'لل',
+    'ال',
+    'و',
+    'ف',
+    'ب',
+    'ك',
+    'ل',
   ];
 
   /// Words that carry no topical signal. Kept short: an aggressive stop list
   /// hurts more than it helps on short messages.
   static const Set<String> _stopWords = <String>{
-    // English
     'the', 'a', 'an', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be',
     'been', 'to', 'of', 'in', 'on', 'at', 'for', 'with', 'i', 'you', 'it',
     'this', 'that', 'my', 'me', 'we', 'they', 'he', 'she', 'do', 'does',
-    'did', 'have', 'has', 'had', 'not', 'no', 'yes', 'so', 'if', 'then',
-    // Arabic (normalised forms, see JokeBook.normalize)
-    'ÙÙŠ', 'Ù…Ù†', 'Ø¹Ù„ÙŠ', 'Ø¹Ù„Ù‰', 'Ø§Ù„ÙŠ', 'Ø§Ù†', 'Ø§Ù†Ø§', 'Ù‡Ùˆ', 'Ù‡ÙŠ', 'Ù‡Ø°Ø§', 'Ù‡Ø°Ù‡',
-    'Ø°Ù„Ùƒ', 'Ø§Ù„ØªÙŠ', 'Ø§Ù„Ø°ÙŠ', 'Ù…Ø§', 'Ù„Ø§', 'Ù†Ø¹Ù…', 'Ùˆ', 'Ø§Ùˆ', 'Ø«Ù…', 'Ù‚Ø¯', 'ÙƒØ§Ù†',
-    'ÙƒØ§Ù†Øª', 'ÙŠÙƒÙˆÙ†', 'Ù…Ø¹', 'Ø¹Ù†', 'Ø§Ù„ÙŠ', 'ÙƒÙ„', 'Ø¨Ø¹Ø¶', 'Ù‡Ù†Ø§', 'Ù‡Ù†Ø§Ùƒ',
+    'did', 'have', 'has', 'had', 'not', 'no', 'yes', 'so', 'if', 'then', 'في',
+    'من', 'علي', 'على', 'الي', 'ان', 'انا', 'هو', 'هي', 'هذا', 'هذه', 'ذلك',
+    'التي', 'الذي', 'ما', 'لا', 'نعم', 'و', 'او', 'ثم', 'قد', 'كان', 'كانت',
+    'يكون', 'مع', 'عن', 'كل', 'بعض', 'هنا', 'هناك',
   };
 
-  /// Strips a leading proclitic so "Ø§Ù„Ø´ØºÙ„" and "Ø´ØºÙ„" compare equal.
+  /// Strips a leading proclitic so "الشغل" and "شغل" compare equal.
   static String _stripProclitic(String word) {
     for (final prefix in _proclitics) {
       if (word.length > prefix.length + 1 && word.startsWith(prefix)) {
