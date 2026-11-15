@@ -88,18 +88,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RAFIQ_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
+          set -euo pipefail
           shopt -s nullglob
           files=(build/dog_preview/*.png)
           if [ ${#files[@]} -eq 0 ]; then echo "no previews"; exit 0; fi
-          if gh release view ci-dog-preview >/dev/null 2>&1; then
-            gh release upload ci-dog-preview "${files[@]}" --clobber
-          else
-            gh release create ci-dog-preview "${files[@]}" \
+          # The release may exist without being usable: a previous run can
+          # have created the tag and then failed to attach every asset, which
+          # leaves `gh release view` succeeding while `upload` collides on a
+          # name. Create-if-missing, then always upload with --clobber, and
+          # treat a missing release as the only case that needs creation.
+          if ! gh release view ci-dog-preview >/dev/null 2>&1; then
+            gh release create ci-dog-preview \
               --prerelease \
               --title "Dog preview renders (latest CI)" \
               --notes "Rendered from ${RAFIQ_SOURCE_SHA::7}." \
-              --target "$RAFIQ_SOURCE_SHA"
+              --target "$RAFIQ_SOURCE_SHA" || true
           fi
+          # Delete any asset of the same name first: --clobber alone does not
+          # cover an asset left over from an interrupted upload.
+          for f in "${files[@]}"; do
+            gh release delete-asset ci-dog-preview "$(basename "$f")" --yes >/dev/null 2>&1 || true
+          done
+          gh release upload ci-dog-preview "${files[@]}" --clobber
 
   build-debug:
     name: Build debug APK
