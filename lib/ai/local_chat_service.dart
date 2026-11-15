@@ -56,6 +56,27 @@ class LocalChatService {
   bool get isModelAvailable => _modelAvailable;
   bool get isGenerating => _generating;
 
+  /// The action menu handed to the model on every session.
+  ///
+  /// Built once from [PetAction.schemas] so the declarations the model sees
+  /// and the parser that validates its answer cannot drift apart.
+  static final List<Tool> _tools = PetAction.schemas.entries
+      .map((entry) => Tool(
+            name: entry.key,
+            description: _toolDescriptions[entry.key] ?? entry.key,
+            parameters: entry.value,
+          ))
+      .toList(growable: false);
+
+  static const Map<String, String> _toolDescriptions = {
+    'add_reminder': 'Set a reminder that rings later.',
+    'add_task': 'Add something to the person\'s task list.',
+    'log_mood': 'Record how the person says they feel.',
+    'start_breathing': 'Start a guided breathing session.',
+    'remember_fact': 'Store a lasting fact about the person.',
+    'change_behavior': 'Do something physical right now.',
+  };
+
   /// True when a model is installed and selected, whether or not a session
   /// is open yet.
   bool get hasActiveModel => FlutterGemma.activeModelSpec != null;
