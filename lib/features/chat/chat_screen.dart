@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -268,8 +268,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
     // The model gets first refusal on acting, because it reads phrasing the
     // rule-based parser cannot ("remind me after my meeting"). A null answer
-    // â€” no model installed, ordinary conversation, or an action that failed
-    // validation â€” falls through to the parser below, which is unchanged.
+    // - no model installed, ordinary conversation, or an action that failed
+    // validation - falls through to the parser below, which is unchanged.
     if (await _handleModelAction(text, name)) return true;
     final command = AssistantParser.parse(text, DateTime.now());
     switch (command) {

@@ -1,4 +1,4 @@
-﻿import 'chat_language.dart';
+import 'chat_language.dart';
 import 'recommended_models.dart';
 
 /// What a piece of work needs from a model.
@@ -24,8 +24,8 @@ enum TaskKind {
 /// Chooses which capability a task should run on, without holding two models
 /// in memory at once.
 ///
-/// The obvious design â€” keep a small model resident and load a large one on
-/// demand â€” is the one the engine's own documentation warns against: each
+/// The obvious design - keep a small model resident and load a large one on
+/// demand - is the one the engine's own documentation warns against: each
 /// concurrent session holds 100-500MB of context, and on a phone with a 1.2B
 /// model resident a second session is an OOM, not a speed-up. So this router
 /// does not multiplex sessions. It decides *which single model* a task
@@ -94,7 +94,7 @@ class ModelRouter {
     if (trimmed.isEmpty) return TaskKind.quick;
     final lower = trimmed.toLowerCase();
     const longFormMarkers = <String>[
-      'Ø§ÙƒØªØ¨', 'Ø§ÙƒØªØ¨ÙŠ', 'Ù‚ØµØ©', 'حكاية', 'ÙŠÙˆÙ…ÙŠØ§Øª', 'Ù„Ø®Øµ', 'Ù…Ù„Ø®Øµ',
+      'اكتب', 'اكتبي', 'قصة', 'حكاية', 'يوميات', 'لخص', 'ملخص',
       'write', 'story', 'diary', 'summarize', 'summary', 'essay',
     ];
     if (longFormMarkers.any(lower.contains)) return TaskKind.longForm;

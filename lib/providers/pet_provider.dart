@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
@@ -379,7 +379,7 @@ class PetNotifier extends StateNotifier<PetState?> {
     )));
   }
 
-  /// Applies a real-life habit to the pet (the user drank water, walkedâ€¦).
+  /// Applies a real-life habit to the pet (the user drank water, walked...).
   /// Kept here so the shared habits always go through the same save path.
   void applyHabit(void Function(PetState pet) change) {
     final pet = state;

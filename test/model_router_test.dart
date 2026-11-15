@@ -1,4 +1,4 @@
-﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:rafiq/ai/chat_language.dart';
 import 'package:rafiq/ai/model_router.dart';
 import 'package:rafiq/ai/recommended_models.dart';
@@ -105,19 +105,19 @@ void main() {
     });
 
     test('a short line is quick', () {
-      expect(ModelRouter.classifyMessage('Ù…Ø±Ø­Ø¨Ø§'), TaskKind.quick);
+      expect(ModelRouter.classifyMessage('مرحبا'), TaskKind.quick);
       expect(ModelRouter.classifyMessage('hi'), TaskKind.quick);
     });
 
     test('a long-form marker wins over length', () {
-      expect(ModelRouter.classifyMessage('Ø§ÙƒØªØ¨ Ù„ÙŠ Ù‚ØµØ©'), TaskKind.longForm);
+      expect(ModelRouter.classifyMessage('اكتب لي قصة'), TaskKind.longForm);
       expect(ModelRouter.classifyMessage('write me a story'), TaskKind.longForm);
-      expect(ModelRouter.classifyMessage('Ù„Ø®Øµ ÙŠÙˆÙ…ÙŠ'), TaskKind.longForm);
+      expect(ModelRouter.classifyMessage('لخص يومي'), TaskKind.longForm);
     });
 
     test('a long message with no marker is conversation', () {
-      final long = 'Ø£Ù†Ø§ Ø£Ø´Ø¹Ø± Ø¨Ø§Ù„ØªÙˆØªØ± Ø§Ù„Ø´Ø¯ÙŠØ¯ Ø§Ù„ÙŠÙˆÙ… Ù„Ø£Ù† Ø§Ù„Ø¹Ù…Ù„ ÙƒØ§Ù† ØµØ¹Ø¨Ø§Ù‹ Ø¬Ø¯Ø§Ù‹ '
-          'ÙˆÙ„Ù… Ø£Ù†Ù… Ø¬ÙŠØ¯Ø§Ù‹ ÙˆÙ„Ø§ Ø£Ø¹Ø±Ù Ù…Ø§Ø°Ø§ Ø£ÙØ¹Ù„';
+      final long = 'أنا أشعر بالتوتر الشديد اليوم لأن العمل كان صعباً جداً '
+          'ولم أنم جيداً ولا أعرف ماذا أفعل';
       expect(ModelRouter.classifyMessage(long), TaskKind.conversation);
     });
 
@@ -125,9 +125,9 @@ void main() {
       for (final text in <String>[
         '',
         'hi',
-        'Ø§ÙƒØªØ¨ Ù‚ØµØ©',
+        'اكتب قصة',
         'a' * 200,
-        'ÙƒÙŠÙ Ø­Ø§Ù„ÙƒØŸ',
+        'كيف حالك؟',
       ]) {
         expect(TaskKind.values, contains(ModelRouter.classifyMessage(text)));
       }
@@ -137,7 +137,7 @@ void main() {
   group('languageFor', () {
     test('detects Arabic from the message', () {
       expect(
-        ModelRouter.languageFor('ÙƒÙŠÙ Ø­Ø§Ù„Ùƒ'),
+        ModelRouter.languageFor('كيف حالك'),
         ChatLanguage.arabic,
       );
     });
