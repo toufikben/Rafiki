@@ -7,6 +7,8 @@ import '../core/utils/diag_log.dart';
 import 'chat_fallback_policy.dart';
 import 'chat_language.dart';
 import 'chat_memory.dart';
+import 'pet_action.dart';
+import 'recommended_models.dart';
 import 'reply_guard.dart';
 
 /// On-device chat adapter backed by a small LiteRT-LM model when installed.

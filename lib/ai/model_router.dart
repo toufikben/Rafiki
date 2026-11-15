@@ -84,21 +84,6 @@ class ModelRouter {
   static ModelRecommendation _largest(List<ModelRecommendation> models) =>
       models.reduce((a, b) => a.sizeBytes >= b.sizeBytes ? a : b);
 
-  /// Whether moving from [current] to [next] is worth the reload.
-  ///
-  /// A swap costs a model load (seconds) and a context rebuild, so it is only
-  /// worth it when the target is meaningfully different in the direction the
-  /// task cares about. Swapping between two models of the same tier would
-  /// spend the reload and gain nothing.
-  static bool worthSwapping({
-    required String? current,
-    required ModelRecommendation? next,
-  }) {
-    if (next == null) return false;
-    if (current == null) return true;
-    return current != next.id;
-  }
-
   /// Classifies a message by its shape, so the caller does not have to.
   ///
   /// Deliberately crude and cheap: this runs on every message and must never
@@ -135,3 +120,22 @@ class ModelRouter {
     return '${kind.name}: ${target.label} (${target.params})';
   }
 }
+
+/// Whether moving from [current] to [next] is worth the reload.
+///
+/// A swap costs a model load (seconds) and a context rebuild, so it is only
+/// worth it when the target is meaningfully different in the direction the
+/// task cares about. Swapping between two models of the same tier would
+/// spend the reload and gain nothing.
+///
+/// Free rather than a member: it depends on nothing in the router, and the
+/// caller that owns the loaded model is the one asking the question.
+bool worthSwapping({
+  required String? current,
+  required ModelRecommendation? next,
+}) {
+  if (next == null) return false;
+  if (current == null) return true;
+  return current != next.id;
+}
+

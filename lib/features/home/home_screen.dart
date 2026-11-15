@@ -24,6 +24,7 @@ import '../../render/dog/dog_stage.dart';
 import '../../render/pet_2d/pet_emotion.dart';
 import '../../render/pet_2d/pet_speech_bubble.dart';
 import '../../render/dog/dog_rig.dart';
+import '../../render/dog/dog_look.dart';
 import '../../services/ad_service.dart';
 import '../../services/audio_service.dart';
 import '../../providers/habits_provider.dart';
