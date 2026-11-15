@@ -1,5 +1,4 @@
 import 'chat_memory.dart';
-import 'joke_book.dart';
 
 /// How the user seems to feel, read from their words (never stored).
 enum UserMood { neutral, happy, sad, angry, tired, anxious }
@@ -194,28 +193,3 @@ class ChatGreeter {
   }
 }
 
-/// Finds older lines of conversation related to what the user just said, so
-/// the pet can say "you told me about that!" even after the session was
-/// rebuilt. Plain word overlap: cheap, offline and predictable.
-class ChatRecall {
-  ChatRecall._();
-
-  static List<ChatMessage> related(
-    ChatMemory memory,
-    String text, {
-    int skipRecent = 8,
-    int limit = 2,
-  }) {
-    final all = memory.messages;
-    if (all.length <= skipRecent) return const <ChatMessage>[];
-    final older = all.sublist(0, all.length - skipRecent);
-    final scored = <(double, ChatMessage)>[];
-    for (final m in older) {
-      if (!m.fromUser || m.text.length < 8) continue;
-      final s = JokeBook.similarity(m.text, text);
-      if (s >= 0.2) scored.add((s, m));
-    }
-    scored.sort((a, b) => b.$1.compareTo(a.$1));
-    return scored.take(limit).map((e) => e.$2).toList();
-  }
-}

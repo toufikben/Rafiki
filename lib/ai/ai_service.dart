@@ -4,6 +4,7 @@ import 'dart:math';
 import '../core/models/pet_state.dart';
 import '../l10n/app_localizations.dart';
 import 'chat_context.dart';
+import 'chat_recall.dart';
 import 'chat_language.dart';
 import 'chat_memory.dart';
 import 'joke_book.dart';

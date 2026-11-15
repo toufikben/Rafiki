@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rafiq/ai/chat_context.dart';
+import 'package:rafiq/ai/chat_recall.dart';
 import 'package:rafiq/ai/chat_memory.dart';
 import 'package:rafiq/ai/riddle_game.dart';
 
