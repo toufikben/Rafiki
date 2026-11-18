@@ -142,19 +142,10 @@ class ReplyGuard {
 
   /// True when Arabic letters outnumber Latin ones (digits, emoji and
   /// punctuation are neutral), so names like "Max" do not fail a reply.
-  static bool mostlyArabic(String text) {
-    var arabic = 0;
-    var latin = 0;
-    for (final rune in text.runes) {
-      if ((rune >= 0x0600 && rune <= 0x06ff) ||
-          (rune >= 0x0750 && rune <= 0x077f) ||
-          (rune >= 0x08a0 && rune <= 0x08ff)) {
-        arabic++;
-      } else if ((rune >= 0x41 && rune <= 0x5a) ||
-          (rune >= 0x61 && rune <= 0x7a)) {
-        latin++;
-      }
-    }
-    return arabic > latin;
-  }
+  ///
+  /// Delegates to the detector so the guard and the language decision can
+  /// never disagree: the first version counted the whole U+0600–U+06FF block,
+  /// which made "؟" an Arabic letter and let "Hello؟" pass as Arabic.
+  static bool mostlyArabic(String text) =>
+      ChatLanguageDetector.detect(text) == ChatLanguage.arabic;
 }
