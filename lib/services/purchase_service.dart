@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import '../config/release_config.dart';
+import 'entitlement_store.dart';
 
 /// The result of a purchase attempt, for the paywall to explain itself.
 enum PurchaseResult { started, unavailable, productMissing, failed }
@@ -15,6 +16,17 @@ enum PurchaseResult { started, unavailable, productMissing, failed }
 /// lifetime purchase stays, a lapsed or refunded subscription goes away at the
 /// next launch. There is no server, so this is the strongest check available
 /// offline.
+///
+/// **[isPremium] is the only authority in the app.** Before this, the pet
+/// carried a persisted `isPremium` field that the wardrobe accepted as proof of
+/// purchase, so a restored backup could unlock paid content with no
+/// transaction behind it. That field is now a display cache written *from*
+/// this service and never read as a grant.
+///
+/// The offline case is handled by [EntitlementStore], which caches the store's
+/// own last answer for [EntitlementStore.grace]. Without it, a paying customer
+/// would meet the paywall again at every cold start that happened before the
+/// billing client connected.
 class PurchaseService {
   static String get premiumId => ReleaseConfig.purchasesConfigured
       ? ReleaseConfig.premiumProductId
@@ -46,6 +58,16 @@ class PurchaseService {
   static bool get isAvailable => _available;
   static List<ProductDetails> get products => _products;
 
+  /// Where the current answer came from. `store` when billing answered in this
+  /// session, `cache` when a previous answer is being honoured offline, `none`
+  /// before either. Diagnostics reads it; nothing grants on it.
+  static EntitlementSource get entitlementSource => _source;
+  static EntitlementSource _source = EntitlementSource.none;
+
+  /// The last time the store itself answered, if it ever did.
+  static DateTime? get entitlementCheckedAt => _checkedAt;
+  static DateTime? _checkedAt;
+
   static ProductDetails? productFor(String id) {
     for (final p in _products) {
       if (p.id == id) return p;
@@ -57,6 +79,14 @@ class PurchaseService {
     if (!ReleaseConfig.purchasesConfigured &&
         !ReleaseConfig.allowTestPurchases) {
       return;
+    }
+    // Honour the store's last answer before the billing client connects, so a
+    // paying customer does not see the paywall during the first seconds of a
+    // cold start, and so an offline launch does not silently demote them.
+    final cached = await EntitlementStore.read();
+    if (cached.premium) {
+      _checkedAt = cached.at;
+      _setPremium(true, source: EntitlementSource.cache);
     }
     // Subscribe first: a purchase completed while the app was closed is
     // delivered on this stream as soon as the plugin connects.
@@ -90,7 +120,7 @@ class PurchaseService {
           for (final p in past.pastPurchases) {
             if (p.pendingCompletePurchase) await _iap.completePurchase(p);
           }
-          _setPremium(owned);
+          await _record(premium: owned);
           return;
         }
       } catch (error) {
@@ -101,10 +131,45 @@ class PurchaseService {
     await _iap.restorePurchases();
   }
 
-  static void _setPremium(bool value) {
+  /// Records a store answer: sets the entitlement, its provenance, and the
+  /// cache that stands in for the store when it cannot be reached.
+  static Future<void> _record({required bool premium}) async {
+    _checkedAt = DateTime.now();
+    await EntitlementStore.write(premium: premium, at: _checkedAt!);
+    _setPremium(premium, source: EntitlementSource.store);
+  }
+
+  /// Sets the entitlement. [source] is recorded, never inferred: an answer that
+  /// came from the cache must not be reported as one that came from the store.
+  static void _setPremium(bool value, {EntitlementSource? source}) {
+    if (source != null) _source = source;
     if (_isPremium == value) return;
     _isPremium = value;
     _entitlement.add(value);
+  }
+
+  /// Records a store answer the way the billing plugin would.
+  ///
+  /// Tests need this because the real grant arrives on a platform channel that
+  /// no unit test has. Feeding the pet's own grant stream instead would prove
+  /// nothing about this class — that stream is downstream of it, so a test
+  /// using it can pass while the authority is bypassed.
+  @visibleForTesting
+  static Future<void> debugRecordStoreAnswer({required bool premium}) =>
+      _record(premium: premium);
+
+  /// Returns the service to its pre-init state. Static state survives between
+  /// tests in the same file, so a grant from one test would otherwise leak
+  /// into the next and make it pass for the wrong reason.
+  @visibleForTesting
+  static void debugReset() {
+    _isPremium = false;
+    _available = false;
+    _products = const [];
+    _source = EntitlementSource.none;
+    _checkedAt = null;
+    lastError.value = null;
+    busy.value = false;
   }
 
   static Future<void> _onPurchaseUpdate(List<PurchaseDetails> purchases) async {
@@ -113,7 +178,7 @@ class PurchaseService {
       switch (p.status) {
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
-          if (ours) _setPremium(true);
+          if (ours) await _record(premium: true);
           lastError.value = null;
           busy.value = false;
         case PurchaseStatus.error:

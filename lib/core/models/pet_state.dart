@@ -42,6 +42,15 @@ class PetState {
   String learningProfileJson = '{}';
   int learningSamples = 0;
 
+  /// **Display cache only. Never a grant.**
+  ///
+  /// Written by the pet provider *from* `PurchaseService.isPremium` so surfaces
+  /// that already hold a `PetState` can render the paid look without reaching
+  /// into the service. It used to double as proof of purchase — the wardrobe
+  /// accepted it — which meant a restored backup unlocked paid content with no
+  /// transaction behind it. `Unlock.isOpen` no longer reads it, and nothing may
+  /// start reading it again. For the real answer, ask
+  /// `PurchaseService.isPremium`, which is the only authority.
   bool isPremium = false;
   DateTime? premiumSince;
 

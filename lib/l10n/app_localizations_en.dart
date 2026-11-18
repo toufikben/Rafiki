@@ -685,4 +685,1344 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get asleepTapToWake => 'Sleeping… tap to wake';
+
+  @override
+  String get statFood => 'Food';
+
+  @override
+  String get statWater => 'Water';
+
+  @override
+  String get statEnergy => 'Energy';
+
+  @override
+  String get statHappy => 'Joy';
+
+  @override
+  String get statClean => 'Clean';
+
+  @override
+  String get statLove => 'Love';
+
+  @override
+  String get statCalm => 'Calm';
+
+  @override
+  String petSemantics(Object name, Object behavior) {
+    return '$name is $behavior';
+  }
+
+  @override
+  String statSemantics(Object label, int percent) {
+    return '$label $percent percent';
+  }
+
+  @override
+  String get dragHint => 'Tip: drag food or water onto your pet';
+
+  @override
+  String chatTitle(Object name) {
+    return 'Chat with $name';
+  }
+
+  @override
+  String chatTyping(Object name) {
+    return '$name is typing…';
+  }
+
+  @override
+  String get chatListening => 'Listening… speak now';
+
+  @override
+  String get chatMic => 'Speak to your pet';
+
+  @override
+  String get chatSpeakReplies => 'Read replies aloud';
+
+  @override
+  String get chatClearMemory => 'Forget everything';
+
+  @override
+  String get chatClearConfirm =>
+      'Your pet will forget the conversation and everything it learned about you.';
+
+  @override
+  String get chatSuggestHowAreYou => 'How are you?';
+
+  @override
+  String get chatSuggestJoke => 'Tell me a joke';
+
+  @override
+  String get chatSuggestHungry => 'Are you hungry?';
+
+  @override
+  String get chatSuggestLove => 'I love you!';
+
+  @override
+  String get chatBasicBrain =>
+      'Basic brain: simple replies. Install a smart brain for real conversations.';
+
+  @override
+  String get chatInstallBrain => 'Get smart brain';
+
+  @override
+  String get chatMemoryTitle => 'What I remember';
+
+  @override
+  String get chatMemoryEmpty =>
+      'Nothing yet. Tell me your name, what you like, or what is coming up!';
+
+  @override
+  String get memoryKindName => 'Your name';
+
+  @override
+  String get memoryKindLikes => 'You like';
+
+  @override
+  String get memoryKindDislikes => 'You dislike';
+
+  @override
+  String get memoryKindEvent => 'Coming up';
+
+  @override
+  String get memoryKindBirthday => 'Birthday';
+
+  @override
+  String get micUnavailable =>
+      'Speech recognition is not available on this phone.';
+
+  @override
+  String notifHungryTitle(Object name) {
+    return '$name is hungry';
+  }
+
+  @override
+  String notifThirstyTitle(Object name) {
+    return '$name is thirsty';
+  }
+
+  @override
+  String notifTiredBody(Object name) {
+    return '$name would love a cuddle before bed.';
+  }
+
+  @override
+  String get notifAskTitle => 'Stay in touch?';
+
+  @override
+  String get notifAskBody =>
+      'Your pet can send a gentle note when it is hungry or misses you. Never at night.';
+
+  @override
+  String get allow => 'Allow';
+
+  @override
+  String get notNow => 'Not now';
+
+  @override
+  String get rewardTreat => 'Golden treat';
+
+  @override
+  String get rewardTreatDesc =>
+      'Watch a short video to give a golden treat (+happiness, +XP)';
+
+  @override
+  String get brainTitle => 'Pet brain';
+
+  @override
+  String get brainSubtitle =>
+      'Give your pet a smarter on-device brain for real conversations and its own jokes. Everything stays on your phone.';
+
+  @override
+  String brainCurrent(Object name) {
+    return 'Current brain: $name';
+  }
+
+  @override
+  String get brainBasic => 'Basic (built in)';
+
+  @override
+  String get tierLight => 'Light';
+
+  @override
+  String get tierSmart => 'Smart · recommended';
+
+  @override
+  String get tierGenius => 'Genius';
+
+  @override
+  String brainSize(int mb, int ram) {
+    return '$mb MB · needs $ram GB RAM';
+  }
+
+  @override
+  String get brainInstall => 'Install';
+
+  @override
+  String get brainInstalled => 'Installed';
+
+  @override
+  String get brainActive => 'Active';
+
+  @override
+  String get brainVerifying => 'Checking the file…';
+
+  @override
+  String brainDownloading(int percent) {
+    return 'Downloading… $percent%';
+  }
+
+  @override
+  String brainConfirmTitle(Object name) {
+    return 'Download $name?';
+  }
+
+  @override
+  String brainConfirmBody(int mb) {
+    return 'About $mb MB. Use Wi-Fi if you can. The file is checked after download and nothing is sent anywhere.';
+  }
+
+  @override
+  String get brainDeleteConfirm => 'Delete this brain from the phone?';
+
+  @override
+  String get brainAdvanced => 'Advanced';
+
+  @override
+  String get errNoInternet =>
+      'No internet connection. Try again when you are online.';
+
+  @override
+  String get errIntegrity =>
+      'The downloaded file was damaged and has been removed. Please try again.';
+
+  @override
+  String get errGeneric => 'Something went wrong. Please try again.';
+
+  @override
+  String get renamePet => 'Rename pet';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get premiumTitle => 'AnimAi+';
+
+  @override
+  String get premiumSubtitle =>
+      'No ads, golden treats every day, and support for new companions.';
+
+  @override
+  String get premiumLifetime => 'Lifetime';
+
+  @override
+  String get premiumMonthly => 'Monthly';
+
+  @override
+  String get premiumRestore => 'Restore purchases';
+
+  @override
+  String get premiumActive => 'AnimAi+ is active. Thank you!';
+
+  @override
+  String get premiumUnavailable => 'The store is not available right now.';
+
+  @override
+  String get notifications => 'Care reminders';
+
+  @override
+  String get notificationsDesc =>
+      'A gentle note when your pet needs you. Never at night.';
+
+  @override
+  String get ramadanMode => 'Ramadan mode';
+
+  @override
+  String get ramadanModeDesc =>
+      'Lantern decorations and iftar reminders with your pet.';
+
+  @override
+  String get privacyChoices => 'Privacy choices';
+
+  @override
+  String get genderMale => 'Boy';
+
+  @override
+  String get genderFemale => 'Girl';
+
+  @override
+  String get legalTitle => 'Privacy and terms';
+
+  @override
+  String get legalOnDeviceTitle => 'What stays on your phone';
+
+  @override
+  String get legalOnDeviceBody =>
+      'Your pet, its learned habits, your chat history and what the pet remembers about you are stored only on this device. They are never uploaded. Conversations with the smart brain run entirely on your phone.';
+
+  @override
+  String get legalVoiceTitle => 'Voice';
+
+  @override
+  String get legalVoiceBody =>
+      'When you tap the microphone, your phone\'s own speech recognition service turns your voice into text. Depending on your phone, that service may process audio on the device or send it to its provider.';
+
+  @override
+  String get legalAdsTitle => 'Ads and purchases';
+
+  @override
+  String get legalAdsBody =>
+      'Optional rewarded videos are provided by Google AdMob, which may use your device\'s advertising ID. You are asked for consent where the law requires it, ads are family-safe and non-personalised, and AnimAi+ removes them. Purchases are handled by Google Play.';
+
+  @override
+  String get legalModelsTitle => 'Smart brain downloads';
+
+  @override
+  String get legalModelsBody =>
+      'A model is downloaded only when you tap Install, from Hugging Face, and is checked against its published fingerprint before use. Each model has its own license, shown before download.';
+
+  @override
+  String get legalDeleteTitle => 'Deleting your data';
+
+  @override
+  String get legalDeleteBody =>
+      'Settings › Delete all data removes your pet, the chat history and everything the pet remembers. Installed brains are removed from the Pet brain page.';
+
+  @override
+  String get legalTermsTitle => 'Terms';
+
+  @override
+  String get legalTermsBody =>
+      'AnimAi is a companion for fun and wellbeing. It does not give medical, legal, financial or emergency advice.';
+
+  @override
+  String get dailyTitle => 'My day';
+
+  @override
+  String get dailySubtitle => 'Small habits you share with your pet.';
+
+  @override
+  String get waterTitle => 'Water';
+
+  @override
+  String waterProgress(int count, int goal) {
+    return '$count of $goal glasses today';
+  }
+
+  @override
+  String get waterDrank => 'I drank a glass';
+
+  @override
+  String waterPetDrinks(Object name) {
+    return '$name drinks with you! 💧';
+  }
+
+  @override
+  String get moodTitle => 'How are you feeling?';
+
+  @override
+  String get moodWeek => 'This week';
+
+  @override
+  String moodReplyGreat(Object name) {
+    return '$name does a happy spin with you!';
+  }
+
+  @override
+  String moodReplyOk(Object name) {
+    return '$name sits next to you. A calm day is a good day.';
+  }
+
+  @override
+  String moodReplyLow(Object name) {
+    return '$name snuggles up close. I\'m here for you. 💛';
+  }
+
+  @override
+  String get focusTitle => 'Focus with your pet';
+
+  @override
+  String get focusDesc =>
+      'Your pet naps beside you while you study or work. Stay in the app until the timer ends.';
+
+  @override
+  String focusStart(int minutes) {
+    return 'Start $minutes min';
+  }
+
+  @override
+  String get focusStop => 'Give up';
+
+  @override
+  String focusDone(Object name) {
+    return 'Well done! $name is proud of you.';
+  }
+
+  @override
+  String focusBroken(Object name) {
+    return 'You left early… $name woke up alone.';
+  }
+
+  @override
+  String focusSessions(int count) {
+    return '$count focus sessions done';
+  }
+
+  @override
+  String get bedtimeTitle => 'Bedtime';
+
+  @override
+  String get bedtimeDesc => 'Your pet reminds you to put the phone down.';
+
+  @override
+  String get bedtimeOff => 'Off';
+
+  @override
+  String bedtimeNotifTitle(Object name) {
+    return '$name is getting sleepy';
+  }
+
+  @override
+  String get bedtimeNotifBody =>
+      'Time to rest. Put the phone down and sleep well! 🌙';
+
+  @override
+  String get ramadanTitle => 'Ramadan';
+
+  @override
+  String get ramadanGreeting => 'Ramadan Kareem!';
+
+  @override
+  String get ramadanSuhoor => 'Suhoor reminder';
+
+  @override
+  String get ramadanIftar => 'Iftar reminder';
+
+  @override
+  String ramadanSuhoorNotif(Object name) {
+    return '$name: time for suhoor! 🌙';
+  }
+
+  @override
+  String ramadanIftarNotif(Object name) {
+    return '$name: iftar time, enjoy your meal! 🏮';
+  }
+
+  @override
+  String get setTime => 'Set time';
+
+  @override
+  String get stepsTitle => 'Walks together';
+
+  @override
+  String get stepsDesc =>
+      'Every 1,000 steps you take is a walk with your pet. Uses the phone\'s step sensor.';
+
+  @override
+  String stepsProgress(int steps, int walks) {
+    return '$steps steps today · $walks walks';
+  }
+
+  @override
+  String get stepsEnable => 'Count my walks';
+
+  @override
+  String stepsWalkEarned(Object name) {
+    return 'A walk with $name! 🐾';
+  }
+
+  @override
+  String get stepsPermissionDenied =>
+      'Step counting needs the physical activity permission.';
+
+  @override
+  String get supportTitle => 'You are not alone';
+
+  @override
+  String get supportSubtitle => 'People who can help, right now';
+
+  @override
+  String supportIntro(Object name) {
+    return 'What you feel matters, and so do you. $name is right here with you, but a real person can help in ways a little pet cannot. Please reach out to someone you trust, or to one of these lines.';
+  }
+
+  @override
+  String supportEmergency(Object number) {
+    return 'If you might hurt yourself or you are in danger now, call $number.';
+  }
+
+  @override
+  String supportCall(Object number) {
+    return 'Call $number';
+  }
+
+  @override
+  String get supportDirectory => 'Find a free helpline in your country';
+
+  @override
+  String get supportTrusted =>
+      'You can also call or message a friend or family member and simply say: I\'m not okay, can we talk?';
+
+  @override
+  String supportDisclaimer(Object name) {
+    return '$name is a friendly companion, not a doctor or a therapist, and cannot replace professional help.';
+  }
+
+  @override
+  String get supportCardText => 'I\'m here with you. Would you like some help?';
+
+  @override
+  String get supportGetHelp => 'Get support';
+
+  @override
+  String crisisReplyDanger(Object name) {
+    return 'Thank you for telling me. You matter so much to me. I\'m only a little pet and I can\'t keep you safe the way a person can, so please talk to someone right now. I\'ve opened a page with people who can help. $name is staying right here with you. 💛';
+  }
+
+  @override
+  String crisisReplyDistress(Object name) {
+    return 'That sounds really heavy. $name is right here with you. Do you want to breathe together for a minute, or tell me what happened?';
+  }
+
+  @override
+  String get calmTitle => 'Calm down together';
+
+  @override
+  String get calmNow => 'I feel anxious right now';
+
+  @override
+  String calmNowDesc(Object name) {
+    return 'Breathe with $name or come back to the present, in one minute.';
+  }
+
+  @override
+  String breathTitle(Object name) {
+    return 'Breathe with $name';
+  }
+
+  @override
+  String get breathSubtitle =>
+      'Slow breathing calms the body in about a minute';
+
+  @override
+  String get breathShort => 'Breathe';
+
+  @override
+  String get breathIn => 'Breathe in';
+
+  @override
+  String get breathHold => 'Hold';
+
+  @override
+  String get breathOut => 'Breathe out';
+
+  @override
+  String get breathCalm => 'Calm (4·6)';
+
+  @override
+  String get breathBox => 'Box (4·4·4·4)';
+
+  @override
+  String get breath478 => 'Sleep (4·7·8)';
+
+  @override
+  String get breathReady => 'Ready when you are';
+
+  @override
+  String get breathStart => 'Start';
+
+  @override
+  String get breathStop => 'Stop';
+
+  @override
+  String breathCycle(int current, int total) {
+    return 'breath $current of $total';
+  }
+
+  @override
+  String breathDone(Object name) {
+    return 'Well done. $name feels calmer too.';
+  }
+
+  @override
+  String get groundTitle => 'Here and now';
+
+  @override
+  String get groundSubtitle => '5-4-3-2-1: bring your mind back to the room';
+
+  @override
+  String get groundSee => 'Name 5 things you can see';
+
+  @override
+  String get groundTouch => 'Name 4 things you can touch';
+
+  @override
+  String get groundHear => 'Name 3 things you can hear';
+
+  @override
+  String get groundSmell => 'Name 2 things you can smell';
+
+  @override
+  String get groundTaste => 'Name 1 thing you can taste';
+
+  @override
+  String groundTapHint(Object name) {
+    return 'Say each one in your head and tap a paw. $name is counting with you.';
+  }
+
+  @override
+  String groundDone(Object name) {
+    return 'You\'re here, right now, with $name. Well done.';
+  }
+
+  @override
+  String tasksTitle(Object name) {
+    return 'Today with $name';
+  }
+
+  @override
+  String get tasksEmpty => 'No tasks yet. Add one small thing for today.';
+
+  @override
+  String get tasksHint => 'Add a small task…';
+
+  @override
+  String taskDoneCheer(Object name) {
+    return '$name is proud of you! +5 XP';
+  }
+
+  @override
+  String taskAdded(Object what) {
+    return 'Added to today\'s list: $what ✅';
+  }
+
+  @override
+  String get remindersTitle => 'Reminders';
+
+  @override
+  String get remindersHowTo =>
+      'Tip: in the chat, say \"Remind me in 20 minutes to drink water\" or \"Add task call grandma\".';
+
+  @override
+  String reminderNotifTitle(Object name) {
+    return '$name reminds you 🐾';
+  }
+
+  @override
+  String reminderSet(Object when, Object what) {
+    return 'Got it! I\'ll remind you $when: $what ⏰';
+  }
+
+  @override
+  String reminderTomorrowAt(Object time) {
+    return 'tomorrow at $time';
+  }
+
+  @override
+  String get chatSuggestRemind => 'Remind me in 10 minutes to stretch';
+
+  @override
+  String get chatSuggestTask => 'Add task ';
+
+  @override
+  String get gratitudeTitle => 'Gratitude bones';
+
+  @override
+  String gratitudeDesc(Object name) {
+    return 'Write one good thing from today. $name buries it like a treasure bone and digs it up for you on a hard day.';
+  }
+
+  @override
+  String get gratitudeHint => 'Something good today…';
+
+  @override
+  String get gratitudeBury => 'Bury it';
+
+  @override
+  String gratitudeBuried(Object name) {
+    return '$name buried it carefully 🦴';
+  }
+
+  @override
+  String gratitudeCount(int count) {
+    return 'Bones buried: $count';
+  }
+
+  @override
+  String get gratitudeDig => 'Dig one up';
+
+  @override
+  String gratitudeDugTitle(Object name) {
+    return '$name dug up a memory for you';
+  }
+
+  @override
+  String get gratitudeThanks => 'Thank you';
+
+  @override
+  String get floatingPetOnLeave =>
+      'Your pet will join you on screen when you leave the app.';
+
+  @override
+  String get chatHandsFree => 'Hands-free conversation';
+
+  @override
+  String get chatSuggestRiddle => 'Give me a riddle';
+
+  @override
+  String wardrobeTitle(Object name) {
+    return '$name\'s wardrobe';
+  }
+
+  @override
+  String get wardrobeCoat => 'Coat';
+
+  @override
+  String get wardrobeMarks => 'Marks';
+
+  @override
+  String get wardrobeEars => 'Ears';
+
+  @override
+  String get wardrobeHats => 'Hats';
+
+  @override
+  String get wardrobeNeck => 'Around the neck';
+
+  @override
+  String get wardrobeGlasses => 'Glasses';
+
+  @override
+  String get wardrobeCollar => 'Collar colour';
+
+  @override
+  String get wardrobeNone => 'None';
+
+  @override
+  String wardrobeHint(int count) {
+    return 'Play together to unlock more: $count moments shared so far.';
+  }
+
+  @override
+  String get coatCaramel => 'Caramel';
+
+  @override
+  String get coatChocolate => 'Chocolate';
+
+  @override
+  String get coatSnow => 'Snow';
+
+  @override
+  String get coatMidnight => 'Midnight';
+
+  @override
+  String get coatGolden => 'Golden';
+
+  @override
+  String get coatAsh => 'Ash';
+
+  @override
+  String get markEyePatch => 'Eye patch';
+
+  @override
+  String get markSpots => 'Spots';
+
+  @override
+  String get markBlaze => 'Blaze';
+
+  @override
+  String get earsFloppy => 'Floppy';
+
+  @override
+  String get earsPerky => 'Perky';
+
+  @override
+  String get hatParty => 'Party hat';
+
+  @override
+  String get hatCrown => 'Crown';
+
+  @override
+  String get hatBeanie => 'Winter beanie';
+
+  @override
+  String get hatCap => 'Cap';
+
+  @override
+  String get hatFlower => 'Flower';
+
+  @override
+  String get neckBandana => 'Bandana';
+
+  @override
+  String get neckBowtie => 'Bow tie';
+
+  @override
+  String get neckScarf => 'Scarf';
+
+  @override
+  String get glassesRound => 'Round glasses';
+
+  @override
+  String get glassesSun => 'Sunglasses';
+
+  @override
+  String get unlockPremium => 'AnimAi+';
+
+  @override
+  String unlockStage(Object stage) {
+    return 'at $stage';
+  }
+
+  @override
+  String unlockInteractions(int count) {
+    return 'after $count moments together';
+  }
+
+  @override
+  String senseDizzy(Object name, String gender) {
+    String _temp0 = intl.Intl.selectLogic(
+      gender,
+      {
+        'f': 'she',
+        'other': 'he',
+      },
+    );
+    return 'Whoa whoa whoa! $name is so dizzy… $_temp0 sees three of you! 😵‍💫';
+  }
+
+  @override
+  String senseDark(Object name) {
+    return '$name: It got dark… is it bedtime? *yawn*';
+  }
+
+  @override
+  String senseLight(Object name) {
+    return '$name: Hey! Who turned on the light? 👀';
+  }
+
+  @override
+  String senseCharging(Object name) {
+    return '$name: Yum, electricity snacks for the phone! ⚡';
+  }
+
+  @override
+  String senseBatteryLow(Object name, int level) {
+    return '$name: The phone is at $level%… we both need a recharge 🔋';
+  }
+
+  @override
+  String senseMusic(Object name) {
+    return '$name hears music… dance time! 🎶';
+  }
+
+  @override
+  String get trickTrain => 'Teach a trick by voice (hold: trick book)';
+
+  @override
+  String trickHint(Object name) {
+    return '$name: Say a command like \"sit\" or \"jump\"! I\'m listening 👂';
+  }
+
+  @override
+  String trickUnknown(Object name, Object heard) {
+    return '$name: \"$heard\"? I haven\'t learned that one yet 🤔';
+  }
+
+  @override
+  String trickConfused(Object name) {
+    return '$name: I\'m trying to understand… try again!';
+  }
+
+  @override
+  String trickDone(Object name) {
+    return '$name: Did I do it right? Pat me if I did! 🐾';
+  }
+
+  @override
+  String trickPraised(Object name) {
+    return '$name: Yay! I\'ll remember that! 💛';
+  }
+
+  @override
+  String trickMastered(Object name, Object trick) {
+    return '$name has mastered \"$trick\"! 🏆';
+  }
+
+  @override
+  String get trickBookTitle => 'Trick book';
+
+  @override
+  String get trickBookHelp =>
+      'Tap the mic and say the command. Pat or stroke the dog right after it gets it right: that\'s how it learns.';
+
+  @override
+  String get trickSit => 'Sit';
+
+  @override
+  String get trickLieDown => 'Lie down';
+
+  @override
+  String get trickPaw => 'Paw';
+
+  @override
+  String get trickSpin => 'Spin';
+
+  @override
+  String get trickSpeak => 'Speak';
+
+  @override
+  String get trickJump => 'Jump';
+
+  @override
+  String diaryTitle(Object name) {
+    return '$name\'s diary';
+  }
+
+  @override
+  String diaryCardDesc(Object name) {
+    return 'Every day $name writes a page about your day together.';
+  }
+
+  @override
+  String get diaryWrite => 'Write today\'s page';
+
+  @override
+  String get diaryRewrite => 'Rewrite today';
+
+  @override
+  String diaryEmpty(Object name) {
+    return 'No pages yet. Spend some time with $name, then ask for today\'s page!';
+  }
+
+  @override
+  String get diaryShare => 'Share';
+
+  @override
+  String get diaryShareLine => 'Written by my pet in AnimAi 🐾';
+
+  @override
+  String get alarmCardTitle => 'Wake up with your pet';
+
+  @override
+  String alarmCardDesc(Object name) {
+    return '$name barks and jumps until you give five pats. No more endless snoozing!';
+  }
+
+  @override
+  String get alarmTry => 'Try it now';
+
+  @override
+  String alarmTitle(Object name) {
+    return '$name is waking you up! ⏰';
+  }
+
+  @override
+  String get alarmBody => 'Good morning! Come and pat me 🐾';
+
+  @override
+  String alarmPatToStop(Object name, int count) {
+    return 'Pat $name $count more times to wake up';
+  }
+
+  @override
+  String get alarmSnooze => 'Snooze 9 min';
+
+  @override
+  String alarmGoodMorning(Object name) {
+    return 'Good morning! ☀️ $name is so happy you\'re up!';
+  }
+
+  @override
+  String alarmTasksToday(int count) {
+    return 'You have $count things to do today. You\'ve got this!';
+  }
+
+  @override
+  String get alarmStartDay => 'Start my day';
+
+  @override
+  String storyTitle(Object name) {
+    return 'A bedtime story with $name';
+  }
+
+  @override
+  String get storyGoodNight => 'Good night… 🌙';
+
+  @override
+  String screenBreak(Object name, int minutes) {
+    return '$name: We\'ve been on the phone for $minutes minutes… shall we rest our eyes for a moment? 👀';
+  }
+
+  @override
+  String get screenTitle => 'Screen time';
+
+  @override
+  String screenDesc(Object name) {
+    return 'Let $name see how long you use your phone each day, to remind you to take breaks. Allow usage access for AnimAi.';
+  }
+
+  @override
+  String get screenAllow => 'Allow in Settings';
+
+  @override
+  String screenToday(int hours, int minutes) {
+    return 'Today: $hours h $minutes min';
+  }
+
+  @override
+  String screenLow(Object name) {
+    return '$name: Nice balance today! 🌿';
+  }
+
+  @override
+  String screenMid(Object name) {
+    return '$name: How about a little walk together? 🐾';
+  }
+
+  @override
+  String screenHigh(Object name) {
+    return '$name: That\'s a lot of screen today… let\'s put the phone down for a bit 💛';
+  }
+
+  @override
+  String get kidsMode => 'Kids mode';
+
+  @override
+  String get kidsModeDesc =>
+      'Parent PIN for settings, no ads or purchases, a simple safe chat and an optional daily play limit.';
+
+  @override
+  String get kidsModeOnNoLimit => 'On · no daily limit';
+
+  @override
+  String kidsModeOn(int limit, int used) {
+    return 'On · $limit min a day ($used used today)';
+  }
+
+  @override
+  String get kidsLimitTitle => 'Daily play time';
+
+  @override
+  String get kidsNoLimit => 'No limit';
+
+  @override
+  String kidsMinutes(int minutes) {
+    return '$minutes minutes';
+  }
+
+  @override
+  String kidsResting(Object name) {
+    return '$name is sleeping now. Playtime is over for today: see you tomorrow! 🌙';
+  }
+
+  @override
+  String get kidsMoreTime => 'Parent: 15 more minutes';
+
+  @override
+  String get pinCreate => 'Create a parent PIN';
+
+  @override
+  String get pinForParents => 'Parent PIN';
+
+  @override
+  String get pinEnter => '4-digit PIN';
+
+  @override
+  String get pinRepeat => 'Repeat the PIN';
+
+  @override
+  String get pinMismatch => 'The PINs don\'t match';
+
+  @override
+  String get pinWrong => 'Wrong PIN';
+
+  @override
+  String learnTitle(Object name) {
+    return 'Learn words with $name';
+  }
+
+  @override
+  String learnCardDesc(Object name) {
+    return 'A picture game: learn English or Arabic words while $name cheers you on.';
+  }
+
+  @override
+  String get learnLanguage => 'Learn:';
+
+  @override
+  String get learnListen => 'Listen';
+
+  @override
+  String get learnAnimals => 'Animals';
+
+  @override
+  String get learnFruits => 'Fruits';
+
+  @override
+  String get learnColors => 'Colours';
+
+  @override
+  String get learnHome => 'Home';
+
+  @override
+  String get learnNumbers => 'Numbers';
+
+  @override
+  String get playTitle => 'Play-dates';
+
+  @override
+  String playCardDesc(Object name) {
+    return 'Invite a friend\'s dog to play with $name, no internet needed.';
+  }
+
+  @override
+  String playIntro(Object name) {
+    return 'Let a friend scan $name\'s code with their phone camera, or send it in any chat. Paste their code below and their dog comes to play!';
+  }
+
+  @override
+  String get playScanHint => 'Scan with the phone camera to visit';
+
+  @override
+  String get playShareCode => 'Send code';
+
+  @override
+  String get playCopyCode => 'Copy code';
+
+  @override
+  String get playCopied => 'Code copied';
+
+  @override
+  String playShareText(Object name, Object link) {
+    return '$name wants to play with your dog in AnimAi! 🐾 Open this link on your phone: $link';
+  }
+
+  @override
+  String get playVisitTitle => 'A friend\'s code';
+
+  @override
+  String get playPasteHint => 'Paste the code or link here';
+
+  @override
+  String get playCodeInvalid => 'This doesn\'t look like a dog code';
+
+  @override
+  String get playFriends => 'Friends';
+
+  @override
+  String playVisits(int count) {
+    return '$count play-dates';
+  }
+
+  @override
+  String get playAgain => 'Play again';
+
+  @override
+  String playSceneTitle(Object mine, Object friend) {
+    return '$mine & $friend';
+  }
+
+  @override
+  String get playPlaying => 'Playing together! 🐾';
+
+  @override
+  String get playFriendsNow => 'Best friends! 💛';
+
+  @override
+  String playNewFriend(Object name) {
+    return '$name is a new friend! +15 XP';
+  }
+
+  @override
+  String playWelcomeBack(Object name, int count) {
+    return '$name again! Play-date number $count';
+  }
+
+  @override
+  String personalityLine(Object name, Object trait) {
+    return '$name is $trait';
+  }
+
+  @override
+  String get traitPlayful => 'playful 🎾';
+
+  @override
+  String get traitShy => 'a little shy 🙈';
+
+  @override
+  String get traitLazy => 'lazy and cuddly 😴';
+
+  @override
+  String get traitCurious => 'curious 🔍';
+
+  @override
+  String get traitCheeky => 'cheeky 😜';
+
+  @override
+  String get anotherPuppy => 'Show me another one';
+
+  @override
+  String levelGrowsIn(Object stage, int days) {
+    return '$stage · grows up in $days days';
+  }
+
+  @override
+  String get voiceCallToggle => 'Call by name';
+
+  @override
+  String voiceCallHint(Object name) {
+    return '$name: Call my name, then tell me what to do! Like \"$name, jump!\" 👂';
+  }
+
+  @override
+  String voiceYes(Object name) {
+    return '$name: Yes? I\'m listening 👂';
+  }
+
+  @override
+  String voiceLove(Object name) {
+    return '$name: I love you more! 💛';
+  }
+
+  @override
+  String voiceComing(Object name) {
+    return '$name: Coming! 🐾';
+  }
+
+  @override
+  String voiceSleepy(Object name) {
+    return '$name: Nap time… *yawn*';
+  }
+
+  @override
+  String voiceHello(Object name) {
+    return '$name: Hi hi hi! 🐶';
+  }
+
+  @override
+  String get trickRollOver => 'Roll over';
+
+  @override
+  String get jokeStyle => 'Joke style';
+
+  @override
+  String get jokeKids => 'For kids: sweet and silly';
+
+  @override
+  String get jokeWitty => 'Witty: clever wordplay for grown-ups';
+
+  @override
+  String get jokeSarcastic => 'Sarcastic: bold, cheeky, breaks the fourth wall';
+
+  @override
+  String get jokeKidsForced => 'Kids mode keeps jokes for kids';
+
+  @override
+  String get coatOrangeTabby => 'Orange tabby';
+
+  @override
+  String get coatGrayTabby => 'Gray tabby';
+
+  @override
+  String get coatCalico => 'Calico';
+
+  @override
+  String get coatSiamese => 'Siamese';
+
+  @override
+  String get coatDutch => 'Dutch';
+
+  @override
+  String get markStripes => 'Tabby stripes';
+
+  @override
+  String get markPoints => 'Colour points';
+
+  @override
+  String get markPatches => 'Patches';
+
+  @override
+  String get earsUpright => 'Upright';
+
+  @override
+  String get earsLop => 'Lop';
+
+  @override
+  String voiceHeardNothing(String name) {
+    return '$name: I didn\'t catch any words 👂 Come a little closer and say e.g. \"$name, jump!\"';
+  }
+
+  @override
+  String get voiceNeedsNetwork =>
+      'Speech recognition needs the internet, or the offline language pack (Settings › Google › Voice › Offline speech recognition).';
+
+  @override
+  String voiceHeard(String words) {
+    return '👂 \"$words\"';
+  }
+
+  @override
+  String whistleCome(String name) {
+    return '$name: A whistle! Coming! 🐾';
+  }
+
+  @override
+  String clapLook(String name) {
+    return '$name: 👀 Yes?';
+  }
+
+  @override
+  String whistleHint(String name) {
+    return 'Whistle or clap and $name comes running — works offline.';
+  }
+
+  @override
+  String get wardrobeBed => 'Bed';
+
+  @override
+  String get bedCushion => 'Cushion';
+
+  @override
+  String get bedPlaid => 'Plaid pillow';
+
+  @override
+  String get bedHeart => 'Heart';
+
+  @override
+  String get bedDonut => 'Fluffy donut';
+
+  @override
+  String get bedCloud => 'Dream cloud';
+
+  @override
+  String get bedRoyal => 'Royal velvet';
+
+  @override
+  String get bedNightSky => 'Starry night';
+
+  @override
+  String get bedStrawberry => 'Strawberry';
+
+  @override
+  String voiceAwake(String name) {
+    return '$name: *stretch* I\'m up, I\'m up! ☀️';
+  }
+
+  @override
+  String voiceStay(String name) {
+    return '$name: Staying right here. 🐾';
+  }
+
+  @override
+  String get voiceLanguage => 'Voice command language';
+
+  @override
+  String get voiceLangAuto => 'Automatic: Arabic and English together';
+
+  @override
+  String get voiceLangAr => 'Arabic only';
+
+  @override
+  String get voiceLangEn => 'English only';
 }

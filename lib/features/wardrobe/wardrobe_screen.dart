@@ -77,8 +77,16 @@ class Unlock {
 
   static const free = Unlock();
 
+  /// Whether the item is open.
+  ///
+  /// [premiumUser] must come from [PurchaseService.isPremium] and nothing else.
+  /// The pet used to carry a persisted `isPremium` field that was accepted here
+  /// as proof of purchase, which meant a restored backup unlocked paid content
+  /// with no store transaction behind it. The field still exists, but it is a
+  /// display cache written *from* the store; passing it here is the bypass, so
+  /// the parameter is named for the authority rather than for the flag.
   bool isOpen(PetState pet, {required bool premiumUser}) =>
-      (!premium || premiumUser || pet.isPremium) &&
+      (!premium || premiumUser) &&
       pet.evolutionStage >= stage &&
       pet.totalInteractions >= interactions;
 }

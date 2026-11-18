@@ -733,4 +733,1336 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get asleepTapToWake => 'نائم… المس للإيقاظ';
+
+  @override
+  String get statFood => 'الشبع';
+
+  @override
+  String get statWater => 'الماء';
+
+  @override
+  String get statEnergy => 'الطاقة';
+
+  @override
+  String get statHappy => 'السعادة';
+
+  @override
+  String get statClean => 'النظافة';
+
+  @override
+  String get statLove => 'الحب';
+
+  @override
+  String get statCalm => 'الهدوء';
+
+  @override
+  String petSemantics(Object name, Object behavior) {
+    return '$name الآن $behavior';
+  }
+
+  @override
+  String statSemantics(Object label, int percent) {
+    return '$label $percent بالمئة';
+  }
+
+  @override
+  String get dragHint => 'تلميح: اسحب الطعام أو الماء إلى رفيقك';
+
+  @override
+  String chatTitle(Object name) {
+    return 'دردشة مع $name';
+  }
+
+  @override
+  String chatTyping(Object name) {
+    return '$name يكتب…';
+  }
+
+  @override
+  String get chatListening => 'أستمع… تكلم الآن';
+
+  @override
+  String get chatMic => 'تحدث إلى رفيقك';
+
+  @override
+  String get chatSpeakReplies => 'قراءة الردود بصوت';
+
+  @override
+  String get chatClearMemory => 'مسح الذاكرة';
+
+  @override
+  String get chatClearConfirm => 'سينسى رفيقك المحادثة وكل ما تعلمه عنك.';
+
+  @override
+  String get chatSuggestHowAreYou => 'كيف حالك؟';
+
+  @override
+  String get chatSuggestJoke => 'احكِ لي نكتة';
+
+  @override
+  String get chatSuggestHungry => 'هل أنت جائع؟';
+
+  @override
+  String get chatSuggestLove => 'أحبك!';
+
+  @override
+  String get chatBasicBrain =>
+      'العقل الأساسي: ردود بسيطة. ثبّت عقلاً ذكياً لمحادثات حقيقية.';
+
+  @override
+  String get chatInstallBrain => 'احصل على العقل الذكي';
+
+  @override
+  String get chatMemoryTitle => 'ما أتذكره';
+
+  @override
+  String get chatMemoryEmpty =>
+      'لا شيء بعد. أخبرني باسمك وبما تحب وبما ينتظرك!';
+
+  @override
+  String get memoryKindName => 'اسمك';
+
+  @override
+  String get memoryKindLikes => 'تحب';
+
+  @override
+  String get memoryKindDislikes => 'لا تحب';
+
+  @override
+  String get memoryKindEvent => 'قادم';
+
+  @override
+  String get memoryKindBirthday => 'عيد ميلادك';
+
+  @override
+  String get micUnavailable => 'التعرف على الكلام غير متاح على هذا الهاتف.';
+
+  @override
+  String notifHungryTitle(Object name) {
+    return '$name جائع';
+  }
+
+  @override
+  String notifThirstyTitle(Object name) {
+    return '$name عطشان';
+  }
+
+  @override
+  String notifTiredBody(Object name) {
+    return '$name يحب بعض الدلال قبل النوم.';
+  }
+
+  @override
+  String get notifAskTitle => 'نبقى على تواصل؟';
+
+  @override
+  String get notifAskBody =>
+      'يستطيع رفيقك إرسال تنبيه لطيف عندما يجوع أو يشتاق إليك. أبداً ليلاً.';
+
+  @override
+  String get allow => 'سماح';
+
+  @override
+  String get notNow => 'ليس الآن';
+
+  @override
+  String get rewardTreat => 'مكافأة ذهبية';
+
+  @override
+  String get rewardTreatDesc =>
+      'شاهد فيديو قصيراً لتقديم مكافأة ذهبية (+سعادة، +خبرة)';
+
+  @override
+  String get brainTitle => 'عقل الرفيق';
+
+  @override
+  String get brainSubtitle =>
+      'امنح رفيقك عقلاً أذكى على جهازك لمحادثات حقيقية ونكات من تأليفه. كل شيء يبقى على هاتفك.';
+
+  @override
+  String brainCurrent(Object name) {
+    return 'العقل الحالي: $name';
+  }
+
+  @override
+  String get brainBasic => 'أساسي (مدمج)';
+
+  @override
+  String get tierLight => 'خفيف';
+
+  @override
+  String get tierSmart => 'ذكي · موصى به';
+
+  @override
+  String get tierGenius => 'عبقري';
+
+  @override
+  String brainSize(int mb, int ram) {
+    return '$mb م.ب · يحتاج $ram ج.ب ذاكرة';
+  }
+
+  @override
+  String get brainInstall => 'تثبيت';
+
+  @override
+  String get brainInstalled => 'مثبّت';
+
+  @override
+  String get brainActive => 'نشط';
+
+  @override
+  String get brainVerifying => 'جارٍ التحقق من الملف…';
+
+  @override
+  String brainDownloading(int percent) {
+    return 'جارٍ التنزيل… $percent٪';
+  }
+
+  @override
+  String brainConfirmTitle(Object name) {
+    return 'تنزيل $name؟';
+  }
+
+  @override
+  String brainConfirmBody(int mb) {
+    return 'حوالي $mb م.ب. استخدم الواي فاي إن أمكن. يتم التحقق من الملف بعد التنزيل ولا يُرسل أي شيء.';
+  }
+
+  @override
+  String get brainDeleteConfirm => 'حذف هذا العقل من الهاتف؟';
+
+  @override
+  String get brainAdvanced => 'خيارات متقدمة';
+
+  @override
+  String get errNoInternet =>
+      'لا يوجد اتصال بالإنترنت. حاول مجدداً عند الاتصال.';
+
+  @override
+  String get errIntegrity => 'الملف المنزّل تالف وتم حذفه. حاول مرة أخرى.';
+
+  @override
+  String get errGeneric => 'حدث خطأ ما. حاول مرة أخرى.';
+
+  @override
+  String get renamePet => 'تغيير اسم الرفيق';
+
+  @override
+  String get save => 'حفظ';
+
+  @override
+  String get premiumTitle => 'AnimAi+';
+
+  @override
+  String get premiumSubtitle =>
+      'بدون إعلانات، مكافآت ذهبية يومياً، ودعم رفاق جدد.';
+
+  @override
+  String get premiumLifetime => 'مدى الحياة';
+
+  @override
+  String get premiumMonthly => 'شهري';
+
+  @override
+  String get premiumRestore => 'استعادة المشتريات';
+
+  @override
+  String get premiumActive => 'AnimAi+ مفعّل. شكراً لك!';
+
+  @override
+  String get premiumUnavailable => 'المتجر غير متاح حالياً.';
+
+  @override
+  String get notifications => 'تذكيرات الرعاية';
+
+  @override
+  String get notificationsDesc => 'تنبيه لطيف عندما يحتاجك رفيقك. أبداً ليلاً.';
+
+  @override
+  String get ramadanMode => 'وضع رمضان';
+
+  @override
+  String get ramadanModeDesc => 'زينة الفوانيس وتذكير الإفطار مع رفيقك.';
+
+  @override
+  String get privacyChoices => 'خيارات الخصوصية';
+
+  @override
+  String get genderMale => 'ذكر';
+
+  @override
+  String get genderFemale => 'أنثى';
+
+  @override
+  String get legalTitle => 'الخصوصية والشروط';
+
+  @override
+  String get legalOnDeviceTitle => 'ما يبقى على هاتفك';
+
+  @override
+  String get legalOnDeviceBody =>
+      'رفيقك وعاداته المتعلَّمة وسجل محادثاتك وما يتذكره عنك تُحفظ على هذا الجهاز فقط ولا تُرفع أبداً. المحادثات مع العقل الذكي تعمل بالكامل على هاتفك.';
+
+  @override
+  String get legalVoiceTitle => 'الصوت';
+
+  @override
+  String get legalVoiceBody =>
+      'عند الضغط على الميكروفون، تحوّل خدمة التعرف على الكلام في هاتفك صوتك إلى نص. حسب هاتفك قد تعالج هذه الخدمة الصوت على الجهاز أو ترسله إلى مزوّدها.';
+
+  @override
+  String get legalAdsTitle => 'الإعلانات والمشتريات';
+
+  @override
+  String get legalAdsBody =>
+      'مقاطع الفيديو الاختيارية ذات المكافأة يقدمها Google AdMob الذي قد يستخدم معرّف الإعلانات في جهازك. نطلب موافقتك حيث يفرض القانون ذلك، والإعلانات آمنة للعائلة وغير مخصصة، وAnimAi+ يزيلها. المشتريات تتم عبر Google Play.';
+
+  @override
+  String get legalModelsTitle => 'تنزيل العقل الذكي';
+
+  @override
+  String get legalModelsBody =>
+      'لا يُنزَّل أي نموذج إلا عند الضغط على تثبيت، من Hugging Face، ويُتحقق منه بمطابقة بصمته المنشورة قبل الاستخدام. لكل نموذج ترخيصه الخاص ويظهر قبل التنزيل.';
+
+  @override
+  String get legalDeleteTitle => 'حذف بياناتك';
+
+  @override
+  String get legalDeleteBody =>
+      'الإعدادات › حذف جميع البيانات يزيل رفيقك وسجل المحادثات وكل ما يتذكره. تُحذف العقول المثبتة من صفحة عقل الرفيق.';
+
+  @override
+  String get legalTermsTitle => 'الشروط';
+
+  @override
+  String get legalTermsBody =>
+      'AnimAi رفيق للمتعة والعافية. لا يقدم نصائح طبية أو قانونية أو مالية أو طارئة.';
+
+  @override
+  String get dailyTitle => 'يومي';
+
+  @override
+  String get dailySubtitle => 'عادات صغيرة تتشاركها مع رفيقك.';
+
+  @override
+  String get waterTitle => 'الماء';
+
+  @override
+  String waterProgress(int count, int goal) {
+    return '$count من $goal أكواب اليوم';
+  }
+
+  @override
+  String get waterDrank => 'شربت كوباً';
+
+  @override
+  String waterPetDrinks(Object name) {
+    return '$name يشرب معك! 💧';
+  }
+
+  @override
+  String get moodTitle => 'كيف تشعر اليوم؟';
+
+  @override
+  String get moodWeek => 'هذا الأسبوع';
+
+  @override
+  String moodReplyGreat(Object name) {
+    return '$name يدور فرحاً معك!';
+  }
+
+  @override
+  String moodReplyOk(Object name) {
+    return '$name يجلس بجانبك. اليوم الهادئ يوم جميل.';
+  }
+
+  @override
+  String moodReplyLow(Object name) {
+    return '$name يقترب ويحضنك. أنا هنا من أجلك. 💛';
+  }
+
+  @override
+  String get focusTitle => 'ركّز مع رفيقك';
+
+  @override
+  String get focusDesc =>
+      'ينام رفيقك بجانبك بينما تدرس أو تعمل. ابقَ في التطبيق حتى ينتهي المؤقت.';
+
+  @override
+  String focusStart(int minutes) {
+    return 'ابدأ $minutes دقيقة';
+  }
+
+  @override
+  String get focusStop => 'استسلام';
+
+  @override
+  String focusDone(Object name) {
+    return 'أحسنت! $name فخور بك.';
+  }
+
+  @override
+  String focusBroken(Object name) {
+    return 'غادرت مبكراً… استيقظ $name وحيداً.';
+  }
+
+  @override
+  String focusSessions(int count) {
+    return '$count جلسات تركيز مكتملة';
+  }
+
+  @override
+  String get bedtimeTitle => 'وقت النوم';
+
+  @override
+  String get bedtimeDesc => 'يذكّرك رفيقك بترك الهاتف والنوم.';
+
+  @override
+  String get bedtimeOff => 'متوقف';
+
+  @override
+  String bedtimeNotifTitle(Object name) {
+    return '$name بدأ ينعس';
+  }
+
+  @override
+  String get bedtimeNotifBody => 'حان وقت الراحة. اترك الهاتف ونم جيداً! 🌙';
+
+  @override
+  String get ramadanTitle => 'رمضان';
+
+  @override
+  String get ramadanGreeting => 'رمضان كريم!';
+
+  @override
+  String get ramadanSuhoor => 'تذكير السحور';
+
+  @override
+  String get ramadanIftar => 'تذكير الإفطار';
+
+  @override
+  String ramadanSuhoorNotif(Object name) {
+    return '$name: حان وقت السحور! 🌙';
+  }
+
+  @override
+  String ramadanIftarNotif(Object name) {
+    return '$name: حان وقت الإفطار، صحتين! 🏮';
+  }
+
+  @override
+  String get setTime => 'اختر الوقت';
+
+  @override
+  String get stepsTitle => 'نزهات معاً';
+
+  @override
+  String get stepsDesc =>
+      'كل 1000 خطوة تمشيها هي نزهة مع رفيقك. يستخدم مستشعر الخطوات في الهاتف.';
+
+  @override
+  String stepsProgress(int steps, int walks) {
+    return '$steps خطوة اليوم · $walks نزهات';
+  }
+
+  @override
+  String get stepsEnable => 'احسب نزهاتي';
+
+  @override
+  String stepsWalkEarned(Object name) {
+    return 'نزهة مع $name! 🐾';
+  }
+
+  @override
+  String get stepsPermissionDenied => 'احتساب الخطوات يحتاج إذن النشاط البدني.';
+
+  @override
+  String get supportTitle => 'لست وحدك';
+
+  @override
+  String get supportSubtitle => 'أشخاص يمكنهم المساعدة الآن';
+
+  @override
+  String supportIntro(Object name) {
+    return 'ما تشعر به مهم، وأنت مهم جداً. $name هنا بجانبك، لكن الإنسان يستطيع أن يساعدك بطرق لا يقدر عليها حيوان صغير. تواصل من فضلك مع شخص تثق به، أو مع أحد هذه الأرقام.';
+  }
+
+  @override
+  String supportEmergency(Object number) {
+    return 'إذا كنت قد تؤذي نفسك أو كنت في خطر الآن، اتصل بالرقم $number.';
+  }
+
+  @override
+  String supportCall(Object number) {
+    return 'اتصل بـ $number';
+  }
+
+  @override
+  String get supportDirectory => 'ابحث عن خط مساعدة مجاني في بلدك';
+
+  @override
+  String get supportTrusted =>
+      'يمكنك أيضاً أن تتصل بصديق أو أحد أفراد عائلتك أو تراسله وتقول ببساطة: لست بخير، هل يمكننا أن نتحدث؟';
+
+  @override
+  String supportDisclaimer(Object name) {
+    return '$name للرفقة والمرح، وهذا التطبيق ليس طبيباً ولا معالجاً نفسياً، ولا يغني عن المساعدة المتخصصة.';
+  }
+
+  @override
+  String get supportCardText => 'أنا هنا معك. هل تريد بعض المساعدة؟';
+
+  @override
+  String get supportGetHelp => 'اطلب الدعم';
+
+  @override
+  String crisisReplyDanger(Object name) {
+    return 'شكراً لأنك أخبرتني. أنت مهم جداً بالنسبة لي. أنا مجرد حيوان صغير ولا أستطيع حمايتك كما يستطيع إنسان، لذلك تحدث من فضلك مع شخص الآن. فتحت لك صفحة فيها من يستطيع المساعدة، و$name هنا بجانبك دائماً. 💛';
+  }
+
+  @override
+  String crisisReplyDistress(Object name) {
+    return 'يبدو هذا ثقيلاً جداً. $name هنا بجانبك. هل تريد أن نتنفس معاً دقيقة، أو تحكي لي ما حدث؟';
+  }
+
+  @override
+  String get calmTitle => 'لنهدأ معاً';
+
+  @override
+  String get calmNow => 'أشعر بالقلق الآن';
+
+  @override
+  String calmNowDesc(Object name) {
+    return 'تنفّس مع $name أو عُد إلى اللحظة الحاضرة، في دقيقة واحدة.';
+  }
+
+  @override
+  String breathTitle(Object name) {
+    return 'تنفّس مع $name';
+  }
+
+  @override
+  String get breathSubtitle => 'التنفس البطيء يهدّئ الجسم في دقيقة تقريباً';
+
+  @override
+  String get breathShort => 'لنتنفس';
+
+  @override
+  String get breathIn => 'شهيق';
+
+  @override
+  String get breathHold => 'احبس';
+
+  @override
+  String get breathOut => 'زفير';
+
+  @override
+  String get breathCalm => 'هدوء (4·6)';
+
+  @override
+  String get breathBox => 'مربع (4·4·4·4)';
+
+  @override
+  String get breath478 => 'نوم (4·7·8)';
+
+  @override
+  String get breathReady => 'جاهز عندما تكون جاهزاً';
+
+  @override
+  String get breathStart => 'ابدأ';
+
+  @override
+  String get breathStop => 'توقف';
+
+  @override
+  String breathCycle(int current, int total) {
+    return 'النَّفَس $current من $total';
+  }
+
+  @override
+  String breathDone(Object name) {
+    return 'أحسنت. أنتما الآن أهدأ، أنت و$name.';
+  }
+
+  @override
+  String get groundTitle => 'هنا والآن';
+
+  @override
+  String get groundSubtitle => '5-4-3-2-1: أعِد ذهنك إلى المكان الذي أنت فيه';
+
+  @override
+  String get groundSee => 'اذكر 5 أشياء تراها';
+
+  @override
+  String get groundTouch => 'اذكر 4 أشياء يمكنك لمسها';
+
+  @override
+  String get groundHear => 'اذكر 3 أشياء تسمعها';
+
+  @override
+  String get groundSmell => 'اذكر شيئين يمكنك شمّهما';
+
+  @override
+  String get groundTaste => 'اذكر شيئاً واحداً تتذوقه';
+
+  @override
+  String groundTapHint(Object name) {
+    return 'قل كل واحد في سرّك واضغط على بصمة، و$name معك في العدّ.';
+  }
+
+  @override
+  String groundDone(Object name) {
+    return 'أنت هنا الآن مع $name. أحسنت.';
+  }
+
+  @override
+  String tasksTitle(Object name) {
+    return 'اليوم مع $name';
+  }
+
+  @override
+  String get tasksEmpty => 'لا مهام بعد. أضف شيئاً صغيراً لليوم.';
+
+  @override
+  String get tasksHint => 'أضف مهمة صغيرة…';
+
+  @override
+  String taskDoneCheer(Object name) {
+    return 'أحسنت! $name في غاية الفخر بك! +5 XP';
+  }
+
+  @override
+  String taskAdded(Object what) {
+    return 'أضفتها إلى قائمة اليوم: $what ✅';
+  }
+
+  @override
+  String get remindersTitle => 'التذكيرات';
+
+  @override
+  String get remindersHowTo =>
+      'نصيحة: في الدردشة قل \"ذكرني بعد 20 دقيقة بشرب الماء\" أو \"أضف مهمة الاتصال بجدتي\".';
+
+  @override
+  String reminderNotifTitle(Object name) {
+    return 'تذكير من $name 🐾';
+  }
+
+  @override
+  String reminderSet(Object when, Object what) {
+    return 'حسناً! سأذكّرك $when: $what ⏰';
+  }
+
+  @override
+  String reminderTomorrowAt(Object time) {
+    return 'غداً الساعة $time';
+  }
+
+  @override
+  String get chatSuggestRemind => 'ذكرني بعد 10 دقائق بالتمدد';
+
+  @override
+  String get chatSuggestTask => 'أضف مهمة ';
+
+  @override
+  String get gratitudeTitle => 'عظام الامتنان';
+
+  @override
+  String gratitudeDesc(Object name) {
+    return 'اكتب شيئاً جميلاً حدث اليوم. سيُدفن كعظمة ثمينة في حديقة $name، ويخرج لك في يوم صعب.';
+  }
+
+  @override
+  String get gratitudeHint => 'شيء جميل اليوم…';
+
+  @override
+  String get gratitudeBury => 'ادفنها';
+
+  @override
+  String gratitudeBuried(Object name) {
+    return 'عظمة جديدة في حديقة $name 🦴';
+  }
+
+  @override
+  String gratitudeCount(int count) {
+    return 'العظام المدفونة: $count';
+  }
+
+  @override
+  String get gratitudeDig => 'احفر واحدة';
+
+  @override
+  String gratitudeDugTitle(Object name) {
+    return 'ذكرى جميلة من حديقة $name';
+  }
+
+  @override
+  String get gratitudeThanks => 'شكراً';
+
+  @override
+  String get floatingPetOnLeave =>
+      'سيرافقك حيوانك على الشاشة عندما تخرج من التطبيق.';
+
+  @override
+  String get chatHandsFree => 'محادثة صوتية دون لمس';
+
+  @override
+  String get chatSuggestRiddle => 'أعطني لغزاً';
+
+  @override
+  String wardrobeTitle(Object name) {
+    return 'خزانة $name';
+  }
+
+  @override
+  String get wardrobeCoat => 'لون الفراء';
+
+  @override
+  String get wardrobeMarks => 'العلامات';
+
+  @override
+  String get wardrobeEars => 'الأذنان';
+
+  @override
+  String get wardrobeHats => 'القبعات';
+
+  @override
+  String get wardrobeNeck => 'حول الرقبة';
+
+  @override
+  String get wardrobeGlasses => 'النظارات';
+
+  @override
+  String get wardrobeCollar => 'لون الطوق';
+
+  @override
+  String get wardrobeNone => 'بدون';
+
+  @override
+  String wardrobeHint(int count) {
+    return 'العبا معاً لتفتحا المزيد: $count لحظة مشتركة حتى الآن.';
+  }
+
+  @override
+  String get coatCaramel => 'كراميل';
+
+  @override
+  String get coatChocolate => 'شوكولاتة';
+
+  @override
+  String get coatSnow => 'ثلجي';
+
+  @override
+  String get coatMidnight => 'ليلي';
+
+  @override
+  String get coatGolden => 'ذهبي';
+
+  @override
+  String get coatAsh => 'رمادي';
+
+  @override
+  String get markEyePatch => 'بقعة حول العين';
+
+  @override
+  String get markSpots => 'بقع على الظهر';
+
+  @override
+  String get markBlaze => 'خط على الجبين';
+
+  @override
+  String get earsFloppy => 'متدلية';
+
+  @override
+  String get earsPerky => 'منتصبة';
+
+  @override
+  String get hatParty => 'قبعة الحفلة';
+
+  @override
+  String get hatCrown => 'تاج';
+
+  @override
+  String get hatBeanie => 'قبعة شتوية';
+
+  @override
+  String get hatCap => 'قبعة رياضية';
+
+  @override
+  String get hatFlower => 'زهرة';
+
+  @override
+  String get neckBandana => 'منديل';
+
+  @override
+  String get neckBowtie => 'ربطة فراشة';
+
+  @override
+  String get neckScarf => 'وشاح';
+
+  @override
+  String get glassesRound => 'نظارة دائرية';
+
+  @override
+  String get glassesSun => 'نظارة شمسية';
+
+  @override
+  String get unlockPremium => 'مع AnimAi+';
+
+  @override
+  String unlockStage(Object stage) {
+    return 'عند مرحلة $stage';
+  }
+
+  @override
+  String unlockInteractions(int count) {
+    return 'بعد $count لحظة معاً';
+  }
+
+  @override
+  String senseDizzy(Object name, String gender) {
+    String _temp0 = intl.Intl.selectLogic(
+      gender,
+      {
+        'f': 'أووه! $name دائخة جداً… ترى ثلاث نسخ منك! 😵‍💫',
+        'other': 'أووه! $name دائخ جداً… يرى ثلاث نسخ منك! 😵‍💫',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String senseDark(Object name) {
+    return '$name: صار المكان مظلماً… هل حان وقت النوم؟ *تثاؤب*';
+  }
+
+  @override
+  String senseLight(Object name) {
+    return '$name: هيه! من أشعل الضوء؟ 👀';
+  }
+
+  @override
+  String senseCharging(Object name) {
+    return '$name: ممم، وجبة كهرباء للهاتف! ⚡';
+  }
+
+  @override
+  String senseBatteryLow(Object name, int level) {
+    return '$name: بطارية الهاتف $level%… كلانا يحتاج إلى شحن 🔋';
+  }
+
+  @override
+  String senseMusic(Object name) {
+    return 'موسيقى! $name والموسيقى… وقت الرقص! 🎶';
+  }
+
+  @override
+  String get trickTrain => 'علّمه حركة بصوتك (اضغط مطولاً: دفتر الحركات)';
+
+  @override
+  String trickHint(Object name) {
+    return '$name: قل أمراً مثل \"اجلس\" أو \"اقفز\"! أنا أسمعك 👂';
+  }
+
+  @override
+  String trickUnknown(Object name, Object heard) {
+    return '$name: \"$heard\"؟ لم أتعلم هذا الأمر بعد 🤔';
+  }
+
+  @override
+  String trickConfused(Object name) {
+    return '$name: أحاول أن أفهم… أعد المحاولة!';
+  }
+
+  @override
+  String trickDone(Object name) {
+    return '$name: هل فعلتها صحيحاً؟ ربّت عليّ إن كان كذلك! 🐾';
+  }
+
+  @override
+  String trickPraised(Object name) {
+    return '$name: يااي! سأتذكر ذلك! 💛';
+  }
+
+  @override
+  String trickMastered(Object name, Object trick) {
+    return 'أتقن $name حركة \"$trick\"! 🏆';
+  }
+
+  @override
+  String get trickBookTitle => 'دفتر الحركات';
+
+  @override
+  String get trickBookHelp =>
+      'اضغط الميكروفون وقل الأمر. ربّت على الكلب أو داعبه مباشرة بعد أن ينجح: هكذا يتعلم.';
+
+  @override
+  String get trickSit => 'اجلس';
+
+  @override
+  String get trickLieDown => 'تمدد';
+
+  @override
+  String get trickPaw => 'هات يدك';
+
+  @override
+  String get trickSpin => 'دُر';
+
+  @override
+  String get trickSpeak => 'انبح';
+
+  @override
+  String get trickJump => 'اقفز';
+
+  @override
+  String diaryTitle(Object name) {
+    return 'يوميات $name';
+  }
+
+  @override
+  String diaryCardDesc(Object name) {
+    return 'كل يوم يكتب $name صفحة عن يومكما معاً.';
+  }
+
+  @override
+  String get diaryWrite => 'اكتب صفحة اليوم';
+
+  @override
+  String get diaryRewrite => 'أعد كتابة اليوم';
+
+  @override
+  String diaryEmpty(Object name) {
+    return 'لا صفحات بعد. اقضِ بعض الوقت مع $name ثم اطلب صفحة اليوم!';
+  }
+
+  @override
+  String get diaryShare => 'مشاركة';
+
+  @override
+  String get diaryShareLine => 'كتبها حيواني الأليف في تطبيق AnimAi 🐾';
+
+  @override
+  String get alarmCardTitle => 'استيقظ مع رفيقك';
+
+  @override
+  String alarmCardDesc(Object name) {
+    return 'رفيقك $name يبقى ينبح ويقفز حتى تربّت عليه خمس مرات. وداعاً للنوم الطويل!';
+  }
+
+  @override
+  String get alarmTry => 'جرّبه الآن';
+
+  @override
+  String alarmTitle(Object name) {
+    return '$name: حان وقت الاستيقاظ! ⏰';
+  }
+
+  @override
+  String get alarmBody => 'صباح الخير! تعال وربّت عليّ 🐾';
+
+  @override
+  String alarmPatToStop(Object name, int count) {
+    return 'ربّت على $name $count مرات أخرى لتستيقظ';
+  }
+
+  @override
+  String get alarmSnooze => 'غفوة 9 دقائق';
+
+  @override
+  String alarmGoodMorning(Object name) {
+    return 'صباح الخير! ☀️ $name في غاية السعادة لأنك استيقظت!';
+  }
+
+  @override
+  String alarmTasksToday(int count) {
+    return 'لديك $count من المهام اليوم. أنت قادر عليها!';
+  }
+
+  @override
+  String get alarmStartDay => 'لنبدأ يومنا';
+
+  @override
+  String storyTitle(Object name) {
+    return 'قصة قبل النوم مع $name';
+  }
+
+  @override
+  String get storyGoodNight => 'تصبح على خير… 🌙';
+
+  @override
+  String screenBreak(Object name, int minutes) {
+    return '$name: لنا $minutes دقيقة على الهاتف… ما رأيك أن نريح أعيننا قليلاً؟ 👀';
+  }
+
+  @override
+  String get screenTitle => 'وقت الشاشة';
+
+  @override
+  String screenDesc(Object name) {
+    return 'اسمح لـ $name بأن يرى كم تستعمل هاتفك كل يوم ليذكّرك بأخذ استراحات. يلزم السماح لتطبيق AnimAi بالوصول إلى بيانات الاستخدام.';
+  }
+
+  @override
+  String get screenAllow => 'اسمح من الإعدادات';
+
+  @override
+  String screenToday(int hours, int minutes) {
+    return 'اليوم: $hours س $minutes د';
+  }
+
+  @override
+  String screenLow(Object name) {
+    return '$name: توازن جميل اليوم! 🌿';
+  }
+
+  @override
+  String screenMid(Object name) {
+    return '$name: ما رأيك بنزهة قصيرة معاً؟ 🐾';
+  }
+
+  @override
+  String screenHigh(Object name) {
+    return '$name: الكثير من الشاشة اليوم… لنضع الهاتف جانباً قليلاً 💛';
+  }
+
+  @override
+  String get kidsMode => 'وضع الأطفال';
+
+  @override
+  String get kidsModeDesc =>
+      'رمز سري للوالدين للإعدادات، بلا إعلانات أو مشتريات، محادثة بسيطة وآمنة، وحدّ يومي اختياري للعب.';
+
+  @override
+  String get kidsModeOnNoLimit => 'مفعّل · بلا حدّ يومي';
+
+  @override
+  String kidsModeOn(int limit, int used) {
+    return 'مفعّل · $limit دقيقة يومياً (استُعمل $used اليوم)';
+  }
+
+  @override
+  String get kidsLimitTitle => 'وقت اللعب اليومي';
+
+  @override
+  String get kidsNoLimit => 'بلا حدّ';
+
+  @override
+  String kidsMinutes(int minutes) {
+    return '$minutes دقيقة';
+  }
+
+  @override
+  String kidsResting(Object name) {
+    return 'انتهى وقت اللعب لهذا اليوم و$name في سبات عميق الآن. نلتقي غداً! 🌙';
+  }
+
+  @override
+  String get kidsMoreTime => 'للوالدين: 15 دقيقة إضافية';
+
+  @override
+  String get pinCreate => 'أنشئ رمزاً سرياً للوالدين';
+
+  @override
+  String get pinForParents => 'الرمز السري للوالدين';
+
+  @override
+  String get pinEnter => 'رمز من 4 أرقام';
+
+  @override
+  String get pinRepeat => 'أعد كتابة الرمز';
+
+  @override
+  String get pinMismatch => 'الرمزان غير متطابقين';
+
+  @override
+  String get pinWrong => 'رمز خاطئ';
+
+  @override
+  String learnTitle(Object name) {
+    return 'تعلّم الكلمات مع $name';
+  }
+
+  @override
+  String learnCardDesc(Object name) {
+    return 'لعبة صور: تعلّم كلمات بالإنجليزية أو العربية مع تشجيع $name.';
+  }
+
+  @override
+  String get learnLanguage => 'تعلّم:';
+
+  @override
+  String get learnListen => 'استمع';
+
+  @override
+  String get learnAnimals => 'الحيوانات';
+
+  @override
+  String get learnFruits => 'الفواكه';
+
+  @override
+  String get learnColors => 'الألوان';
+
+  @override
+  String get learnHome => 'البيت';
+
+  @override
+  String get learnNumbers => 'الأرقام';
+
+  @override
+  String get playTitle => 'مواعيد اللعب';
+
+  @override
+  String playCardDesc(Object name) {
+    return 'ادعُ كلب صديقك ليلعب مع $name، دون إنترنت.';
+  }
+
+  @override
+  String playIntro(Object name) {
+    return 'دع صديقك يمسح رمز $name بكاميرا هاتفه، أو أرسله في أي محادثة. والصق رمزه في الأسفل ليأتي كلبه ويلعب!';
+  }
+
+  @override
+  String get playScanHint => 'امسحه بكاميرا الهاتف للزيارة';
+
+  @override
+  String get playShareCode => 'أرسل الرمز';
+
+  @override
+  String get playCopyCode => 'انسخ الرمز';
+
+  @override
+  String get playCopied => 'تم نسخ الرمز';
+
+  @override
+  String playShareText(Object name, Object link) {
+    return '$name في انتظار كلبك ليلعبا معاً في AnimAi! 🐾 افتح هذا الرابط على هاتفك: $link';
+  }
+
+  @override
+  String get playVisitTitle => 'رمز صديق';
+
+  @override
+  String get playPasteHint => 'الصق الرمز أو الرابط هنا';
+
+  @override
+  String get playCodeInvalid => 'هذا لا يبدو رمز كلب';
+
+  @override
+  String get playFriends => 'الأصدقاء';
+
+  @override
+  String playVisits(int count) {
+    return 'مواعيد اللعب: $count';
+  }
+
+  @override
+  String get playAgain => 'العبا مجدداً';
+
+  @override
+  String playSceneTitle(Object mine, Object friend) {
+    return '$mine و$friend';
+  }
+
+  @override
+  String get playPlaying => 'يلعبان معاً! 🐾';
+
+  @override
+  String get playFriendsNow => 'أصدقاء مقرّبون! 💛';
+
+  @override
+  String playNewFriend(Object name) {
+    return '$name صديق جديد! +15 XP';
+  }
+
+  @override
+  String playWelcomeBack(Object name, int count) {
+    return '$name مجدداً! موعد اللعب رقم $count';
+  }
+
+  @override
+  String personalityLine(Object name, Object trait) {
+    return 'شخصية $name: $trait';
+  }
+
+  @override
+  String get traitPlayful => 'مرحة 🎾';
+
+  @override
+  String get traitShy => 'خجولة قليلاً 🙈';
+
+  @override
+  String get traitLazy => 'كسولة ومحبة للدلال 😴';
+
+  @override
+  String get traitCurious => 'فضولية 🔍';
+
+  @override
+  String get traitCheeky => 'مشاغبة 😜';
+
+  @override
+  String get anotherPuppy => 'أرني واحداً آخر';
+
+  @override
+  String levelGrowsIn(Object stage, int days) {
+    return '$stage · يكبر بعد $days يوم';
+  }
+
+  @override
+  String get voiceCallToggle => 'النداء بالاسم';
+
+  @override
+  String voiceCallHint(Object name) {
+    return '$name: نادِ اسمي ثم قل لي ماذا أفعل! مثل \"$name اقفز!\" 👂';
+  }
+
+  @override
+  String voiceYes(Object name) {
+    return '$name: نعم؟ أنا أسمعك 👂';
+  }
+
+  @override
+  String voiceLove(Object name) {
+    return '$name: وأنا أحبك أكثر! 💛';
+  }
+
+  @override
+  String voiceComing(Object name) {
+    return '$name: ها أنا آتٍ! 🐾';
+  }
+
+  @override
+  String voiceSleepy(Object name) {
+    return '$name: وقت القيلولة… *تثاؤب*';
+  }
+
+  @override
+  String voiceHello(Object name) {
+    return '$name: أهلاً أهلاً! 🐶';
+  }
+
+  @override
+  String get trickRollOver => 'تدحرج';
+
+  @override
+  String get jokeStyle => 'نوع النكات';
+
+  @override
+  String get jokeKids => 'للأطفال: لطيفة وبسيطة';
+
+  @override
+  String get jokeWitty => 'ذكية: تلاعب بالكلمات للكبار';
+
+  @override
+  String get jokeSarcastic => 'ساخرة: جريئة ووقحة بلطف وتكسر الجدار الرابع';
+
+  @override
+  String get jokeKidsForced => 'وضع الأطفال يُبقي النكات للأطفال';
+
+  @override
+  String get coatOrangeTabby => 'برتقالي مخطط';
+
+  @override
+  String get coatGrayTabby => 'رمادي مخطط';
+
+  @override
+  String get coatCalico => 'ثلاثي الألوان';
+
+  @override
+  String get coatSiamese => 'سيامي';
+
+  @override
+  String get coatDutch => 'هولندي (أبيض وداكن)';
+
+  @override
+  String get markStripes => 'خطوط';
+
+  @override
+  String get markPoints => 'أطراف داكنة';
+
+  @override
+  String get markPatches => 'بقع ملونة';
+
+  @override
+  String get earsUpright => 'منتصبة';
+
+  @override
+  String get earsLop => 'متدلية';
+
+  @override
+  String voiceHeardNothing(String name) {
+    return '$name: لم ألتقط أي كلمة 👂 اقترب قليلاً وقل مثلاً \"$name اقفز!\"';
+  }
+
+  @override
+  String get voiceNeedsNetwork =>
+      'التعرّف على الكلام يحتاج الإنترنت، أو حزمة اللغة دون اتصال (الإعدادات › Google › الصوت › التعرّف على الكلام بلا إنترنت).';
+
+  @override
+  String voiceHeard(String words) {
+    return '👂 \"$words\"';
+  }
+
+  @override
+  String whistleCome(String name) {
+    return '$name: صفّرت لي! ها أنا قادم! 🐾';
+  }
+
+  @override
+  String clapLook(String name) {
+    return '$name: 👀 نعم؟';
+  }
+
+  @override
+  String whistleHint(String name) {
+    return 'صفّر أو صفّق و$name يأتي إليك راكضاً — يعمل دون إنترنت.';
+  }
+
+  @override
+  String get wardrobeBed => 'مخدة النوم';
+
+  @override
+  String get bedCushion => 'وسادة';
+
+  @override
+  String get bedPlaid => 'مخدة مربعات';
+
+  @override
+  String get bedHeart => 'قلب';
+
+  @override
+  String get bedDonut => 'سرير دونات زغبي';
+
+  @override
+  String get bedCloud => 'غيمة الأحلام';
+
+  @override
+  String get bedRoyal => 'مخمل ملكي';
+
+  @override
+  String get bedNightSky => 'ليلة النجوم';
+
+  @override
+  String get bedStrawberry => 'فراولة';
+
+  @override
+  String voiceAwake(String name) {
+    return '$name: *تمطّط* صحوت، صحوت! ☀️';
+  }
+
+  @override
+  String voiceStay(String name) {
+    return '$name: سأبقى هنا مكاني. 🐾';
+  }
+
+  @override
+  String get voiceLanguage => 'لغة الأوامر الصوتية';
+
+  @override
+  String get voiceLangAuto => 'تلقائي: العربية والإنجليزية معاً';
+
+  @override
+  String get voiceLangAr => 'العربية فقط';
+
+  @override
+  String get voiceLangEn => 'الإنجليزية فقط';
 }

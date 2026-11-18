@@ -1147,6 +1147,2190 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sleeping… tap to wake'**
   String get asleepTapToWake;
+
+  /// No description provided for @statFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get statFood;
+
+  /// No description provided for @statWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Water'**
+  String get statWater;
+
+  /// No description provided for @statEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy'**
+  String get statEnergy;
+
+  /// No description provided for @statHappy.
+  ///
+  /// In en, this message translates to:
+  /// **'Joy'**
+  String get statHappy;
+
+  /// No description provided for @statClean.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean'**
+  String get statClean;
+
+  /// No description provided for @statLove.
+  ///
+  /// In en, this message translates to:
+  /// **'Love'**
+  String get statLove;
+
+  /// No description provided for @statCalm.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm'**
+  String get statCalm;
+
+  /// Screen-reader label for the drawn pet, which has no widgets of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is {behavior}'**
+  String petSemantics(Object name, Object behavior);
+
+  /// No description provided for @statSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} {percent} percent'**
+  String statSemantics(Object label, int percent);
+
+  /// No description provided for @dragHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: drag food or water onto your pet'**
+  String get dragHint;
+
+  /// No description provided for @chatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat with {name}'**
+  String chatTitle(Object name);
+
+  /// No description provided for @chatTyping.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is typing…'**
+  String chatTyping(Object name);
+
+  /// No description provided for @chatListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening… speak now'**
+  String get chatListening;
+
+  /// No description provided for @chatMic.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak to your pet'**
+  String get chatMic;
+
+  /// No description provided for @chatSpeakReplies.
+  ///
+  /// In en, this message translates to:
+  /// **'Read replies aloud'**
+  String get chatSpeakReplies;
+
+  /// No description provided for @chatClearMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget everything'**
+  String get chatClearMemory;
+
+  /// No description provided for @chatClearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pet will forget the conversation and everything it learned about you.'**
+  String get chatClearConfirm;
+
+  /// No description provided for @chatSuggestHowAreYou.
+  ///
+  /// In en, this message translates to:
+  /// **'How are you?'**
+  String get chatSuggestHowAreYou;
+
+  /// No description provided for @chatSuggestJoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell me a joke'**
+  String get chatSuggestJoke;
+
+  /// No description provided for @chatSuggestHungry.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you hungry?'**
+  String get chatSuggestHungry;
+
+  /// No description provided for @chatSuggestLove.
+  ///
+  /// In en, this message translates to:
+  /// **'I love you!'**
+  String get chatSuggestLove;
+
+  /// No description provided for @chatBasicBrain.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic brain: simple replies. Install a smart brain for real conversations.'**
+  String get chatBasicBrain;
+
+  /// No description provided for @chatInstallBrain.
+  ///
+  /// In en, this message translates to:
+  /// **'Get smart brain'**
+  String get chatInstallBrain;
+
+  /// No description provided for @chatMemoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What I remember'**
+  String get chatMemoryTitle;
+
+  /// No description provided for @chatMemoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet. Tell me your name, what you like, or what is coming up!'**
+  String get chatMemoryEmpty;
+
+  /// No description provided for @memoryKindName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get memoryKindName;
+
+  /// No description provided for @memoryKindLikes.
+  ///
+  /// In en, this message translates to:
+  /// **'You like'**
+  String get memoryKindLikes;
+
+  /// No description provided for @memoryKindDislikes.
+  ///
+  /// In en, this message translates to:
+  /// **'You dislike'**
+  String get memoryKindDislikes;
+
+  /// No description provided for @memoryKindEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming up'**
+  String get memoryKindEvent;
+
+  /// No description provided for @memoryKindBirthday.
+  ///
+  /// In en, this message translates to:
+  /// **'Birthday'**
+  String get memoryKindBirthday;
+
+  /// No description provided for @micUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech recognition is not available on this phone.'**
+  String get micUnavailable;
+
+  /// No description provided for @notifHungryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is hungry'**
+  String notifHungryTitle(Object name);
+
+  /// No description provided for @notifThirstyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is thirsty'**
+  String notifThirstyTitle(Object name);
+
+  /// No description provided for @notifTiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} would love a cuddle before bed.'**
+  String notifTiredBody(Object name);
+
+  /// No description provided for @notifAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay in touch?'**
+  String get notifAskTitle;
+
+  /// No description provided for @notifAskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pet can send a gentle note when it is hungry or misses you. Never at night.'**
+  String get notifAskBody;
+
+  /// No description provided for @allow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get allow;
+
+  /// No description provided for @notNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notNow;
+
+  /// No description provided for @rewardTreat.
+  ///
+  /// In en, this message translates to:
+  /// **'Golden treat'**
+  String get rewardTreat;
+
+  /// No description provided for @rewardTreatDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch a short video to give a golden treat (+happiness, +XP)'**
+  String get rewardTreatDesc;
+
+  /// No description provided for @brainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pet brain'**
+  String get brainTitle;
+
+  /// No description provided for @brainSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Give your pet a smarter on-device brain for real conversations and its own jokes. Everything stays on your phone.'**
+  String get brainSubtitle;
+
+  /// No description provided for @brainCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current brain: {name}'**
+  String brainCurrent(Object name);
+
+  /// No description provided for @brainBasic.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic (built in)'**
+  String get brainBasic;
+
+  /// No description provided for @tierLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get tierLight;
+
+  /// No description provided for @tierSmart.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart · recommended'**
+  String get tierSmart;
+
+  /// No description provided for @tierGenius.
+  ///
+  /// In en, this message translates to:
+  /// **'Genius'**
+  String get tierGenius;
+
+  /// No description provided for @brainSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{mb} MB · needs {ram} GB RAM'**
+  String brainSize(int mb, int ram);
+
+  /// No description provided for @brainInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get brainInstall;
+
+  /// No description provided for @brainInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed'**
+  String get brainInstalled;
+
+  /// No description provided for @brainActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get brainActive;
+
+  /// No description provided for @brainVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the file…'**
+  String get brainVerifying;
+
+  /// No description provided for @brainDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading… {percent}%'**
+  String brainDownloading(int percent);
+
+  /// No description provided for @brainConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download {name}?'**
+  String brainConfirmTitle(Object name);
+
+  /// No description provided for @brainConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'About {mb} MB. Use Wi-Fi if you can. The file is checked after download and nothing is sent anywhere.'**
+  String brainConfirmBody(int mb);
+
+  /// No description provided for @brainDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this brain from the phone?'**
+  String get brainDeleteConfirm;
+
+  /// No description provided for @brainAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get brainAdvanced;
+
+  /// No description provided for @errNoInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Try again when you are online.'**
+  String get errNoInternet;
+
+  /// No description provided for @errIntegrity.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded file was damaged and has been removed. Please try again.'**
+  String get errIntegrity;
+
+  /// No description provided for @errGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get errGeneric;
+
+  /// No description provided for @renamePet.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename pet'**
+  String get renamePet;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @premiumTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AnimAi+'**
+  String get premiumTitle;
+
+  /// No description provided for @premiumSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No ads, golden treats every day, and support for new companions.'**
+  String get premiumSubtitle;
+
+  /// No description provided for @premiumLifetime.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifetime'**
+  String get premiumLifetime;
+
+  /// No description provided for @premiumMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get premiumMonthly;
+
+  /// No description provided for @premiumRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchases'**
+  String get premiumRestore;
+
+  /// No description provided for @premiumActive.
+  ///
+  /// In en, this message translates to:
+  /// **'AnimAi+ is active. Thank you!'**
+  String get premiumActive;
+
+  /// No description provided for @premiumUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The store is not available right now.'**
+  String get premiumUnavailable;
+
+  /// No description provided for @notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Care reminders'**
+  String get notifications;
+
+  /// No description provided for @notificationsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A gentle note when your pet needs you. Never at night.'**
+  String get notificationsDesc;
+
+  /// No description provided for @ramadanMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Ramadan mode'**
+  String get ramadanMode;
+
+  /// No description provided for @ramadanModeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Lantern decorations and iftar reminders with your pet.'**
+  String get ramadanModeDesc;
+
+  /// No description provided for @privacyChoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy choices'**
+  String get privacyChoices;
+
+  /// No description provided for @genderMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Boy'**
+  String get genderMale;
+
+  /// No description provided for @genderFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Girl'**
+  String get genderFemale;
+
+  /// No description provided for @legalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy and terms'**
+  String get legalTitle;
+
+  /// No description provided for @legalOnDeviceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What stays on your phone'**
+  String get legalOnDeviceTitle;
+
+  /// No description provided for @legalOnDeviceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pet, its learned habits, your chat history and what the pet remembers about you are stored only on this device. They are never uploaded. Conversations with the smart brain run entirely on your phone.'**
+  String get legalOnDeviceBody;
+
+  /// No description provided for @legalVoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get legalVoiceTitle;
+
+  /// No description provided for @legalVoiceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When you tap the microphone, your phone\'s own speech recognition service turns your voice into text. Depending on your phone, that service may process audio on the device or send it to its provider.'**
+  String get legalVoiceBody;
+
+  /// No description provided for @legalAdsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ads and purchases'**
+  String get legalAdsTitle;
+
+  /// No description provided for @legalAdsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional rewarded videos are provided by Google AdMob, which may use your device\'s advertising ID. You are asked for consent where the law requires it, ads are family-safe and non-personalised, and AnimAi+ removes them. Purchases are handled by Google Play.'**
+  String get legalAdsBody;
+
+  /// No description provided for @legalModelsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart brain downloads'**
+  String get legalModelsTitle;
+
+  /// No description provided for @legalModelsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A model is downloaded only when you tap Install, from Hugging Face, and is checked against its published fingerprint before use. Each model has its own license, shown before download.'**
+  String get legalModelsBody;
+
+  /// No description provided for @legalDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting your data'**
+  String get legalDeleteTitle;
+
+  /// No description provided for @legalDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings › Delete all data removes your pet, the chat history and everything the pet remembers. Installed brains are removed from the Pet brain page.'**
+  String get legalDeleteBody;
+
+  /// No description provided for @legalTermsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get legalTermsTitle;
+
+  /// No description provided for @legalTermsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'AnimAi is a companion for fun and wellbeing. It does not give medical, legal, financial or emergency advice.'**
+  String get legalTermsBody;
+
+  /// No description provided for @dailyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My day'**
+  String get dailyTitle;
+
+  /// No description provided for @dailySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Small habits you share with your pet.'**
+  String get dailySubtitle;
+
+  /// No description provided for @waterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Water'**
+  String get waterTitle;
+
+  /// No description provided for @waterProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {goal} glasses today'**
+  String waterProgress(int count, int goal);
+
+  /// No description provided for @waterDrank.
+  ///
+  /// In en, this message translates to:
+  /// **'I drank a glass'**
+  String get waterDrank;
+
+  /// No description provided for @waterPetDrinks.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} drinks with you! 💧'**
+  String waterPetDrinks(Object name);
+
+  /// No description provided for @moodTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How are you feeling?'**
+  String get moodTitle;
+
+  /// No description provided for @moodWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get moodWeek;
+
+  /// No description provided for @moodReplyGreat.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} does a happy spin with you!'**
+  String moodReplyGreat(Object name);
+
+  /// No description provided for @moodReplyOk.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} sits next to you. A calm day is a good day.'**
+  String moodReplyOk(Object name);
+
+  /// No description provided for @moodReplyLow.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} snuggles up close. I\'m here for you. 💛'**
+  String moodReplyLow(Object name);
+
+  /// No description provided for @focusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus with your pet'**
+  String get focusTitle;
+
+  /// No description provided for @focusDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pet naps beside you while you study or work. Stay in the app until the timer ends.'**
+  String get focusDesc;
+
+  /// No description provided for @focusStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start {minutes} min'**
+  String focusStart(int minutes);
+
+  /// No description provided for @focusStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Give up'**
+  String get focusStop;
+
+  /// No description provided for @focusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Well done! {name} is proud of you.'**
+  String focusDone(Object name);
+
+  /// No description provided for @focusBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'You left early… {name} woke up alone.'**
+  String focusBroken(Object name);
+
+  /// No description provided for @focusSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} focus sessions done'**
+  String focusSessions(int count);
+
+  /// No description provided for @bedtimeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bedtime'**
+  String get bedtimeTitle;
+
+  /// No description provided for @bedtimeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pet reminds you to put the phone down.'**
+  String get bedtimeDesc;
+
+  /// No description provided for @bedtimeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get bedtimeOff;
+
+  /// No description provided for @bedtimeNotifTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is getting sleepy'**
+  String bedtimeNotifTitle(Object name);
+
+  /// No description provided for @bedtimeNotifBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Time to rest. Put the phone down and sleep well! 🌙'**
+  String get bedtimeNotifBody;
+
+  /// No description provided for @ramadanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ramadan'**
+  String get ramadanTitle;
+
+  /// No description provided for @ramadanGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Ramadan Kareem!'**
+  String get ramadanGreeting;
+
+  /// No description provided for @ramadanSuhoor.
+  ///
+  /// In en, this message translates to:
+  /// **'Suhoor reminder'**
+  String get ramadanSuhoor;
+
+  /// No description provided for @ramadanIftar.
+  ///
+  /// In en, this message translates to:
+  /// **'Iftar reminder'**
+  String get ramadanIftar;
+
+  /// No description provided for @ramadanSuhoorNotif.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: time for suhoor! 🌙'**
+  String ramadanSuhoorNotif(Object name);
+
+  /// No description provided for @ramadanIftarNotif.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: iftar time, enjoy your meal! 🏮'**
+  String ramadanIftarNotif(Object name);
+
+  /// No description provided for @setTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Set time'**
+  String get setTime;
+
+  /// No description provided for @stepsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Walks together'**
+  String get stepsTitle;
+
+  /// No description provided for @stepsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Every 1,000 steps you take is a walk with your pet. Uses the phone\'s step sensor.'**
+  String get stepsDesc;
+
+  /// No description provided for @stepsProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{steps} steps today · {walks} walks'**
+  String stepsProgress(int steps, int walks);
+
+  /// No description provided for @stepsEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Count my walks'**
+  String get stepsEnable;
+
+  /// No description provided for @stepsWalkEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'A walk with {name}! 🐾'**
+  String stepsWalkEarned(Object name);
+
+  /// No description provided for @stepsPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Step counting needs the physical activity permission.'**
+  String get stepsPermissionDenied;
+
+  /// No description provided for @supportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not alone'**
+  String get supportTitle;
+
+  /// No description provided for @supportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'People who can help, right now'**
+  String get supportSubtitle;
+
+  /// No description provided for @supportIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'What you feel matters, and so do you. {name} is right here with you, but a real person can help in ways a little pet cannot. Please reach out to someone you trust, or to one of these lines.'**
+  String supportIntro(Object name);
+
+  /// No description provided for @supportEmergency.
+  ///
+  /// In en, this message translates to:
+  /// **'If you might hurt yourself or you are in danger now, call {number}.'**
+  String supportEmergency(Object number);
+
+  /// No description provided for @supportCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call {number}'**
+  String supportCall(Object number);
+
+  /// No description provided for @supportDirectory.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a free helpline in your country'**
+  String get supportDirectory;
+
+  /// No description provided for @supportTrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also call or message a friend or family member and simply say: I\'m not okay, can we talk?'**
+  String get supportTrusted;
+
+  /// No description provided for @supportDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is a friendly companion, not a doctor or a therapist, and cannot replace professional help.'**
+  String supportDisclaimer(Object name);
+
+  /// No description provided for @supportCardText.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m here with you. Would you like some help?'**
+  String get supportCardText;
+
+  /// No description provided for @supportGetHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Get support'**
+  String get supportGetHelp;
+
+  /// No description provided for @crisisReplyDanger.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you for telling me. You matter so much to me. I\'m only a little pet and I can\'t keep you safe the way a person can, so please talk to someone right now. I\'ve opened a page with people who can help. {name} is staying right here with you. 💛'**
+  String crisisReplyDanger(Object name);
+
+  /// No description provided for @crisisReplyDistress.
+  ///
+  /// In en, this message translates to:
+  /// **'That sounds really heavy. {name} is right here with you. Do you want to breathe together for a minute, or tell me what happened?'**
+  String crisisReplyDistress(Object name);
+
+  /// No description provided for @calmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm down together'**
+  String get calmTitle;
+
+  /// No description provided for @calmNow.
+  ///
+  /// In en, this message translates to:
+  /// **'I feel anxious right now'**
+  String get calmNow;
+
+  /// No description provided for @calmNowDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Breathe with {name} or come back to the present, in one minute.'**
+  String calmNowDesc(Object name);
+
+  /// No description provided for @breathTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Breathe with {name}'**
+  String breathTitle(Object name);
+
+  /// No description provided for @breathSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow breathing calms the body in about a minute'**
+  String get breathSubtitle;
+
+  /// No description provided for @breathShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Breathe'**
+  String get breathShort;
+
+  /// No description provided for @breathIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Breathe in'**
+  String get breathIn;
+
+  /// No description provided for @breathHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold'**
+  String get breathHold;
+
+  /// No description provided for @breathOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Breathe out'**
+  String get breathOut;
+
+  /// No description provided for @breathCalm.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm (4·6)'**
+  String get breathCalm;
+
+  /// No description provided for @breathBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Box (4·4·4·4)'**
+  String get breathBox;
+
+  /// No description provided for @breath478.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep (4·7·8)'**
+  String get breath478;
+
+  /// No description provided for @breathReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready when you are'**
+  String get breathReady;
+
+  /// No description provided for @breathStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get breathStart;
+
+  /// No description provided for @breathStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get breathStop;
+
+  /// No description provided for @breathCycle.
+  ///
+  /// In en, this message translates to:
+  /// **'breath {current} of {total}'**
+  String breathCycle(int current, int total);
+
+  /// No description provided for @breathDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Well done. {name} feels calmer too.'**
+  String breathDone(Object name);
+
+  /// No description provided for @groundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Here and now'**
+  String get groundTitle;
+
+  /// No description provided for @groundSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'5-4-3-2-1: bring your mind back to the room'**
+  String get groundSubtitle;
+
+  /// No description provided for @groundSee.
+  ///
+  /// In en, this message translates to:
+  /// **'Name 5 things you can see'**
+  String get groundSee;
+
+  /// No description provided for @groundTouch.
+  ///
+  /// In en, this message translates to:
+  /// **'Name 4 things you can touch'**
+  String get groundTouch;
+
+  /// No description provided for @groundHear.
+  ///
+  /// In en, this message translates to:
+  /// **'Name 3 things you can hear'**
+  String get groundHear;
+
+  /// No description provided for @groundSmell.
+  ///
+  /// In en, this message translates to:
+  /// **'Name 2 things you can smell'**
+  String get groundSmell;
+
+  /// No description provided for @groundTaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Name 1 thing you can taste'**
+  String get groundTaste;
+
+  /// No description provided for @groundTapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say each one in your head and tap a paw. {name} is counting with you.'**
+  String groundTapHint(Object name);
+
+  /// No description provided for @groundDone.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re here, right now, with {name}. Well done.'**
+  String groundDone(Object name);
+
+  /// No description provided for @tasksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today with {name}'**
+  String tasksTitle(Object name);
+
+  /// No description provided for @tasksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks yet. Add one small thing for today.'**
+  String get tasksEmpty;
+
+  /// No description provided for @tasksHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a small task…'**
+  String get tasksHint;
+
+  /// No description provided for @taskDoneCheer.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is proud of you! +5 XP'**
+  String taskDoneCheer(Object name);
+
+  /// No description provided for @taskAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to today\'s list: {what} ✅'**
+  String taskAdded(Object what);
+
+  /// No description provided for @remindersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get remindersTitle;
+
+  /// No description provided for @remindersHowTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: in the chat, say \"Remind me in 20 minutes to drink water\" or \"Add task call grandma\".'**
+  String get remindersHowTo;
+
+  /// No description provided for @reminderNotifTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} reminds you 🐾'**
+  String reminderNotifTitle(Object name);
+
+  /// No description provided for @reminderSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it! I\'ll remind you {when}: {what} ⏰'**
+  String reminderSet(Object when, Object what);
+
+  /// No description provided for @reminderTomorrowAt.
+  ///
+  /// In en, this message translates to:
+  /// **'tomorrow at {time}'**
+  String reminderTomorrowAt(Object time);
+
+  /// No description provided for @chatSuggestRemind.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me in 10 minutes to stretch'**
+  String get chatSuggestRemind;
+
+  /// No description provided for @chatSuggestTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Add task '**
+  String get chatSuggestTask;
+
+  /// No description provided for @gratitudeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gratitude bones'**
+  String get gratitudeTitle;
+
+  /// No description provided for @gratitudeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Write one good thing from today. {name} buries it like a treasure bone and digs it up for you on a hard day.'**
+  String gratitudeDesc(Object name);
+
+  /// No description provided for @gratitudeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Something good today…'**
+  String get gratitudeHint;
+
+  /// No description provided for @gratitudeBury.
+  ///
+  /// In en, this message translates to:
+  /// **'Bury it'**
+  String get gratitudeBury;
+
+  /// No description provided for @gratitudeBuried.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} buried it carefully 🦴'**
+  String gratitudeBuried(Object name);
+
+  /// No description provided for @gratitudeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Bones buried: {count}'**
+  String gratitudeCount(int count);
+
+  /// No description provided for @gratitudeDig.
+  ///
+  /// In en, this message translates to:
+  /// **'Dig one up'**
+  String get gratitudeDig;
+
+  /// No description provided for @gratitudeDugTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} dug up a memory for you'**
+  String gratitudeDugTitle(Object name);
+
+  /// No description provided for @gratitudeThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you'**
+  String get gratitudeThanks;
+
+  /// No description provided for @floatingPetOnLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pet will join you on screen when you leave the app.'**
+  String get floatingPetOnLeave;
+
+  /// No description provided for @chatHandsFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Hands-free conversation'**
+  String get chatHandsFree;
+
+  /// No description provided for @chatSuggestRiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'Give me a riddle'**
+  String get chatSuggestRiddle;
+
+  /// No description provided for @wardrobeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s wardrobe'**
+  String wardrobeTitle(Object name);
+
+  /// No description provided for @wardrobeCoat.
+  ///
+  /// In en, this message translates to:
+  /// **'Coat'**
+  String get wardrobeCoat;
+
+  /// No description provided for @wardrobeMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks'**
+  String get wardrobeMarks;
+
+  /// No description provided for @wardrobeEars.
+  ///
+  /// In en, this message translates to:
+  /// **'Ears'**
+  String get wardrobeEars;
+
+  /// No description provided for @wardrobeHats.
+  ///
+  /// In en, this message translates to:
+  /// **'Hats'**
+  String get wardrobeHats;
+
+  /// No description provided for @wardrobeNeck.
+  ///
+  /// In en, this message translates to:
+  /// **'Around the neck'**
+  String get wardrobeNeck;
+
+  /// No description provided for @wardrobeGlasses.
+  ///
+  /// In en, this message translates to:
+  /// **'Glasses'**
+  String get wardrobeGlasses;
+
+  /// No description provided for @wardrobeCollar.
+  ///
+  /// In en, this message translates to:
+  /// **'Collar colour'**
+  String get wardrobeCollar;
+
+  /// No description provided for @wardrobeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get wardrobeNone;
+
+  /// No description provided for @wardrobeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Play together to unlock more: {count} moments shared so far.'**
+  String wardrobeHint(int count);
+
+  /// No description provided for @coatCaramel.
+  ///
+  /// In en, this message translates to:
+  /// **'Caramel'**
+  String get coatCaramel;
+
+  /// No description provided for @coatChocolate.
+  ///
+  /// In en, this message translates to:
+  /// **'Chocolate'**
+  String get coatChocolate;
+
+  /// No description provided for @coatSnow.
+  ///
+  /// In en, this message translates to:
+  /// **'Snow'**
+  String get coatSnow;
+
+  /// No description provided for @coatMidnight.
+  ///
+  /// In en, this message translates to:
+  /// **'Midnight'**
+  String get coatMidnight;
+
+  /// No description provided for @coatGolden.
+  ///
+  /// In en, this message translates to:
+  /// **'Golden'**
+  String get coatGolden;
+
+  /// No description provided for @coatAsh.
+  ///
+  /// In en, this message translates to:
+  /// **'Ash'**
+  String get coatAsh;
+
+  /// No description provided for @markEyePatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Eye patch'**
+  String get markEyePatch;
+
+  /// No description provided for @markSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'Spots'**
+  String get markSpots;
+
+  /// No description provided for @markBlaze.
+  ///
+  /// In en, this message translates to:
+  /// **'Blaze'**
+  String get markBlaze;
+
+  /// No description provided for @earsFloppy.
+  ///
+  /// In en, this message translates to:
+  /// **'Floppy'**
+  String get earsFloppy;
+
+  /// No description provided for @earsPerky.
+  ///
+  /// In en, this message translates to:
+  /// **'Perky'**
+  String get earsPerky;
+
+  /// No description provided for @hatParty.
+  ///
+  /// In en, this message translates to:
+  /// **'Party hat'**
+  String get hatParty;
+
+  /// No description provided for @hatCrown.
+  ///
+  /// In en, this message translates to:
+  /// **'Crown'**
+  String get hatCrown;
+
+  /// No description provided for @hatBeanie.
+  ///
+  /// In en, this message translates to:
+  /// **'Winter beanie'**
+  String get hatBeanie;
+
+  /// No description provided for @hatCap.
+  ///
+  /// In en, this message translates to:
+  /// **'Cap'**
+  String get hatCap;
+
+  /// No description provided for @hatFlower.
+  ///
+  /// In en, this message translates to:
+  /// **'Flower'**
+  String get hatFlower;
+
+  /// No description provided for @neckBandana.
+  ///
+  /// In en, this message translates to:
+  /// **'Bandana'**
+  String get neckBandana;
+
+  /// No description provided for @neckBowtie.
+  ///
+  /// In en, this message translates to:
+  /// **'Bow tie'**
+  String get neckBowtie;
+
+  /// No description provided for @neckScarf.
+  ///
+  /// In en, this message translates to:
+  /// **'Scarf'**
+  String get neckScarf;
+
+  /// No description provided for @glassesRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Round glasses'**
+  String get glassesRound;
+
+  /// No description provided for @glassesSun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunglasses'**
+  String get glassesSun;
+
+  /// No description provided for @unlockPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'AnimAi+'**
+  String get unlockPremium;
+
+  /// No description provided for @unlockStage.
+  ///
+  /// In en, this message translates to:
+  /// **'at {stage}'**
+  String unlockStage(Object stage);
+
+  /// No description provided for @unlockInteractions.
+  ///
+  /// In en, this message translates to:
+  /// **'after {count} moments together'**
+  String unlockInteractions(int count);
+
+  /// No description provided for @senseDizzy.
+  ///
+  /// In en, this message translates to:
+  /// **'Whoa whoa whoa! {name} is so dizzy… {gender, select, f{she} other{he}} sees three of you! 😵‍💫'**
+  String senseDizzy(Object name, String gender);
+
+  /// No description provided for @senseDark.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: It got dark… is it bedtime? *yawn*'**
+  String senseDark(Object name);
+
+  /// No description provided for @senseLight.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: Hey! Who turned on the light? 👀'**
+  String senseLight(Object name);
+
+  /// No description provided for @senseCharging.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: Yum, electricity snacks for the phone! ⚡'**
+  String senseCharging(Object name);
+
+  /// No description provided for @senseBatteryLow.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: The phone is at {level}%… we both need a recharge 🔋'**
+  String senseBatteryLow(Object name, int level);
+
+  /// No description provided for @senseMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} hears music… dance time! 🎶'**
+  String senseMusic(Object name);
+
+  /// No description provided for @trickTrain.
+  ///
+  /// In en, this message translates to:
+  /// **'Teach a trick by voice (hold: trick book)'**
+  String get trickTrain;
+
+  /// No description provided for @trickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: Say a command like \"sit\" or \"jump\"! I\'m listening 👂'**
+  String trickHint(Object name);
+
+  /// No description provided for @trickUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: \"{heard}\"? I haven\'t learned that one yet 🤔'**
+  String trickUnknown(Object name, Object heard);
+
+  /// No description provided for @trickConfused.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: I\'m trying to understand… try again!'**
+  String trickConfused(Object name);
+
+  /// No description provided for @trickDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: Did I do it right? Pat me if I did! 🐾'**
+  String trickDone(Object name);
+
+  /// No description provided for @trickPraised.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: Yay! I\'ll remember that! 💛'**
+  String trickPraised(Object name);
+
+  /// No description provided for @trickMastered.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has mastered \"{trick}\"! 🏆'**
+  String trickMastered(Object name, Object trick);
+
+  /// No description provided for @trickBookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trick book'**
+  String get trickBookTitle;
+
+  /// No description provided for @trickBookHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the mic and say the command. Pat or stroke the dog right after it gets it right: that\'s how it learns.'**
+  String get trickBookHelp;
+
+  /// No description provided for @trickSit.
+  ///
+  /// In en, this message translates to:
+  /// **'Sit'**
+  String get trickSit;
+
+  /// No description provided for @trickLieDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Lie down'**
+  String get trickLieDown;
+
+  /// No description provided for @trickPaw.
+  ///
+  /// In en, this message translates to:
+  /// **'Paw'**
+  String get trickPaw;
+
+  /// No description provided for @trickSpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Spin'**
+  String get trickSpin;
+
+  /// No description provided for @trickSpeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak'**
+  String get trickSpeak;
+
+  /// No description provided for @trickJump.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump'**
+  String get trickJump;
+
+  /// No description provided for @diaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s diary'**
+  String diaryTitle(Object name);
+
+  /// No description provided for @diaryCardDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day {name} writes a page about your day together.'**
+  String diaryCardDesc(Object name);
+
+  /// No description provided for @diaryWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write today\'s page'**
+  String get diaryWrite;
+
+  /// No description provided for @diaryRewrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Rewrite today'**
+  String get diaryRewrite;
+
+  /// No description provided for @diaryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No pages yet. Spend some time with {name}, then ask for today\'s page!'**
+  String diaryEmpty(Object name);
+
+  /// No description provided for @diaryShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get diaryShare;
+
+  /// No description provided for @diaryShareLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Written by my pet in AnimAi 🐾'**
+  String get diaryShareLine;
+
+  /// No description provided for @alarmCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wake up with your pet'**
+  String get alarmCardTitle;
+
+  /// No description provided for @alarmCardDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} barks and jumps until you give five pats. No more endless snoozing!'**
+  String alarmCardDesc(Object name);
+
+  /// No description provided for @alarmTry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it now'**
+  String get alarmTry;
+
+  /// No description provided for @alarmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is waking you up! ⏰'**
+  String alarmTitle(Object name);
+
+  /// No description provided for @alarmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning! Come and pat me 🐾'**
+  String get alarmBody;
+
+  /// No description provided for @alarmPatToStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Pat {name} {count} more times to wake up'**
+  String alarmPatToStop(Object name, int count);
+
+  /// No description provided for @alarmSnooze.
+  ///
+  /// In en, this message translates to:
+  /// **'Snooze 9 min'**
+  String get alarmSnooze;
+
+  /// No description provided for @alarmGoodMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning! ☀️ {name} is so happy you\'re up!'**
+  String alarmGoodMorning(Object name);
+
+  /// No description provided for @alarmTasksToday.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {count} things to do today. You\'ve got this!'**
+  String alarmTasksToday(int count);
+
+  /// No description provided for @alarmStartDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Start my day'**
+  String get alarmStartDay;
+
+  /// No description provided for @storyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A bedtime story with {name}'**
+  String storyTitle(Object name);
+
+  /// No description provided for @storyGoodNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Good night… 🌙'**
+  String get storyGoodNight;
+
+  /// No description provided for @screenBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: We\'ve been on the phone for {minutes} minutes… shall we rest our eyes for a moment? 👀'**
+  String screenBreak(Object name, int minutes);
+
+  /// No description provided for @screenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen time'**
+  String get screenTitle;
+
+  /// No description provided for @screenDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Let {name} see how long you use your phone each day, to remind you to take breaks. Allow usage access for AnimAi.'**
+  String screenDesc(Object name);
+
+  /// No description provided for @screenAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow in Settings'**
+  String get screenAllow;
+
+  /// No description provided for @screenToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today: {hours} h {minutes} min'**
+  String screenToday(int hours, int minutes);
+
+  /// No description provided for @screenLow.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: Nice balance today! 🌿'**
+  String screenLow(Object name);
+
+  /// No description provided for @screenMid.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: How about a little walk together? 🐾'**
+  String screenMid(Object name);
+
+  /// No description provided for @screenHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: That\'s a lot of screen today… let\'s put the phone down for a bit 💛'**
+  String screenHigh(Object name);
+
+  /// No description provided for @kidsMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids mode'**
+  String get kidsMode;
+
+  /// No description provided for @kidsModeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent PIN for settings, no ads or purchases, a simple safe chat and an optional daily play limit.'**
+  String get kidsModeDesc;
+
+  /// No description provided for @kidsModeOnNoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'On · no daily limit'**
+  String get kidsModeOnNoLimit;
+
+  /// No description provided for @kidsModeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On · {limit} min a day ({used} used today)'**
+  String kidsModeOn(int limit, int used);
+
+  /// No description provided for @kidsLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily play time'**
+  String get kidsLimitTitle;
+
+  /// No description provided for @kidsNoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get kidsNoLimit;
+
+  /// No description provided for @kidsMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} minutes'**
+  String kidsMinutes(int minutes);
+
+  /// No description provided for @kidsResting.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is sleeping now. Playtime is over for today: see you tomorrow! 🌙'**
+  String kidsResting(Object name);
+
+  /// No description provided for @kidsMoreTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent: 15 more minutes'**
+  String get kidsMoreTime;
+
+  /// No description provided for @pinCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a parent PIN'**
+  String get pinCreate;
+
+  /// No description provided for @pinForParents.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent PIN'**
+  String get pinForParents;
+
+  /// No description provided for @pinEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'4-digit PIN'**
+  String get pinEnter;
+
+  /// No description provided for @pinRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat the PIN'**
+  String get pinRepeat;
+
+  /// No description provided for @pinMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The PINs don\'t match'**
+  String get pinMismatch;
+
+  /// No description provided for @pinWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong PIN'**
+  String get pinWrong;
+
+  /// No description provided for @learnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn words with {name}'**
+  String learnTitle(Object name);
+
+  /// No description provided for @learnCardDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A picture game: learn English or Arabic words while {name} cheers you on.'**
+  String learnCardDesc(Object name);
+
+  /// No description provided for @learnLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn:'**
+  String get learnLanguage;
+
+  /// No description provided for @learnListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get learnListen;
+
+  /// No description provided for @learnAnimals.
+  ///
+  /// In en, this message translates to:
+  /// **'Animals'**
+  String get learnAnimals;
+
+  /// No description provided for @learnFruits.
+  ///
+  /// In en, this message translates to:
+  /// **'Fruits'**
+  String get learnFruits;
+
+  /// No description provided for @learnColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Colours'**
+  String get learnColors;
+
+  /// No description provided for @learnHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get learnHome;
+
+  /// No description provided for @learnNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers'**
+  String get learnNumbers;
+
+  /// No description provided for @playTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play-dates'**
+  String get playTitle;
+
+  /// No description provided for @playCardDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite a friend\'s dog to play with {name}, no internet needed.'**
+  String playCardDesc(Object name);
+
+  /// No description provided for @playIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Let a friend scan {name}\'s code with their phone camera, or send it in any chat. Paste their code below and their dog comes to play!'**
+  String playIntro(Object name);
+
+  /// No description provided for @playScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan with the phone camera to visit'**
+  String get playScanHint;
+
+  /// No description provided for @playShareCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get playShareCode;
+
+  /// No description provided for @playCopyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get playCopyCode;
+
+  /// No description provided for @playCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied'**
+  String get playCopied;
+
+  /// No description provided for @playShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to play with your dog in AnimAi! 🐾 Open this link on your phone: {link}'**
+  String playShareText(Object name, Object link);
+
+  /// No description provided for @playVisitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A friend\'s code'**
+  String get playVisitTitle;
+
+  /// No description provided for @playPasteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the code or link here'**
+  String get playPasteHint;
+
+  /// No description provided for @playCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This doesn\'t look like a dog code'**
+  String get playCodeInvalid;
+
+  /// No description provided for @playFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends'**
+  String get playFriends;
+
+  /// No description provided for @playVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} play-dates'**
+  String playVisits(int count);
+
+  /// No description provided for @playAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Play again'**
+  String get playAgain;
+
+  /// No description provided for @playSceneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{mine} & {friend}'**
+  String playSceneTitle(Object mine, Object friend);
+
+  /// No description provided for @playPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing together! 🐾'**
+  String get playPlaying;
+
+  /// No description provided for @playFriendsNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Best friends! 💛'**
+  String get playFriendsNow;
+
+  /// No description provided for @playNewFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is a new friend! +15 XP'**
+  String playNewFriend(Object name);
+
+  /// No description provided for @playWelcomeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} again! Play-date number {count}'**
+  String playWelcomeBack(Object name, int count);
+
+  /// No description provided for @personalityLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is {trait}'**
+  String personalityLine(Object name, Object trait);
+
+  /// No description provided for @traitPlayful.
+  ///
+  /// In en, this message translates to:
+  /// **'playful 🎾'**
+  String get traitPlayful;
+
+  /// No description provided for @traitShy.
+  ///
+  /// In en, this message translates to:
+  /// **'a little shy 🙈'**
+  String get traitShy;
+
+  /// No description provided for @traitLazy.
+  ///
+  /// In en, this message translates to:
+  /// **'lazy and cuddly 😴'**
+  String get traitLazy;
+
+  /// No description provided for @traitCurious.
+  ///
+  /// In en, this message translates to:
+  /// **'curious 🔍'**
+  String get traitCurious;
+
+  /// No description provided for @traitCheeky.
+  ///
+  /// In en, this message translates to:
+  /// **'cheeky 😜'**
+  String get traitCheeky;
+
+  /// No description provided for @anotherPuppy.
+  ///
+  /// In en, this message translates to:
+  /// **'Show me another one'**
+  String get anotherPuppy;
+
+  /// No description provided for @levelGrowsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{stage} · grows up in {days} days'**
+  String levelGrowsIn(Object stage, int days);
+
+  /// No description provided for @voiceCallToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Call by name'**
+  String get voiceCallToggle;
+
+  /// No description provided for @voiceCallHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: Call my name, then tell me what to do! Like \"{name}, jump!\" 👂'**
+  String voiceCallHint(Object name);
+
+  /// No description provided for @voiceYes.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: Yes? I\'m listening 👂'**
+  String voiceYes(Object name);
+
+  /// No description provided for @voiceLove.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: I love you more! 💛'**
+  String voiceLove(Object name);
+
+  /// No description provided for @voiceComing.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: Coming! 🐾'**
+  String voiceComing(Object name);
+
+  /// No description provided for @voiceSleepy.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: Nap time… *yawn*'**
+  String voiceSleepy(Object name);
+
+  /// No description provided for @voiceHello.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: Hi hi hi! 🐶'**
+  String voiceHello(Object name);
+
+  /// No description provided for @trickRollOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll over'**
+  String get trickRollOver;
+
+  /// No description provided for @jokeStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Joke style'**
+  String get jokeStyle;
+
+  /// No description provided for @jokeKids.
+  ///
+  /// In en, this message translates to:
+  /// **'For kids: sweet and silly'**
+  String get jokeKids;
+
+  /// No description provided for @jokeWitty.
+  ///
+  /// In en, this message translates to:
+  /// **'Witty: clever wordplay for grown-ups'**
+  String get jokeWitty;
+
+  /// No description provided for @jokeSarcastic.
+  ///
+  /// In en, this message translates to:
+  /// **'Sarcastic: bold, cheeky, breaks the fourth wall'**
+  String get jokeSarcastic;
+
+  /// No description provided for @jokeKidsForced.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids mode keeps jokes for kids'**
+  String get jokeKidsForced;
+
+  /// No description provided for @coatOrangeTabby.
+  ///
+  /// In en, this message translates to:
+  /// **'Orange tabby'**
+  String get coatOrangeTabby;
+
+  /// No description provided for @coatGrayTabby.
+  ///
+  /// In en, this message translates to:
+  /// **'Gray tabby'**
+  String get coatGrayTabby;
+
+  /// No description provided for @coatCalico.
+  ///
+  /// In en, this message translates to:
+  /// **'Calico'**
+  String get coatCalico;
+
+  /// No description provided for @coatSiamese.
+  ///
+  /// In en, this message translates to:
+  /// **'Siamese'**
+  String get coatSiamese;
+
+  /// No description provided for @coatDutch.
+  ///
+  /// In en, this message translates to:
+  /// **'Dutch'**
+  String get coatDutch;
+
+  /// No description provided for @markStripes.
+  ///
+  /// In en, this message translates to:
+  /// **'Tabby stripes'**
+  String get markStripes;
+
+  /// No description provided for @markPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour points'**
+  String get markPoints;
+
+  /// No description provided for @markPatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Patches'**
+  String get markPatches;
+
+  /// No description provided for @earsUpright.
+  ///
+  /// In en, this message translates to:
+  /// **'Upright'**
+  String get earsUpright;
+
+  /// No description provided for @earsLop.
+  ///
+  /// In en, this message translates to:
+  /// **'Lop'**
+  String get earsLop;
+
+  /// No description provided for @voiceHeardNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: I didn\'t catch any words 👂 Come a little closer and say e.g. \"{name}, jump!\"'**
+  String voiceHeardNothing(String name);
+
+  /// No description provided for @voiceNeedsNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech recognition needs the internet, or the offline language pack (Settings › Google › Voice › Offline speech recognition).'**
+  String get voiceNeedsNetwork;
+
+  /// No description provided for @voiceHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'👂 \"{words}\"'**
+  String voiceHeard(String words);
+
+  /// No description provided for @whistleCome.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: A whistle! Coming! 🐾'**
+  String whistleCome(String name);
+
+  /// No description provided for @clapLook.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: 👀 Yes?'**
+  String clapLook(String name);
+
+  /// No description provided for @whistleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Whistle or clap and {name} comes running — works offline.'**
+  String whistleHint(String name);
+
+  /// No description provided for @wardrobeBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed'**
+  String get wardrobeBed;
+
+  /// No description provided for @bedCushion.
+  ///
+  /// In en, this message translates to:
+  /// **'Cushion'**
+  String get bedCushion;
+
+  /// No description provided for @bedPlaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Plaid pillow'**
+  String get bedPlaid;
+
+  /// No description provided for @bedHeart.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart'**
+  String get bedHeart;
+
+  /// No description provided for @bedDonut.
+  ///
+  /// In en, this message translates to:
+  /// **'Fluffy donut'**
+  String get bedDonut;
+
+  /// No description provided for @bedCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Dream cloud'**
+  String get bedCloud;
+
+  /// No description provided for @bedRoyal.
+  ///
+  /// In en, this message translates to:
+  /// **'Royal velvet'**
+  String get bedRoyal;
+
+  /// No description provided for @bedNightSky.
+  ///
+  /// In en, this message translates to:
+  /// **'Starry night'**
+  String get bedNightSky;
+
+  /// No description provided for @bedStrawberry.
+  ///
+  /// In en, this message translates to:
+  /// **'Strawberry'**
+  String get bedStrawberry;
+
+  /// No description provided for @voiceAwake.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: *stretch* I\'m up, I\'m up! ☀️'**
+  String voiceAwake(String name);
+
+  /// No description provided for @voiceStay.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: Staying right here. 🐾'**
+  String voiceStay(String name);
+
+  /// No description provided for @voiceLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice command language'**
+  String get voiceLanguage;
+
+  /// No description provided for @voiceLangAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic: Arabic and English together'**
+  String get voiceLangAuto;
+
+  /// No description provided for @voiceLangAr.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic only'**
+  String get voiceLangAr;
+
+  /// No description provided for @voiceLangEn.
+  ///
+  /// In en, this message translates to:
+  /// **'English only'**
+  String get voiceLangEn;
 }
 
 class _AppLocalizationsDelegate

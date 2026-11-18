@@ -17,6 +17,7 @@ import '../l10n/app_localizations.dart';
 import '../services/ad_service.dart';
 import '../services/notification_service.dart';
 import '../services/pet_snapshot.dart';
+import '../services/entitlement_store.dart';
 import '../services/purchase_service.dart';
 import 'app_language.dart';
 
@@ -127,9 +128,12 @@ class PetNotifier extends StateNotifier<PetState?> {
     } finally {
       _setStatus(state != null ? PetLoadStatus.ready : PetLoadStatus.empty);
     }
-    if (state?.isPremium ?? false) {
-      AdService.setPremium(true);
-    }
+    // The store is the only authority. This used to read `state.isPremium` and
+    // grant ad-free from the persisted pet field, which made the field a second
+    // source of entitlement: a restored backup carried it across, so the ads
+    // stayed off with no transaction behind them. The store's cache
+    // (EntitlementStore) is what covers the offline case, and it is loaded by
+    // PurchaseService.init itself.
     if (PurchaseService.isPremium) {
       _applyEntitlement(true);
     }
@@ -568,6 +572,10 @@ class PetNotifier extends StateNotifier<PetState?> {
       await NotificationService.cancelAll();
     } catch (_) {}
     await PetSnapshot.delete();
+    // A wiping user must not leave a cached grant behind for the next install
+    // to inherit. The store's answer is re-asked on the next init anyway, so
+    // this only removes a lie, never a right.
+    await EntitlementStore.clear();
     state = null;
     AdService.setPremium(PurchaseService.isPremium);
     _setStatus(PetLoadStatus.empty);

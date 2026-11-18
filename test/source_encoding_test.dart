@@ -81,9 +81,9 @@ void main() {
     'lib/l10n/app_ar.arb': 9000,
   };
 
-  final _cache = <String, List<File>>{};
+  final sourcesCache = <String, List<File>>{};
 
-  List<File> sources() => _cache.putIfAbsent('all', () {
+  List<File> sources() => sourcesCache.putIfAbsent('all', () {
         final files = <File>[];
         for (final root in roots) {
           final dir = Directory(root);
