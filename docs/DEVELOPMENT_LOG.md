@@ -6,6 +6,87 @@ not just that a file was touched.
 
 ---
 
+## 2026-11-18
+
+### The chat service is testable, because it no longer knows what `gemma` is
+
+The most failure-prone file in the app was `local_chat_service.dart`: it owns
+the one-generation-at-a-time lock, the context budget, the session rebuild
+rules, the cancel path and the fallback ladder. It had zero tests. Not because
+nobody cared, but because every one of those branches ended in `FlutterGemma`,
+and testing that needs a model file, a platform channel and a phone.
+
+`lib/ai/chat_engine.dart` is the seam: `ChatEngine` with `hasModel`,
+`activeModelId` and `open`, `ChatSession` with `addUser`, `addToolResponse`,
+`reply`, `stop`, `close`, and a sealed `EngineReply` that is either
+`EngineText` or `EngineToolCall`. Nothing about LiteRT, `.task` files or
+backends appears in it. `lib/ai/flutter_gemma_chat_engine.dart` is the only
+file in the repository that imports the plugin, and it exists to translate,
+including dropping `ThinkingResponse` so a reasoning model's scratchpad never
+reaches the pet's mouth.
+
+It is deliberately not a general abstraction. Every method exists because one
+line of the service calls it.
+
+`test/local_chat_service_test.dart` drives the whole thing with a scripted
+fake: 31 cases, all of them milliseconds. The lock, the budget rebuild, the
+model-swap rebuild, the backend-switch rebuild, cancel-mid-stream keeping the
+partial reply, the offline cooldown, a backend that throws mid-stream, an
+unsafe reply, a wrong-language reply, a reasoning block, the tool-call
+protocol, the oneShot decline, the persona. The twenty-messages rule is a
+test: `inferenceCount == 20`.
+
+### One inference per message
+
+The worst waste in the app was invisible: every message that *might* be a
+request cost two generations. A throwaway session classified it — and
+generated prose that was immediately discarded — and then the conversation
+session wrote the actual reply. Twenty messages cost forty generations, and on
+a phone that is the difference between a pet that answers and a pet that
+thinks.
+
+The tool menu now rides on the conversation session itself. A turn that is an
+action yields a tool call; a turn that is not yields prose; both from the same
+generation. `AIService.detectAction`, `LocalChatService.detectAction` and
+`_handleModelAction` are all gone.
+
+Four defects surfaced while writing those tests. Each is fixed in the code,
+not worked around in the test:
+
+- **A refused tool call silenced the model.** `PetAction.parse` rejected an
+  invented action name, the call was answered `unknown_action` to keep the
+  history balanced, and then the turn ended — so the user got the offline
+  canned line for a message the model had merely misread. The refusal is
+  written into the history and the model is asked once more, bounded at two
+  attempts so a model that keeps inventing tools cannot spin.
+- **A throwing action callback killed the session.** Scheduling a reminder can
+  fail (permission, storage). That is the app's problem, not the model's: the
+  callback's error is logged and swallowed, the turn survives, and the screen
+  shows its own "that did not work" line.
+- **The action menu was English in Arabic conversations.** It was appended
+  straight onto an Arabic persona, and a small model handed English paragraphs
+  drifts into English. The prose is now translated; the tool *names* stay
+  English in both, because the parser matches them exactly and a translated
+  identifier is a call that never validates.
+- **`send()` could not run in kids mode.** The only way to exercise the
+  offline policy through the service was to consume the whole stream.
+
+### Routing that was written but never called
+
+`ModelRouter.classifyMessage` and `languageFor` existed, were documented, and
+were called from nowhere. Both now decide the chat path: the profile (a
+long-form request gets 640 tokens and a 900-character ceiling instead of 160
+and 320, which was silently truncating exactly the requests that asked for
+more) and the reply language.
+
+`worthSwapping` was a raw size ratio, so it proposed swapping between two
+models of nearly identical capability and paying a full reload for the
+privilege. It is now a band rule: within 0.5x-2.0x is the same band, and no
+swap. `maxSwapCost` bounds what a swap may cost at all, and `modelById` looks
+a catalog entry up by id.
+
+---
+
 ## 2026-11-15
 
 ### Recall that understands Arabic

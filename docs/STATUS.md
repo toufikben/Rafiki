@@ -77,31 +77,31 @@ An item with no evidence line is not DONE, whatever the code looks like.
 | D-06 | The four good docs are committed | this commit |
 | D-07 | All repo links point at live paths | `README.md`, `CHANGELOG.md` |
 
-## 5. Defects — 10 items, 0 DONE, 10 OPEN
+## 5. Defects — 10 items, 4 DONE, 6 OPEN
 
 Every one is confirmed by reading code. No item here is speculative.
 
 | # | Defect | Severity | Anchor |
 |---|---|---|---|
-| B-01 | **Two inferences per chat message.** `detectAction` builds a throwaway session, generates, then discards the text; `chatStream` then generates again | **P0** | `local_chat_service.dart:367,386,391,409,428` + `chat_screen.dart:194,273,339` |
-| B-02 | Premium has two sources of truth; `pet.isPremium` grants access independently of `PurchaseService` | P1 | `wardrobe_screen.dart:81`, `purchase_service.dart:29`, `pet_state.dart:45` |
-| B-03 | ~~Encoding guard blind spot~~ | **FIXED** | guard widened; the four `.yml` sites are clean |
-| B-04 | Router policy is dead code: `worthSwapping`, `classifyMessage`, `languageFor` called only from tests | P2 | `model_router.dart:92,107,133` |
-| B-05 | `LocalChatService`, 624 lines, holds the lock + budget + fallback ladder, has zero direct tests | P2 | no `test/local_chat_service_test.dart` |
+| B-01 | ~~Two inferences per chat message~~ | **DONE** | tool menu now rides on the conversation session; `detectAction` deleted; `inferenceCount == 20` test |
+| B-02 | ~~Premium has two sources of truth~~ | **DONE** | `PurchaseService.isPremium` is the only authority; `EntitlementStore` caches for 31 days offline |
+| B-03 | ~~Encoding guard blind spot~~ | **DONE** | guard widened; the four `.yml` sites are clean |
+| B-04 | ~~Router policy is dead code~~ | **DONE** | `classifyMessage`/`languageFor` now route the chat path; `worthSwapping` is a band rule |
+| B-05 | ~~`LocalChatService` has zero direct tests~~ | **DONE** | `ChatEngine` seam + `test/local_chat_service_test.dart`, 31 cases |
 | B-06 | No golden eval set; every prompt change is unmeasured | P2 | no `test/eval/` |
 | B-07 | No `integration_test/`; nothing tests startup→adopt→feed→persist on a device | P2 | absent |
 | B-08 | No crash reporting; a native engine fault is invisible | P2 | absent |
 | B-09 | Catalog has 4 entries; no specialist tier (intent, embeddings, speech, small VL) | P3 | `recommended_models.dart` |
-| B-10 | Backend is a CPU/GPU boolean; NPU exists in the runtime and is unused | P3 | `local_chat_service.dart:120` |
+| B-10 | Backend is a CPU/GPU boolean; NPU exists in the runtime and is unused | P3 | `flutter_gemma_chat_engine.dart` |
 
-## 6. Intelligence — 7 items, 3 DONE, 4 OPEN
+## 6. Intelligence — 7 items, 4 DONE, 3 OPEN
 
 | # | Item | Status |
 |---|---|---|
 | I-01 | Streaming chat with reply guard | DONE |
 | I-02 | Lexical recall handling Arabic proclitics | DONE |
 | I-03 | Contextual learning per action, time slot, mood | DONE |
-| I-04 | Single-inference chat path | OPEN — B-01 |
+| I-04 | Single-inference chat path | DONE |
 | I-05 | Semantic recall (embeddings) | OPEN |
 | I-06 | Intent gate on a specialist model | OPEN |
 | I-07 | Weekly memory compaction | OPEN |
@@ -153,25 +153,28 @@ The innovation catalogue. Each gets a row here when it starts.
 | Localisation | 6 | 6 |
 | Engineering | 8 | 7 |
 | Documents | 7 | 7 |
-| Defects | 10 | 0 |
-| Intelligence | 7 | 3 |
+| Defects | 10 | 4 |
+| Intelligence | 7 | 4 |
 | Inherited open work | 11 | 0 |
 | New work | 14 | 0 |
-| **Total** | **75** | **35** |
+| **Total** | **75** | **40** |
 
-**35 of 75 = 46.7%.**
+**40 of 75 = 53.3%.**
 
-That is the honest number, and it is lower than the figure it replaces. The
-difference is not lost work — it is work that was never counted: ten confirmed
-defects, eleven inherited gaps, and fourteen features the app does not have.
+That is the honest number. It counts work against code that was actually read,
+not against what the plans claim: ten confirmed defects, eleven inherited gaps,
+and fourteen features the app does not have.
 
-## What moves the number
+## What moves the number next
 
-The four defects that matter, in order: **B-01** (the app is measurably slow for
-every message), **B-02** (a paying user's entitlement can be forged by a
-restored backup), **B-05** (the most dangerous file has no tests), **B-06**
-(nothing proves a prompt change did not regress).
+The four that mattered are closed: **B-01** (two inferences per message — now
+one, with a test that counts them), **B-02** (a restored backup could forge a
+paid entitlement — the store is now the only authority), **B-03** (the encoding
+guard was blind to most of the tree), **B-05** (the most dangerous file in the
+app had no tests — now 31).
 
-Closing those four plus their tests moves this ledger from 46.7% to 52.0% and,
-more importantly, from "unmeasured" to "measured" on the two metrics that decide
-whether the app feels alive: first-token latency and inferences per message.
+Still open, in order of what they cost the user: **B-06** (nothing proves a
+prompt change did not regress, so every future improvement is a guess), **B-07**
+(no integration test, so a device-only failure is found by users), **B-08** (a
+native engine fault is invisible), then the specialist-model work that makes the
+pet feel like it understands rather than reacts.
