@@ -12,9 +12,58 @@ import 'package:flutter_test/flutter_test.dart';
 /// exist still pass, and the pet simply answers in the wrong language or
 /// never matches an Arabic keyword. This file is the check that would have
 /// caught it in seconds instead of after a full CI round trip.
+///
+/// The first version of this guard looked only at `lib` and `test`, and only
+/// at `.dart` and `.arb`. That blind spot was occupied: the CI workflow
+/// (`.github/workflows/flutter-build.yml`) carried four genuine cp1252
+/// sequences for months while every test stayed green. A guard that does not
+/// cover the tree is a guard for a directory.
 void main() {
-  // Every source directory that can hold user-facing text.
-  const roots = <String>['lib', 'test'];
+  /// Directories that can hold text a human reads, a build interprets, or an
+  /// editor rewrites. `lib` and `test` are the code; the rest are the places
+  /// Arabic and punctuation actually leaked into and rotted.
+  const roots = <String>[
+    'lib',
+    'test',
+    'tool',
+    'docs',
+    '.github',
+    'assets',
+    'android/app/src/main/res',
+    'integration_test',
+  ];
+
+  /// Extensions that hold text. Binary assets are excluded on purpose:
+  /// a PNG with a byte that looks like `â` is not damage.
+  const textExtensions = <String>{
+    '.dart',
+    '.arb',
+    '.md',
+    '.yml',
+    '.yaml',
+    '.json',
+    '.xml',
+    '.html',
+    '.css',
+    '.js',
+    '.kt',
+    '.gradle',
+    '.kts',
+    '.properties',
+    '.txt',
+    '.sh',
+  };
+
+  /// Directories never worth scanning: build output, generated code, the
+  /// dependency cache, and git's own store.
+  const skippedDirectories = <String>{
+    'build',
+    '.dart_tool',
+    '.git',
+    'node_modules',
+    'Pods',
+    '.gradle',
+  };
 
   /// Files whose Arabic content is load-bearing, with the minimum number of
   /// Arabic characters each must keep. A drop below the floor means a block
@@ -32,21 +81,30 @@ void main() {
     'lib/l10n/app_ar.arb': 9000,
   };
 
-  List<File> sources() {
-    final files = <File>[];
-    for (final root in roots) {
-      final dir = Directory(root);
-      if (!dir.existsSync()) continue;
-      for (final entity in dir.listSync(recursive: true)) {
-        if (entity is! File) continue;
-        final path = entity.path.replaceAll(r'\', '/');
-        if (path.endsWith('.dart') || path.endsWith('.arb')) {
-          files.add(entity);
+  final _cache = <String, List<File>>{};
+
+  List<File> sources() => _cache.putIfAbsent('all', () {
+        final files = <File>[];
+        for (final root in roots) {
+          final dir = Directory(root);
+          if (!dir.existsSync()) continue;
+          for (final entity in dir.listSync(recursive: true)) {
+            if (entity is! File) continue;
+            final path = entity.path.replaceAll(r'\', '/');
+            if (skippedDirectories.any(
+                (skip) => path.split('/').contains(skip))) {
+              continue;
+            }
+            final dot = path.lastIndexOf('.');
+            if (dot < 0) continue;
+            if (!textExtensions.contains(path.substring(dot).toLowerCase())) {
+              continue;
+            }
+            files.add(entity);
+          }
         }
-      }
-    }
-    return files;
-  }
+        return files;
+      });
 
   /// Characters that only appear when UTF-8 bytes were read as Windows-1252
   /// and written back out. Arabic never contains them.
@@ -69,6 +127,18 @@ void main() {
       (rune >= 0x08A0 && rune <= 0x08FF);
 
   group('source encoding', () {
+    test('the guard is scanning a tree, not a directory', () {
+      // A guard that silently scans nothing passes every assertion below.
+      // This test exists so an empty or mis-rooted scan fails loudly.
+      final files = sources();
+      expect(files.length, greaterThan(150),
+          reason: 'encoding guard found only ${files.length} files');
+      final hasArb = files.any((f) => f.path.endsWith('.arb'));
+      final hasWorkflow = files.any((f) => f.path.endsWith('.yml'));
+      expect(hasArb, isTrue, reason: 'ARB catalogues are not being scanned');
+      expect(hasWorkflow, isTrue, reason: 'CI workflows are not being scanned');
+    });
+
     test('every source file is valid UTF-8 with no replacement characters',
         () {
       final broken = <String>[];
@@ -141,6 +211,42 @@ void main() {
           reason: 'A soft hyphen split an Arabic word:\n${damaged.join('\n')}');
     });
 
+    test('no source file contains a lone Arabic letter presentation form', () {
+      // U+FB50..U+FDFF and U+FE70..U+FEFF are presentation forms. Legitimate
+      // only in a font; in source they mean something re-encoded the text
+      // instead of copying it.
+      final damaged = <String>[];
+      for (final file in sources()) {
+        final text = utf8.decode(file.readAsBytesSync(), allowMalformed: true);
+        for (final rune in text.runes) {
+          if ((rune >= 0xFB50 && rune <= 0xFDFF) ||
+              (rune >= 0xFE70 && rune <= 0xFEFF)) {
+            damaged.add('${file.path}: U+${rune.toRadixString(16)}');
+            break;
+          }
+        }
+      }
+      expect(damaged, isEmpty,
+          reason: 'Arabic presentation forms in source:\n${damaged.join('\n')}');
+    });
+
+    test('no source file mixes an Arabic letter with a Latin surrogate', () {
+      // The specific signature of a truncated UTF-8 write: an Arabic word
+      // that ends mid-codepoint, leaving a lone surrogate next to it.
+      final damaged = <String>[];
+      for (final file in sources()) {
+        final text = utf8.decode(file.readAsBytesSync(), allowMalformed: true);
+        final runes = text.runes.toList();
+        for (var i = 1; i < runes.length; i++) {
+          if (runes[i] >= 0xD800 && runes[i] <= 0xDFFF) {
+            damaged.add('${file.path}: lone surrogate at $i');
+            break;
+          }
+        }
+      }
+      expect(damaged, isEmpty, reason: damaged.join('\n'));
+    });
+
     test('files with load-bearing Arabic keep their Arabic', () {
       final short = <String>[];
       arabicFloors.forEach((path, floor) {
@@ -185,6 +291,46 @@ void main() {
         if (value is String && value.trim().isEmpty) empty.add(key);
       });
       expect(empty, isEmpty, reason: 'Empty Arabic strings: $empty');
+    });
+
+    test('every Arabic placeholder survives translation', () {
+      // A dropped {name} in Arabic is a silent runtime exception on that
+      // string only, which no compile step catches. ICU `select` arms
+      // (`f{...}`, `other{...}`) nest their braces, and the two catalogues
+      // legitimately disagree about where `{name}` sits: English puts it
+      // outside the select, Arabic puts it inside both arms. So the check is
+      // the *set* of names, not their position, and a brace preceded by an
+      // identifier character is a select arm rather than a placeholder.
+      final en = jsonDecode(File('lib/l10n/app_en.arb').readAsStringSync())
+          as Map<String, dynamic>;
+      final ar = jsonDecode(File('lib/l10n/app_ar.arb').readAsStringSync())
+          as Map<String, dynamic>;
+      final placeholders = RegExp(r'(?:^|[^\w])\{(\w+)(?=[,}])');
+      Set<String> names(String source) =>
+          placeholders.allMatches(source).map((m) => m.group(1)!).toSet();
+      final broken = <String>[];
+      en.forEach((key, value) {
+        if (key.startsWith('@')) return;
+        if (value is! String) return;
+        final arValue = ar[key];
+        if (arValue is! String) return;
+        final enNames = names(value);
+        final arNames = names(arValue);
+        // One direction only. Arabic legitimately *adds* placeholders: it
+        // wraps a line in `{gender, select, ...}` to inflect verbs and
+        // pronouns, which English does not need. That addition is checked by
+        // the l10n generator at compile time, because the generated method
+        // signature comes from the metadata. A placeholder the Arabic string
+        // *drops* is the silent bug: the method is still generated, the call
+        // site still compiles, and the string throws only when it is shown.
+        final lost = enNames.difference(arNames);
+        if (lost.isNotEmpty) {
+          broken.add('$key: Arabic dropped $lost (en=$enNames ar=$arNames)');
+        }
+      });
+      expect(broken, isEmpty,
+          reason: 'Placeholder mismatch between catalogues:\n'
+              '${broken.join('\n')}');
     });
   });
 }

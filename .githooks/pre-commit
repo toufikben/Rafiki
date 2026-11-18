@@ -1,0 +1,54 @@
+#!/bin/sh
+# Refuses a commit that introduces encoding damage.
+#
+# Install once per clone:
+#   git config core.hooksPath .githooks
+#
+# Why a hook and not only CI: an Arabic block was once deleted by an editor
+# reading UTF-8 through the Windows console codepage, and repaired by hand with
+# 170 reverse conversions. CI caught it after the fact. This catches it before
+# the commit exists.
+#
+# Only staged files are checked, so the hook costs milliseconds on a normal
+# commit and seconds on the one that matters.
+
+set -e
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+
+if [ -z "$staged" ]; then
+  exit 0
+fi
+
+# Text files only. A binary asset is not damage.
+filtered=$(printf '%s\n' "$staged" | grep -Ei '\.(dart|arb|md|yml|yaml|json|xml|html|css|js|kt|gradle|kts|properties|txt|sh)$' || true)
+
+if [ -z "$filtered" ]; then
+  exit 0
+fi
+
+if ! command -v dart >/dev/null 2>&1; then
+  if [ -x "C:/src/flutter/bin/dart.bat" ]; then
+    DART="C:/src/flutter/bin/dart.bat"
+  else
+    echo "encoding: dart not found, skipping the pre-commit check"
+    echo "encoding: CI still enforces it (flutter test test/source_encoding_test.dart)"
+    exit 0
+  fi
+else
+  DART=dart
+fi
+
+# shellcheck disable=SC2086
+"$DART" run tool/check_encoding.dart $filtered
+status=$?
+
+if [ "$status" -ne 0 ]; then
+  echo ""
+  echo "Commit refused: the staged files contain encoding damage."
+  echo "Arabic that reads correctly in the editor can still be stored wrongly;"
+  echo "verify with bytes, not with the console."
+  exit 1
+fi
+
+exit 0

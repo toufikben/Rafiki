@@ -97,4 +97,4 @@
 
 ### Not yet a store release
 
-The final rigged `dog.glb` (committed asset measured 2026-09-25: static prototype, 0 animations, 0 skins), a bundled default model binary, on-device chat-generation verification, production ad and purchase identifiers (including the manifest AdMob application ID), release signing, privacy/terms review, physical-device performance profiling and Play Console release process remain pending. See [`ROADMAP.md`](ROADMAP.md).
+The final rigged `dog.glb` (committed asset measured 2026-09-25: static prototype, 0 animations, 0 skins), a bundled default model binary, on-device chat-generation verification, production ad and purchase identifiers (including the manifest AdMob application ID), release signing, privacy/terms review, physical-device performance profiling and Play Console release process remain pending. See [`docs/ROADMAP.md`](docs/ROADMAP.md).

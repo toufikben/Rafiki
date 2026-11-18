@@ -43,4 +43,4 @@ Release signing: put `storeFile`, `storePassword`, `keyAlias`, `keyPassword` in 
 - Dog recordings: CC0 (BigSoundBank, Joseph Sardin); synthesized foley from `tool/gen_sounds.js`. See `assets/sounds/DOG_SOUNDS.md` and `assets/sounds/SOURCES.md`.
 - Local models are downloaded only on request; each shows its license before download.
 
-See [CHANGELOG.md](CHANGELOG.md) and [ROADMAP.md](ROADMAP.md).
+See [CHANGELOG.md](CHANGELOG.md), [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/STATUS.md](docs/STATUS.md).

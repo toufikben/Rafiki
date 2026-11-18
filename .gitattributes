@@ -1,0 +1,26 @@
+# Normalise line endings so a Windows checkout and a Linux clone produce the
+# same bytes. Without this, `git diff` on a shell script shows the whole file
+# changed and the pre-commit hook's LF requirement is invisible in review.
+* text=auto eol=lf
+
+# Shell scripts and Dart tooling must keep LF, or the hook silently stops
+# running on Linux CI.
+*.sh text eol=lf
+*.dart text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.arb text eol=lf
+.githooks/* text eol=lf
+
+# Binary assets: never touch.
+*.png binary
+*.jpg binary
+*.mp3 binary
+*.wav binary
+*.ogg binary
+*.glb binary
+*.litertlm binary
+*.task binary
+*.jar binary
+*.keystore binary
+*.jks binary
