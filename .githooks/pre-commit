@@ -11,10 +11,17 @@
 #
 # Only staged files are checked, so the hook costs milliseconds on a normal
 # commit and seconds on the one that matters.
+#
+# Two failure directions are both wrong, and both are avoided here:
+#   - Silently skipping when the toolchain is not on PATH hides the guard, and
+#     a hidden guard is the same as no guard. So a missing Dart is a hard
+#     failure with an explicit --no-verify escape, not a quiet pass.
+#   - Blocking every commit on every platform would make the hook the enemy and
+#     get it disabled for good. So the check is cheap and only sees the diff.
 
 set -e
 
-staged=$(git diff --cached --name-only --diff-filter=ACMR)
+staged=$(git diff --cached --name-only --diff-filter=ACMR 2>/dev/null || true)
 
 if [ -z "$staged" ]; then
   exit 0
@@ -27,16 +34,40 @@ if [ -z "$filtered" ]; then
   exit 0
 fi
 
-if ! command -v dart >/dev/null 2>&1; then
-  if [ -x "C:/src/flutter/bin/dart.bat" ]; then
-    DART="C:/src/flutter/bin/dart.bat"
-  else
-    echo "encoding: dart not found, skipping the pre-commit check"
-    echo "encoding: CI still enforces it (flutter test test/source_encoding_test.dart)"
-    exit 0
+find_dart() {
+  # 1. Already on PATH (the normal case in CI and on a configured machine).
+  if command -v dart >/dev/null 2>&1; then
+    echo "dart"
+    return 0
   fi
-else
-  DART=dart
+  # 2. The Flutter SDK this project is built with. Checked with -f, not -x:
+  #    Windows has no execute bit, and `dart.bat` is a script, not a binary.
+  for candidate in \
+    "C:/src/flutter/bin/dart.bat" \
+    "$HOME/flutter/bin/dart" \
+    "$LOCALAPPDATA/flutter/bin/dart.bat" \
+    "/usr/local/flutter/bin/dart" \
+    "/opt/flutter/bin/dart"; do
+    if [ -f "$candidate" ]; then
+      echo "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+DART=$(find_dart || true)
+
+if [ -z "$DART" ]; then
+  echo ""
+  echo "encoding: no Dart SDK found, so the pre-commit encoding check did not run."
+  echo "encoding: fix with one of:"
+  echo "  - put dart on PATH"
+  echo "  - export DART=/path/to/dart"
+  echo "encoding: or bypass this one commit with: git commit --no-verify"
+  echo "encoding: CI still enforces it (flutter test test/source_encoding_test.dart)"
+  echo ""
+  exit 1
 fi
 
 # shellcheck disable=SC2086
@@ -46,8 +77,9 @@ status=$?
 if [ "$status" -ne 0 ]; then
   echo ""
   echo "Commit refused: the staged files contain encoding damage."
-  echo "Arabic that reads correctly in the editor can still be stored wrongly;"
-  echo "verify with bytes, not with the console."
+  echo "Arabic that reads correctly in the editor can still be stored wrongly."
+  echo "Verify with bytes, not with the console:"
+  echo '  [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes("path"))'
   exit 1
 fi
 

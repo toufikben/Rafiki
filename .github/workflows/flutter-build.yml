@@ -37,6 +37,14 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Encoding gate
+        # Runs before anything is generated: a damaged source file should be
+        # reported in the first thirty seconds of a run, not after a full
+        # analyze/test cycle. It covers lib, test, tool, docs, .github,
+        # assets, Android resources and integration_test, which is the set the
+        # older guard missed.
+        run: dart run tool/check_encoding.dart
+
       - name: Generate localizations
         run: flutter gen-l10n
 
