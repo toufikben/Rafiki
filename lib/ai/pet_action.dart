@@ -95,8 +95,34 @@ sealed class PetAction {
 
   /// The instruction block that teaches the model the menu. Kept next to the
   /// schemas so the two cannot drift apart.
-  static String get instruction {
-    final buffer = StringBuffer()
+  static String get instruction => instructionFor(english: true);
+
+  /// The menu instruction in the language the pet is speaking.
+  ///
+  /// The tool *names* and arguments stay in English in both versions: they are
+  /// function identifiers the parser matches exactly, and translating them
+  /// would produce calls that never validate. Only the prose around them is
+  /// translated, which matters because this block is appended to the system
+  /// instruction — an Arabic persona followed by English paragraphs measurably
+  /// pulls a small model's reply into English.
+  static String instructionFor({required bool english}) {
+    final buffer = StringBuffer();
+    if (!english) {
+      buffer
+        ..writeln('يمكنك أيضاً أن تفعل أشياء لصاحبك، لا أن تتكلم فقط.')
+        ..writeln('إذا طلب منك واحدة مما يلي فاردّ باستدعاء أداة فقط، بلا كلام:')
+        ..writeln('- add_reminder(minutes_from_now, what): طلب منك تذكيره لاحقاً.')
+        ..writeln('- add_task(what): طلب منك أن تتذكر له شيئاً يفعله.')
+        ..writeln('- log_mood(level): أخبرك بشعوره، من 0 إلى 4.')
+        ..writeln('- start_breathing(minutes): يشعر بتوتر ويريد أن يهدأ.')
+        ..writeln('- remember_fact(kind, value): أخبرك بحقيقة ثابتة عنه.')
+        ..writeln('- change_behavior(behavior): طلب منك أن تفعل شيئاً جسدياً '
+            'الآن. behavior واحدة من: ${knownBehaviors.join(', ')}.')
+        ..writeln('أما إذا كانت الرسالة مجرد حديث عادي فلا تستدعِ أي أداة: '
+            'أجب بشكل طبيعي وبنفس شخصيتك في جملة أو جملتين قصيرتين.');
+      return buffer.toString();
+    }
+    buffer
       ..writeln('You can also DO things for your person, not only talk.')
       ..writeln('If their message asks for one of these, reply with a tool '
           'call and nothing else:')

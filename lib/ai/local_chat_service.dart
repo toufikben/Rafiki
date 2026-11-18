@@ -1,12 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter_gemma/flutter_gemma.dart';
-
 import '../core/models/pet_state.dart';
 import '../core/utils/diag_log.dart';
+import 'chat_engine.dart';
 import 'chat_fallback_policy.dart';
 import 'chat_language.dart';
 import 'chat_memory.dart';
+import 'flutter_gemma_chat_engine.dart';
+import 'model_router.dart';
 import 'pet_action.dart';
 import 'recommended_models.dart';
 import 'reply_guard.dart';
@@ -17,23 +18,37 @@ import 'reply_guard.dart';
 /// local deterministic companion response.
 ///
 /// Design notes, each one a bug the previous version had:
+/// - **one inference per message.** The previous version called the model
+///   twice for every message that might be an action: once in a throwaway
+///   session to classify it, discarding the prose it generated, and again to
+///   write the reply. Two model loads, two generations, for one sentence. The
+///   tool menu is now attached to the conversation session itself, so a turn
+///   that is an action produces a tool call and a turn that is not produces
+///   prose, from the same generation;
 /// - replies **stream** token by token, so the user sees the pet "typing";
-/// - stopping uses the engine's own `stopGeneration`, keeps the session, and
-///   never puts the next message on a 30-second fallback cooldown;
+/// - stopping uses the engine's own stop, keeps the session, and never puts
+///   the next message on a fallback cooldown;
 /// - the persona and what the pet remembers live in the system instruction,
 ///   and the vitals are sent only when they changed, so the context window is
 ///   spent on conversation instead of a status line repeated every turn;
 /// - the session is rebuilt when the context budget is spent, the backend
 ///   changes, or a different model is installed;
-/// - thinking is turned off and any `<think>` block is stripped, so a
+/// - thinking is turned off and any reasoning block is stripped, so a
 ///   reasoning model never shows its scratchpad as the pet's words;
 /// - one generation at a time: a second send waits for the first.
+///
+/// It talks to [ChatEngine], not to the plugin. That is what makes every
+/// branch above testable without a phone: the lock, the budget, the cancel
+/// path and the fallback ladder are ordinary Dart.
 class LocalChatService {
   LocalChatService({
+    ChatEngine? engine,
     this.maxTokens = 2048,
     this.contextBudgetChars = 4200,
     this.failedInitCooldown = const Duration(seconds: 20),
-  });
+  }) : _engine = engine ?? const FlutterGemmaChatEngine();
+
+  final ChatEngine _engine;
 
   final int maxTokens;
 
@@ -42,9 +57,9 @@ class LocalChatService {
   final int contextBudgetChars;
   final Duration failedInitCooldown;
 
-  InferenceChat? _chat;
+  ChatSession? _session;
+  _Profile _profile = _Profile.standard;
   bool _modelAvailable = false;
-  bool _sessionIsGpu = false;
   String? _sessionModel;
   int _sessionChars = 0;
   String? _lastStatus;
@@ -60,11 +75,11 @@ class LocalChatService {
   ///
   /// Built once from [PetAction.schemas] so the declarations the model sees
   /// and the parser that validates its answer cannot drift apart.
-  static final List<Tool> _tools = PetAction.schemas.entries
-      .map((entry) => Tool(
+  static final List<EngineTool> _tools = PetAction.schemas.entries
+      .map((entry) => EngineTool(
             name: entry.key,
             description: _toolDescriptions[entry.key] ?? entry.key,
-            parameters: entry.value,
+            schema: entry.value,
           ))
       .toList(growable: false);
 
@@ -79,7 +94,7 @@ class LocalChatService {
 
   /// True when a model is installed and selected, whether or not a session
   /// is open yet.
-  bool get hasActiveModel => FlutterGemma.activeModelSpec != null;
+  bool get hasActiveModel => _engine.hasModel;
 
   static String _short(Object error) {
     final text = '$error'.replaceAll(RegExp(r'\s+'), ' ');
@@ -89,21 +104,27 @@ class LocalChatService {
   /// Forgets the open session (after a model install/uninstall or a backend
   /// switch) and lets the next message build a fresh one immediately.
   Future<void> invalidate() async {
-    await _closeChat();
+    await _closeSession();
     _lastFailedInit = null;
   }
 
   Future<bool> _ensureSession({
+    required _Profile profile,
     required bool preferGpu,
     required String systemInstruction,
   }) async {
-    final activeName = FlutterGemma.activeModelSpec?.name;
-    final reusable = _chat != null &&
-        _sessionIsGpu == preferGpu &&
+    final activeName = _engine.activeModelId;
+    // A session is reusable when it is built for the same model, the same
+    // backend, and the same output budget, and it has room left. The output
+    // budget is part of the key because a bedtime story needs more room than
+    // a greeting, and that ceiling is fixed when the session is created.
+    final reusable = _session != null &&
+        _profile == profile &&
+        _sessionIsSameBackend(preferGpu) &&
         _sessionModel == activeName &&
         _sessionChars < contextBudgetChars;
     if (reusable) return true;
-    await _closeChat();
+    await _closeSession();
     if (activeName == null) return false;
     final failed = _lastFailedInit;
     if (failed != null &&
@@ -111,36 +132,26 @@ class LocalChatService {
       return false;
     }
     try {
-      // CPU by default: the OpenCL GPU accelerator segfaults (SIGSEGV in
-      // libLiteRtOpenClAccelerator.so) during engine creation on several
-      // Mali/Adreno devices — verified via on-device tombstone. GPU stays
-      // available as an explicit opt-in for phones whose drivers cope.
-      final model = await FlutterGemma.getActiveModel(
-        maxTokens: maxTokens,
-        preferredBackend:
-            preferGpu ? PreferredBackend.gpu : PreferredBackend.cpu,
-      );
-      _chat = await model.createChat(
-        temperature: 0.8,
-        topK: 40,
-        topP: 0.95,
-        randomSeed: DateTime.now().millisecondsSinceEpoch & 0x7fffffff,
-        maxOutputTokens: 120,
-        isThinking: false,
-        modelType: FlutterGemma.activeModelSpec?.modelType,
+      _session = await _engine.open(ChatOpenRequest(
         systemInstruction: systemInstruction,
-      );
+        preferGpu: preferGpu,
+        maxTokens: maxTokens,
+        maxOutputTokens: profile.maxOutputTokens,
+        temperature: 0.8,
+        tools: _tools,
+        // The menu is offered on the conversation session itself so a request
+        // and a chat are one generation, not two.
+        toolsEnabled: true,
+      ));
       _modelAvailable = true;
-      _sessionIsGpu = preferGpu;
+      _profile = profile;
+      _sessionGpu = preferGpu;
       _sessionModel = activeName;
       _sessionChars = systemInstruction.length;
       _lastStatus = null;
-      DiagLog.event(
-        'chat-engine: session ready ($activeName, ${preferGpu ? 'gpu' : 'cpu'})',
-      );
       return true;
     } catch (error) {
-      _chat = null;
+      _session = null;
       _modelAvailable = false;
       _lastFailedInit = DateTime.now();
       DiagLog.event('chat-engine: fallback (${_short(error)})');
@@ -148,8 +159,22 @@ class LocalChatService {
     }
   }
 
+  bool _sessionGpu = false;
+
+  bool _sessionIsSameBackend(bool preferGpu) => _sessionGpu == preferGpu;
+
   /// Streams the pet's reply. Each event is the whole reply so far (not a
   /// delta), already cleaned, so the UI can simply show the latest value.
+  ///
+  /// [onAction] is awaited when the model chooses to *do* something instead of
+  /// say something. It is called at most once per turn, and the words that
+  /// would have followed are suppressed: the app supplies its own confirmation
+  /// ("Reminder set for …"), so letting the model add a sentence as well would
+  /// say it twice.
+  ///
+  /// Awaited rather than fired and forgotten: the caller's confirmation has to
+  /// exist before the stream ends, or the UI shows nothing for an action that
+  /// already happened.
   Stream<String> stream({
     required PetState pet,
     required String text,
@@ -158,6 +183,7 @@ class LocalChatService {
     bool preferGpu = false,
     List<String> notes = const <String>[],
     bool useModel = true,
+    Future<void> Function(PetAction action)? onAction,
   }) {
     final controller = StreamController<String>();
     final previous = _lock;
@@ -175,6 +201,7 @@ class LocalChatService {
           preferGpu: preferGpu,
           notes: notes,
           useModel: useModel,
+          onAction: onAction,
         );
       } finally {
         _generating = false;
@@ -192,6 +219,7 @@ class LocalChatService {
     ChatMemory? memory,
     String? userLanguage,
     bool preferGpu = false,
+    bool useModel = true,
   }) async {
     var last = '';
     await for (final value in stream(
@@ -200,6 +228,7 @@ class LocalChatService {
       memory: memory,
       userLanguage: userLanguage,
       preferGpu: preferGpu,
+      useModel: useModel,
     )) {
       last = value;
     }
@@ -215,22 +244,29 @@ class LocalChatService {
     required bool preferGpu,
     List<String> notes = const <String>[],
     bool useModel = true,
+    Future<void> Function(PetAction action)? onAction,
   }) async {
     // Kids mode: the simple built-in brain only, never the model.
     if (!useModel) {
-      controller.add(ChatFallbackPolicy.respond(pet: pet, text: text, memory: memory));
+      controller.add(
+        ChatFallbackPolicy.respond(pet: pet, text: text, memory: memory),
+      );
       return;
     }
-    final detected = ChatLanguageDetector.detect(text);
-    final language = detected == ChatLanguage.unknown
-        ? (userLanguage == 'ar' ? ChatLanguage.arabic : ChatLanguage.english)
-        : detected;
+    final language = ModelRouter.languageFor(text, userLanguage: userLanguage);
+    // A long-form request is answered at a length that fits a long-form
+    // answer. The previous ceiling trimmed every reply to 320 characters,
+    // which silently truncated exactly the requests that asked for more.
+    final kind = ModelRouter.classifyMessage(text);
+    final profile =
+        kind == TaskKind.longForm ? _Profile.longForm : _Profile.standard;
     final ready = await _ensureSession(
+      profile: profile,
       preferGpu: preferGpu,
       systemInstruction: systemInstruction(pet, memory, language),
     );
-    final chat = _chat;
-    if (!ready || chat == null) {
+    final session = _session;
+    if (!ready || session == null) {
       DiagLog.event('chat: fallback (no session)');
       controller.add(
         ChatFallbackPolicy.respond(pet: pet, text: text, memory: memory),
@@ -243,31 +279,82 @@ class LocalChatService {
     final turn = _turnText(pet, text, language, notes);
     final buffer = StringBuffer();
     var shown = '';
+    var actionFired = false;
     try {
-      await chat.addQueryChunk(Message(text: turn, isUser: true));
-      await for (final response in chat.generateChatResponseAsync()) {
-        if (_cancelRequested) break;
-        if (response is TextResponse) {
-          buffer.write(response.token);
-          final cleaned = ReplyGuard.clean(buffer.toString());
-          if (cleaned != shown && cleaned.isNotEmpty) {
-            shown = cleaned;
-            controller.add(shown);
-          }
-          if (ReplyGuard.isTooLong(buffer.toString())) {
-            await _stop(chat);
-            break;
+      await session.addUser(turn);
+      // One turn normally costs one generation. The only case that costs a
+      // second is a tool call the app refused: the model has said nothing
+      // usable yet, so it is given one more chance to answer in prose instead
+      // of the user being handed a canned line. Bounded at two so a model that
+      // keeps inventing tools cannot loop.
+      for (var attempt = 0; attempt < 2; attempt++) {
+        var rejectedCall = false;
+        await for (final reply in session.reply()) {
+          if (_cancelRequested) break;
+          switch (reply) {
+            case EngineToolCall(:final name, :final args):
+              // Every tool call the engine yields has already been committed
+              // to the session's history, so it must be answered even when the
+              // app rejects it — an unanswered call corrupts the next turn.
+              final action =
+                  PetAction.parse(name, args, now: DateTime.now());
+              if (action == null) {
+                DiagLog.event('action: rejected $name');
+                await session.addToolResponse(
+                  name: name,
+                  response: const {'status': 'unknown_action'},
+                );
+                rejectedCall = true;
+                break;
+              }
+              DiagLog.event('action: ${action.name}');
+              actionFired = true;
+              // The app owns the words for an action ("Reminder set for …"), so
+              // the model is told it succeeded and its follow-up prose is
+              // dropped below rather than shown twice.
+              await session.addToolResponse(
+                name: name,
+                response: const {'status': 'done'},
+              );
+              // The callback runs the app's own code (a reminder, a task, a
+              // behaviour). If that fails, the model is healthy and must not
+              // pay for it: the session stays, the turn stays, and the screen
+              // decides what to say. Only the side effect is lost.
+              try {
+                await onAction?.call(action);
+              } catch (error) {
+                DiagLog.event('action: callback failed (${_short(error)})');
+              }
+            case EngineText(:final token):
+              if (actionFired) break; // the app already answered
+              buffer.write(token);
+              final cleaned = ReplyGuard.clean(buffer.toString());
+              if (cleaned != shown && cleaned.isNotEmpty) {
+                shown = cleaned;
+                controller.add(shown);
+              }
+              if (ReplyGuard.isTooLong(buffer.toString())) {
+                await _stop(session);
+                break;
+              }
           }
         }
-        // ThinkingResponse is deliberately ignored: the scratchpad is not
-        // the pet's voice.
+        if (_cancelRequested || actionFired) break;
+        // The refusal is already in the history; ask again so the model can
+        // answer the message rather than the user seeing the offline line.
+        if (!rejectedCall) break;
       }
       _sessionChars += turn.length + buffer.length;
-      final finalText = ReplyGuard.finish(buffer.toString(), language);
       if (_cancelRequested) {
         if (shown.isNotEmpty) controller.add(ReplyGuard.trimToSentence(shown));
         return;
       }
+      if (actionFired) return;
+      final finalText = ReplyGuard.finish(
+        buffer.toString(),
+        language,
+        maxChars: profile.maxChars,
+      );
       if (finalText == null) {
         DiagLog.event('chat: unusable model reply, fallback used');
         controller.add(
@@ -281,7 +368,7 @@ class LocalChatService {
       if (_cancelRequested) return;
       DiagLog.event('chat: fallback after error (${_short(error)})');
       // A failed turn may have poisoned the session; rebuild next time.
-      await _closeChat();
+      await _closeSession();
       controller.add(
         ChatFallbackPolicy.respond(pet: pet, text: text, memory: memory),
       );
@@ -305,8 +392,7 @@ class LocalChatService {
     // loaded, the request is declined rather than silently answered by a
     // model too small for it: the caller falls back to its template, which is
     // a better outcome than a rambling three-sentence story from a 230M.
-    if (preferModel != null &&
-        FlutterGemma.activeModelSpec?.name != preferModel.id) {
+    if (preferModel != null && _engine.activeModelId != preferModel.id) {
       DiagLog.event(
         'one-shot: declined, ${preferModel.id} is not the active model',
       );
@@ -316,27 +402,20 @@ class LocalChatService {
     final done = Completer<void>();
     _lock = done.future;
     await previous;
-    InferenceChat? chat;
+    ChatSession? session;
     try {
       _generating = true;
-      final model = await FlutterGemma.getActiveModel(
+      session = await _engine.open(ChatOpenRequest(
+        systemInstruction: '',
+        preferGpu: preferGpu,
         maxTokens: 768,
-        preferredBackend:
-            preferGpu ? PreferredBackend.gpu : PreferredBackend.cpu,
-      );
-      chat = await model.createChat(
-        temperature: 1.0,
-        topK: 64,
-        topP: 0.95,
-        randomSeed: DateTime.now().microsecondsSinceEpoch & 0x7fffffff,
         maxOutputTokens: maxOutputTokens,
-        isThinking: false,
-        modelType: FlutterGemma.activeModelSpec?.modelType,
-      );
-      await chat.addQueryChunk(Message(text: instruction, isUser: true));
+        temperature: 1.0,
+      ));
+      await session.addUser(instruction);
       final buffer = StringBuffer();
-      await for (final response in chat.generateChatResponseAsync()) {
-        if (response is TextResponse) buffer.write(response.token);
+      await for (final reply in session.reply()) {
+        if (reply is EngineText) buffer.write(reply.token);
         if (buffer.length > maxChars * 2) break;
       }
       return ReplyGuard.finish(buffer.toString(), language, maxChars: maxChars);
@@ -345,95 +424,7 @@ class LocalChatService {
       return null;
     } finally {
       try {
-        await chat?.close();
-      } catch (_) {}
-      _generating = false;
-      done.complete();
-    }
-  }
-
-  /// Asks the model whether the person's message is a request to *do*
-  /// something, and returns the validated action if it is.
-  ///
-  /// This is the difference between a pet that answers and a pet that acts.
-  /// The model gets the same persona and memory as a normal turn, plus the
-  /// action menu, and is told to call a tool only when the message is a
-  /// request. Anything it returns that [PetAction.parse] rejects comes back
-  /// as null, and the caller falls back to the rule-based parser. A wrong
-  /// action is worse than no action.
-  ///
-  /// Runs in a throwaway session so a tool call never pollutes the
-  /// conversation history the chat is building.
-  Future<PetAction?> detectAction({
-    required PetState pet,
-    required String text,
-    ChatMemory? memory,
-    String? userLanguage,
-    bool preferGpu = false,
-  }) async {
-    if (!hasActiveModel || _generating) return null;
-    final detected = ChatLanguageDetector.detect(text);
-    final language = detected == ChatLanguage.unknown
-        ? (userLanguage == 'ar' ? ChatLanguage.arabic : ChatLanguage.english)
-        : detected;
-    final previous = _lock;
-    final done = Completer<void>();
-    _lock = done.future;
-    await previous;
-    InferenceChat? chat;
-    try {
-      _generating = true;
-      final model = await FlutterGemma.getActiveModel(
-        maxTokens: 1024,
-        preferredBackend:
-            preferGpu ? PreferredBackend.gpu : PreferredBackend.cpu,
-      );
-      chat = await model.createChat(
-        temperature: 0.1,
-        topK: 20,
-        topP: 0.9,
-        randomSeed: DateTime.now().microsecondsSinceEpoch & 0x7fffffff,
-        maxOutputTokens: 120,
-        isThinking: false,
-        modelType: FlutterGemma.activeModelSpec?.modelType,
-        systemInstruction:
-            '${systemInstruction(pet, memory, language)}\n${PetAction.instruction}',
-        tools: _tools,
-        supportsFunctionCalls: true,
-        // The menu is offered, not forced: most messages are conversation,
-        // and a model told it must call a tool will invent one.
-        toolChoice: ToolChoice.auto,
-      );
-      await chat.addQueryChunk(Message(text: text, isUser: true));
-      final now = DateTime.now();
-      await for (final response in chat.generateChatResponseAsync()) {
-        if (response is FunctionCallResponse) {
-          final action =
-              PetAction.parse(response.name, response.args, now: now);
-          DiagLog.event(action == null
-              ? 'action: rejected ${response.name}'
-              : 'action: ${action.name}');
-          return action;
-        }
-        if (response is ParallelFunctionCallResponse) {
-          // The first valid call wins; the menu has no actions that should be
-          // combined, and executing several at once is not worth the risk.
-          for (final call in response.calls) {
-            final action = PetAction.parse(call.name, call.args, now: now);
-            if (action != null) return action;
-          }
-          return null;
-        }
-        // Text means the model chose to answer instead of acting.
-        if (response is TextResponse) return null;
-      }
-      return null;
-    } catch (error) {
-      DiagLog.event('action: failed (${_short(error)})');
-      return null;
-    } finally {
-      try {
-        await chat?.close();
+        await session?.close();
       } catch (_) {}
       _generating = false;
       done.complete();
@@ -444,16 +435,16 @@ class LocalChatService {
   /// message goes straight back to the model.
   Future<void> cancelGeneration() async {
     _cancelRequested = true;
-    final chat = _chat;
-    if (chat != null) await _stop(chat);
+    final session = _session;
+    if (session != null) await _stop(session);
   }
 
-  Future<void> _stop(InferenceChat chat) async {
+  Future<void> _stop(ChatSession session) async {
     try {
-      await chat.stopGeneration();
+      await session.stop();
     } catch (_) {
       // Older engines cannot stop mid-stream; drop the session instead.
-      await _closeChat();
+      await _closeSession();
     }
   }
 
@@ -468,7 +459,8 @@ class LocalChatService {
         _ => english ? 'puppy' : 'جرو',
       };
 
-  /// The pet's persona and memory. Rebuilt only when a session is created.
+  /// The pet's persona, memory, and the action menu. Rebuilt only when a
+  /// session is created.
   static String systemInstruction(
     PetState pet,
     ChatMemory? memory,
@@ -520,6 +512,7 @@ class LocalChatService {
       if (recent.isNotEmpty) buffer.write('حديثكما حتى الآن: $recent ');
       buffer.write('الملاحظات بين قوسين معلومات خاصة لك، لا تكررها حرفياً. ');
     }
+    buffer.write(PetAction.instructionFor(english: english));
     return buffer.toString();
   }
 
@@ -607,18 +600,31 @@ class LocalChatService {
   }
 
   Future<void> dispose() async {
-    await _closeChat();
+    await _closeSession();
   }
 
-  Future<void> _closeChat() async {
-    final chat = _chat;
-    _chat = null;
+  Future<void> _closeSession() async {
+    final session = _session;
+    _session = null;
     _modelAvailable = false;
     _sessionChars = 0;
     _lastStatus = null;
     _lastNotes = '';
     try {
-      await chat?.close();
+      await session?.close();
     } catch (_) {}
   }
+}
+
+/// How much room a turn gets. Two profiles is the honest number: the app has
+/// short conversational turns and it has diary pages and bedtime stories, and
+/// nothing in between is long enough to justify a third ceiling.
+enum _Profile {
+  standard(maxOutputTokens: 160, maxChars: ReplyGuard.defaultMaxChars),
+  longForm(maxOutputTokens: 640, maxChars: 900);
+
+  const _Profile({required this.maxOutputTokens, required this.maxChars});
+
+  final int maxOutputTokens;
+  final int maxChars;
 }

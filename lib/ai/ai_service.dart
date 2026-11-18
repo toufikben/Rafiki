@@ -61,6 +61,12 @@ class AIService {
 
   /// Streams the reply (whole text so far per event) and records both sides
   /// of the exchange in memory once it is finished.
+  ///
+  /// [onAction] fires when the model chose to *do* something instead of say
+  /// something. It is the same single inference that would otherwise have
+  /// written the reply: the tool menu rides on the conversation session, so
+  /// the app no longer pays for a second model call to decide whether the
+  /// message was a request.
   Stream<String> chatStream({
     required PetState pet,
     required String text,
@@ -69,6 +75,7 @@ class AIService {
     ChatContext? context,
     bool useModel = true,
     String jokeLevel = 'kids',
+    Future<void> Function(PetAction action)? onAction,
   }) async* {
     await memory.load();
     await memory.add(ChatMessage(fromUser: true, text: text));
@@ -123,6 +130,7 @@ class AIService {
       preferGpu: preferGpu,
       notes: notes,
       useModel: useModel,
+      onAction: onAction,
     )) {
       last = value;
       yield value;
@@ -146,24 +154,6 @@ class AIService {
   }
 
   Future<void> cancelChat() => _localChat.cancelGeneration();
-
-  /// Whether the person's message is a request to do something, and if so
-  /// what. Returns null for ordinary conversation, for a model that is not
-  /// installed, and for any action that fails validation.
-  Future<PetAction?> detectAction({
-    required PetState pet,
-    required String text,
-    String? userLanguage,
-    bool preferGpu = false,
-  }) {
-    return _localChat.detectAction(
-      pet: pet,
-      text: text,
-      memory: memory,
-      userLanguage: userLanguage,
-      preferGpu: preferGpu,
-    );
-  }
 
   /// Called after a model is installed, removed or the backend changes.
   Future<void> modelChanged() => _localChat.invalidate();

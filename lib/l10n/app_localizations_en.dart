@@ -1297,6 +1297,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get actionFailed =>
+      'I wanted to do that, but something went wrong. Ask me again?';
+
+  @override
   String get remindersTitle => 'Reminders';
 
   @override

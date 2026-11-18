@@ -868,6 +868,7 @@
       "what": {}
     }
   },
+  "actionFailed": "I wanted to do that, but something went wrong. Ask me again?",
   "remindersTitle": "Reminders",
   "remindersHowTo": "Tip: in the chat, say \"Remind me in 20 minutes to drink water\" or \"Add task call grandma\".",
   "reminderNotifTitle": "{name} reminds you 🐾",

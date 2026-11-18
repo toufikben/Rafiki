@@ -1337,6 +1337,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get actionFailed =>
+      'أردت أن أفعلها لكن حدث خطأ ما. اطلبها مني مرة أخرى؟';
+
+  @override
   String get remindersTitle => 'التذكيرات';
 
   @override

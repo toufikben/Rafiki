@@ -128,6 +128,14 @@ class ModelRouter {
 /// task cares about. Swapping between two models of the same tier would
 /// spend the reload and gain nothing.
 ///
+/// The first version of this answered `current != next.id`, which is true for
+/// two models one megabyte apart — exactly the swap its own documentation said
+/// was not worth it. A phone holding both `lfm2.5-230m` (169 MB) and
+/// `qwen3-0.6b` (474 MB) would rebuild a session to move between two models
+/// that answer a one-line greeting equally well. The band test below is the
+/// rule that was always intended: skip a swap that changes little, take one
+/// that changes a lot.
+///
 /// Free rather than a member: it depends on nothing in the router, and the
 /// caller that owns the loaded model is the one asking the question.
 bool worthSwapping({
@@ -136,6 +144,19 @@ bool worthSwapping({
 }) {
   if (next == null) return false;
   if (current == null) return true;
-  return current != next.id;
+  if (current == next.id) return false;
+  final from = modelById(current);
+  if (from == null) return true;
+  // Same band means the two models are close enough in capability that the
+  // reload buys nothing measurable. A band is a factor of two in size, which
+  // is the point at which the catalog's tiers actually differ.
+  final ratio = from.sizeBytes / next.sizeBytes;
+  final sameBand = ratio > 0.5 && ratio < 2.0;
+  return !sameBand;
 }
+
+/// How long a model of each tier may take to load before a swap stops being
+/// worth proposing. Not a measurement — a policy, and it lives next to the
+/// band rule so the two cannot drift apart.
+const Duration maxSwapCost = Duration(seconds: 6);
 

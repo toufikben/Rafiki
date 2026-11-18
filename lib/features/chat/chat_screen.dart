@@ -63,6 +63,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// stays above the input until the user closes it.
   CrisisLevel _support = CrisisLevel.none;
 
+  /// The confirmation line for an action the model chose this turn, if any.
+  /// It replaces the model's prose: the app knows what it actually did, and
+  /// the model's own sentence would say it a second time.
+  String? _actionLine;
+
   /// Read once (first used in initState): `ref` may not be used in dispose,
   /// and a throw there leaves this screen's provider subscriptions alive.
   late final ChatMemory _memory = ref.read(petProvider.notifier).ai.memory;
@@ -180,24 +185,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (_speak) unawaited(_voice.speak(reply, arabic: _arabic));
   }
 
-  /// Runs an action the model chose, if it chose one.
+  /// Carries out an action the model chose, in the middle of the turn that
+  /// produced it.
   ///
-  /// Returns false when there is nothing to do, so the caller falls through
-  /// to the rule-based parser. Every action here is something the app already
-  /// knew how to do; the model only decides *when* to do it.
-  Future<bool> _handleModelAction(String text, String name) async {
-    final pet = ref.read(petProvider);
-    if (pet == null) return false;
-    if (ref.read(kidsModeProvider).enabled) return false;
-    final ai = ref.read(petProvider.notifier).ai;
-    if (!ai.localModelAvailable) return false;
-    final action = await ai.detectAction(
-      pet: pet,
-      text: text,
-      userLanguage: _arabic ? 'ar' : 'en',
-      preferGpu: pet.preferGpuChat,
-    );
-    if (action == null || !mounted) return false;
+  /// This replaces the old `_handleModelAction`, which ran *before* the reply
+  /// as a separate model call. Now the action arrives on the reply stream
+  /// itself, so acting costs no extra inference, and the app supplies the
+  /// confirmation line ("Reminder set for …") because it knows what actually
+  /// happened.
+  ///
+  /// Runs inside the reply stream, so it must not throw: an exception would
+  /// end the turn and swap the confirmation for a canned line *after* the
+  /// reminder was already scheduled. The one failure that is genuinely
+  /// possible — scheduling refused — is caught at the call site and logged.
+  Future<void> _runAction(PetAction action, String name) async {
+    if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
     switch (action) {
       case AddReminder(:final at, :final what):
@@ -209,45 +211,53 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           title: l10n.reminderNotifTitle(name),
           body: what,
         );
-        if (!mounted) return true;
+        if (!mounted) return;
         final now = DateTime.now();
         final time = TimeOfDay.fromDateTime(at).format(context);
         final sameDay =
             at.year == now.year && at.month == now.month && at.day == now.day;
-        await _answerLocally(
-          text,
+        _showActionLine(
           l10n.reminderSet(sameDay ? time : l10n.reminderTomorrowAt(time), what),
         );
-        return true;
       case AddTask(:final what):
         await ref.read(plannerProvider).addTask(what);
-        await _answerLocally(text, l10n.taskAdded(what));
-        return true;
+        _showActionLine(l10n.taskAdded(what));
       case LogMood(:final level):
         await ref.read(habitsProvider).logMood(level);
-        await _answerLocally(text, action.describe(english: !_arabic));
-        return true;
+        _showActionLine(action.describe(english: !_arabic));
       case StartBreathing():
-        await _answerLocally(text, action.describe(english: !_arabic));
-        if (!mounted) return true;
+        _showActionLine(action.describe(english: !_arabic));
+        if (!mounted) return;
         unawaited(Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const BreathingScreen()),
         ));
-        return true;
       case RememberFact(:final kind, :final value):
-        ai.memory.remember(MemoryFact(kind: kind, value: value));
-        await _answerLocally(text, action.describe(english: !_arabic));
-        return true;
+        ref.read(petProvider.notifier).ai.memory
+            .remember(MemoryFact(kind: kind, value: value));
+        _showActionLine(action.describe(english: !_arabic));
       case ChangeBehavior(:final behavior):
         // The pet does it rather than saying it: the home screen's engine
         // holds the behaviour for a few seconds.
         ref.read(petProvider.notifier).forceBehavior(behavior);
-        await _answerLocally(text, action.describe(english: !_arabic));
-        return true;
+        _showActionLine(action.describe(english: !_arabic));
     }
   }
 
+  /// Publishes an action's confirmation: as the visible reply, and as the
+  /// line the pet will speak and remember.
+  void _showActionLine(String line) {
+    _actionLine = line;
+    if (mounted) setState(() => _streaming = line);
+  }
+
   /// Safety first, then reminders and tasks; true when handled here.
+  ///
+  /// The model no longer gets a turn here: it is asked for an action and the
+  /// reply in the same generation, so by the time this runs the appliance has
+  /// already happened (or not) inside [_send]. What is left is the work that
+  /// must happen *before* the model sees the message at all — a crisis reply
+  /// must not be written by a language model — and the rule-based parser,
+  /// which still catches the phrasings the model declines.
   Future<bool> _handleLocally(String text, String name) async {
     final l10n = AppLocalizations.of(context)!;
     final crisis = CrisisGuard.detect(text);
@@ -266,11 +276,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       }
       return true;
     }
-    // The model gets first refusal on acting, because it reads phrasing the
-    // rule-based parser cannot ("remind me after my meeting"). A null answer
-    // - no model installed, ordinary conversation, or an action that failed
-    // validation - falls through to the parser below, which is unchanged.
-    if (await _handleModelAction(text, name)) return true;
+    // The model is no longer asked separately: it reads the message once, and
+    // either calls a tool or writes a reply. The rule-based parser still runs
+    // for the phrasings a small model declines — and it runs *after* the
+    // model has had its turn inside `_send`, so an action the model already
+    // performed is not performed twice.
     final command = AssistantParser.parse(text, DateTime.now());
     switch (command) {
       case ReminderCommand(:final at, :final what):
@@ -334,8 +344,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
     final ai = ref.read(petProvider.notifier).ai;
     final dayContext = _dayContext();
+    // Read before the stream starts: the failure path below runs after an
+    // await, where touching `context` again would be unsafe.
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
     final done = Completer<void>();
     var last = '';
+    _actionLine = null;
     _reply = ai
         .chatStream(
           pet: pet,
@@ -345,6 +360,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           context: dayContext,
           useModel: !ref.read(kidsModeProvider).enabled,
           jokeLevel: ref.read(kidsModeProvider).enabled ? 'kids' : _jokeLevel,
+          onAction: (action) async {
+            try {
+              await _runAction(action, pet.name);
+            } catch (error) {
+              // The appliance may have half-happened. Say so rather than
+              // pretending, and keep the turn alive.
+              debugPrint('action failed: $error');
+              _showActionLine(l10n.actionFailed);
+            }
+          },
         )
         .listen(
       (value) {
@@ -357,6 +382,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
     await done.future;
     if (!mounted) return;
+    final result = _actionLine ?? last;
+    final line = _actionLine;
+    if (line != null) {
+      await _memory.add(ChatMessage(fromUser: false, text: line));
+    }
     setState(() {
       _busy = false;
       _streaming = null;
@@ -366,8 +396,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (mood == UserMood.neutral || mood == UserMood.happy) {
       _miniBrain.react('pet');
     }
-    if (_speak && last.isNotEmpty) {
-      unawaited(_voice.speak(last, arabic: _arabic));
+    if (_speak && result.isNotEmpty) {
+      unawaited(_voice.speak(result, arabic: _arabic));
     } else if (_handsFree) {
       _onSpeaking();
     }

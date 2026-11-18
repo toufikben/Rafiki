@@ -2156,6 +2156,12 @@ abstract class AppLocalizations {
   /// **'Added to today\'s list: {what} ✅'**
   String taskAdded(Object what);
 
+  /// No description provided for @actionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'I wanted to do that, but something went wrong. Ask me again?'**
+  String get actionFailed;
+
   /// No description provided for @remindersTitle.
   ///
   /// In en, this message translates to:

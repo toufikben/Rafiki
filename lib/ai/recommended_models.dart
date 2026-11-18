@@ -144,6 +144,17 @@ ModelRecommendation? recommendationForFileName(String fileName) {
   return null;
 }
 
+/// Catalog entry by id, or null when the id is not one of ours.
+///
+/// Needed because the router is asked "is this swap worth it" with only an id
+/// in hand, and answering that needs the *sizes* on both sides.
+ModelRecommendation? modelById(String id) {
+  for (final model in recommendedModels) {
+    if (model.id == id) return model;
+  }
+  return null;
+}
+
 /// Short storage guidance shown next to the model manager.
 String modelStorageGuidance() =>
     'Model files are large (often 100+ MB). Wi-Fi is recommended, and the '

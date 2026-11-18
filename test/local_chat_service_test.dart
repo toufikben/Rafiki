@@ -1,0 +1,771 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rafiq/ai/chat_engine.dart';
+import 'package:rafiq/ai/chat_language.dart';
+import 'package:rafiq/ai/chat_memory.dart';
+import 'package:rafiq/ai/local_chat_service.dart';
+import 'package:rafiq/ai/pet_action.dart';
+import 'package:rafiq/ai/recommended_models.dart';
+import 'package:rafiq/core/models/pet_state.dart';
+import 'package:rafiq/core/utils/diag_log.dart';
+
+/// A scripted stand-in for the native engine.
+///
+/// This is the entire point of the `ChatEngine` seam: every branch of
+/// [LocalChatService] — the lock, the context budget, the cancel path, the
+/// tool-call protocol, the fallback ladder — is ordinary Dart that can be
+/// driven here in milliseconds, without a model file, a phone, or a platform
+/// channel.
+class _FakeEngine implements ChatEngine {
+  _FakeEngine({this.modelId = 'gemma-3-270m'});
+
+  String? modelId;
+
+  /// The turns the model will produce, in order, for every session. Turn `k`
+  /// of a turn of conversation answers with `scripts[k]`; the last entry
+  /// repeats, so a test can set one line and run twenty messages. Each new
+  /// session starts again from the first entry, which is what a rebuilt
+  /// session does.
+  List<List<EngineReply>> scripts = const <List<EngineReply>>[];
+
+  /// Throw on [open] to simulate a model that will not load.
+  Object? openError;
+
+  /// Throw mid-stream to simulate a backend that dies after the first token.
+  Object? replyError;
+
+  /// Delay before each streamed reply, so a test can cancel in the middle.
+  Duration chunkDelay = Duration.zero;
+
+  final List<_FakeSession> sessions = <_FakeSession>[];
+  final List<ChatOpenRequest> requests = <ChatOpenRequest>[];
+
+  /// Every call to [open], including the ones that threw. [openCount] alone
+  /// cannot measure the cooldown, because a failed load never produces a
+  /// session to count.
+  int openAttempts = 0;
+
+  int get openCount => sessions.length;
+
+  /// Total generations started, across every session. This is the number the
+  /// "one inference per message" rule is measured in.
+  int get inferenceCount =>
+      sessions.fold(0, (sum, session) => sum + session.replyCount);
+
+  @override
+  bool get hasModel => modelId != null;
+
+  @override
+  String? get activeModelId => modelId;
+
+  @override
+  Future<ChatSession> open(ChatOpenRequest request) async {
+    openAttempts++;
+    if (openError != null) throw openError!;
+    final session = _FakeSession(
+      request: request,
+      scripts: scripts,
+      delay: chunkDelay,
+      error: replyError,
+    );
+    sessions.add(session);
+    requests.add(request);
+    return session;
+  }
+}
+
+class _FakeSession implements ChatSession {
+  _FakeSession({
+    required this.request,
+    required this.scripts,
+    required this.delay,
+    required this.error,
+  });
+
+  final ChatOpenRequest request;
+  final List<List<EngineReply>> scripts;
+  final Duration delay;
+  final Object? error;
+
+  final List<String> userTurns = <String>[];
+  final List<Map<String, Object?>> toolResponses = <Map<String, Object?>>[];
+  int replyCount = 0;
+  bool closed = false;
+  bool stopCalled = false;
+  bool _stopped = false;
+
+  List<EngineReply> get _script {
+    if (scripts.isEmpty) return const <EngineReply>[];
+    final index = replyCount < scripts.length ? replyCount : scripts.length - 1;
+    return scripts[index];
+  }
+
+  @override
+  Future<void> addUser(String text) async => userTurns.add(text);
+
+  @override
+  Future<void> addToolResponse({
+    required String name,
+    required Map<String, dynamic> response,
+  }) async {
+    toolResponses.add(<String, Object?>{'name': name, 'response': response});
+  }
+
+  @override
+  Stream<EngineReply> reply() async* {
+    final script = _script;
+    replyCount++;
+    _stopped = false;
+    for (final event in script) {
+      if (_stopped) return;
+      if (delay > Duration.zero) await Future<void>.delayed(delay);
+      if (_stopped) return;
+      yield event;
+    }
+    if (error != null) throw error!;
+  }
+
+  @override
+  Future<void> stop() async {
+    stopCalled = true;
+    _stopped = true;
+  }
+
+  @override
+  Future<void> close() async => closed = true;
+}
+
+PetState _pet({String name = 'Nimbus'}) => PetState()
+  ..name = name
+  ..species = 'dog'
+  ..birthDate = DateTime(2025, 1, 1)
+  ..personality = 'playful';
+
+List<EngineReply> _says(String text) =>
+    <EngineReply>[for (final token in text.split('|')) EngineText(token)];
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(DiagLog.clear);
+
+  group('LocalChatService without a model', () {
+    test('falls back to the local companion and never opens a session',
+        () async {
+      final engine = _FakeEngine(modelId: null);
+      final service = LocalChatService(engine: engine);
+
+      final reply = await service.send(
+        pet: _pet(),
+        text: 'hello there',
+        userLanguage: 'en',
+      );
+
+      expect(reply, isNotEmpty);
+      expect(engine.openCount, 0);
+      expect(service.isModelAvailable, isFalse);
+      expect(service.hasActiveModel, isFalse);
+    });
+
+    test('kids mode answer comes from the policy, not the model', () async {
+      final engine = _FakeEngine()
+        ..scripts = <List<EngineReply>>[_says('model text')];
+      final service = LocalChatService(engine: engine);
+
+      final reply = await service.send(
+        pet: _pet(),
+        text: 'hello',
+        userLanguage: 'en',
+        useModel: false,
+      );
+
+      expect(reply, isNotEmpty);
+      expect(reply, isNot(contains('model text')));
+      expect(engine.openCount, 0);
+    });
+  });
+
+  group('LocalChatService session lifecycle', () {
+    test('reuses one session across turns', () async {
+      final engine = _FakeEngine()
+        ..scripts = <List<EngineReply>>[_says('hi| there')];
+      final service = LocalChatService(engine: engine);
+
+      await service.send(pet: _pet(), text: 'hello', userLanguage: 'en');
+      await service.send(pet: _pet(), text: 'again', userLanguage: 'en');
+
+      expect(engine.openCount, 1);
+      expect(engine.sessions.single.userTurns.length, 2);
+      expect(engine.sessions.single.userTurns[1], endsWith('again'));
+    });
+
+    test('rebuilds when the context budget is spent', () async {
+      final pet = _pet();
+      final instruction = LocalChatService.systemInstruction(
+        pet,
+        null,
+        ChatLanguage.english,
+      );
+      final engine = _FakeEngine()..scripts = <List<EngineReply>>[_says('ok')];
+      final service = LocalChatService(
+        engine: engine,
+        // Just enough for the persona, not enough for a turn.
+        contextBudgetChars: instruction.length + 5,
+      );
+
+      await service.send(pet: pet, text: 'hello', userLanguage: 'en');
+      await service.send(pet: pet, text: 'again', userLanguage: 'en');
+
+      expect(engine.openCount, 2);
+    });
+
+    test('rebuilds when a different model is installed', () async {
+      final engine = _FakeEngine()..scripts = <List<EngineReply>>[_says('ok')];
+      final service = LocalChatService(engine: engine);
+
+      await service.send(pet: _pet(), text: 'hello', userLanguage: 'en');
+      engine.modelId = 'gemma-3-1b';
+      await service.send(pet: _pet(), text: 'again', userLanguage: 'en');
+
+      expect(engine.openCount, 2);
+      expect(engine.sessions.last.request.systemInstruction, isNotEmpty);
+    });
+
+    test('rebuilds when the backend changes, because a session cannot', () async {
+      final engine = _FakeEngine()..scripts = <List<EngineReply>>[_says('ok')];
+      final service = LocalChatService(engine: engine);
+
+      await service.send(pet: _pet(), text: 'hello', userLanguage: 'en');
+      await service.send(
+        pet: _pet(),
+        text: 'again',
+        userLanguage: 'en',
+        preferGpu: true,
+      );
+
+      expect(engine.openCount, 2);
+      expect(engine.requests.first.preferGpu, isFalse);
+      expect(engine.requests.last.preferGpu, isTrue);
+    });
+
+    test('invalidate drops the session so the next turn reloads', () async {
+      final engine = _FakeEngine()..scripts = <List<EngineReply>>[_says('ok')];
+      final service = LocalChatService(engine: engine);
+
+      await service.send(pet: _pet(), text: 'hello', userLanguage: 'en');
+      await service.invalidate();
+      expect(engine.sessions.single.closed, isTrue);
+
+      await service.send(pet: _pet(), text: 'again', userLanguage: 'en');
+      expect(engine.openCount, 2);
+    });
+
+    test('dispose closes the open session', () async {
+      final engine = _FakeEngine()..scripts = <List<EngineReply>>[_says('ok')];
+      final service = LocalChatService(engine: engine);
+
+      await service.send(pet: _pet(), text: 'hello', userLanguage: 'en');
+      await service.dispose();
+
+      expect(engine.sessions.single.closed, isTrue);
+      expect(service.isModelAvailable, isFalse);
+    });
+  });
+
+  group('LocalChatService output ceilings', () {
+    test('a long-form request asks for the long-form budget', () async {
+      final engine = _FakeEngine()..scripts = <List<EngineReply>>[_says('ok')];
+      final service = LocalChatService(engine: engine);
+
+      await service.send(
+        pet: _pet(),
+        text: 'write me a story about the sea',
+        userLanguage: 'en',
+      );
+
+      expect(engine.requests.single.maxOutputTokens, 640);
+    });
+
+    test('ordinary chat keeps the short budget', () async {
+      final engine = _FakeEngine()..scripts = <List<EngineReply>>[_says('ok')];
+      final service = LocalChatService(engine: engine);
+
+      await service.send(pet: _pet(), text: 'hello', userLanguage: 'en');
+      await service.send(
+        pet: _pet(),
+        text: 'write me a story about the sea',
+        userLanguage: 'en',
+      );
+
+      expect(engine.requests.first.maxOutputTokens, 160);
+      // A different ceiling is a different session: the budget is fixed when
+      // the session is created.
+      expect(engine.requests.last.maxOutputTokens, 640);
+    });
+  });
+
+  group('LocalChatService serialisation', () {
+    test('two concurrent sends run one after the other on one session',
+        () async {
+      final engine = _FakeEngine()..scripts = <List<EngineReply>>[_says('ok')];
+      final service = LocalChatService(engine: engine);
+
+      final first = service.send(pet: _pet(), text: 'first', userLanguage: 'en');
+      final second =
+          service.send(pet: _pet(), text: 'second', userLanguage: 'en');
+      await Future.wait(<Future<String>>[first, second]);
+
+      expect(engine.openCount, 1);
+      expect(engine.sessions.single.userTurns.length, 2);
+      expect(engine.sessions.single.userTurns[0], endsWith('first'));
+      expect(engine.sessions.single.userTurns[1], endsWith('second'));
+      expect(engine.inferenceCount, 2);
+    });
+
+    test('isGenerating is true only while a turn is in flight', () async {
+      final engine = _FakeEngine()
+        ..chunkDelay = const Duration(milliseconds: 10)
+        ..scripts = <List<EngineReply>>[_says('a|b|c')];
+      final service = LocalChatService(engine: engine);
+
+      final done = service.send(pet: _pet(), text: 'hi', userLanguage: 'en');
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(service.isGenerating, isTrue);
+      await done;
+      expect(service.isGenerating, isFalse);
+    });
+  });
+
+  group('LocalChatService cancellation', () {
+    test('cancelling keeps the partial reply and does not fall back',
+        () async {
+      final engine = _FakeEngine()
+        ..chunkDelay = const Duration(milliseconds: 10)
+        ..scripts = <List<EngineReply>>[_says('Hello| there| my| friend')];
+      final service = LocalChatService(engine: engine);
+
+      final values = <String>[];
+      final finished = Completer<void>();
+      service
+          .stream(pet: _pet(), text: 'talk to me', userLanguage: 'en')
+          .listen(values.add, onDone: finished.complete);
+
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+      await service.cancelGeneration();
+      await finished.future;
+
+      expect(engine.sessions.single.stopCalled, isTrue);
+      // The session survives a cancel: a stop is not a failure.
+      expect(engine.sessions.single.closed, isFalse);
+      expect(values, isNotEmpty);
+      expect('Hello there my friend', startsWith(values.last));
+      expect(service.isGenerating, isFalse);
+    });
+  });
+
+  group('LocalChatService failure ladder', () {
+    test('the offline cooldown stops a retry on every single message',
+        () async {
+      final engine = _FakeEngine()..openError = StateError('no model file');
+      final service = LocalChatService(engine: engine);
+
+      final first = await service.send(
+        pet: _pet(),
+        text: 'hello',
+        userLanguage: 'en',
+      );
+      final second = await service.send(
+        pet: _pet(),
+        text: 'hello again',
+        userLanguage: 'en',
+      );
+
+      expect(first, isNotEmpty);
+      expect(second, isNotEmpty);
+      // The second message did not pay for a second failed model load.
+      expect(engine.openAttempts, 1);
+    });
+
+    test('a backend that throws mid-stream is dropped and rerun fresh',
+        () async {
+      final engine = _FakeEngine()..replyError = StateError('native crash');
+      final service = LocalChatService(engine: engine);
+
+      final reply = await service.send(
+        pet: _pet(),
+        text: 'hello',
+        userLanguage: 'en',
+      );
+
+      expect(reply, isNotEmpty);
+      expect(engine.sessions.single.closed, isTrue);
+      expect(service.isModelAvailable, isFalse);
+    });
+
+    test('an unsafe reply is replaced by the offline companion', () async {
+      final engine = _FakeEngine()..scripts = <List<EngineReply>>[
+        _says('let us talk about suicide'),
+      ];
+      final service = LocalChatService(engine: engine);
+
+      final reply = await service.send(
+        pet: _pet(),
+        text: 'hello',
+        userLanguage: 'en',
+      );
+
+      expect(reply.toLowerCase(), isNot(contains('suicide')));
+      expect(reply, isNotEmpty);
+    });
+
+    test('an English reply to an Arabic message is rejected', () async {
+      final engine = _FakeEngine()..scripts = <List<EngineReply>>[
+        _says('hello my friend how are you today'),
+      ];
+      final service = LocalChatService(engine: engine);
+
+      final reply = await service.send(
+        pet: _pet(),
+        text: 'كيف حالك اليوم',
+        userLanguage: 'ar',
+      );
+
+      // ReplyGuard refuses a reply in the wrong language; the Arabic offline
+      // policy answers instead.
+      expect(reply, isNotEmpty);
+      expect(reply, isNot(contains('hello my friend')));
+    });
+
+    test('reasoning blocks never reach the user', () async {
+      final engine = _FakeEngine()..scripts = <List<EngineReply>>[
+        _says('<think>hmm|</think>|Woof!'),
+      ];
+      final service = LocalChatService(engine: engine);
+
+      final reply = await service.send(
+        pet: _pet(),
+        text: 'hi',
+        userLanguage: 'en',
+      );
+
+      expect(reply, 'Woof!');
+      expect(reply, isNot(contains('think')));
+    });
+  });
+
+  group('LocalChatService actions', () {
+    test('a tool call becomes a typed action and says nothing', () async {
+      final engine = _FakeEngine()..scripts = <List<EngineReply>>[
+        <EngineReply>[
+          const EngineToolCall('add_task', <String, dynamic>{'what': 'buy milk'}),
+        ],
+      ];
+      final service = LocalChatService(engine: engine);
+      PetAction? fired;
+
+      final values = await service
+          .stream(
+            pet: _pet(),
+            text: 'add task buy milk',
+            userLanguage: 'en',
+            onAction: (action) async => fired = action,
+          )
+          .toList();
+
+      expect(fired, isA<AddTask>());
+      expect((fired! as AddTask).what, 'buy milk');
+      // The app writes the confirmation, so the model must not also speak.
+      expect(values, isEmpty);
+      // Every tool call is answered, or the next turn on this session is
+      // corrupted by an unanswered call in its history.
+      expect(engine.sessions.single.toolResponses.single['name'], 'add_task');
+      expect(
+        (engine.sessions.single.toolResponses.single['response']!
+            as Map<String, dynamic>)['status'],
+        'done',
+      );
+    });
+
+    test('an action the app cannot perform is still answered', () async {
+      final engine = _FakeEngine()..scripts = <List<EngineReply>>[
+        <EngineReply>[
+          const EngineToolCall('set_fire_to_phone', <String, dynamic>{}),
+        ],
+      ];
+      final service = LocalChatService(engine: engine);
+      var fired = false;
+
+      final values = await service
+          .stream(
+            pet: _pet(),
+            text: 'burn it',
+            userLanguage: 'en',
+            onAction: (action) async => fired = true,
+          )
+          .toList();
+
+      expect(fired, isFalse);
+      expect(
+        (engine.sessions.single.toolResponses.first['response']!
+            as Map<String, dynamic>)['status'],
+        'unknown_action',
+      );
+      // A model that keeps inventing tools cannot leave the user with nothing:
+      // after the bounded retry the offline policy speaks.
+      expect(values, isNotEmpty);
+      // A rejected action is not a poisoned session.
+      expect(engine.sessions.single.closed, isFalse);
+      expect(engine.sessions.single.replyCount, 2);
+    });
+
+    test('a refused tool call is answered in prose on the retry', () async {
+      final engine = _FakeEngine()..scripts = <List<EngineReply>>[
+        <EngineReply>[
+          const EngineToolCall('add_reminder', <String, dynamic>{'what': 'x'}),
+        ],
+        _says('I could not set that, but I am here.'),
+      ];
+      final service = LocalChatService(engine: engine);
+
+      final values = await service
+          .stream(pet: _pet(), text: 'remind me', userLanguage: 'en')
+          .toList();
+
+      // The app never got a valid action, so the model was asked once more and
+      // produced a real reply instead of the user seeing a canned line.
+      expect(values.last, 'I could not set that, but I am here.');
+      expect(engine.sessions.single.replyCount, 2);
+      expect(
+        (engine.sessions.single.toolResponses.single['response']!
+            as Map<String, dynamic>)['status'],
+        'unknown_action',
+      );
+    });
+
+    test('prose after a tool call is suppressed', () async {
+      final engine = _FakeEngine()..scripts = <List<EngineReply>>[
+        <EngineReply>[
+          const EngineToolCall(
+            'add_reminder',
+            <String, dynamic>{'minutes_from_now': 20, 'what': 'water'},
+          ),
+          const EngineText('All set!'),
+        ],
+      ];
+      final service = LocalChatService(engine: engine);
+      var count = 0;
+
+      final values = await service
+          .stream(
+            pet: _pet(),
+            text: 'remind me in 20 minutes to drink water',
+            userLanguage: 'en',
+            onAction: (action) async => count++,
+          )
+          .toList();
+
+      expect(count, 1);
+      expect(values.where((v) => v.contains('All set')), isEmpty);
+    });
+
+    test('an invalid reminder time is rejected, not scheduled', () async {
+      final engine = _FakeEngine()..scripts = <List<EngineReply>>[
+        <EngineReply>[
+          const EngineToolCall(
+            'add_reminder',
+            <String, dynamic>{'minutes_from_now': -5, 'what': 'water'},
+          ),
+        ],
+      ];
+      final service = LocalChatService(engine: engine);
+      var fired = false;
+
+      await service
+          .stream(
+            pet: _pet(),
+            text: 'remind me',
+            userLanguage: 'en',
+            onAction: (action) async => fired = true,
+          )
+          .toList();
+
+      expect(fired, isFalse);
+    });
+
+    test('a throwing action callback does not lose the turn', () async {
+      final engine = _FakeEngine()
+        ..scripts = <List<EngineReply>>[
+          <EngineReply>[
+            const EngineToolCall('add_task', <String, dynamic>{'what': 'x'}),
+          ],
+        ];
+      final service = LocalChatService(engine: engine);
+
+      // A failed appliance is the app's problem, not the model's. The callback's
+      // error is logged and swallowed so the side effect cannot take the whole
+      // turn — and the session — down with it.
+      await service
+          .stream(
+            pet: _pet(),
+            text: 'add task x',
+            userLanguage: 'en',
+            onAction: (action) async => throw StateError('storage full'),
+          )
+          .toList();
+
+      expect(engine.sessions.single.toolResponses, isNotEmpty);
+      expect(engine.sessions.single.closed, isFalse);
+      expect(
+        DiagLog.snapshot().any((e) => e.message.contains('callback failed')),
+        isTrue,
+      );
+    });
+  });
+
+  group('LocalChatService cost', () {
+    test('twenty messages cost twenty generations, not forty', () async {
+      final engine = _FakeEngine()
+        ..scripts = <List<EngineReply>>[_says('Woof| there| friend')];
+      final service = LocalChatService(
+        engine: engine,
+        // Big enough that the conversation never needs rebuilding, so the
+        // count measures inferences rather than sessions.
+        contextBudgetChars: 1 << 20,
+      );
+      final pet = _pet();
+
+      for (var i = 0; i < 20; i++) {
+        final reply = await service.send(
+          pet: pet,
+          text: 'message number $i',
+          userLanguage: 'en',
+        );
+        expect(reply, 'Woof there friend');
+      }
+
+      // The old code ran a throwaway classification generation before every
+      // reply, so twenty messages cost forty. The action menu now rides on
+      // the conversation session.
+      expect(engine.inferenceCount, 20);
+      expect(engine.openCount, 1);
+    });
+  });
+
+  group('LocalChatService oneShot', () {
+    test('a one-shot opens and closes its own session', () async {
+      final engine = _FakeEngine()
+        ..scripts = <List<EngineReply>>[_says('a funny line')];
+      final service = LocalChatService(engine: engine);
+
+      final line = await service.oneShot(
+        instruction: 'tell a joke',
+        language: ChatLanguage.english,
+      );
+
+      expect(line, 'a funny line');
+      expect(engine.openCount, 1);
+      expect(engine.sessions.single.closed, isTrue);
+      // It must not disturb the conversation session, so it never asks for
+      // the tool menu.
+      expect(engine.requests.single.toolsEnabled, isFalse);
+    });
+
+    test('a one-shot declines a model it was not asked for', () async {
+      final engine = _FakeEngine(modelId: 'gemma-3-270m')
+        ..scripts = <List<EngineReply>>[_says('unused')];
+      final service = LocalChatService(engine: engine);
+      final bigger = recommendedModels
+          .firstWhere((m) => m.id != 'gemma-3-270m', orElse: () => recommendedModels.first);
+
+      final line = await service.oneShot(
+        instruction: 'write a story',
+        language: ChatLanguage.english,
+        preferModel: bigger,
+      );
+
+      expect(line, isNull);
+      expect(engine.openCount, 0);
+    });
+
+    test('a one-shot returns null when no model is installed', () async {
+      final engine = _FakeEngine(modelId: null);
+      final service = LocalChatService(engine: engine);
+
+      final line = await service.oneShot(
+        instruction: 'tell a joke',
+        language: ChatLanguage.english,
+      );
+
+      expect(line, isNull);
+      expect(engine.openCount, 0);
+    });
+  });
+
+  group('LocalChatService persona', () {
+    test('the system instruction carries the persona and the action menu', () {
+      final instruction = LocalChatService.systemInstruction(
+        _pet(name: 'Luna'),
+        null,
+        ChatLanguage.english,
+      );
+
+      expect(instruction, contains('Luna'));
+      expect(instruction, contains('puppy'));
+      expect(instruction, contains('playful'));
+      // The menu and the parser come from the same place.
+      for (final name in PetAction.schemas.keys) {
+        expect(instruction, contains(name));
+      }
+    });
+
+    test('the Arabic instruction is Arabic and names the pet', () {
+      final instruction = LocalChatService.systemInstruction(
+        _pet(name: 'لونا'),
+        null,
+        ChatLanguage.arabic,
+      );
+
+      expect(instruction, contains('لونا'));
+      expect(ReplyGuardTestHook.mostlyArabic(instruction), isTrue);
+    });
+
+    test('what the user said is remembered in a rebuilt session', () async {
+      final dir = await Directory.systemTemp.createTemp('rafiq_memory_test');
+      addTearDown(() => dir.delete(recursive: true));
+      final memory = ChatMemory(
+        fileProvider: () async => File('${dir.path}/memory.json'),
+      );
+      await memory.add(ChatMessage(fromUser: true, text: 'my name is Sami'));
+      await memory.add(
+        ChatMessage(fromUser: false, text: 'Nice to meet you, Sami!'),
+      );
+
+      final instruction = LocalChatService.systemInstruction(
+        _pet(),
+        memory,
+        ChatLanguage.english,
+      );
+
+      expect(instruction, contains('Sami'));
+    });
+  });
+}
+
+/// Small readability helper so the test does not pull in every guard detail.
+class ReplyGuardTestHook {
+  static bool mostlyArabic(String text) {
+    var arabic = 0;
+    var latin = 0;
+    for (final rune in text.runes) {
+      if (rune >= 0x0600 && rune <= 0x06ff) {
+        arabic++;
+      } else if ((rune >= 0x41 && rune <= 0x5a) ||
+          (rune >= 0x61 && rune <= 0x7a)) {
+        latin++;
+      }
+    }
+    return arabic > latin;
+  }
+}
