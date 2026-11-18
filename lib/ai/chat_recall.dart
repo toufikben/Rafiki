@@ -1,27 +1,6 @@
 import 'chat_memory.dart';
-import 'joke_book.dart';
-
-/// One remembered line, scored against a query.
-class RecallHit {
-  const RecallHit({
-    required this.index,
-    required this.score,
-    required this.text,
-    required this.fromUser,
-  });
-
-  /// Position in the memory list, so the caller can order hits chronologically
-  /// after ranking them.
-  final int index;
-
-  /// 0..1. Higher is more relevant.
-  final double score;
-  final String text;
-  final bool fromUser;
-
-  @override
-  String toString() => 'RecallHit($index, ${score.toStringAsFixed(3)})';
-}
+import 'recall_scorer.dart';
+export 'recall_scorer.dart' show RecallHit, Scorer, LexicalScorer, EmbeddingScorer, bestScorer;
 
 /// Finds the older lines of a conversation that relate to what was just said.
 ///
@@ -47,126 +26,27 @@ class RecallHit {
 class ChatRecall {
   ChatRecall._();
 
-  /// Arabic proclitics, longest first so "بال" is tried before "ب".
-  static const List<String> _proclitics = <String>[
-    'وال',
-    'بال',
-    'كال',
-    'فال',
-    'لل',
-    'ال',
-    'و',
-    'ف',
-    'ب',
-    'ك',
-    'ل',
-  ];
+  /// Tokenisation lives in the scorer, so there is one definition of what a
+  /// comparable word is. Exposed here because callers already use it.
+  static List<String> tokens(String text) => RecallTokenizer.tokens(text);
 
-  /// Words that carry no topical signal. Kept short: an aggressive stop list
-  /// hurts more than it helps on short messages.
-  static const Set<String> _stopWords = <String>{
-    'the', 'a', 'an', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be',
-    'been', 'to', 'of', 'in', 'on', 'at', 'for', 'with', 'i', 'you', 'it',
-    'this', 'that', 'my', 'me', 'we', 'they', 'he', 'she', 'do', 'does',
-    'did', 'have', 'has', 'had', 'not', 'no', 'yes', 'so', 'if', 'then', 'في',
-    'من', 'علي', 'على', 'الي', 'ان', 'انا', 'هو', 'هي', 'هذا', 'هذه', 'ذلك',
-    'التي', 'الذي', 'ما', 'لا', 'نعم', 'و', 'او', 'ثم', 'قد', 'كان', 'كانت',
-    'يكون', 'مع', 'عن', 'كل', 'بعض', 'هنا', 'هناك',
-  };
-
-  /// Strips a leading proclitic so "الشغل" and "شغل" compare equal.
-  static String _stripProclitic(String word) {
-    for (final prefix in _proclitics) {
-      if (word.length > prefix.length + 1 && word.startsWith(prefix)) {
-        return word.substring(prefix.length);
-      }
-    }
-    return word;
-  }
-
-  /// The meaningful words of a text, normalised and de-prefixed.
-  static List<String> tokens(String text) {
-    final normalised = JokeBook.normalize(text);
-    if (normalised.isEmpty) return const <String>[];
-    final out = <String>[];
-    for (final raw in normalised.split(' ')) {
-      if (raw.length < 2) continue;
-      if (_stopWords.contains(raw)) continue;
-      final stem = _stripProclitic(raw);
-      if (stem.length < 2) continue;
-      if (_stopWords.contains(stem)) continue;
-      out.add(stem);
-    }
-    return out;
-  }
-
-  /// Scores every candidate against [query] and returns the best [limit].
+  /// The lexical ranking, delegated so there is exactly one implementation.
   ///
-  /// [skipRecent] excludes the tail of the conversation: those lines are
-  /// already in the model's context, so recalling them would spend tokens
-  /// twice and make the pet repeat itself.
+  /// This class keeps its static surface because callers and tests already use
+  /// it, but the arithmetic lives in [LexicalScorer] now: two copies of a scoring
+  /// rule drift, and the one nobody reads wins.
   static List<RecallHit> rank(
     List<({String text, bool fromUser})> candidates,
     String query, {
     int limit = 2,
     double minimumScore = 0.18,
-  }) {
-    final queryTokens = tokens(query);
-    if (queryTokens.isEmpty || candidates.isEmpty) return const <RecallHit>[];
-
-    // Document frequency, so a word that appears everywhere counts for less.
-    final df = <String, int>{};
-    final tokenised = <List<String>>[];
-    for (final c in candidates) {
-      final t = tokens(c.text);
-      tokenised.add(t);
-      for (final w in t.toSet()) {
-        df[w] = (df[w] ?? 0) + 1;
-      }
-    }
-    final n = candidates.length;
-
-    double idf(String word) {
-      final d = df[word] ?? 0;
-      if (d == 0) return 0; // the query word is not in the corpus at all
-      // Smoothed inverse document frequency. A word in every document scores
-      // 1.0; a word in one of twenty scores about 2.4. Bounded so one rare
-      // word cannot dominate a whole query.
-      final ratio = n / (1 + d);
-      return (1.0 + ratio).clamp(1.0, 3.0);
-    }
-
-    final queryWeight = <String, double>{};
-    for (final w in queryTokens.toSet()) {
-      queryWeight[w] = idf(w);
-    }
-    final queryTotal = queryWeight.values.fold(0.0, (a, b) => a + b);
-    if (queryTotal <= 0) return const <RecallHit>[];
-
-    final hits = <RecallHit>[];
-    for (var i = 0; i < candidates.length; i++) {
-      final docTokens = tokenised[i].toSet();
-      if (docTokens.isEmpty) continue;
-      var matched = 0.0;
-      for (final entry in queryWeight.entries) {
-        if (docTokens.contains(entry.key)) matched += entry.value;
-      }
-      // Normalised by the query only: a long message that contains the whole
-      // question scores 1.0, which is what we want.
-      final score = (matched / queryTotal).clamp(0.0, 1.0);
-      if (score >= minimumScore) {
-        hits.add(RecallHit(
-          index: i,
-          score: score,
-          text: candidates[i].text,
-          fromUser: candidates[i].fromUser,
-        ));
-      }
-    }
-
-    hits.sort((a, b) => b.score.compareTo(a.score));
-    return hits.take(limit).toList(growable: false);
-  }
+  }) =>
+      const LexicalScorer().rankSync(
+        candidates,
+        query,
+        limit: limit,
+        minimumScore: minimumScore,
+      );
 
   /// The single best line, or null when nothing is relevant enough.
   static RecallHit? best(
