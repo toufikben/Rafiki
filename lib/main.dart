@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
 import 'package:flutter_gemma_litertlm/flutter_gemma_litertlm.dart';
 import 'app.dart';
+import 'core/utils/crash_guard.dart';
 import 'core/utils/diag_log.dart';
 import 'core/utils/error_log.dart';
 import 'data/database.dart';
@@ -19,6 +20,14 @@ Future<void> main() async {
     FlutterError.presentError(details);
     unawaited(recordFrameworkError(details));
   };
+  // Errors that are not thrown inside a frame never reach FlutterError.onError:
+  // an unawaited future that completes with an error goes straight to the
+  // engine's unhandled-exception path and takes the process with it. On a real
+  // phone that is a screen that freezes and a log line nobody will read. This
+  // keeps the app alive and writes the reason to a file the diagnostics screen
+  // can show, because the alternative is a bug report that says "it stopped
+  // working".
+  installCrashHooks();
   try {
     await Database.init();
   } catch (error) {
@@ -82,5 +91,9 @@ Future<void> _initializeCommerceServices() async {
 @pragma('vm:entry-point')
 void overlayMain() {
   WidgetsFlutterBinding.ensureInitialized();
+  // The overlay is a second isolate with the same plugins. A failure here
+  // leaves a pet stamp that never appears, which looks to the person like the
+  // feature is broken rather than like a crash, so record it the same way.
+  installCrashHooks();
   runApp(const OverlayPetApp());
 }

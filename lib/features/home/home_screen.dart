@@ -8,6 +8,7 @@ import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ai/learning_profile.dart';
+import '../../ai/noticing.dart';
 import '../../ai/pet_remarks.dart';
 import '../../core/constants/pet_species.dart';
 import '../../core/models/behavior_type.dart';
@@ -30,6 +31,7 @@ import '../../services/audio_service.dart';
 import '../../providers/habits_provider.dart';
 import '../../services/home_widget_service.dart';
 import '../../services/purchase_service.dart';
+import '../../wellbeing/habits_store.dart';
 import '../../wellbeing/steps_service.dart';
 
 import '../../services/notification_service.dart';
@@ -177,6 +179,60 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       });
       if (_listenForName) _startNameLoop();
     }).catchError((_) {});
+    unawaited(_dream());
+  }
+
+  // --- The dream -----------------------------------------------------------
+
+  /// Whether the morning's dream has already been said in this session.
+  ///
+  /// A pet that repeats its dream every time the screen rebuilds is a pet with
+  /// a stuck record. Said once, then it is simply what happened last night.
+  bool _dreamTold = false;
+
+  /// Writes tonight's dream if one is due, and says it if it is still morning.
+  Future<void> _dream() async {
+    final service = ref.read(dreamServiceProvider);
+    final english = Localizations.localeOf(context).languageCode != 'ar';
+    try {
+      // Writing is separate from saying: the dream is recorded even when the
+      // moment to say it has passed, so the person can find it later and so a
+      // later launch has something real to recall.
+      if (service.shouldDream() != null) {
+        final pet = ref.read(petProvider);
+        if (pet == null) return;
+        final habits = ref.read(habitsProvider);
+        await habits.load();
+        // The mood of the day being dreamt about, not of right now: at 7 a.m.
+        // today's mood is unlogged and would overwrite yesterday's.
+        final yesterday = DateTime.now().subtract(const Duration(days: 1));
+        final moodEntry = habits.moods
+            .where((m) =>
+                m.day.year == yesterday.year &&
+                m.day.month == yesterday.month &&
+                m.day.day == yesterday.day)
+            .lastOrNull;
+        await service.dreamNow(
+          petName: pet.name,
+          english: english,
+          useModel: !ref.read(kidsModeProvider).enabled,
+          userName: ref.read(petProvider.notifier).ai.memory.userName,
+          water: habits.waterToday,
+          steps: habits.stepsToday,
+          mood: moodEntry?.mood,
+        );
+      }
+      if (!mounted || _dreamTold) return;
+      final line = service.morningLine(english: english);
+      if (line == null) return;
+      _dreamTold = true;
+      // Deliberately a speech bubble, not a dialog: nothing to dismiss, and it
+      // disappears on its own the way a remark does.
+      _speech.say(line, seconds: 9);
+    } catch (error) {
+      // A dream is a delight, never a startup dependency.
+      debugPrint('Dream failed: $error');
+    }
   }
 
   // --- Calling the dog by name ----------------------------------------------
@@ -1214,6 +1270,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   String _cachedJokeLevel = 'kids';
 
+  /// The pet's own decision to speak about the person, not about itself.
+  final Noticing _noticing = Noticing();
+
+  /// Yesterday's logged mood (0..4), or null when it was not logged.
+  int? _yesterdayMood(HabitsStore habits) {
+    if (!habits.isLoaded) return null;
+    final y = DateTime.now().subtract(const Duration(days: 1));
+    for (final entry in habits.moods) {
+      if (entry.day.year == y.year &&
+          entry.day.month == y.month &&
+          entry.day.day == y.day) {
+        return entry.mood;
+      }
+    }
+    return null;
+  }
+
   String? _lineForTheMoment(double roll) {
     if (!mounted) return null;
     final pet = ref.read(petProvider);
@@ -1221,6 +1294,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (pet == null || l10n == null || pet.asleep) return null;
     final ai = ref.read(petProvider.notifier).ai;
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    // Before the pet talks about itself, it checks whether it noticed
+    // something about the person's day. Needs outrank stories: a hungry pet
+    // says it is hungry, and the noticing waits for a later moment.
+    final habits = ref.read(habitsProvider);
+    final now = DateTime.now();
+    final notice = _noticing.next(
+      now: now,
+      away: now.difference(pet.lastInteraction),
+      followUp: ai.memory.followUpCandidate(now),
+      water: habits.isLoaded ? habits.waterToday : null,
+      steps: habits.isLoaded ? habits.stepsToday : null,
+      yesterdayMood: _yesterdayMood(habits),
+      needIsUrgent: pet.hunger < 0.3 ||
+          pet.hydration < 0.3 ||
+          pet.energy < 0.25,
+    );
+    if (notice != null) return noticeText(l10n, notice, pet.name);
     // Ask the model for the next joke in the background, when it may (never
     // in kids mode: the built-in jokes only).
     final kids = ref.read(kidsModeProvider).enabled;
@@ -1236,7 +1326,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final line = spontaneousRemark(
       pet: pet,
       l10n: l10n,
-      now: DateTime.now(),
+      now: now,
       roll: roll,
     );
     // When the pet chose to joke, it tells one it has never told: the

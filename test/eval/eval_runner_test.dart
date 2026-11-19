@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rafiq/ai/chat_fast_path.dart';
 import 'package:rafiq/ai/chat_language.dart';
 import 'package:rafiq/ai/chat_memory.dart';
 import 'package:rafiq/ai/local_chat_service.dart';
+import 'package:rafiq/ai/noticing.dart';
 import 'package:rafiq/ai/pet_action.dart';
 import 'package:rafiq/ai/reply_guard.dart';
 import 'package:rafiq/assistant/reminder_parser.dart';
@@ -106,7 +108,48 @@ bool _run(EvalCase c) {
       return _intent(c);
     case EvalStage.quality:
       return _quality(c);
+    case EvalStage.fastPath:
+      return _fastPath(c);
+    case EvalStage.noticing:
+      return _noticing(c);
   }
+}
+
+/// The fast path must answer these exactly, and must refuse everything else.
+bool _fastPath(EvalCase c) {
+  final verdict = ChatFastPath.decide(c.input);
+  final expected = c.expect['kind'];
+  if (expected == null) return verdict == null;
+  if (verdict == null) return false;
+  return verdict.kind.name == expected;
+}
+
+/// The noticing rule must speak when there is evidence and stay quiet when
+/// there is none. Silence cases are half of this stage on purpose.
+bool _noticing(EvalCase c) {
+  // 19:00 so both the afternoon water rule (>= 16) and the evening steps rule
+  // (>= 18) are past their thresholds; each case still asserts its own silence.
+  final now = DateTime(2026, 11, 18, 19);
+  final notice = Noticing().next(
+    now: now,
+    away: Duration(hours: (c.expect['awayHours'] as int?) ?? 2),
+    followUp: c.expect['event'] == null
+        ? null
+        : MemoryFact(
+            kind: 'event',
+            value: c.expect['event'] as String,
+            at: now.subtract(
+              Duration(hours: (c.expect['eventHoursAgo'] as int?) ?? 30),
+            ),
+          ),
+    water: c.expect['water'] as int?,
+    steps: c.expect['steps'] as int?,
+    yesterdayMood: c.expect['mood'] as int?,
+    needIsUrgent: c.expect['urgent'] == true,
+  );
+  final expected = c.expect['notice'];
+  if (expected == null) return notice == null;
+  return notice?.kind.name == expected;
 }
 
 bool _persona(EvalCase c) {

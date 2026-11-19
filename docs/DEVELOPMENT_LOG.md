@@ -8,6 +8,188 @@ not just that a file was touched.
 
 ## 2026-11-18
 
+### The pet notices the person, not only itself
+
+`lib/ai/noticing.dart`, `test/noticing_test.dart` (24 cases), five ARB keys in
+both languages, wired into `_lineForTheMoment` in `home_screen.dart` ahead of
+`spontaneousRemark`.
+
+The app could already speak unprompted, but only about its own body: hungry,
+thirsty, tired, lonely, playful. That is a pet narrating itself. The thing a
+companion does that a toy cannot is notice *you*: that you mentioned an exam two
+days ago, that you have been away, that yesterday was heavy, that you have
+drunk one glass of water by five in the afternoon.
+
+`Noticing.next(...)` returns at most one `Notice`, and refuses far more often
+than it agrees:
+
+- a body need outranks anything it noticed (`needIsUrgent`) — a hungry pet that
+  talks about your water is a broken pet, not an attentive one;
+- at most one notice per five hours, via a cooldown that is state, not a clock
+  read;
+- every notice is anchored to stored evidence — a `ChatMemory` fact, the
+  last-interaction time, yesterday's `MoodEntry`, today's water or steps;
+- no evidence, no line. Silence is the default;
+- it takes `now` as a parameter and calls no model, so the same inputs always
+  give the same answer and a test can replay a day.
+
+Two defects were caught before this shipped:
+
+1. **The chain stopped at the first candidate, not the first unspoken one.** Once
+   the exam had been asked about, `_told` rejected it and the method returned
+   null — so the water and steps notices, which had never fired, could not fire
+   for the rest of that day. Replaced with a candidate list that skips what has
+   already been said rather than aborting.
+2. **A greeting has to outrank a question.** After three days away the first
+   thing worth saying is "you were gone", not "how was the exam", so
+   `welcomeBack` is ordered first and the event keeps for its own moment.
+
+The thresholds are deliberately conservative and each one has a reason in code:
+water before 16:00 is just morning, steps below 6000 are a normal day, an event
+younger than 16 hours has not happened yet.
+
+### The fact list folds instead of filling
+
+`lib/ai/memory_compactor.dart`, `lib/ai/chat_memory.dart`
+(`compactIfDue`), hooked in `AIService.init`; `test/memory_compactor_test.dart`
+19 cases.
+
+`ChatMemory` has always been bounded at 40 facts, and the bound had no opinion
+about *which* 40. The oldest was evicted whenever a new one arrived. Three
+consequences, all of them real:
+
+- the same like said twice in different words ("football", "playing football",
+  "أحب كرة القدم", "أحب لعب كرة القدم") burned four slots and told the model
+  nothing new;
+- an `event` from three weeks ago was dead weight — the follow-up window is
+  four days — but it could still push out a living fact;
+- the person's name and birthday were ordinary entries, so a chatty week could
+  evict the two facts that are not replaceable.
+
+Compaction now merges equivalent values within a kind, drops events older than
+21 days, and protects `name` and `birthday` when the list is trimmed. It runs
+at most weekly, with the clock stored in `rafiq_memory.json`, so opening the app
+ten times a day does the work once. No model, no network, and tests assert that
+**every kept value is a value the person actually said** — the compactor may
+choose between memories, never author one.
+
+Two defects were found by writing the tests, and both were the kind that would
+have shipped silently:
+
+1. Equivalence by tokens alone merged `thing 0` and `thing 1`. `RecallTokenizer`
+   drops one-character words, so both became `{thing, number}`. A digit
+   signature (Latin, Arabic-Indic and Persian digits) is now compared before any
+   merge, because a number is content.
+2. `remember(save: true)` is fire-and-forget on purpose, but two overlapping
+   `writeAsString` calls have no ordering guarantee: an older snapshot could
+   land last and undo the compaction it had just performed. Writes are now
+   chained through one future, so order is guaranteed without making any caller
+   wait for the disk.
+
+### "hi" stops costing a 1.2 B inference
+
+`lib/ai/chat_fast_path.dart`, `test/chat_fast_path_test.dart`, wired at
+`lib/ai/ai_service.dart` before the notes are built.
+
+`ChatFallbackPolicy` has always been able to write "Hello Toufik! Nimbus is so
+happy to see you". The flaw was *when*: it was only consulted after the model
+had been asked, or when no model existed. So the cheapest messages — a
+greeting, a thank-you, a goodnight — were the ones paying two to six seconds of
+generation and a slice of battery each.
+
+The fast path decides before any session is opened. Its discipline is that it
+matches **whole messages from a closed set**, never a substring:
+
+- a greeting with anything attached ("hi, I failed my exam", "مرحبا، عندي
+  مشكلة") goes to the model, because the cheerful wave is the wrong answer to a
+  bad day;
+- a message with a digit is a time or a count, so it goes to the model;
+- a question word or a problem word ("why", "help", "ليش", "مشكلة") goes to the
+  model;
+- more than four words is a conversation, not a greeting.
+
+Two defects were found by the tests while writing this, and both are the kind
+that make a feature look present while doing nothing:
+
+1. `'how's it going'` sat in the table while normalisation strips apostrophes,
+   so it could never match itself. The table is now passed through the same
+   `normalise` function that matches, at class load.
+2. `تصبح على خير` and `إلى اللقاء` were unreachable for the same reason: `ى`
+   folds to `ي`. Fixed by the same change, and a test now asserts that **every
+   listed phrase actually matches itself** — the check whose absence let four
+   dead entries sit in plain sight.
+
+A mood guard was written and then removed: `ليلة سعيدة` is a goodnight that
+contains "سعيدة" (happy), so treating any emotional word as disqualifying
+blocked a legitimate phrase. Exact-match already excludes emotional sentences
+that carry content, which was the actual risk.
+
+`ChatFastPath.answered` / `.seen` are counters, not prose: the diagnostics
+screen now prints the ratio, so "35–45% of messages need no inference" can be
+checked on a real phone instead of believed.
+
+### The pet dreams about the day you actually had
+
+`lib/ai/dream_engine.dart` and `lib/ai/dream_service.dart`, plus
+`test/dream_engine_test.dart` and `test/dream_service_test.dart`.
+
+The app already records what happened: `DiaryStore` counts every meal, walk,
+joke and chat, and `HabitsStore` holds the water, the steps and the mood. The
+diary uses that to write a page at night. A dream uses the same knowledge the
+other way round: it is written **before** the person opens the app, out of
+yesterday's real events, and it is waiting for them.
+
+The split is the design. `DreamEngine.dreamt` chooses the *subject* from the
+day's facts with no model at all, and that choice is the whole feature, so it is
+deterministic and tested:
+
+- a low mood outranks every activity, because a pet that dreams of the ball on
+  the day its person was sad is not paying attention;
+- a good thing the person actually wrote outranks even a good mood, because
+  their own words are the most meaningful line in the file;
+- among ordinary days the activity with the most of it wins, with steps counted
+  as walking so the pedometer can speak for a day the button did not;
+- a day with nothing at all is still a quiet dream, not no dream, because a pet
+  that only dreams on busy days is a scoreboard.
+
+`DreamEngine.tell`/the template then writes it, and the model may improve the
+wording but never decides whether a dream happens. A pet that only dreams on a
+phone with a 1.2 B model installed has a class system.
+
+Two behaviours worth naming:
+
+- **It says one thing all morning.** The line actually told is stored with the
+  dream, and `morningLine` reads it back instead of re-deriving it. Re-deriving
+  would quietly swap the sentence on every rebuild and expose the whole thing.
+- **It will not arrive at six in the evening.** `dueDay` returns null after
+  noon: a dream about last night delivered nine hours late reads as a glitch.
+
+Dreams live in the diary file, not a third one, keyed by day, bounded to thirty
+nights, and wiped by "Delete all data" because a dream is personal data.
+
+### The errors the framework never saw
+
+`lib/core/utils/crash_guard.dart`, `test/crash_guard_test.dart`.
+
+`FlutterError.onError` catches what is thrown **inside a frame**. An unawaited
+future that completes with an error goes to `PlatformDispatcher.instance.onError`
+instead, and the app was not setting it. On a device that is:
+
+    E/flutter: [ERROR:flutter/runtime/dart_vm_initializer.cc(39)]
+    Unhandled Exception: ...
+
+which is invisible to the user, invisible to diagnostics, and gone when logcat
+rotates. The likeliest shape of such a bug here is a plugin call inside
+`unawaited` or a notification callback - the person sees a screen that never
+updates and the report says "it stopped working".
+
+The handler returns `true`, which is what keeps the isolate alive, and that is
+asserted rather than assumed. It records the exception and the stack, truncated
+from the **end** so the throw site survives, to `last_async_error.txt` next to
+the framework error rather than over it. It records nothing else: no pet, no
+message, no memory fact, and nothing is ever transmitted. The diagnostics screen
+shows it and the person decides whether to copy it.
+
 ### The chat service is testable, because it no longer knows what `gemma` is
 
 The most failure-prone file in the app was `local_chat_service.dart`: it owns

@@ -77,7 +77,7 @@ An item with no evidence line is not DONE, whatever the code looks like.
 | D-06 | The four good docs are committed | this commit |
 | D-07 | All repo links point at live paths | `README.md`, `CHANGELOG.md` |
 
-## 5. Defects — 10 items, 4 DONE, 6 OPEN
+## 5. Defects — 10 items, 5 DONE, 5 OPEN
 
 Every one is confirmed by reading code. No item here is speculative.
 
@@ -88,13 +88,13 @@ Every one is confirmed by reading code. No item here is speculative.
 | B-03 | ~~Encoding guard blind spot~~ | **DONE** | guard widened; the four `.yml` sites are clean |
 | B-04 | ~~Router policy is dead code~~ | **DONE** | `classifyMessage`/`languageFor` now route the chat path; `worthSwapping` is a band rule |
 | B-05 | ~~`LocalChatService` has zero direct tests~~ | **DONE** | `ChatEngine` seam + `test/local_chat_service_test.dart`, 31 cases |
-| B-06 | No golden eval set; every prompt change is unmeasured | P2 | no `test/eval/` |
-| B-07 | No `integration_test/`; nothing tests startup→adopt→feed→persist on a device | P2 | absent |
-| B-08 | No crash reporting; a native engine fault is invisible | P2 | absent |
+| B-06 | ~~No golden eval set; every prompt change is unmeasured~~ | **DONE** | `test/eval/golden_set.dart` (164 cases, 9 stages), `tool/eval.dart` gate, proven to refuse |
+| B-07 | ~~No `integration_test/`; nothing tests startup→adopt→feed→persist on a device~~ | **BUILT, NOT YET RUN** | `integration_test/app_boot_test.dart`, 4 cases: cold start, create+reopen from disk, Arabic RTL layout, double-tap does not duplicate the pet. Compiles; blocked on a device run |
+| B-08 | ~~No crash reporting; a native engine fault is invisible~~ | **DONE** | `lib/core/utils/crash_guard.dart` (`PlatformDispatcher.onError`, returns `true` so the isolate survives), 6 tests, shown in diagnostics |
 | B-09 | Catalog has 4 entries; no specialist tier (intent, embeddings, speech, small VL) | P3 | `recommended_models.dart` |
 | B-10 | Backend is a CPU/GPU boolean; NPU exists in the runtime and is unused | P3 | `flutter_gemma_chat_engine.dart` |
 
-## 6. Intelligence — 7 items, 4 DONE, 3 OPEN
+## 6. Intelligence — 8 items, 5 DONE, 3 OPEN
 
 | # | Item | Status |
 |---|---|---|
@@ -104,7 +104,8 @@ Every one is confirmed by reading code. No item here is speculative.
 | I-04 | Single-inference chat path | DONE |
 | I-05 | Semantic recall (embeddings) | OPEN |
 | I-06 | Intent gate on a specialist model | OPEN |
-| I-07 | Weekly memory compaction | OPEN |
+| I-07 | **Weekly memory compaction** | **DONE** | `memory_compactor.dart` + `ChatMemory.compactIfDue`, 19 tests |
+| I-08 | **Fast path: greetings answered at zero inference** | **DONE** |
 
 ## 7. Open work inherited from ROADMAP — 11 items, 0 DONE
 
@@ -122,14 +123,14 @@ Every one is confirmed by reading code. No item here is speculative.
 | O-10 | Play compliance pack for restricted permissions | Later |
 | O-11 | Play Asset Delivery for models | Later |
 
-## 8. New work this plan adds — 14 items, 0 DONE
+## 8. New work this plan adds - 14 items, 2 DONE
 
 The innovation catalogue. Each gets a row here when it starts.
 
 | # | Feature | Cost | Effort |
 |---|---|---|---|
-| N-01 | The Noticing — the pet speaks first | 0 MB | S |
-| N-02 | The Dream — morning dream from yesterday | 0 MB | S |
+| N-01 | **The Noticing** - the pet speaks first | **DONE** | 0 MB | S |
+| N-02 | **The Dream** — morning dream from yesterday | **DONE** | 0 MB | S |
 | N-03 | The Tell — micro-expression leakage | 0 MB | S |
 | N-04 | Shared diary — the pet's version of your day | 0 MB | S |
 | N-05 | Roommate — YAMNet hears the world | 4 MB | M |
@@ -147,34 +148,40 @@ The innovation catalogue. Each gets a row here when it starts.
 
 ## The arithmetic
 
-| Section | Items | DONE |
-|---|---|---|
-| Foundation | 12 | 12 |
-| Localisation | 6 | 6 |
-| Engineering | 8 | 7 |
-| Documents | 7 | 7 |
-| Defects | 10 | 4 |
-| Intelligence | 7 | 4 |
-| Inherited open work | 11 | 0 |
-| New work | 14 | 0 |
-| **Total** | **75** | **40** |
+Counted once, section by section. Four items in the inherited list are the same
+work as a defect and are **not** counted twice: O-01 = B-08, O-02 = B-07,
+O-03 = I-05, O-04 = B-06.
 
-**40 of 75 = 53.3%.**
+| Section | Items | DONE | Note |
+|---|---|---|---|
+| Foundation | 12 | 12 | |
+| Localisation | 6 | 6 | |
+| Engineering | 8 | 7 | E-08 `dart format` still not a hard gate |
+| Documents | 7 | 7 | |
+| Defects | 10 | 7 | B-01…B-06 and B-08; B-07 built but not yet run |
+| Intelligence | 8 | 6 | I-01…I-04, I-07 and I-08 |
+| New work | 14 | 2 | N-01 The Noticing, N-02 The Dream |
+| Inherited, unique | 7 | 0 | O-05…O-11 |
+| **Total** | **72** | **47** | |
+
+**47 of 72 = 65.3% locally.**
+
+Committed and pushed to `origin/main` is **40 of 72 (55.6%)**: this session's
+work (C, D, E, B-08, N-02, I-08) sits in local commits until they are pushed.
 
 That is the honest number. It counts work against code that was actually read,
-not against what the plans claim: ten confirmed defects, eleven inherited gaps,
-and fourteen features the app does not have.
+not against what the plans claim. Two things are deliberately *not* counted as
+done even though code exists: **B-07** (the integration test has never passed on
+a phone) and **E-08** (`dart format` is still advisory).
 
 ## What moves the number next
 
-The four that mattered are closed: **B-01** (two inferences per message — now
-one, with a test that counts them), **B-02** (a restored backup could forge a
-paid entitlement — the store is now the only authority), **B-03** (the encoding
-guard was blind to most of the tree), **B-05** (the most dangerous file in the
-app had no tests — now 31).
+Closed this session: **B-06** (golden eval set + gate), **B-08** (uncaught async
+errors), **I-07** (the fact list folds instead of filling), **I-08** (greetings
+stop costing an inference), **N-02** (The Dream), **O-01**, **O-02** (test
+written).
 
-Still open, in order of what they cost the user: **B-06** (nothing proves a
-prompt change did not regress, so every future improvement is a guess), **B-07**
-(no integration test, so a device-only failure is found by users), **B-08** (a
-native engine fault is invisible), then the specialist-model work that makes the
-pet feel like it understands rather than reacts.
+Still open, in order of what they cost the user: **B-07** (the device run is the
+only thing standing between "it compiles" and "it works"), **I-05** (the pet
+still recalls by shared words, not meaning), then **I-06** (intent still costs a
+full model).

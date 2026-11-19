@@ -51,6 +51,20 @@ enum EvalStage {
 
   /// `ReplyGuard.finish` on raw model output.
   quality,
+
+  /// `ChatFastPath.decide` on a raw user message.
+  ///
+  /// Two-sided on purpose: the cases that must be answered without inference
+  /// and the cases that must **not** be. A fast path that starts swallowing
+  /// real messages is worse than no fast path, and only a set that asserts
+  /// both directions catches it.
+  fastPath,
+
+  /// `Noticing.next` on a stored state.
+  ///
+  /// The stage that keeps the pet from becoming a nag: the cases assert
+  /// silence as often as they assert speech.
+  noticing,
 }
 
 /// One case: an input, and what the pipeline must produce from it.
@@ -1221,5 +1235,263 @@ const List<EvalCase> goldenSet = <EvalCase>[
     why: 'an Arabic role prefix is stripped',
     input: 'المساعد: أنا هنا!',
     expect: <String, Object?>{'accept': true, 'value': 'أنا هنا!'},
+  ),
+
+  // -------------------------------------------------------------- fast path
+  // Answered without inference. A whole closed phrase only.
+  EvalCase(
+    id: 'fastpath-ar-01',
+    stage: EvalStage.fastPath,
+    lang: 'ar',
+    why: 'a plain Arabic greeting must not cost an inference',
+    input: 'مرحبا',
+    expect: <String, Object?>{'kind': 'greeting'},
+  ),
+  EvalCase(
+    id: 'fastpath-ar-02',
+    stage: EvalStage.fastPath,
+    lang: 'ar',
+    why: 'the standard Islamic greeting',
+    input: 'السلام عليكم',
+    expect: <String, Object?>{'kind': 'greeting'},
+  ),
+  EvalCase(
+    id: 'fastpath-ar-03',
+    stage: EvalStage.fastPath,
+    lang: 'ar',
+    why: 'a goodnight with a folded alef maqsura must still match',
+    input: 'تصبح على خير',
+    expect: <String, Object?>{'kind': 'goodNight'},
+  ),
+  EvalCase(
+    id: 'fastpath-ar-04',
+    stage: EvalStage.fastPath,
+    lang: 'ar',
+    why: 'thanks with a diacritic is the same word',
+    input: 'شُكراً',
+    expect: <String, Object?>{'kind': 'thanks'},
+  ),
+  EvalCase(
+    id: 'fastpath-ar-05',
+    stage: EvalStage.fastPath,
+    lang: 'ar',
+    why: 'good night contains the word happy and must not be read as content',
+    input: 'ليلة سعيدة',
+    expect: <String, Object?>{'kind': 'goodNight'},
+  ),
+  EvalCase(
+    id: 'fastpath-ar-06',
+    stage: EvalStage.fastPath,
+    lang: 'ar',
+    why: 'a greeting with a problem attached is not a greeting',
+    input: 'مرحبا، عندي مشكلة',
+    expect: <String, Object?>{'kind': null},
+  ),
+  EvalCase(
+    id: 'fastpath-ar-07',
+    stage: EvalStage.fastPath,
+    lang: 'ar',
+    why: 'a greeting carrying a feeling needs the model',
+    input: 'أهلا، أنا تعبان',
+    expect: <String, Object?>{'kind': null},
+  ),
+  EvalCase(
+    id: 'fastpath-ar-08',
+    stage: EvalStage.fastPath,
+    lang: 'ar',
+    why: 'a question word means the message has content',
+    input: 'كيف أذاكر',
+    expect: <String, Object?>{'kind': null},
+  ),
+  EvalCase(
+    id: 'fastpath-ar-09',
+    stage: EvalStage.fastPath,
+    lang: 'ar',
+    why: 'a number is content',
+    input: 'مرحبا 3',
+    expect: <String, Object?>{'kind': null},
+  ),
+  EvalCase(
+    id: 'fastpath-ar-10',
+    stage: EvalStage.fastPath,
+    lang: 'ar',
+    why: 'a long greeting is a conversation',
+    input: 'مرحبا كيف حالك اليوم يا صديقي العزيز',
+    expect: <String, Object?>{'kind': null},
+  ),
+  EvalCase(
+    id: 'fastpath-en-01',
+    stage: EvalStage.fastPath,
+    lang: 'en',
+    why: 'the cheapest English greeting',
+    input: 'hi',
+    expect: <String, Object?>{'kind': 'greeting'},
+  ),
+  EvalCase(
+    id: 'fastpath-en-02',
+    stage: EvalStage.fastPath,
+    lang: 'en',
+    why: 'an apostrophe must not make the phrase unreachable',
+    input: "how's it going",
+    expect: <String, Object?>{'kind': 'howAreYou'},
+  ),
+  EvalCase(
+    id: 'fastpath-en-03',
+    stage: EvalStage.fastPath,
+    lang: 'en',
+    why: 'a farewell',
+    input: 'see you later',
+    expect: <String, Object?>{'kind': 'farewell'},
+  ),
+  EvalCase(
+    id: 'fastpath-en-04',
+    stage: EvalStage.fastPath,
+    lang: 'en',
+    why: 'a greeting with content is not a greeting',
+    input: 'hi, I failed my exam',
+    expect: <String, Object?>{'kind': null},
+  ),
+  EvalCase(
+    id: 'fastpath-en-05',
+    stage: EvalStage.fastPath,
+    lang: 'en',
+    why: 'an apology is content, not politeness',
+    input: 'sorry',
+    expect: <String, Object?>{'kind': null},
+  ),
+  EvalCase(
+    id: 'fastpath-en-06',
+    stage: EvalStage.fastPath,
+    lang: 'en',
+    why: 'an empty message is not a greeting',
+    input: '   ',
+    expect: <String, Object?>{'kind': null},
+  ),
+
+  // --------------------------------------------------------------- noticing
+  // Speaking first only when there is evidence, and only about the person.
+  EvalCase(
+    id: 'noticing-ar-01',
+    stage: EvalStage.noticing,
+    lang: 'ar',
+    why: 'an exam mentioned a day ago is worth a question',
+    input: '',
+    expect: <String, Object?>{'notice': 'eventFollowUp', 'event': 'الامتحان'},
+  ),
+  EvalCase(
+    id: 'noticing-ar-02',
+    stage: EvalStage.noticing,
+    lang: 'ar',
+    why: 'an event an hour old has not happened yet',
+    input: '',
+    expect: <String, Object?>{
+      'notice': null,
+      'event': 'الامتحان',
+      'eventHoursAgo': 1,
+    },
+  ),
+  EvalCase(
+    id: 'noticing-ar-03',
+    stage: EvalStage.noticing,
+    lang: 'ar',
+    why: 'an event from last week is history',
+    input: '',
+    expect: <String, Object?>{
+      'notice': null,
+      'event': 'الامتحان',
+      'eventHoursAgo': 144,
+    },
+  ),
+  EvalCase(
+    id: 'noticing-ar-04',
+    stage: EvalStage.noticing,
+    lang: 'ar',
+    why: 'three days away is worth a word',
+    input: '',
+    expect: <String, Object?>{'notice': 'welcomeBack', 'awayHours': 72},
+  ),
+  EvalCase(
+    id: 'noticing-ar-05',
+    stage: EvalStage.noticing,
+    lang: 'ar',
+    why: 'twenty hours is not an absence',
+    input: '',
+    expect: <String, Object?>{'notice': null, 'awayHours': 20},
+  ),
+  EvalCase(
+    id: 'noticing-ar-06',
+    stage: EvalStage.noticing,
+    lang: 'ar',
+    why: 'a low logged mood yesterday is noticed',
+    input: '',
+    expect: <String, Object?>{'notice': 'lowMood', 'mood': 1},
+  ),
+  EvalCase(
+    id: 'noticing-ar-07',
+    stage: EvalStage.noticing,
+    lang: 'ar',
+    why: 'a good mood is not a reason to worry',
+    input: '',
+    expect: <String, Object?>{'notice': null, 'mood': 3},
+  ),
+  EvalCase(
+    id: 'noticing-ar-08',
+    stage: EvalStage.noticing,
+    lang: 'ar',
+    why: 'one glass of water by five in the afternoon is worth a nudge',
+    input: '',
+    expect: <String, Object?>{'notice': 'water', 'water': 1},
+  ),
+  EvalCase(
+    id: 'noticing-ar-09',
+    stage: EvalStage.noticing,
+    lang: 'ar',
+    why: 'enough water is not a nudge',
+    input: '',
+    expect: <String, Object?>{'notice': null, 'water': 7},
+  ),
+  EvalCase(
+    id: 'noticing-ar-10',
+    stage: EvalStage.noticing,
+    lang: 'ar',
+    why: 'a hungry pet does not change the subject to water',
+    input: '',
+    expect: <String, Object?>{'notice': null, 'water': 1, 'urgent': true},
+  ),
+  EvalCase(
+    id: 'noticing-en-01',
+    stage: EvalStage.noticing,
+    lang: 'en',
+    why: 'nothing stored is nothing to say',
+    input: '',
+    expect: <String, Object?>{'notice': null},
+  ),
+  EvalCase(
+    id: 'noticing-en-02',
+    stage: EvalStage.noticing,
+    lang: 'en',
+    why: 'a long walk in the evening is worth noticing',
+    input: '',
+    expect: <String, Object?>{'notice': 'steps', 'steps': 9000},
+  ),
+  EvalCase(
+    id: 'noticing-en-03',
+    stage: EvalStage.noticing,
+    lang: 'en',
+    why: 'a normal day is not worth noticing',
+    input: '',
+    expect: <String, Object?>{'notice': null, 'steps': 3000},
+  ),
+  EvalCase(
+    id: 'noticing-en-04',
+    stage: EvalStage.noticing,
+    lang: 'en',
+    why: 'the return outranks the event',
+    input: '',
+    expect: <String, Object?>{
+      'notice': 'welcomeBack',
+      'awayHours': 96,
+      'event': 'interview',
+    },
   ),
 ];

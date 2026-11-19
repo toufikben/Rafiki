@@ -572,6 +572,12 @@ abstract class AppLocalizations {
   /// **'Last framework error'**
   String get lastFrameworkError;
 
+  /// No description provided for @lastAsyncError.
+  ///
+  /// In en, this message translates to:
+  /// **'Last uncaught async error'**
+  String get lastAsyncError;
+
   /// No description provided for @diagnosticsIntro.
   ///
   /// In en, this message translates to:
@@ -811,6 +817,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stressed'**
   String get moodStressed;
+
+  /// No description provided for @noticeEventFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} remembered: you told me about {event}. How did it go?'**
+  String noticeEventFollowUp(Object name, Object event);
+
+  /// No description provided for @noticeWelcomeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} counted the days: you were away {days} days.'**
+  String noticeWelcomeBack(Object name, int days);
+
+  /// No description provided for @noticeLowMood.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} leans closer: yesterday felt heavy. I am here today too.'**
+  String noticeLowMood(Object name);
+
+  /// No description provided for @noticeWater.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} pushes the bowl towards you: {count} glasses of water today. One more?'**
+  String noticeWater(Object name, int count);
+
+  /// No description provided for @noticeSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} looks proud: you walked {count} steps today.'**
+  String noticeSteps(Object name, int count);
 
   /// No description provided for @remarkHungry.
   ///
@@ -2641,6 +2677,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share'**
   String get diaryShare;
+
+  /// No description provided for @diaryDreamt.
+  ///
+  /// In en, this message translates to:
+  /// **'That night it dreamt'**
+  String get diaryDreamt;
 
   /// No description provided for @diaryShareLine.
   ///

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../ai/chat_fast_path.dart';
 import '../../ai/local_model_manager.dart';
+import '../../core/utils/crash_guard.dart';
 import '../../core/utils/diag_log.dart';
 import '../../core/utils/error_log.dart';
 import '../../l10n/app_localizations.dart';
@@ -27,6 +29,7 @@ class DiagnosticsScreen extends StatefulWidget {
 class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   final LocalModelManager _modelManager = LocalModelManager();
   String? _errorReport;
+  String? _asyncReport;
   String _modelSummary = 'Loading…';
   bool _loading = true;
 
@@ -38,6 +41,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
 
   Future<void> _load() async {
     final error = await readLastFrameworkError();
+    final asyncError = await readLastAsyncError();
     var modelSummary = 'Active model: ${_modelManager.activeModelName ?? 'none'}';
     try {
       final installed = await _modelManager.listInstalled();
@@ -52,6 +56,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
     if (!mounted) return;
     setState(() {
       _errorReport = error;
+      _asyncReport = asyncError;
       _modelSummary = modelSummary;
       _loading = false;
     });
@@ -65,6 +70,10 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       ..writeln('--- model ---')
       ..writeln(_modelSummary)
       ..writeln()
+      ..writeln('--- fast path ---')
+      ..writeln(
+          'answered without inference: ${ChatFastPath.answered} of ${ChatFastPath.seen} message(s)')
+      ..writeln()
       ..writeln('--- events (oldest first) ---');
     final events = DiagLog.snapshot();
     if (events.isEmpty) {
@@ -77,7 +86,10 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
     buffer
       ..writeln()
       ..writeln('--- last framework error ---')
-      ..writeln(_errorReport ?? '(none recorded)');
+      ..writeln(_errorReport ?? '(none recorded)')
+      ..writeln()
+      ..writeln('--- last uncaught async error ---')
+      ..writeln(_asyncReport ?? '(none recorded)');
     return buffer.toString();
   }
 
@@ -94,10 +106,12 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
 
   Future<void> _clearAll() async {
     await clearLastFrameworkError();
+    await clearLastAsyncError();
     DiagLog.clear();
     if (!mounted) return;
     setState(() {
       _errorReport = null;
+      _asyncReport = null;
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(AppLocalizations.of(context)!.diagnosticsCleared)),
@@ -159,6 +173,13 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                     style: const TextStyle(fontWeight: FontWeight.bold)),
                 SelectableText(
                   _errorReport ?? '(none recorded)',
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                ),
+                const SizedBox(height: 12),
+                Text(l10n.lastAsyncError,
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                SelectableText(
+                  _asyncReport ?? '(none recorded)',
                   style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
                 ),
                 const SizedBox(height: 24),

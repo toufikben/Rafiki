@@ -2,8 +2,11 @@ import 'dart:async';
 import 'dart:math';
 
 import '../core/models/pet_state.dart';
+import '../core/utils/diag_log.dart';
 import '../l10n/app_localizations.dart';
 import 'chat_context.dart';
+import 'chat_fallback_policy.dart';
+import 'chat_fast_path.dart';
 import 'chat_recall.dart';
 import 'chat_language.dart';
 import 'chat_memory.dart';
@@ -54,6 +57,11 @@ class AIService {
     // loading can only fail by killing the process (uncatchable), so it
     // must never run at startup. The first chat message opens the session.
     await memory.load();
+    // Once a week, fold the fact list back down: merge the same fact said in
+    // different words, drop events that are over, and protect the name and
+    // birthday from the count bound. No model, no network, and every value
+    // kept is a value the person actually said.
+    await memory.compactIfDue();
     await jokes.load();
   }
 
@@ -101,6 +109,33 @@ class AIService {
       yield reply;
       await memory.add(ChatMessage(fromUser: false, text: reply));
       return;
+    }
+    // The messages that do not deserve a model. A greeting, a thank-you, a
+    // goodnight: the app already has lines for these, written with the pet's
+    // own name and state, and answering them instantly reads as more alive
+    // than a two-second generation. `ChatFallbackPolicy` could always write
+    // them - the flaw was that it was only consulted *after* the model had
+    // been asked, so the cheapest messages paid the most. Anything with
+    // content in it falls through to the model untouched.
+    final fast = ChatFastPath.decide(text);
+    if (fast != null) {
+      final quick = fast.kind == FastPathKind.greeting ||
+              fast.kind == FastPathKind.howAreYou
+          // These two read the pet's real state: a stressed pet does not
+          // answer "how are you" with "super happy".
+          ? ChatFallbackPolicy.respond(pet: pet, text: text, memory: memory)
+          : ChatFastPath.lineFor(
+              fast.kind,
+              english: !arabic,
+              userName: memory.userName,
+            );
+      if (quick != null) {
+        ChatFastPath.answered++;
+        DiagLog.event('chat: fast path (${fast.kind.name})');
+        yield quick;
+        await memory.add(ChatMessage(fromUser: false, text: quick));
+        return;
+      }
     }
     // Notes for the model: the user's day, how they sound, and older lines
     // of conversation that relate to this one.

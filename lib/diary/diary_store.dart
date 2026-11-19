@@ -65,6 +65,13 @@ class DiaryStore extends ChangeNotifier {
 
   final List<DayLog> _logs = <DayLog>[];
   final List<DiaryPage> _pages = <DiaryPage>[];
+
+  /// One dream per night, keyed by day, stored as the raw map the dream engine
+  /// wrote. Kept as `Map` rather than a typed model so this file does not have
+  /// to import the AI layer: the diary stores what it is handed and the dream
+  /// engine decides what a dream is.
+  final Map<String, Map<String, dynamic>> _dreams = <String, Map<String, dynamic>>{};
+
   Future<void>? _loading;
   Future<void> _saving = Future.value();
 
@@ -96,6 +103,17 @@ class DiaryStore extends ChangeNotifier {
         if (j is Map) {
           _logs.addAll((j['logs'] as List? ?? const []).map(DayLog.fromJson).whereType<DayLog>());
           _pages.addAll((j['pages'] as List? ?? const []).map(DiaryPage.fromJson).whereType<DiaryPage>());
+          final dreams = j['dreams'];
+          if (dreams is List) {
+            for (final raw in dreams) {
+              if (raw is! Map) continue;
+              final day = raw['d'];
+              if (day is! String) continue;
+              _dreams[day] = {
+                for (final e in raw.entries) '${e.key}': e.value,
+              };
+            }
+          }
         }
       }
     } catch (error) {
@@ -113,6 +131,7 @@ class DiaryStore extends ChangeNotifier {
           'v': 1,
           'logs': _logs.map((l) => l.toJson()).toList(),
           'pages': _pages.map((p) => p.toJson()).toList(),
+          'dreams': _dreams.values.toList(),
         }));
       } catch (error) {
         debugPrint('Diary save failed: $error');
@@ -143,9 +162,39 @@ class DiaryStore extends ChangeNotifier {
     await _save();
   }
 
+  /// The dream recorded for [day], if the pet dreamt that night.
+  Map<String, dynamic>? dreamFor(String day) => _dreams[day];
+
+  /// All recorded dreams, oldest day first. The dream engine ranks and parses
+  /// them; this store only keeps them.
+  List<Map<String, dynamic>> get dreams {
+    final days = _dreams.keys.toList()..sort();
+    return [for (final d in days) _dreams[d]!];
+  }
+
+  /// Records the dream for one night. Replacing the same day is deliberate: a
+  /// dream regenerated after a settings change must not stack up as a second
+  /// dream of the same night.
+  Future<void> recordDream(Map<String, dynamic> dream) async {
+    final day = dream['d'];
+    if (day is! String) return;
+    await load();
+    _dreams[day] = dream;
+    // Thirty nights is more than any "do you remember when" moment needs, and
+    // it bounds the file the same way the log and page lists are bounded.
+    if (_dreams.length > 30) {
+      final oldest = _dreams.keys.toList()..sort();
+      for (final day in oldest.take(_dreams.length - 30)) {
+        _dreams.remove(day);
+      }
+    }
+    await _save();
+  }
+
   Future<void> clear() async {
     _logs.clear();
     _pages.clear();
+    _dreams.clear();
     notifyListeners();
     try {
       final file = await _file();

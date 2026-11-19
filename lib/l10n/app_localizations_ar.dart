@@ -256,6 +256,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lastFrameworkError => 'آخر خطأ في إطار العمل';
 
   @override
+  String get lastAsyncError => 'آخر خطأ غير مُلتقط غير متزامن';
+
+  @override
   String get diagnosticsIntro =>
       'انسخ هذا التقرير بعد إعادة إنتاج الخطأ وأرسله للمطوّر.';
 
@@ -402,6 +405,31 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get moodStressed => 'متوتر';
+
+  @override
+  String noticeEventFollowUp(Object name, Object event) {
+    return '$name تذكّر: قلت لي عن $event. كيف مرّ؟';
+  }
+
+  @override
+  String noticeWelcomeBack(Object name, int days) {
+    return '$name عدّ الأيام: غبت $days يوماً.';
+  }
+
+  @override
+  String noticeLowMood(Object name) {
+    return '$name يقترب بهدوء: أمس كان ثقيلاً… وأنا هنا اليوم أيضاً.';
+  }
+
+  @override
+  String noticeWater(Object name, int count) {
+    return '$name يدفع الكأس نحوك: شربت $count أكواب ماء اليوم. كأس أخرى؟';
+  }
+
+  @override
+  String noticeSteps(Object name, int count) {
+    return '$name ينظر إليك بفخر: مشيت $count خطوة اليوم.';
+  }
 
   @override
   String remarkHungry(Object name) {
@@ -1641,6 +1669,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get diaryShare => 'مشاركة';
+
+  @override
+  String get diaryDreamt => 'تلك الليلة حلم بـ';
 
   @override
   String get diaryShareLine => 'كتبها حيواني الأليف في تطبيق AnimAi 🐾';

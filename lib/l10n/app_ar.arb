@@ -79,6 +79,7 @@
   "diagnosticsBuild": "البناء",
   "diagnosticsModel": "النموذج",
   "lastFrameworkError": "آخر خطأ في إطار العمل",
+  "lastAsyncError": "آخر خطأ غير مُلتقط غير متزامن",
   "diagnosticsIntro": "انسخ هذا التقرير بعد إعادة إنتاج الخطأ وأرسله للمطوّر.",
   "diagnosticsEvents": "الأحداث ({count})",
   "localAiModelDesc": "ثبّت نموذج ‎.litertlm تختاره؛ لا يُنزَّل شيء تلقائياً",
@@ -119,6 +120,46 @@
   "moodHungry": "جائع",
   "moodLonely": "وحيد",
   "moodStressed": "متوتر",
+  "noticeEventFollowUp": "{name} تذكّر: قلت لي عن {event}. كيف مرّ؟",
+  "@noticeEventFollowUp": {
+    "placeholders": {
+      "name": {},
+      "event": {}
+    }
+  },
+  "noticeWelcomeBack": "{name} عدّ الأيام: غبت {days} يوماً.",
+  "@noticeWelcomeBack": {
+    "placeholders": {
+      "name": {},
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "noticeLowMood": "{name} يقترب بهدوء: أمس كان ثقيلاً… وأنا هنا اليوم أيضاً.",
+  "@noticeLowMood": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "noticeWater": "{name} يدفع الكأس نحوك: شربت {count} أكواب ماء اليوم. كأس أخرى؟",
+  "@noticeWater": {
+    "placeholders": {
+      "name": {},
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noticeSteps": "{name} ينظر إليك بفخر: مشيت {count} خطوة اليوم.",
+  "@noticeSteps": {
+    "placeholders": {
+      "name": {},
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "remarkHungry": "{name} ينظر إلى الوعاء الفارغ: هل صار وقت العشاء؟",
   "remarkThirsty": "{name} يلهث بهدوء: قليلاً من الماء من فضلك.",
   "remarkTired": "{name} يتثاءب: خمس دقائق من النوم ثم أعود نشيطاً.",
@@ -424,6 +465,7 @@
   "diaryRewrite": "أعد كتابة اليوم",
   "diaryEmpty": "لا صفحات بعد. اقضِ بعض الوقت مع {name} ثم اطلب صفحة اليوم!",
   "diaryShare": "مشاركة",
+  "diaryDreamt": "تلك الليلة حلم بـ",
   "diaryShareLine": "كتبها حيواني الأليف في تطبيق AnimAi 🐾",
   "alarmCardTitle": "استيقظ مع رفيقك",
   "alarmCardDesc": "رفيقك {name} يبقى ينبح ويقفز حتى تربّت عليه خمس مرات. وداعاً للنوم الطويل!",

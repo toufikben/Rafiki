@@ -257,6 +257,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lastFrameworkError => 'Last framework error';
 
   @override
+  String get lastAsyncError => 'Last uncaught async error';
+
+  @override
   String get diagnosticsIntro =>
       'Copy this report after reproducing a bug and paste it to the developer.';
 
@@ -403,6 +406,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moodStressed => 'Stressed';
+
+  @override
+  String noticeEventFollowUp(Object name, Object event) {
+    return '$name remembered: you told me about $event. How did it go?';
+  }
+
+  @override
+  String noticeWelcomeBack(Object name, int days) {
+    return '$name counted the days: you were away $days days.';
+  }
+
+  @override
+  String noticeLowMood(Object name) {
+    return '$name leans closer: yesterday felt heavy. I am here today too.';
+  }
+
+  @override
+  String noticeWater(Object name, int count) {
+    return '$name pushes the bowl towards you: $count glasses of water today. One more?';
+  }
+
+  @override
+  String noticeSteps(Object name, int count) {
+    return '$name looks proud: you walked $count steps today.';
+  }
 
   @override
   String remarkHungry(Object name) {
@@ -1601,6 +1629,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get diaryShare => 'Share';
+
+  @override
+  String get diaryDreamt => 'That night it dreamt';
 
   @override
   String get diaryShareLine => 'Written by my pet in AnimAi 🐾';

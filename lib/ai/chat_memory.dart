@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'memory_compactor.dart';
+
 /// One line of the conversation.
 class ChatMessage {
   ChatMessage({required this.fromUser, required this.text, DateTime? at})
@@ -73,14 +75,23 @@ class ChatMemory extends ChangeNotifier {
   static const int maxMessages = 200;
   static const int maxFacts = 40;
 
+  /// How often the fact list is compacted. Weekly is enough: the list is
+  /// small, and compaction is only useful when enough new facts have arrived
+  /// to make room worth reclaiming.
+  static const Duration compactionInterval = Duration(days: 7);
+
   final List<ChatMessage> _messages = <ChatMessage>[];
   final List<MemoryFact> _facts = <MemoryFact>[];
+  DateTime? _lastCompactedAt;
   bool _loaded = false;
   Future<void>? _loading;
 
   List<ChatMessage> get messages => List.unmodifiable(_messages);
   List<MemoryFact> get facts => List.unmodifiable(_facts);
   bool get isLoaded => _loaded;
+
+  /// When the fact list was last compacted, or null if it never was.
+  DateTime? get lastCompactedAt => _lastCompactedAt;
 
   /// The user's name, if they ever told the pet.
   String? get userName {
@@ -118,6 +129,11 @@ class ChatMemory extends ChangeNotifier {
                   .map(MemoryFact.fromJson)
                   .whereType<MemoryFact>(),
             );
+          final compactedAt = decoded['compactedAt'];
+          if (compactedAt is int) {
+            _lastCompactedAt =
+                DateTime.fromMillisecondsSinceEpoch(compactedAt);
+          }
         }
       }
     } catch (error) {
@@ -127,13 +143,32 @@ class ChatMemory extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _save() async {
+  /// Serialises writes.
+  ///
+  /// `remember(save: true)` is fire-and-forget on purpose: the caller is a UI
+  /// callback and must not wait for the disk. But a JSON file written by two
+  /// overlapping `writeAsString` calls has no ordering guarantee, and the
+  /// older snapshot can land last - which is how a weekly compaction can be
+  /// undone by a save that was already in flight. Chaining every write fixes
+  /// the order without making any caller wait.
+  Future<void> _writes = Future<void>.value();
+
+  Future<void> _save() {
+    final next = _writes.then((_) => _writeNow());
+    // A failed write must not poison every later write.
+    _writes = next.catchError((Object _) {});
+    return next;
+  }
+
+  Future<void> _writeNow() async {
     try {
       final file = await _file();
       await file.writeAsString(jsonEncode({
         'version': 1,
         'messages': _messages.map((m) => m.toJson()).toList(),
         'facts': _facts.map((f) => f.toJson()).toList(),
+        if (_lastCompactedAt != null)
+          'compactedAt': _lastCompactedAt!.millisecondsSinceEpoch,
       }));
     } catch (error) {
       debugPrint('Chat memory save failed: $error');
@@ -180,9 +215,38 @@ class ChatMemory extends ChangeNotifier {
     await _save();
   }
 
+  /// Compacts the fact list if it is due, and returns what it did.
+  ///
+  /// Returns null when it is not due yet, so a caller can tell "nothing to do"
+  /// from "did nothing". The clock is persisted, so a user who opens the app
+  /// ten times a day does the work once a week.
+  Future<CompactionReport?> compactIfDue({DateTime? now}) async {
+    await load();
+    final moment = now ?? DateTime.now();
+    final last = _lastCompactedAt;
+    if (last != null && moment.difference(last) < compactionInterval) {
+      return null;
+    }
+    final report = MemoryCompactor.compact(
+      _facts,
+      now: moment,
+      maxFacts: maxFacts,
+    );
+    _lastCompactedAt = moment;
+    if (report.changed) {
+      _facts
+        ..clear()
+        ..addAll(report.facts);
+      notifyListeners();
+    }
+    await _save();
+    return report;
+  }
+
   Future<void> clear() async {
     _messages.clear();
     _facts.clear();
+    _lastCompactedAt = null;
     notifyListeners();
     try {
       final file = await _file();

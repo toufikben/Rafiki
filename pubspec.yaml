@@ -46,6 +46,12 @@ dev_dependencies:
   # Imported directly by test/audio_service_position_polling_test.dart fakes.
   audioplayers_platform_interface: ^7.2.0
 
+  # Drives the real app on a real phone. Nothing else can: a plugin that only
+  # fails on a device - a missing permission, a native library that will not
+  # load, a resize the layout cannot survive - passes every widget test.
+  integration_test:
+    sdk: flutter
+
 dependency_overrides:
   isar_flutter_libs:
     path: third_party/isar_flutter_libs

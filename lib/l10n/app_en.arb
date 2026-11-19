@@ -79,6 +79,7 @@
   "diagnosticsBuild": "Build",
   "diagnosticsModel": "Model",
   "lastFrameworkError": "Last framework error",
+  "lastAsyncError": "Last uncaught async error",
   "diagnosticsIntro": "Copy this report after reproducing a bug and paste it to the developer.",
   "diagnosticsEvents": "Events ({count})",
   "localAiModelDesc": "Install a selected .litertlm model; nothing downloads automatically",
@@ -119,6 +120,46 @@
   "moodHungry": "Hungry",
   "moodLonely": "Lonely",
   "moodStressed": "Stressed",
+  "noticeEventFollowUp": "{name} remembered: you told me about {event}. How did it go?",
+  "@noticeEventFollowUp": {
+    "placeholders": {
+      "name": {},
+      "event": {}
+    }
+  },
+  "noticeWelcomeBack": "{name} counted the days: you were away {days} days.",
+  "@noticeWelcomeBack": {
+    "placeholders": {
+      "name": {},
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "noticeLowMood": "{name} leans closer: yesterday felt heavy. I am here today too.",
+  "@noticeLowMood": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "noticeWater": "{name} pushes the bowl towards you: {count} glasses of water today. One more?",
+  "@noticeWater": {
+    "placeholders": {
+      "name": {},
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noticeSteps": "{name} looks proud: you walked {count} steps today.",
+  "@noticeSteps": {
+    "placeholders": {
+      "name": {},
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "remarkHungry": "{name} looks at the empty bowl: is it dinner time already?",
   "@remarkHungry": {
     "placeholders": {
@@ -1094,6 +1135,7 @@
     }
   },
   "diaryShare": "Share",
+  "diaryDreamt": "That night it dreamt",
   "diaryShareLine": "Written by my pet in AnimAi 🐾",
   "alarmCardTitle": "Wake up with your pet",
   "alarmCardDesc": "{name} barks and jumps until you give five pats. No more endless snoozing!",
