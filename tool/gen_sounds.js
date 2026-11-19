@@ -10,7 +10,15 @@ const RATE = 22050;
 const out = path.join(__dirname, '..', 'assets', 'sounds', 'dog');
 fs.mkdirSync(out, { recursive: true });
 
-// Deterministic noise so regenerating gives identical files.
+// Deterministic noise: a fixed seed, so a run of this script on an unchanged
+// file produces byte-identical output.
+//
+// It is one stream, not one per sound, which is a trap worth knowing about:
+// adding or removing a generator changes how many draws every sound *after* it
+// consumes, so all of those files change bytes with no audible difference.
+// When regenerating, diff the output and revert the wavs you did not mean to
+// touch - that is what happened when the unused 'yip' below was deleted and
+// eight unrelated sounds shifted.
 let seed = 1234567;
 function rand() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -107,11 +115,10 @@ write('step_1', step(0), 0.8);
 write('step_2', step(1), 0.8);
 write('step_3', step(2), 0.8);
 
-// Puppy yip: a quick upward then falling squeak.
-write('yip', voice(0.2,
-  (u) => 720 + 520 * Math.sin(Math.PI * Math.min(1, u * 1.3)),
-  [1150, 2500, 3600],
-  (u) => fade(u, 0.06, 0.45), 0.12));
+// Note: there is deliberately no 'yip' here. The app plays yip_1..3, which are
+// real CC0 recordings (see DOG_SOUNDS.md); a synthesized unnumbered yip was
+// generated for years, referenced by nothing, and overwrote nothing only
+// because the naming happened to differ by one underscore.
 
 // Happy huff: two breathy snorts with a tiny squeak on top.
 (() => {
@@ -265,4 +272,38 @@ write('yawn', voice(1.15,
     s.push(rattle * inhale * 0.9 + whistle * exhale);
   }
   write('snore', s, 0.6);
+})();
+
+// Whine: the sound a dog makes when it wants something and is not getting it.
+// Narrow, high, unsteady — the waver is the whole character of it, so the
+// pitch wanders on two slow lfos rather than sweeping once.
+write('whine', voice(0.85,
+  (u) => 620
+      + 210 * Math.sin(Math.PI * Math.min(1, u * 1.15))
+      + 26 * Math.sin(2 * Math.PI * 5.1 * u)
+      + 11 * Math.sin(2 * Math.PI * 11.3 * u),
+  [980, 2100, 3100],
+  (u) => fade(u, 0.16, 0.42) * (0.55 + 0.45 * Math.sin(Math.PI * u)), 0.22), 0.62);
+
+// A rabbit's squeak. Rabbits are almost silent and what they do produce is
+// thin and high, nothing like the round pop of a UI button. Kept short so it
+// reads as a small animal startled, not as a notification.
+write('bunny_squeak', voice(0.13,
+  (u) => 1500 + 700 * Math.sin(Math.PI * Math.min(1, u * 1.25)),
+  [2300, 3600, 5200],
+  (u) => fade(u, 0.02, 0.5), 0.3), 0.5);
+
+// A rabbit's footfall: a light dry patter, all top end. Deliberately carries
+// no low thump at all — that is what a landing sounds like, not a step.
+(() => {
+  const n = len(0.09);
+  const hp = biquad('hp', 2400, 0.8);
+  const bp = biquad('bp', 5200, 1.4);
+  const s = [];
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE;
+    const a = Math.exp(-t / 0.011);
+    s.push((hp(noise()) * 0.5 + bp(noise()) * 0.7) * a);
+  }
+  write('bunny_step', s, 0.55);
 })();

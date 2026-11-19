@@ -162,7 +162,7 @@ class AudioService {
 
   static Future<void> playDogWhine({double pan = 0}) async {
     if (!_cooldowns.allow('whine', _minWhineGap)) return;
-    await _playOneShot('sounds/dog/howl.wav', volume: 0.5, pan: pan);
+    await _playOneShot('sounds/dog/whine.wav', volume: 0.5, pan: pan);
   }
 
   static Future<void> playDogSteps({required bool running}) async {
@@ -273,13 +273,13 @@ class AudioService {
       case DogCue.yip:
       case DogCue.happy:
         if (!_cooldowns.allow('squeak', const Duration(seconds: 2))) return;
-        return _playOneShot('sounds/dog/boop.wav', volume: 0.35, pan: pan, pitchJitter: 0.2);
+        return _playOneShot('sounds/dog/bunny_squeak.wav', volume: 0.4, pan: pan, pitchJitter: 0.12);
       case DogCue.thud:
         if (!_cooldowns.allow('thump', const Duration(milliseconds: 500))) return;
         return _playOneShot('sounds/dog/thud.wav', volume: 0.75, pan: pan);
       case DogCue.footstep:
         if (!_cooldowns.allow('hop', const Duration(milliseconds: 280))) return;
-        return _playOneShot('sounds/dog/thud.wav', volume: 0.18, pan: pan, pitchJitter: 0.2);
+        return _playOneShot('sounds/dog/bunny_step.wav', volume: 0.34, pan: pan, pitchJitter: 0.2);
       case DogCue.whine:
       case DogCue.pantOn:
       case DogCue.pantOff:

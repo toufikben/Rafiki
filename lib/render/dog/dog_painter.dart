@@ -101,11 +101,25 @@ class DogPainter extends CustomPainter {
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round
     ..isAntiAlias = true;
-  static final Paint _shadow = Paint()
-    ..shader = const RadialGradient(
-      colors: [Color(0x33000000), Color(0x1A000000), Color(0x00000000)],
-      stops: [0.0, 0.6, 1.0],
-    ).createShader(Rect.fromCircle(center: Offset.zero, radius: 0.5));
+
+  /// Contact shadows at eight opacities, built once.
+  ///
+  /// A shadow that only changes size does not read as height: a lifted body
+  /// casts a *fainter, wider* shadow, and that difference is most of what
+  /// sells the jump. Rebuilding a gradient shader per frame would allocate on
+  /// every tick, so the eight steps are precomputed and the frame picks one.
+  static final List<Paint> _shadowSteps = List<Paint>.generate(8, (i) {
+    final a = (i + 1) / 8;
+    return Paint()
+      ..shader = RadialGradient(
+        colors: [
+          Color.fromRGBO(0, 0, 0, 0.20 * a),
+          Color.fromRGBO(0, 0, 0, 0.10 * a),
+          const Color(0x00000000),
+        ],
+        stops: const [0.0, 0.6, 1.0],
+      ).createShader(Rect.fromCircle(center: Offset.zero, radius: 0.5));
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -189,11 +203,16 @@ class DogPainter extends CustomPainter {
   void _paintContactShadow(Canvas canvas, DogSkeleton s, [double lift = 0]) {
     final airborne =
         ((-math.min(s.hip.dy + 54, 0)) + lift * 0.5).clamp(0.0, 100.0);
+    // Height fades the shadow as well as spreading it: a body on the floor
+    // sits in a dark pool, one in mid-air in a pale smudge. Without the fade
+    // a jump reads as the pet shrinking rather than leaving the ground.
+    final fade = (1 - airborne / 120).clamp(0.0, 1.0);
+    final step = _shadowSteps[(fade * (_shadowSteps.length - 1)).round()];
     final width = (s.shoulder.dx - s.hip.dx + 90) * (1 - airborne / 140);
     canvas.save();
     canvas.translate((s.hip.dx + s.shoulder.dx) / 2, 2);
     canvas.scale(width, width * 0.22);
-    canvas.drawCircle(Offset.zero, 0.5, _shadow);
+    canvas.drawCircle(Offset.zero, 0.5, step);
     canvas.restore();
   }
 
