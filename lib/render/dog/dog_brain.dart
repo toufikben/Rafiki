@@ -121,7 +121,25 @@ class DogBrain {
 
   /// Seconds of bliss left after a stroke (eyes ^ ^, leaning in).
   double _bliss = 0;
+
+  /// How much the animal is currently enjoying being touched, 0 upwards.
+  ///
+  /// Read-only and exposed because it is the one honest measure of whether a
+  /// petting interaction is working; the painter turns it into eyes and blush,
+  /// and tests need to assert it rather than infer it from a drawn frame.
+  double get bliss => _bliss;
+
   bool _stroking = false;
+
+  /// How long a hand has been on the animal without a break. Past the
+  /// species' tolerance it asks to be put down, once, and stops gaining bliss.
+  double _touchFor = 0;
+  bool _hadEnough = false;
+
+  /// How long nothing has happened to it. A cat's patience is much shorter
+  /// than a dog's, and when it runs out the animal gives up and sleeps.
+  double _boredFor = 0;
+  bool _boredomNoted = false;
 
   double _facing = 1;
   double get facing => _facing;
@@ -383,7 +401,12 @@ class DogBrain {
   /// The hand moves along the dog. Belly rubs on a lying dog make it kick.
   void strokeMove(Offset local, Offset delta) {
     _stroking = true;
-    _bliss = math.min(2.5, _bliss + delta.distance * 0.02);
+    // Past the species' patience a hand stops being affection. The animal is
+    // not angry - it has simply had enough, which is what makes it read as an
+    // animal rather than a machine that accepts input forever.
+    if (_touchFor * 1000 < _profile.touchTolerance.inMilliseconds) {
+      _bliss = math.min(2.5, _bliss + delta.distance * _profile.strokeGain);
+    }
     _lean.impulse(-delta.dx.sign * 0.4);
     _lookHold = 0;
     if ((_posture == DogPosture.lie || _posture == DogPosture.sleep) &&
@@ -391,10 +414,16 @@ class DogBrain {
         _rng.nextDouble() < 0.04) {
       perform(DogAction.bellyKick);
     }
-    if (_rng.nextDouble() < 0.06) particles.hearts(local, count: 1);
+    if (_bliss > 0.6 && _rng.nextDouble() < 0.06) {
+      particles.hearts(local, count: 1);
+    }
   }
 
-  void strokeEnd() => _stroking = false;
+  void strokeEnd() {
+    _stroking = false;
+    _touchFor = 0;
+    _hadEnough = false;
+  }
 
   /// A fast swipe across the dog.
   void flick(double direction) {
@@ -500,6 +529,7 @@ class DogBrain {
       }
     }
     _bliss = math.max(0, _bliss - dt * (_stroking ? 0.2 : 0.8));
+    _updatePatience(dt);
     _lookHold = math.max(0, _lookHold - dt);
     if (_lookHold == 0) _lookTarget = null;
     particles.step(dt);
@@ -515,6 +545,56 @@ class DogBrain {
     _updateGait(dt, speed, depthSpeed);
     _updateSounds(dt, speed);
     _skeleton = _solve(dt);
+  }
+
+  /// Runs the two patience clocks: how long a hand has been on the animal, and
+  /// how long the animal has had nothing to do.
+  ///
+  /// Both are one-way in the moment and reset on the event that ends them, and
+  /// both fire exactly once, so a long boring afternoon produces one yawn and
+  /// one nap rather than a cue every frame.
+  void _updatePatience(double dt) {
+    // Being touched: only a hand that is actually moving counts, and the clock
+    // resets the moment it lifts.
+    if (_stroking) {
+      _touchFor += dt;
+      if (!_hadEnough &&
+          _touchFor * 1000 > _profile.touchTolerance.inMilliseconds) {
+        _hadEnough = true;
+        // It has had enough. Not angry - politely done.
+        _idlePosture = _profile.overTouchedPosture;
+        _idlePostureLeft = 6;
+        flash(PetEmotion.calm, seconds: 1.5);
+      }
+    }
+
+    // Boredom: only *outside* attention postpones it. The animal's own idle
+    // fidgets must not count, or a species whose repertoire happens to flash a
+    // mood (a dog's wiggle flashes joy) would reset its own clock every few
+    // seconds and never be bored at all - which is exactly what happened here
+    // before this was narrowed to external stimulation.
+    final stimulated = _stroking ||
+        _pickedUp ||
+        _behavior != BehaviorType.idle ||
+        _dance > 0 ||
+        _binky > 0;
+    if (stimulated) {
+      _boredFor = 0;
+      _boredomNoted = false;
+      return;
+    }
+    _boredFor += dt;
+    final limit = _profile.boredomLimit.inMilliseconds / 1000.0;
+    if (_boredomNoted || _boredFor < limit) return;
+    _boredomNoted = true;
+    if (_posture == DogPosture.sleep) return;
+    // Patience ran out. How an animal gives up is the species' business: a cat
+    // lies down and stops caring, a dog sits up and keeps hoping, a rabbit
+    // goes still. None of them is put to sleep here - sleep is the behaviour
+    // engine's decision, and a brain that hijacked it would fight the engine
+    // every frame.
+    _idlePosture = _profile.boredPosture;
+    _idlePostureLeft = 45;
   }
 
   void _advanceAction(double dt) {

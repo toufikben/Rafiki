@@ -303,6 +303,61 @@ extension type const SpeciesProfile.of(PetKind kind) {
         PetKind.dog => const Duration(minutes: 30),
       };
 
+  /// How much bliss one design unit of stroking buys.
+  ///
+  /// A dog leans into a hand and its tail goes; a cat enjoys it but more
+  /// slowly; a rabbit swings from enjoying it to startling out of it.
+  double get strokeGain => switch (kind) {
+        PetKind.cat => 0.012,
+        PetKind.bunny => 0.024,
+        PetKind.dog => 0.028,
+      };
+
+  /// Seconds of unbroken attention before the animal has had enough of it.
+  ///
+  /// Deliberately separate from [strokeLimit]. That one is how long the species
+  /// will put up with being petted in principle; this is how long *any* animal
+  /// accepts a hand that never stops. The dog's limit is effectively infinite,
+  /// so without a second clock a dog could be stroked for an hour and never
+  /// react at all - the interaction becomes a volume slider, not a creature.
+  Duration get touchTolerance => switch (kind) {
+        PetKind.cat => const Duration(seconds: 45),
+        PetKind.bunny => const Duration(seconds: 30),
+        PetKind.dog => const Duration(minutes: 3),
+      };
+
+  /// Unstimulated seconds before boredom turns into a nap.
+  ///
+  /// The difference between a cat and a dog that no amount of drawing work can
+  /// produce: a cat left alone gives up and sleeps in under two minutes, a dog
+  /// stays hopefully awake much longer. This is not the mood the needs system
+  /// reports - it is the animal's own patience running out.
+  Duration get boredomLimit => switch (kind) {
+        PetKind.cat => const Duration(seconds: 100),
+        PetKind.bunny => const Duration(seconds: 150),
+        PetKind.dog => const Duration(seconds: 240),
+      };
+
+  /// What this species does when a hand has been on it for too long.
+  ///
+  /// A cat sits up and turns away; a rabbit freezes flat; a dog is spoiled and
+  /// simply lies down, because for a dog there is no such thing as too much.
+  DogPosture get overTouchedPosture => switch (kind) {
+        PetKind.cat => DogPosture.sit,
+        PetKind.bunny => DogPosture.crouch,
+        PetKind.dog => DogPosture.lie,
+      };
+
+  /// What this species does when its patience runs out.
+  ///
+  /// A dog sits up and keeps hoping, because hope is most of what a dog is. A
+  /// cat stops caring and lies down. A rabbit goes still and low, listening.
+  DogPosture get boredPosture => switch (kind) {
+        PetKind.cat => DogPosture.lie,
+        PetKind.bunny => DogPosture.crouch,
+        PetKind.dog => DogPosture.sit,
+      };
+
   /// How much longer this species' idle fidgets are spaced, relative to a dog.
   ///
   /// A multiplier rather than a duration, because the base interval is already

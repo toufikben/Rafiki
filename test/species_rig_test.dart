@@ -238,4 +238,82 @@ void main() {
       expect(seen.length, plan.actions.length);
     });
   });
+
+  group('patience', () {
+    /// Strokes the animal for [seconds], feeding it small movements.
+    DogBrain strokeFor(PetKind kind, double seconds) {
+      final b = DogBrain(seed: 4, kind: kind);
+      b.strokeStart(const Offset(0, -40));
+      final steps = (seconds * 60).round();
+      for (var i = 0; i < steps; i++) {
+        b.strokeMove(const Offset(0, -40), const Offset(3, 0));
+        b.step(1 / 60, behavior: BehaviorType.idle);
+      }
+      return b;
+    }
+
+    test('a cat stops enjoying being stroked long before a dog does', () {
+      // The species' tolerance is the whole point: petted for 100 seconds, a
+      // cat has had enough and a dog has not.
+      final cat = strokeFor(PetKind.cat, 100);
+      final dog = strokeFor(PetKind.dog, 100);
+      expect(cat.posture, isNot(DogPosture.stand),
+          reason: 'the cat should have reacted to too much petting');
+      expect(dog.posture, DogPosture.stand,
+          reason: 'a dog should still be standing there enjoying it');
+    });
+
+    test('the cat reacts once, not every frame after the threshold', () {
+      // A cue or posture change per frame would make the animal vibrate.
+      final b = strokeFor(PetKind.cat, 60);
+      final first = b.posture;
+      for (var i = 0; i < 180; i++) {
+        b.strokeMove(const Offset(0, -40), const Offset(3, 0));
+        b.step(1 / 60, behavior: BehaviorType.idle);
+      }
+      expect(b.posture, first, reason: 'the reaction must not repeat');
+    });
+
+    test('lifting the hand resets patience, so it is about the stroke', () {
+      final cat = strokeFor(PetKind.cat, 100);
+      expect(cat.posture, isNot(DogPosture.stand));
+      cat.strokeEnd();
+      cat.step(1 / 60, behavior: BehaviorType.idle);
+      cat.strokeStart(const Offset(0, -40));
+      for (var i = 0; i < 30; i++) {
+        cat.strokeMove(const Offset(0, -40), const Offset(2, 0));
+        cat.step(1 / 60, behavior: BehaviorType.idle);
+      }
+      // A fresh stroke on a cat that had had enough starts gaining again.
+      expect(cat.bliss, greaterThan(0.05));
+    });
+
+    test('boredom ends in a species-appropriate posture, once', () {
+      for (final kind in PetKind.values) {
+        final b = DogBrain(seed: 9, kind: kind);
+        final limit = SpeciesProfile.of(kind).boredomLimit.inSeconds;
+        // Idle well past the limit.
+        for (var i = 0; i < (limit + 20) * 60; i++) {
+          b.step(1 / 60, behavior: BehaviorType.idle);
+        }
+        expect(b.posture, SpeciesProfile.of(kind).boredPosture,
+            reason: '${kind.name} should have given up after $limit s');
+        expect(b.posture, isNot(DogPosture.sleep),
+            reason: '${kind.name}: sleep belongs to the behaviour engine');
+      }
+    });
+
+    test('any stimulation postpones boredom', () {
+      final b = DogBrain(seed: 11, kind: PetKind.cat);
+      final limit = const SpeciesProfile.of(PetKind.cat).boredomLimit.inSeconds;
+      // Stay busy for longer than the limit, in bursts shorter than it.
+      for (var round = 0; round < 3; round++) {
+        for (var i = 0; i < (limit - 10) * 60; i++) {
+          b.step(1 / 60, behavior: BehaviorType.walking, speed: 40);
+        }
+        expect(b.posture, isNot(const SpeciesProfile.of(PetKind.cat).boredPosture),
+            reason: 'walking is not boredom');
+      }
+    });
+  });
 }
