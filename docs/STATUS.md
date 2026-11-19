@@ -57,7 +57,7 @@ An item with no evidence line is not DONE, whatever the code looks like.
 | # | Item | Status | Evidence |
 |---|---|---|---|
 | E-01 | `flutter analyze` clean | DONE | CI |
-| E-02 | 455 test cases across 61 files | DONE | `test/` |
+| E-02 | 818 test cases across 70 files | DONE | `test/`, `flutter test` after Wave 1 |
 | E-03 | Coverage floor gate | DONE | CI `Coverage gate` step |
 | E-04 | OSV dependency scan | DONE | CI |
 | E-05 | Pre-commit encoding hook | **DONE (new)** | `.githooks/pre-commit`, proven to refuse a damaged commit |
@@ -174,6 +174,32 @@ That is the honest number. It counts work against code that was actually read,
 not against what the plans claim. Two things are deliberately *not* counted as
 done even though code exists: **B-07** (the integration test has never passed on
 a phone) and **E-08** (`dart format` is still advisory).
+
+## The animal, render and behaviour plan — separate from the 72
+
+`docs/ANIMALS.md` is a 136-item catalogue, approved and started. It is **not**
+part of the 72 above and does not move that percentage: the 72 measures the
+original feature ledger, the animal plan measures craft. Mixing them would make
+both numbers meaningless.
+
+Wave 1 was eight items chosen because they were existing defects. Four of them
+turned out to be false when read properly, which is the most useful result of
+the wave:
+
+| Item | Outcome |
+|---|---|
+| `AU-01` `whine.wav` missing | **DONE** — file generated; cue no longer borrows the howl |
+| `AU-03` rabbit squeak was `boop.wav` | **DONE** — `bunny_squeak.wav`, thin high formants |
+| `AU-04` rabbit step was `thud.wav` | **DONE** — `bunny_step.wav`, dry top-end, no low content |
+| `GR-13` shadow opacity fell with height | **DONE (partial)** — 8 prebuilt gradients, height picks one |
+| `WD-01` "no floor" | **FALSE** — `_FloorPainter` already draws wall, window, floor |
+| `GR-07` "no whiskers" | **FALSE** — drawn on cat and rabbit |
+| `GR-04` "ears not in the skeleton" | **FALSE** — springs and impulses present |
+| `MO-01` "`catTrot` anatomically wrong" | **FALSE, and my error** — cats do trot; the phases are the diagonal pairs |
+
+Wave 1 is therefore **4 of 8 real**, 4 recorded as false rather than quietly
+deleted. 818 tests pass, including a new assertion that no cue is
+byte-identical to the recording it used to borrow.
 
 ## What moves the number next
 
