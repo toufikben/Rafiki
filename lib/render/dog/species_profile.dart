@@ -315,6 +315,82 @@ extension type const SpeciesProfile.of(PetKind kind) {
         PetKind.dog => 1.0,
       };
 
+  /// How readily this species lies down, relative to its personality.
+  ///
+  /// A cat loafs at the slightest excuse; a rabbit stays alert on its feet.
+  double get settleBias => switch (kind) {
+        PetKind.cat => 1.45,
+        PetKind.bunny => 0.85,
+        PetKind.dog => 1.0,
+      };
+
+  /// The actions this species does when it is bored, and what each is for.
+  ///
+  /// The *repertoire* is the species' business: a dog chases its tail and
+  /// wiggles, a cat grooms almost constantly, a rabbit sniffs and twitches its
+  /// ears. How often each is picked is the personality's business, applied in
+  /// [idlePlan]. Splitting it this way is what makes fifteen combinations real
+  /// instead of fifteen hand-written tables of arbitrary numbers.
+  List<({DogAction action, _IdleDrive drive, double weight})>
+      get idleRepertoire => switch (kind) {
+            PetKind.dog => const [
+                (action: DogAction.sniff, drive: _IdleDrive.watch, weight: 0.28),
+                (action: DogAction.lookAround, drive: _IdleDrive.watch, weight: 0.15),
+                (action: DogAction.headTilt, drive: _IdleDrive.watch, weight: 0.11),
+                (action: DogAction.yawn, drive: _IdleDrive.comfort, weight: 0.11),
+                (action: DogAction.scratch, drive: _IdleDrive.comfort, weight: 0.10),
+                (action: DogAction.stretch, drive: _IdleDrive.comfort, weight: 0.09),
+                (action: DogAction.shake, drive: _IdleDrive.comfort, weight: 0.06),
+                (action: DogAction.lick, drive: _IdleDrive.groom, weight: 0.10),
+                (action: DogAction.chaseTail, drive: _IdleDrive.play, weight: 0.06),
+                (action: DogAction.wiggle, drive: _IdleDrive.play, weight: 0.05),
+                (action: DogAction.jump, drive: _IdleDrive.play, weight: 0.02),
+              ],
+            PetKind.cat => const [
+                // Grooming is a cat's whole day; it outweighs everything else.
+                (action: DogAction.lick, drive: _IdleDrive.groom, weight: 0.30),
+                (action: DogAction.lookAround, drive: _IdleDrive.watch, weight: 0.17),
+                (action: DogAction.stretch, drive: _IdleDrive.comfort, weight: 0.13),
+                (action: DogAction.yawn, drive: _IdleDrive.comfort, weight: 0.12),
+                (action: DogAction.scratch, drive: _IdleDrive.comfort, weight: 0.10),
+                (action: DogAction.headTilt, drive: _IdleDrive.watch, weight: 0.09),
+                (action: DogAction.sniff, drive: _IdleDrive.watch, weight: 0.05),
+                (action: DogAction.chaseTail, drive: _IdleDrive.play, weight: 0.04),
+              ],
+            PetKind.bunny => const [
+                (action: DogAction.sniff, drive: _IdleDrive.watch, weight: 0.33),
+                // Mostly an ear twitch, which is what a rabbit does instead of
+                // a head tilt.
+                (action: DogAction.headTilt, drive: _IdleDrive.watch, weight: 0.16),
+                (action: DogAction.lick, drive: _IdleDrive.groom, weight: 0.18),
+                (action: DogAction.lookAround, drive: _IdleDrive.watch, weight: 0.13),
+                (action: DogAction.stretch, drive: _IdleDrive.comfort, weight: 0.11),
+                (action: DogAction.yawn, drive: _IdleDrive.comfort, weight: 0.07),
+                (action: DogAction.wiggle, drive: _IdleDrive.play, weight: 0.06),
+              ],
+          };
+
+  /// What this animal will do when it is bored, with [personality] applied.
+  ///
+  /// One plan rather than four separate lookups, so a caller cannot pick the
+  /// actions from one source and the pacing from another and end up with a
+  /// lazy animal that fidgets like a playful one.
+  IdlePlan idlePlan(String personality) {
+    final t = _temperaments[personality] ?? const _Temperament();
+    final actions = <({DogAction action, double weight})>[
+      for (final entry in idleRepertoire)
+        if (t.drive(entry.drive) > 0)
+          (action: entry.action, weight: entry.weight * t.drive(entry.drive)),
+    ];
+    return IdlePlan(
+      actions: actions,
+      pace: idlePace * t.pace,
+      settleChance: (0.28 * settleBias * t.settle).clamp(0.0, 0.85),
+      lieChance: t.lie,
+      restLength: t.rest,
+    );
+  }
+
   /// Whether the tail is a signalling organ at all.
   ///
   /// A rabbit's tail is a stub that does nothing; a cat's is the most
@@ -396,4 +472,166 @@ extension type const SpeciesProfile.of(PetKind kind) {
   /// The authored geometry of every posture for this species.
   Map<DogPosture, PostureTargets> get postures =>
       PostureTargets.tableFor(kind);
+}
+
+/// What pulls an animal to do something when nothing is happening.
+///
+/// A flat weighted list of actions cannot express character: "sleepy dog" and
+/// "sleepy cat" would then differ only in which actions exist, not in how much
+/// the animal reaches for them. Grouping the repertoire by drive lets a
+/// personality scale one drive without disturbing the others - a lazy animal
+/// yawns more and chases its tail less, while both stay in the same species.
+enum _IdleDrive {
+  /// Paying attention to the world: sniffing, looking, listening.
+  watch,
+
+  /// Looking after the body: yawning, scratching, stretching.
+  comfort,
+
+  /// Cleaning itself.
+  groom,
+
+  /// Burning energy for the fun of it.
+  play,
+}
+
+/// One personality's effect on an idle plan.
+///
+/// Multipliers rather than values, so a species' authored repertoire survives
+/// intact and personality only bends it. All default to 1.0, so an unknown or
+/// empty personality is simply an average animal rather than a broken one.
+class _Temperament {
+  const _Temperament({
+    this.pace = 1.0,
+    this.settle = 1.0,
+    this.lie = 0.45,
+    this.rest = 1.0,
+    this.watch = 1.0,
+    this.comfort = 1.0,
+    this.groom = 1.0,
+    this.play = 1.0,
+  });
+
+  /// How long between fidgets. Above 1 is a stiller animal.
+  final double pace;
+
+  /// How readily it lies down instead of fidgeting at all.
+  final double settle;
+
+  /// Given a rest, how likely it is a lie rather than a sit.
+  final double lie;
+
+  /// How long a rest lasts.
+  final double rest;
+
+  final double watch;
+  final double comfort;
+  final double groom;
+  final double play;
+
+  double drive(_IdleDrive d) => switch (d) {
+        _IdleDrive.watch => watch,
+        _IdleDrive.comfort => comfort,
+        _IdleDrive.groom => groom,
+        _IdleDrive.play => play,
+      };
+}
+
+/// The five personalities the app creates pets with, as temperaments.
+///
+/// These are the numbers that make "playful" and "cheeky" different animals
+/// rather than two labels on the same animal. A cheeky one is not merely
+/// playful: it plays a little less and watches a lot more, because the
+/// interesting part of cheek is noticing what it can get away with.
+const Map<String, _Temperament> _temperaments = {
+  // Rarely still, spends its energy, rests briefly.
+  'playful': _Temperament(
+    pace: 0.75,
+    settle: 0.6,
+    lie: 0.30,
+    rest: 0.8,
+    play: 3.2,
+    comfort: 0.8,
+    watch: 0.9,
+  ),
+  // Withdraws: watches, keeps still, avoids drawing attention, plays least.
+  'shy': _Temperament(
+    pace: 1.15,
+    settle: 1.45,
+    lie: 0.7,
+    rest: 1.3,
+    watch: 1.5,
+    play: 0.35,
+    groom: 1.2,
+  ),
+  // The opposite pole: slow, mostly lying down, fewest fidgets.
+  'lazy': _Temperament(
+    pace: 1.6,
+    settle: 1.8,
+    lie: 0.85,
+    rest: 1.7,
+    comfort: 1.6,
+    play: 0.2,
+    watch: 0.7,
+  ),
+  // Investigates everything; nose first, comfort last.
+  'curious': _Temperament(
+    pace: 0.9,
+    settle: 0.85,
+    lie: 0.35,
+    rest: 0.9,
+    watch: 2.4,
+    play: 1.3,
+    comfort: 0.7,
+  ),
+  // Notices, tests the limits, and is bolder about it than merely playful.
+  'cheeky': _Temperament(
+    pace: 0.8,
+    settle: 0.7,
+    lie: 0.35,
+    rest: 0.85,
+    watch: 1.7,
+    play: 2.1,
+    comfort: 0.6,
+    groom: 0.8,
+  ),
+};
+
+/// The resolved idle behaviour for one species and one personality.
+class IdlePlan {
+  const IdlePlan({
+    required this.actions,
+    required this.pace,
+    required this.settleChance,
+    required this.lieChance,
+    required this.restLength,
+  });
+
+  /// Weighted actions, already scaled by personality. Never empty.
+  final List<({DogAction action, double weight})> actions;
+
+  /// Multiplier on the gap between fidgets.
+  final double pace;
+
+  /// Probability of lying down instead of fidgeting.
+  final double settleChance;
+
+  /// Given a rest, the probability it is a lie rather than a sit.
+  final double lieChance;
+
+  /// Multiplier on how long a rest lasts.
+  final double restLength;
+
+  /// Picks an action from the weighted list. Returns null only if the list is
+  /// somehow empty, which a caller should treat as "do nothing".
+  DogAction? pick(double roll) {
+    final total = actions.fold<double>(0, (a, e) => a + e.weight);
+    if (total <= 0) return null;
+    var t = roll * total;
+    for (final entry in actions) {
+      t -= entry.weight;
+      if (t <= 0) return entry.action;
+    }
+    return actions.last.action;
+  }
 }

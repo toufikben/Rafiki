@@ -248,50 +248,6 @@ class DogBrain {
     flash(PetEmotion.fear, seconds: 1.5);
   }
 
-  /// What a cat or a rabbit does when nothing is going on.
-  DogAction? _speciesIdle(PetEmotion mood) {
-    final r = _rng.nextDouble();
-    if (kind == PetKind.cat) {
-      if (_idlePosture == null && r < 0.3) {
-        // Cats settle often: a loaf, or sitting tall to watch.
-        _idlePosture = _rng.nextDouble() < 0.55 ? DogPosture.lie : DogPosture.sit;
-        _idlePostureLeft = 10 + _rng.nextDouble() * 20;
-        return null;
-      }
-      return switch (_rng.nextDouble()) {
-        < 0.3 => DogAction.lick, // grooming
-        < 0.42 => DogAction.stretch,
-        < 0.54 => DogAction.yawn,
-        < 0.64 => DogAction.scratch,
-        < 0.8 => DogAction.lookAround,
-        < 0.9 => DogAction.headTilt,
-        _ => DogAction.sniff,
-      };
-    }
-    // Bunny.
-    if (mood == PetEmotion.fear && r < 0.4) {
-      thump();
-      return null;
-    }
-    if (mood == PetEmotion.joy && r < 0.25) {
-      binky();
-      return null;
-    }
-    if (_idlePosture == null && r < 0.35) {
-      _idlePosture = _rng.nextDouble() < 0.2 ? DogPosture.beg : DogPosture.lie;
-      _idlePostureLeft = _idlePosture == DogPosture.beg ? 2.5 : 12 + _rng.nextDouble() * 16;
-      return null;
-    }
-    return switch (_rng.nextDouble()) {
-      < 0.35 => DogAction.sniff,
-      < 0.5 => DogAction.headTilt, // ear twitch
-      < 0.68 => DogAction.lick, // washing its face
-      < 0.82 => DogAction.lookAround,
-      < 0.92 => DogAction.stretch,
-      _ => DogAction.yawn,
-    };
-  }
-
   /// A happy bark (or two), on command.
   void bark({int times = 2}) {
     for (var i = 0; i < times; i++) {
@@ -589,64 +545,59 @@ class DogBrain {
     _nextIdleAction -= dt;
     if (_nextIdleAction > 0) return;
     // Character shows in the little things: how often it fidgets, how often
-    // it settles down, and what it does when it is bored.
-    final pace = switch (personality) {
-      'lazy' => 1.5,
-      'playful' || 'cheeky' => 0.75,
-      _ => 1.0,
-    };
-    _nextIdleAction = (4 + _rng.nextDouble() * 7) * pace * _profile.idlePace;
+    // it settles down, and what it does when it is bored. The species decides
+    // which actions exist at all; the personality decides how much it reaches
+    // for each - so a lazy cat grooms and yawns while a cheeky cat prowls.
+    final plan = _profile.idlePlan(personality);
+    _nextIdleAction = (4 + _rng.nextDouble() * 7) * plan.pace;
 
-    final roll = _rng.nextDouble();
     final mood = emotion;
-    final settleChance = switch (personality) {
-      'lazy' => 0.5,
-      'shy' => 0.38,
-      'playful' => 0.18,
-      _ => 0.28,
-    };
-    if (_idlePosture == null && roll < settleChance) {
+    if (_idlePosture == null && _rng.nextDouble() < plan.settleChance) {
       // Settle down for a while.
-      final lieChance = personality == 'lazy' ? 0.8 : 0.45;
-      _idlePosture = _rng.nextDouble() < lieChance ? DogPosture.lie : DogPosture.sit;
-      _idlePostureLeft = (8 + _rng.nextDouble() * 14) * (personality == 'lazy' ? 1.6 : 1.0);
+      _idlePosture = _rng.nextDouble() < plan.lieChance
+          ? DogPosture.lie
+          : DogPosture.sit;
+      _idlePostureLeft = (8 + _rng.nextDouble() * 14) * plan.restLength;
       return;
     }
-    // Cats and rabbits have habits of their own.
-    if (kind != PetKind.dog) {
-      final own = _speciesIdle(mood);
-      if (own != null) perform(own);
-      return;
+    // A rabbit thumps when frightened and binkies when it is happy, whatever
+    // its personality: those are reflexes, not habits.
+    if (kind == PetKind.bunny) {
+      final r = _rng.nextDouble();
+      if (mood == PetEmotion.fear && r < 0.4) {
+        thump();
+        return;
+      }
+      if (mood == PetEmotion.joy && r < 0.25) {
+        binky();
+        return;
+      }
     }
-    final r = _rng.nextDouble();
-    final DogAction choice;
-    switch (personality) {
-      case 'playful' when r < 0.3:
-        choice = r < 0.15 ? DogAction.chaseTail : DogAction.wiggle;
-      case 'curious' when r < 0.4:
-        choice = r < 0.2 ? DogAction.sniff : (r < 0.3 ? DogAction.lookAround : DogAction.headTilt);
-      case 'cheeky' when r < 0.25:
-        _cues.add(DogCue.bark);
-        choice = r < 0.12 ? DogAction.jump : DogAction.wiggle;
-      case 'shy' when r < 0.3:
-        choice = DogAction.lookAround;
-      case 'lazy' when r < 0.35:
-        choice = r < 0.2 ? DogAction.yawn : DogAction.stretch;
-      default:
-        choice = switch (_rng.nextDouble()) {
-          < 0.2 => DogAction.sniff,
-          < 0.34 => DogAction.lookAround,
-          < 0.46 => DogAction.headTilt,
-          < 0.58 => DogAction.scratch,
-          < 0.7 => DogAction.yawn,
-          < 0.8 => DogAction.stretch,
-          < 0.9 => mood == PetEmotion.joy ? DogAction.chaseTail : DogAction.shake,
-          _ => DogAction.lick,
-        };
-    }
+    final choice = plan.pick(_rng.nextDouble());
+    if (choice == null) return;
+    // A lying animal cannot chase its own tail or stretch its legs out.
     if (_idlePosture == DogPosture.lie &&
         (choice == DogAction.chaseTail || choice == DogAction.stretch)) {
       return;
+    }
+    // Cat and rabbit habits that are not simple idle actions.
+    if (kind == PetKind.cat && _idlePosture == null && _rng.nextDouble() < 0.3) {
+      _idlePosture = _rng.nextDouble() < 0.55 ? DogPosture.lie : DogPosture.sit;
+      _idlePostureLeft = 10 + _rng.nextDouble() * 20;
+      return;
+    }
+    if (kind == PetKind.cat && choice == DogAction.chaseTail) {
+      // A cat pounces instead of chasing its tail in circles.
+      _idlePosture = DogPosture.crouch;
+      _idlePostureLeft = 0.9;
+    }
+    if (personality == 'cheeky' && choice == DogAction.wiggle &&
+        _rng.nextDouble() < 0.5) {
+      // Cheek announces itself.
+      _cues.add(DogCue.bark);
+    }
+    if (kind == PetKind.dog && choice == DogAction.chaseTail && _rng.nextDouble() < 0.2) {
+      _cues.add(DogCue.bark);
     }
     perform(choice);
   }

@@ -134,4 +134,108 @@ void main() {
       );
     });
   });
+
+  group('idle behaviour: species × personality', () {
+    // Before BH-01/BH-02, a lazy cat and a cheeky cat were the same animal:
+    // _speciesIdle took the mood and ignored personality entirely. These tests
+    // assert the fifteen combinations are actually fifteen, not one.
+
+    test('every species and personality yields a usable plan', () {
+      const personalities = [
+        'playful',
+        'shy',
+        'lazy',
+        'curious',
+        'cheeky',
+      ];
+      for (final kind in PetKind.values) {
+        for (final p in personalities) {
+          final plan = const SpeciesProfile.of(PetKind.dog).idlePlan(p);
+          final own = SpeciesProfile.of(kind).idlePlan(p);
+          expect(own.actions, isNotEmpty,
+              reason: '${kind.name}/$p had no idle actions');
+          expect(own.pace, greaterThan(0), reason: '${kind.name}/$p pace');
+          expect(own.settleChance, inInclusiveRange(0.0, 0.85));
+          expect(own.actions.every((a) => a.weight > 0), isTrue,
+              reason: '${kind.name}/$p has a zero-weight action');
+          // A plan must be able to produce some action for any roll.
+          expect(own.pick(0.0), isNotNull);
+          expect(own.pick(0.999999), isNotNull);
+          // Guard against the plan accidentally being the dog's.
+          if (kind != PetKind.dog && p == 'playful') {
+            expect(own.actions.length, isNot(plan.actions.length),
+                reason: '${kind.name} has the dog repertoire');
+          }
+        }
+      }
+    });
+
+    test('a lazy animal is stiller than a playful one of the same species',
+        () {
+      for (final kind in PetKind.values) {
+        final lazy = SpeciesProfile.of(kind).idlePlan('lazy');
+        final playful = SpeciesProfile.of(kind).idlePlan('playful');
+        expect(lazy.pace, greaterThan(playful.pace),
+            reason: '${kind.name}: lazy must fidget less often');
+        expect(lazy.settleChance, greaterThan(playful.settleChance),
+            reason: '${kind.name}: lazy must lie down more');
+        expect(lazy.lieChance, greaterThan(playful.lieChance),
+            reason: '${kind.name}: lazy must prefer lying to sitting');
+        expect(lazy.restLength, greaterThan(playful.restLength),
+            reason: '${kind.name}: lazy must rest longer');
+      }
+    });
+
+    test('personality reweights play and curiosity in opposite directions', () {
+      for (final kind in PetKind.values) {
+        final profile = SpeciesProfile.of(kind);
+        double weightOf(IdlePlan plan, Set<DogAction> actions) => plan.actions
+            .where((a) => actions.contains(a.action))
+            .fold<double>(0, (sum, a) => sum + a.weight);
+        const playfulActs = {DogAction.chaseTail, DogAction.wiggle};
+        const watchActs = {DogAction.sniff, DogAction.lookAround, DogAction.headTilt};
+
+        final playful = profile.idlePlan('playful');
+        final shy = profile.idlePlan('shy');
+        expect(weightOf(playful, playfulActs),
+            greaterThan(weightOf(shy, playfulActs)),
+            reason: '${kind.name}: playful must play more than shy');
+        expect(weightOf(shy, watchActs), greaterThan(weightOf(playful, watchActs)),
+            reason: '${kind.name}: shy must watch more than playful');
+      }
+    });
+
+    test('a cat grooms more than a dog, whatever the personality', () {
+      for (final p in ['playful', 'shy', 'lazy', 'curious', 'cheeky']) {
+        double groomWeight(IdlePlan plan) => plan.actions
+            .where((a) => a.action == DogAction.lick)
+            .fold<double>(0, (sum, a) => sum + a.weight);
+        expect(
+          groomWeight(const SpeciesProfile.of(PetKind.cat).idlePlan(p)),
+          greaterThan(groomWeight(const SpeciesProfile.of(PetKind.dog).idlePlan(p))),
+          reason: 'cat grooming should dominate at personality $p',
+        );
+      }
+    });
+
+    test('an unknown personality is an average animal, not a broken one', () {
+      final plan = const SpeciesProfile.of(PetKind.dog).idlePlan('nonsense');
+      final empty = const SpeciesProfile.of(PetKind.dog).idlePlan('');
+      expect(plan.actions, isNotEmpty);
+      expect(plan.pace, closeTo(empty.pace, 1e-9));
+      expect(plan.settleChance, closeTo(empty.settleChance, 1e-9));
+    });
+
+    test('pick() covers the whole weighted range without clustering', () {
+      // Sample the roll space and confirm every action in a repertoire is
+      // reachable - a bisecting bug here would silently delete an animation.
+      final plan = const SpeciesProfile.of(PetKind.dog).idlePlan('curious');
+      final seen = <DogAction>{};
+      for (var i = 0; i < 1000; i++) {
+        final a = plan.pick(i / 1000);
+        if (a != null) seen.add(a);
+      }
+      expect(seen.length, plan.actions.length);
+    });
+  });
 }
