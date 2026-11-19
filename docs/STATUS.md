@@ -164,10 +164,11 @@ O-03 = I-05, O-04 = B-06.
 | Inherited, unique | 7 | 0 | O-05…O-11 |
 | **Total** | **72** | **47** | |
 
-**47 of 72 = 65.3% locally.**
+**47 of 72 = 65.3%.**
 
-Committed and pushed to `origin/main` is **40 of 72 (55.6%)**: this session's
-work (C, D, E, B-08, N-02, I-08) sits in local commits until they are pushed.
+Committed and pushed to `origin/main` is the same **47 of 72 (65.3%)**: every
+item counted above is in a pushed commit, so there is no gap between what is
+written here and what a fresh clone would contain.
 
 That is the honest number. It counts work against code that was actually read,
 not against what the plans claim. Two things are deliberately *not* counted as
