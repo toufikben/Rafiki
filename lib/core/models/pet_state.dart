@@ -7,7 +7,12 @@ class PetState {
   Id id = Isar.autoIncrement;
 
   late String name;
-  late String species;
+
+  /// `dog`, `cat` or `bunny`. Defaults to a dog rather than being `late`:
+  /// every lookup that reads it already falls back to a dog, and a `late` field
+  /// turned that harmless fallback into a crash on any pet constructed before
+  /// onboarding finished.
+  String species = 'dog';
   late DateTime birthDate;
   late DateTime lastInteraction;
   late DateTime lastFed;

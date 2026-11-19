@@ -57,7 +57,7 @@ An item with no evidence line is not DONE, whatever the code looks like.
 | # | Item | Status | Evidence |
 |---|---|---|---|
 | E-01 | `flutter analyze` clean | DONE | CI |
-| E-02 | 818 test cases across 70 files | DONE | `test/`, `flutter test` after Wave 1 |
+| E-02 | 842 test cases across 71 files | DONE | `test/`, `flutter test` after Wave 2 |
 | E-03 | Coverage floor gate | DONE | CI `Coverage gate` step |
 | E-04 | OSV dependency scan | DONE | CI |
 | E-05 | Pre-commit encoding hook | **DONE (new)** | `.githooks/pre-commit`, proven to refuse a damaged commit |

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../core/models/pet_state.dart';
+import 'sleep_cycle.dart';
 
 /// What happened when the user did something for the pet.
 ///
@@ -47,7 +48,6 @@ class NeedsSystem {
   static const double energyDecayPerHour = 0.06;
   static const double hydrationDecayPerHour = 0.09;
   static const double cleanlinessDecayPerHour = 0.04;
-  static const double sleepDebtGainPerHour = 0.08;
 
   /// While asleep: how fast energy comes back and sleep debt is paid off.
   static const double energyRecoveryPerHour = 0.32;
@@ -61,7 +61,13 @@ class NeedsSystem {
   static const Duration _chunk = Duration(minutes: 15);
 
   /// Local hours during which a tired pet prefers to sleep.
-  static bool isNight(DateTime time) => time.hour >= 23 || time.hour < 7;
+  ///
+  /// Species-neutral: the dog's core window. Kept for callers that only want a
+  /// coarse "is it night" answer; the real decision is [SleepCycle].
+  static bool isNight(DateTime time) => SleepCycle.dog.inCore(SleepCycle.hourOf(time));
+
+  /// The sleep cycle of the pet's species.
+  static SleepCycle cycleFor(PetState pet) => SleepCycle.of(pet.species);
 
   /// Advances the simulation by [elapsed], ending at [now] (wall clock, used
   /// for the day/night rhythm). Zero or negative time changes nothing.
@@ -82,7 +88,8 @@ class NeedsSystem {
   }
 
   static void _advance(PetState pet, double hours, DateTime at) {
-    _updateSleepState(pet, at);
+    final cycle = cycleFor(pet);
+    _updateSleepState(pet, at, cycle);
     final asleep = pet.asleep;
     // A sleeping body burns slower.
     final metabolism = asleep ? 0.5 : 1.0;
@@ -96,8 +103,9 @@ class NeedsSystem {
     if (asleep) {
       // Hunger and thirst make sleep less restful, never impossible.
       final restQuality = 0.55 + 0.45 * math.min(pet.hunger, pet.hydration);
-      pet.energy =
-          _clamp(pet.energy + energyRecoveryPerHour * restQuality * hours);
+      pet.energy = _clamp(
+        pet.energy + energyRecoveryPerHour * restQuality * cycle.depth * hours,
+      );
       pet.sleepDebt = _clamp(pet.sleepDebt - sleepDebtRecoveryPerHour * hours);
       pet.stress = _clamp(pet.stress - 0.10 * hours);
     } else {
@@ -110,7 +118,8 @@ class NeedsSystem {
             energyDecayPerHour * hours -
             biologicalLoad * 0.012 * hours,
       );
-      pet.sleepDebt = _clamp(pet.sleepDebt + sleepDebtGainPerHour * hours);
+      pet.sleepDebt =
+          _clamp(pet.sleepDebt + cycle.debtGainPerHour * hours);
 
       final discomfort = ((1.0 - pet.hunger) * 0.30) +
           ((1.0 - pet.hydration) * 0.24) +
@@ -136,20 +145,32 @@ class NeedsSystem {
     pet.happiness = _clamp(pet.happiness + (wellbeing - pet.happiness) * alpha);
   }
 
-  /// Falls asleep when exhausted (or tired at night) and wakes up rested.
-  static void _updateSleepState(PetState pet, DateTime at) {
-    final night = isNight(at);
+  /// Falls asleep when its species says so, and wakes up rested.
+  ///
+  /// The whole point of [SleepCycle]: three animals with three different bodies
+  /// must not live the same day. A cat naps by afternoon and will drop off on a
+  /// half-full battery; a dog needs to be genuinely low and only naps briefly;
+  /// a rabbit sleeps in one shallow block and is up before dawn.
+  static void _updateSleepState(PetState pet, DateTime at, SleepCycle cycle) {
+    final hour = SleepCycle.hourOf(at);
+    final core = cycle.inCore(hour);
     if (pet.asleep) {
-      // A pet sleeps through the night; only a person can wake it early.
-      if (night) return;
+      // In the core window it sleeps through; only a person wakes it early.
+      if (core) return;
+      // Out of it, a nap ends as soon as it is no longer tired.
       final rested = pet.energy >= 0.95 && pet.sleepDebt <= 0.08;
-      final okForTheDay = pet.energy >= 0.9 && pet.sleepDebt <= 0.2;
+      final okForTheDay =
+          pet.energy >= 0.9 && pet.sleepDebt <= cycle.wakeDebt;
       if (rested || okForTheDay) pet.asleep = false;
-    } else {
-      final exhausted = pet.energy < 0.15 || pet.sleepDebt > 0.85;
-      final bedtime = night && (pet.energy < 0.6 || pet.sleepDebt > 0.45);
-      if (exhausted || bedtime) pet.asleep = true;
+      return;
     }
+    final exhausted = pet.energy < 0.15 || pet.sleepDebt > 0.85;
+    final bedtime =
+        core && (pet.energy < cycle.bedtimeEnergy || pet.sleepDebt > cycle.bedtimeDebt);
+    final nap = cycle.inNap(hour) &&
+        pet.energy < cycle.napEnergy &&
+        pet.sleepDebt > cycle.napDebt;
+    if (exhausted || bedtime || nap) pet.asleep = true;
   }
 
   static String _calculateMood(PetState pet) {
