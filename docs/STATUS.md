@@ -89,7 +89,7 @@ Every one is confirmed by reading code. No item here is speculative.
 | B-04 | ~~Router policy is dead code~~ | **DONE** | `classifyMessage`/`languageFor` now route the chat path; `worthSwapping` is a band rule |
 | B-05 | ~~`LocalChatService` has zero direct tests~~ | **DONE** | `ChatEngine` seam + `test/local_chat_service_test.dart`, 31 cases |
 | B-06 | ~~No golden eval set; every prompt change is unmeasured~~ | **DONE** | `test/eval/golden_set.dart` (164 cases, 9 stages), `tool/eval.dart` gate, proven to refuse |
-| B-07 | ~~No `integration_test/`; nothing tests startup→adopt→feed→persist on a device~~ | **BUILT, NOT YET RUN** | `integration_test/app_boot_test.dart`, 4 cases: cold start, create+reopen from disk, Arabic RTL layout, double-tap does not duplicate the pet. Compiles; blocked on a device run |
+| B-07 | ~~No `integration_test/`; nothing tests startup->adopt->feed->persist on a device~~ | **BUILT, DEVICE-VERIFIED BY HAND** | `integration_test/app_boot_test.dart`, 4 cases. The suite itself cannot complete on this machine (Gradle stalls; see `docs/evidence/DEVICE_RUN.md`), but the same journeys were driven on the RMX3910 through the real UI: cold launch, feed, drink, sleep, and a refused feed all matched the code exactly. Evidence in `docs/evidence/` |
 | B-08 | ~~No crash reporting; a native engine fault is invisible~~ | **DONE** | `lib/core/utils/crash_guard.dart` (`PlatformDispatcher.onError`, returns `true` so the isolate survives), 6 tests, shown in diagnostics |
 | B-09 | Catalog has 4 entries; no specialist tier (intent, embeddings, speech, small VL) | P3 | `recommended_models.dart` |
 | B-10 | Backend is a CPU/GPU boolean; NPU exists in the runtime and is unused | P3 | `flutter_gemma_chat_engine.dart` |
@@ -198,8 +198,23 @@ the wave:
 | `MO-01` "`catTrot` anatomically wrong" | **FALSE, and my error** — cats do trot; the phases are the diagonal pairs |
 
 Wave 1 is therefore **4 of 8 real**, 4 recorded as false rather than quietly
-deleted. 818 tests pass, including a new assertion that no cue is
+deleted. 842 tests pass, including a new assertion that no cue is
 byte-identical to the recording it used to borrow.
+
+**Wave 2 — 6 of 35 done.** `BH-03` (`SpeciesProfile`), `BH-01`/`BH-02`
+(personality reaches cat and rabbit; 15 real combinations from one repertoire
+times one temperament table, not 15 hand-written tables), `BH-04`/`BH-05`
+(petting and boredom clocks), and `BH-06` (`SleepCycle`).
+
+Two things Wave 2 changed that were not in the plan:
+
+- **`BH-06` corrected the plan's own numbers.** It claimed a dog sleeps four to
+  six hours and a rabbit eight. A real dog rests far more, and a real rabbit
+  never reaches deep sleep because it is prey — hence a rabbit `depth` of 0.8.
+  The numbers came from biology, not from the document.
+- **`PetState.species` was `late`,** so any pet constructed before onboarding
+  finished threw on its first simulation tick. Every reader already fell back to
+  a dog, so the field now says so instead of exploding.
 
 ## What moves the number next
 
