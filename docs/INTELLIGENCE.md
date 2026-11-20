@@ -148,3 +148,70 @@ the decision to *use* it without being asked.
 5. **The Dream** — done; the first feature that makes the pet feel like it was
    thinking about the person.
 6. **Embeddings** — the expensive one, and only worth starting once 1–5 hold.
+
+---
+
+## Layer 2b — the body has memory
+
+The plan so far treats the mind and the body as two systems that meet at the
+prompt. They are not. A dream that changes nothing but a sentence is a chat
+message with extra steps, and a twitch that comes from nowhere is noise.
+
+The thesis: **what happens in the head must reach the body, and what happens in
+the body must reach the mood.** Three links, each already half-built:
+
+| Link | Today | What closes it |
+|---|---|---|
+| **Dream → body** | `DreamService` writes a sentence; the rig never hears about it | a dream leaves a residue: a dog that dreamt of running twitches its hind legs in its sleep, for a few seconds, once |
+| **Body → mood** | the rig animates; `NeedsSystem` computes mood from numbers | the twitch is *observed*, and observing it is what raises `affection` a little and softens `stress` |
+| **Mood → dream** | none | the night's dream is drawn from the day's real events, which is already true — but the day's *body* events (a long stroke, a startle, a nap in the sun) should be among them |
+
+**Why this is worth more than another model:** a person watching a sleeping dog
+whose legs move, and then seeing that same dog wake up softer, has been told
+something without a single word. No 1.2 B generation can produce that.
+
+**The honest constraint:** this is animation plus a few numbers, not inference.
+It costs no battery beyond what the rig already spends, and it cannot be
+"measured" in the way the fast path can — which is why it belongs in the animal
+plan (`IN-01`, `EX-10`) rather than in the 72-item ledger.
+
+**The rule it must not break:** the residue is *deterministic*. The dream picks
+its subject without the model (already decided), the twitch follows from the
+subject, and the mood delta is a fixed small number. A model in this loop would
+make the pet's body depend on a token budget.
+
+---
+
+## What the research changed
+
+Findings from a dedicated search pass, each one altering a decision above.
+
+**`EmbeddingGemma 2 text 270M` is the scorer.** 165 MB + 71 MB, Apache 2.0,
+Arabic XOR-Retrieve R@5000kt 83.50. It replaces the 270–740 MB estimate in
+Layer 2 with a number that fits a mid-range phone. One trap: it *requires* its
+prompt prefixes (`task: search result | query:`); without them quality collapses
+silently and nothing in the app would notice. The prefixes therefore belong in
+`EmbeddingScorer`, not in the caller.
+
+**Reading the person's email is a Google problem, not an AI problem.**
+`gmail.readonly` is a restricted scope: annual CASA audit (~$700–3000/yr) plus a
+backend to hold refresh tokens. No amount of on-device intelligence changes
+that. The alternative that costs nothing is an `ACTION_SEND` share target — the
+person shares a message to the pet, the pet reads what it was handed. Zero
+permissions, zero backend, ~1 day of work, and it works with every app rather
+than one.
+
+**Arabic OCR: ML Kit does not support Arabic at all.** The plan would have
+shipped a feature that silently found nothing. PaddleOCR `ppocrv5_arabic_mobile`
+is 13 MB and runs on CPU; Nuqta 0.8B is far more accurate at 765 MB, which is
+not a mid-range phone's budget.
+
+**Two free wins not yet taken.** LiteRT-LM's MTP decoding gives ~1.5× CPU decode
+for no model change. Schema-constrained decoding removes the broken-JSON failure
+mode entirely rather than retrying around it.
+
+**Two things to stop assuming.** Gemini Nano / AICore is not present on realme
+C-series, so no feature may depend on it. `tflite_flutter` has been unmaintained
+for twelve months, which is a risk to price before adopting YAMNet (4 MB, 521
+audio classes) for the "the pet knows you are in the kitchen" idea.
+
