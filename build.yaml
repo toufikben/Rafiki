@@ -1,0 +1,20 @@
+# Isar's generator only has two collections to find, both in lib/core/models.
+#
+# It is pinned to `analyzer <6.0.0` because isar_generator 3.1.0+1 predates
+# Dart 3.3, so its parser does not understand `extension type`. Left at its
+# default of "every .dart file", it therefore fails on
+# `lib/render/dog/species_profile.dart` and takes the whole generate step with
+# it — the build never reaches a compile, and CI cannot build the app at all.
+#
+# Rather than downgrade the language used to describe a species, or pay for a
+# newer analyzer that isar_generator refuses, the builder is told exactly which
+# two files it exists to process. Nothing in the render layer carries an Isar
+# annotation, so there is nothing there for it to find anyway.
+targets:
+  $default:
+    builders:
+      isar_generator|isar_generator:
+        generate_for:
+          include:
+            - lib/core/models/pet_state.dart
+            - lib/core/models/app_settings.dart
