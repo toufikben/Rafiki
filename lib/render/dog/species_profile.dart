@@ -403,14 +403,21 @@ extension type const SpeciesProfile.of(PetKind kind) {
               ],
             PetKind.cat => const [
                 // Grooming is a cat's whole day; it outweighs everything else.
-                (action: DogAction.lick, drive: _IdleDrive.groom, weight: 0.30),
-                (action: DogAction.lookAround, drive: _IdleDrive.watch, weight: 0.17),
-                (action: DogAction.stretch, drive: _IdleDrive.comfort, weight: 0.13),
-                (action: DogAction.yawn, drive: _IdleDrive.comfort, weight: 0.12),
-                (action: DogAction.scratch, drive: _IdleDrive.comfort, weight: 0.10),
-                (action: DogAction.headTilt, drive: _IdleDrive.watch, weight: 0.09),
+                (action: DogAction.lick, drive: _IdleDrive.groom, weight: 0.28),
+                (action: DogAction.lookAround, drive: _IdleDrive.watch, weight: 0.13),
+                (action: DogAction.watchSomething, drive: _IdleDrive.watch, weight: 0.11),
+                (action: DogAction.stretch, drive: _IdleDrive.comfort, weight: 0.11),
+                (action: DogAction.yawn, drive: _IdleDrive.comfort, weight: 0.10),
+                (action: DogAction.scratch, drive: _IdleDrive.comfort, weight: 0.08),
+                (action: DogAction.headTilt, drive: _IdleDrive.watch, weight: 0.07),
                 (action: DogAction.sniff, drive: _IdleDrive.watch, weight: 0.05),
                 (action: DogAction.chaseTail, drive: _IdleDrive.play, weight: 0.04),
+                // A cat's own two ideas about where to be: a box, a circle,
+                // and the paws pressed into the bed before it gives in and
+                // stays there.
+                (action: DogAction.knead, drive: _IdleDrive.comfort, weight: 0.03),
+                (action: DogAction.boxSit, drive: _IdleDrive.comfort, weight: 0.02),
+                (action: DogAction.circleSit, drive: _IdleDrive.comfort, weight: 0.01),
               ],
             PetKind.bunny => const [
                 (action: DogAction.sniff, drive: _IdleDrive.watch, weight: 0.33),
@@ -521,6 +528,94 @@ extension type const SpeciesProfile.of(PetKind kind) {
         return asleep ? -0.32 : 0.22 + carriageWag * 0.04;
     }
   }
+
+  /// How much a love bite is part of this species' warning.
+  ///
+  /// A cat has a low threshold and a soft mouth: past its patience it turns and
+  /// nips, without breaking skin and without meaning it. A dog would only ever
+  /// lick; a rabbit goes rigid instead. This is the single behaviour that most
+  /// separates "an animal that tolerates you" from "an animal that is a
+  /// machine".
+  bool get nipsWhenOverTouched => kind == PetKind.cat;
+
+  // --- Habits --------------------------------------------------------------
+
+  /// Whether a greeting is a tail held straight up.
+  ///
+  /// A cat walks toward a friend with its tail vertical and the tip hooked: it
+  /// is the clearest single signal in cat body language. A dog's tail says the
+  /// same thing by wagging low and wide, and a rabbit's says nothing.
+  bool get greetsWithTailUp => kind == PetKind.cat;
+
+  /// How much the back arches into a stretch.
+  ///
+  /// A cat's wake-up stretch is a long bow with the spine pulled up and the
+  /// rump in the air; a dog stretches forward instead, and a rabbit's stretch
+  /// is short because its body is already folded.
+  double get stretchArch => switch (kind) {
+        PetKind.cat => -0.62,
+        PetKind.bunny => -0.3,
+        PetKind.dog => -0.4,
+      };
+
+  /// Whether this species kneads with its front paws before settling.
+  ///
+  /// Pressing the paws alternately into something soft is a kitten behaviour a
+  /// cat keeps for life, and it does it on a bed it means to stay on. Only the
+  /// cat does this; there is nothing like it in a dog or a rabbit.
+  bool get kneadsBeforeRest => kind == PetKind.cat;
+
+  /// Whether an idle animal hunts rather than fidgets.
+  ///
+  /// A cat's idle play is a full sequence - flatten, stare, wiggle the rump,
+  /// launch - because that is what its body is for. A dog chases its own tail
+  /// and calls it play. Letting each species name its own action keeps the
+  /// sequence honest instead of bending one animal into the shape of another.
+  bool get stalksPrey => kind == PetKind.cat;
+
+  /// The height of a pounce, as a fraction of this species' jump.
+  ///
+  /// A cat leaves the ground flat and fast - more forward than up - which is
+  /// why its pounce reads differently from its jump even though both are
+  /// airborne. A dog has no pounce at all.
+  double get pounceRise => kind == PetKind.cat ? 0.55 : 1.0;
+
+  /// Whether this animal turns only its head toward something, never its body.
+  ///
+  /// This is the mechanism behind the oldest cat joke there is: point at
+  /// something and the dog goes to the thing, while the cat looks at your
+  /// finger. Measured in dogs and cats repeatedly, and visible in any living
+  /// room. Here the app has no pointing gesture, so the honest version of the
+  /// fact is the underlying difference it comes from: a dog commits its whole
+  /// body to what it is looking at, and a cat commits its head alone.
+  bool get tracksWithHeadOnly => kind == PetKind.cat;
+
+  /// How many licks one grooming bout runs for.
+  ///
+  /// A cat grooms in long runs - five, six strokes of the tongue in one go -
+  /// and spends a third of its waking life at it. A dog licks once and stops.
+  int get groomBout => switch (kind) {
+        PetKind.cat => 5,
+        PetKind.bunny => 3,
+        PetKind.dog => 2,
+      };
+
+  /// How long a settled animal waits before its contentment becomes audible.
+  ///
+  /// A cat purrs when it feels safe - not when it is playing, and not when it
+  /// has just been startled. Tying the purr to *security* rather than to joy is
+  /// what makes it mean something: it is the sound of a cat that has decided
+  /// nothing is going to happen. Zero means the species has no such sound.
+  Duration get purrAfterSettling =>
+      kind == PetKind.cat ? const Duration(seconds: 12) : Duration.zero;
+
+  /// How strongly this species keeps away from water.
+  ///
+  /// Most cats will drink, but they drink badly: head high, quick laps, and a
+  /// shake afterwards, because water on the paws is unbearable. The bowl is
+  /// still the answer to thirst - this only changes the body. 0 is a dog
+  /// drinking normally.
+  double get waterAversion => kind == PetKind.cat ? 1.0 : 0.0;
 
   // --- Posture -------------------------------------------------------------
 

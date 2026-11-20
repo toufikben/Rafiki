@@ -711,6 +711,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     unawaited(_startSteps());
     _remarks.start();
     _startLegacyIfNeeded();
+    // You came back. A cat says so with its tail; a dog says it by wagging
+    // into the middle of the room. Either way the animal noticed, which is the
+    // difference between a pet and a wallpaper.
+    _brain.greetOnReturn();
   }
 
   Future<void> _scheduleReminders(PetState pet) async {

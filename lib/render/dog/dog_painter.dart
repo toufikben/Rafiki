@@ -932,6 +932,20 @@ class DogPainter extends CustomPainter {
   }
 
   void _drawProp(Canvas canvas, DogSkeleton s, {required bool behind}) {
+    switch (s.prop) {
+      case DogProp.box:
+        _drawBox(canvas, s, behind: behind);
+        return;
+      case DogProp.circle:
+        _drawCircleMark(canvas, s, behind: behind);
+        return;
+      case DogProp.none:
+        return;
+      case DogProp.foodBowl:
+      case DogProp.waterBowl:
+      case DogProp.ball:
+        break;
+    }
     final x = s.headCenter.dx + 24;
     final bowl = Rect.fromCenter(center: Offset(x, -7), width: 40, height: 15);
     if (behind) {
@@ -965,6 +979,66 @@ class DogPainter extends CustomPainter {
       ..color = coat.outline
       ..strokeWidth = 1.6;
     canvas.drawPath(front, _stroke);
+  }
+
+  /// A cardboard box the cat has decided is furniture.
+  ///
+  /// Drawn in two passes like the bowls: the inside and back wall before the
+  /// pet, the near flaps after it, so the animal reads as being *inside* the
+  /// box rather than standing in front of a picture of one.
+  void _drawBox(Canvas canvas, DogSkeleton s, {required bool behind}) {
+    final cx = s.hip.dx + 8;
+    const w = 96.0;
+    const h = 46.0;
+    final top = -h;
+    if (behind) {
+      // The inside back wall and floor: darker than the outside, which is what
+      // makes the near flaps read as nearer.
+      final inner = Rect.fromLTWH(cx - w / 2 + 4, top + 6, w - 8, h - 10);
+      _fill.color = const Color(0xFF9A6B3F);
+      canvas.drawRect(inner, _fill);
+      _fill.color = const Color(0x33803F1C);
+      canvas.drawRect(Rect.fromLTWH(inner.left, inner.top, inner.width, 10), _fill);
+      return;
+    }
+    // Outside walls.
+    final outer = Rect.fromLTWH(cx - w / 2, top, w, h);
+    _fill.color = const Color(0xFFC08A55);
+    canvas.drawRect(outer, _fill);
+    _stroke
+      ..color = coat.outline
+      ..strokeWidth = 1.8;
+    canvas.drawRect(outer, _stroke);
+    // Near flaps, splayed outward.
+    for (final dir in [-1.0, 1.0]) {
+      final flap = Path()
+        ..moveTo(cx + dir * (w / 2), top)
+        ..lineTo(cx + dir * (w / 2 + 14), top - 12)
+        ..lineTo(cx + dir * (w / 2 - 22), top - 6)
+        ..close();
+      _fill.color = const Color(0xFFD3A06B);
+      canvas.drawPath(flap, _fill);
+      canvas.drawPath(flap, _stroke);
+    }
+  }
+
+  /// A circle chalked on the floor.
+  ///
+  /// Cats sit in circles: not for any reason anyone has been able to explain,
+  /// but reliably enough to be a joke with a Wikipedia page. Drawn flat, wide
+  /// and low so it lies on the ground plane instead of hovering.
+  void _drawCircleMark(Canvas canvas, DogSkeleton s, {required bool behind}) {
+    if (behind) return;
+    final centre = Offset(s.hip.dx + 6, -5);
+    _stroke
+      ..color = const Color(0x99FFE7A8)
+      ..strokeWidth = 3
+      ..style = PaintingStyle.stroke;
+    canvas.drawOval(
+      Rect.fromCenter(center: centre, width: 116, height: 34),
+      _stroke,
+    );
+    _stroke.style = PaintingStyle.stroke;
   }
 
   void _drawParticles(Canvas canvas, DogSkeleton s) {

@@ -162,8 +162,16 @@ void main() {
           expect(own.pick(0.0), isNotNull);
           expect(own.pick(0.999999), isNotNull);
           // Guard against the plan accidentally being the dog's.
+          //
+          // Compared by action set, not by count: a count was the cheap
+          // version of this check and it was wrong twice - it passed while the
+          // sets were identical and failed the moment a species gained an
+          // action the other lacks. Two species with eleven actions each and
+          // nothing in common are not the same plan.
           if (kind != PetKind.dog && p == 'playful') {
-            expect(own.actions.length, isNot(plan.actions.length),
+            final ownSet = own.actions.map((a) => a.action).toSet();
+            final dogSet = plan.actions.map((a) => a.action).toSet();
+            expect(ownSet, isNot(equals(dogSet)),
                 reason: '${kind.name} has the dog repertoire');
           }
         }

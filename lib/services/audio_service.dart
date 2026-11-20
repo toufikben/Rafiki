@@ -234,6 +234,11 @@ class AudioService {
         if (_bodyLoop == 'sounds/dog/pant.wav') return _stopBodyLoop();
       case DogCue.snoreOff:
         if (_bodyLoop == 'sounds/dog/snore.wav') return _stopBodyLoop();
+      case DogCue.purrOn:
+      case DogCue.purrOff:
+        // Only a cat purrs. The cue exists for every species because the enum
+        // is shared, but a dog that purred would be a bug.
+        return;
     }
   }
 
@@ -253,6 +258,13 @@ class AudioService {
       case DogCue.snoreOn:
         return _startBodyLoop('sounds/purr.mp3', volume: 0.22);
       case DogCue.snoreOff:
+        if (_bodyLoop == 'sounds/purr.mp3') return _stopBodyLoop();
+      case DogCue.purrOn:
+        // The purr is quiet on purpose: run at its face value and it reads as
+        // a motor, not a cat. Under the resting snore's volume and it becomes
+        // something you notice only when you stop talking.
+        return _startBodyLoop('sounds/purr.mp3', volume: 0.19);
+      case DogCue.purrOff:
         if (_bodyLoop == 'sounds/purr.mp3') return _stopBodyLoop();
       case DogCue.pantOn:
       case DogCue.pantOff:
@@ -285,6 +297,8 @@ class AudioService {
       case DogCue.pantOff:
       case DogCue.snoreOn:
       case DogCue.snoreOff:
+      case DogCue.purrOn:
+      case DogCue.purrOff:
         return;
       default:
         return playCue(cue, pan: pan);

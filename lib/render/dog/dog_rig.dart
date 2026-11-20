@@ -151,7 +151,7 @@ class DogSkeleton {
   }
 }
 
-enum DogProp { none, foodBowl, waterBowl, ball }
+enum DogProp { none, foodBowl, waterBowl, ball, box, circle }
 
 /// One leg: root (hip/shoulder socket), middle joint, and paw.
 /// Hind legs also carry the hock, between knee and paw.

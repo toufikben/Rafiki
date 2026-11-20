@@ -30,6 +30,36 @@ enum DogAction {
   bellyKick,
   startle,
   lick,
+
+  // --- Cat repertoire -------------------------------------------------------
+  // Kept in the same enum rather than a per-species one, because posture,
+  // priority and the solve pass are shared machinery: a cat's pounce is still
+  // "an action with an envelope" to everything downstream. What differs is
+  // which species can choose it, which is the profile's business.
+
+  /// Sitting up, tail vertical, rubbing a cheek on whatever is in reach: the
+  /// way a cat greets someone it is pleased to see.
+  greet,
+
+  /// Pressing the front paws alternately into something soft. A kitten habit a
+  /// cat keeps for life, aimed at a bed it intends to stay on.
+  knead,
+
+  /// The hunt: flatten, stare, wiggle the rump, launch. One action, because
+  /// the four beats only read as a cat when they arrive in that order.
+  stalk,
+
+  /// A soft warning nip. No blood, no anger - the end of patience.
+  loveBite,
+
+  /// Eyes only: tracking something small and moving without moving the body.
+  watchSomething,
+
+  /// Getting into a box that is already in the room.
+  boxSit,
+
+  /// Sitting precisely inside a circle drawn on the floor, which cats do.
+  circleSit,
 }
 
 /// Sounds the body asks for. The stage turns them into audio, so the brain
@@ -52,6 +82,10 @@ enum DogCue {
   pantOff,
   snoreOn,
   snoreOff,
+
+  /// A cat's contentment loop, started and stopped by the safety clock.
+  purrOn,
+  purrOff,
 }
 
 /// Decides, frame by frame, where every part of the dog is.
@@ -140,6 +174,53 @@ class DogBrain {
   /// than a dog's, and when it runs out the animal gives up and sleeps.
   double _boredFor = 0;
   bool _boredomNoted = false;
+
+  /// Licks left in the current grooming bout.
+  ///
+  /// A cat does not lick once and stop: it works through five or six strokes of
+  /// the tongue at a time. Modelling that as one action that re-arms itself
+  /// keeps the drawn action short and the behaviour long, which is how it
+  /// actually looks.
+  int _lickLeft = 0;
+
+  /// How long the animal has been still and content.
+  ///
+  /// Separate from [_boredFor], which counts *nothing happening*. This counts
+  /// *nothing wrong*: safety rather than stimulation. A cat purrs off this
+  /// clock, which is why a purr means "I have decided nothing is going to
+  /// happen" and not "I am having fun".
+  double _settledFor = 0;
+  bool _purring = false;
+
+  /// True while the animal is making its contentment audible.
+  bool get purring => _purring;
+
+  /// How long it has been still and content, in seconds - exposed so a test
+  /// can assert the purr is tied to safety rather than to joy.
+  double get settledFor => _settledFor;
+
+  /// Set when the person comes back to the app, so the next idle fidget is a
+  /// greeting rather than whatever the repertoire rolled.
+  ///
+  /// A cat that is pleased to see you does not wait for a random draw to
+  /// notice; it walks up with its tail vertical the moment you return. One
+  /// shot: consumed by the gesture it produces.
+  bool _petWantsGreeting = false;
+  bool get petWantsGreeting => _petWantsGreeting;
+
+  /// The person has just come back. Ask for one greeting.
+  void greetOnReturn() {
+    _petWantsGreeting = true;
+    // A greeting is not a wander: get the animal out of any settled posture so
+    // the gesture has somewhere to happen.
+    _idlePosture = null;
+    _nextIdleAction = 0.4 + _rng.nextDouble() * 0.6;
+  }
+
+  /// True while a cat is holding its head still and tracking with its eyes.
+  bool get tracksWithHeadOnlyNow =>
+      _lookTarget != null && _profile.tracksWithHeadOnly;
+
 
   double _facing = 1;
   double get facing => _facing;
@@ -318,6 +399,34 @@ class DogBrain {
         flash(PetEmotion.surprise, seconds: 1.2);
       case DogAction.wiggle:
         flash(PetEmotion.joy, seconds: 2.5);
+      case DogAction.greet:
+        // A cat greets with its tail up and a cheek against whatever is
+        // nearest. The cue is the same one it uses for a happy sound.
+        _idlePosture = DogPosture.stand;
+        _idlePostureLeft = 1.5;
+        _cues.add(DogCue.happy);
+        flash(PetEmotion.joy, seconds: 2);
+      case DogAction.knead:
+        // Nothing to hear: kneading is silent, which is part of why it reads
+        // as contentment rather than performance.
+        _idlePosture = DogPosture.lie;
+        _idlePostureLeft = _actionLength + 0.5;
+        flash(PetEmotion.calm, seconds: 2);
+      case DogAction.stalk:
+        // The hunt is silent until the pounce lands.
+        _idlePosture = DogPosture.crouch;
+        _idlePostureLeft = _actionLength;
+      case DogAction.loveBite:
+        _cues.add(DogCue.boop);
+        flash(PetEmotion.anger, seconds: 0.8);
+      case DogAction.watchSomething:
+        // Eyes only: the body must not follow, so no posture change at all.
+        flash(PetEmotion.calm, seconds: 2);
+      case DogAction.boxSit:
+      case DogAction.circleSit:
+        _idlePosture = DogPosture.sit;
+        _idlePostureLeft = _actionLength + 1;
+        flash(PetEmotion.calm, seconds: 2);
       default:
         break;
     }
@@ -328,6 +437,9 @@ class DogBrain {
         DogAction.eat || DogAction.drink => 3,
         DogAction.startle || DogAction.jump || DogAction.bellyKick => 2,
         DogAction.shake || DogAction.wiggle || DogAction.lick => 2,
+        // A warning nip outranks the idle repertoire: it is the answer to
+        // something the person just did, not a habit.
+        DogAction.loveBite || DogAction.stalk || DogAction.greet => 2,
         _ => 1,
       };
 
@@ -347,6 +459,13 @@ class DogBrain {
         DogAction.bellyKick => 1.6,
         DogAction.startle => 0.9,
         DogAction.lick => 1.0,
+        DogAction.greet => 2.0,
+        DogAction.knead => 3.6,
+        DogAction.stalk => 3.4,
+        DogAction.loveBite => 0.7,
+        DogAction.watchSomething => 4.5,
+        DogAction.boxSit => 5.0,
+        DogAction.circleSit => 5.0,
         DogAction.none => 0,
       };
 
@@ -561,10 +680,22 @@ class DogBrain {
       if (!_hadEnough &&
           _touchFor * 1000 > _profile.touchTolerance.inMilliseconds) {
         _hadEnough = true;
-        // It has had enough. Not angry - politely done.
+        // It has had enough. Not angry - politely done. How politely is the
+        // species' business: a cat turns and puts a soft mouth on your hand,
+        // which is a warning and not a bite, and everything after that is the
+        // same for all three.
+        if (_profile.nipsWhenOverTouched) {
+          perform(DogAction.loveBite);
+        } else {
+          flash(PetEmotion.calm, seconds: 1.5);
+        }
+      }
+      // Having had enough lasts as long as the hand does. Letting the posture
+      // time out after six seconds put the animal back where it started while
+      // it was still being petted, which reads as a machine that forgot.
+      if (_hadEnough) {
         _idlePosture = _profile.overTouchedPosture;
-        _idlePostureLeft = 6;
-        flash(PetEmotion.calm, seconds: 1.5);
+        _idlePostureLeft = math.max(_idlePostureLeft, 1.0);
       }
     }
 
@@ -581,20 +712,47 @@ class DogBrain {
     if (stimulated) {
       _boredFor = 0;
       _boredomNoted = false;
-      return;
+    } else {
+      _boredFor += dt;
+      final limit = _profile.boredomLimit.inMilliseconds / 1000.0;
+      if (!_boredomNoted && _boredFor >= limit) {
+        _boredomNoted = true;
+        if (_posture != DogPosture.sleep) {
+          // Patience ran out. How an animal gives up is the species' business:
+          // a cat lies down and stops caring, a dog sits up and keeps hoping,
+          // a rabbit goes still. None of them is put to sleep here - sleep is
+          // the behaviour engine's decision, and a brain that hijacked it
+          // would fight the engine every frame.
+          _idlePosture = _profile.boredPosture;
+          _idlePostureLeft = 45;
+        }
+      }
     }
-    _boredFor += dt;
-    final limit = _profile.boredomLimit.inMilliseconds / 1000.0;
-    if (_boredomNoted || _boredFor < limit) return;
-    _boredomNoted = true;
-    if (_posture == DogPosture.sleep) return;
-    // Patience ran out. How an animal gives up is the species' business: a cat
-    // lies down and stops caring, a dog sits up and keeps hoping, a rabbit
-    // goes still. None of them is put to sleep here - sleep is the behaviour
-    // engine's decision, and a brain that hijacked it would fight the engine
-    // every frame.
-    _idlePosture = _profile.boredPosture;
-    _idlePostureLeft = 45;
+
+    // The safety clock. Anything that could be a threat resets it: a hand, a
+    // sudden noise, being lifted, being asked to move. What is left is an
+    // animal that has had a quiet minute, which is the only state in which a
+    // purr means anything.
+    //
+    // The animal's *own* fidgets must not reset this, exactly as they must not
+    // reset boredom: a cat that grooms itself is still safe, and a purr that
+    // restarted every eleven seconds would never happen at all.
+    final undisturbed = !_stroking &&
+        !_pickedUp &&
+        _behavior == BehaviorType.idle &&
+        emotion != PetEmotion.fear &&
+        emotion != PetEmotion.surprise;
+    _settledFor = undisturbed ? _settledFor + dt : 0;
+
+    final purrAfter = _profile.purrAfterSettling.inMilliseconds / 1000.0;
+    final shouldPurr = purrAfter > 0 &&
+        _settledFor >= purrAfter &&
+        _posture != DogPosture.sleep &&
+        !_panting;
+    if (shouldPurr != _purring) {
+      _purring = shouldPurr;
+      _cues.add(shouldPurr ? DogCue.purrOn : DogCue.purrOff);
+    }
   }
 
   void _advanceAction(double dt) {
@@ -611,8 +769,16 @@ class DogBrain {
         particles.droplets(skeleton.shoulder + const Offset(-20, -10), count: 1);
       }
       if (_actionTime >= _actionLength) {
+        final finished = _action;
         _action = DogAction.none;
         _actionTime = 0;
+        // Grooming is a bout, not a lick: the animal goes straight back to it
+        // until the bout is spent. A cat spends up to half its waking life
+        // here, which is either five licks in a row or a fact wrongly modelled.
+        if (finished == DogAction.lick && _lickLeft > 0) {
+          _lickLeft--;
+          perform(DogAction.lick, seconds: 0.7 + _rng.nextDouble() * 0.3);
+        }
       }
       return;
     }
@@ -632,6 +798,24 @@ class DogBrain {
     _nextIdleAction = (4 + _rng.nextDouble() * 7) * plan.pace;
 
     final mood = emotion;
+    // Coming back to a pet is an event, not a coincidence. Each species says
+    // "you're back" in its own language rather than waiting for a random draw
+    // to produce something that happens to look like a welcome. Checked before
+    // the settle roll, or the animal would often lie down instead of noticing.
+    if (_petWantsGreeting) {
+      _petWantsGreeting = false;
+      switch (kind) {
+        case PetKind.cat:
+          perform(DogAction.greet);
+        case PetKind.dog:
+          perform(DogAction.wiggle);
+          _cues.add(DogCue.bark);
+          flash(PetEmotion.joy, seconds: 2.5);
+        case PetKind.bunny:
+          binky();
+      }
+      return;
+    }
     if (_idlePosture == null && _rng.nextDouble() < plan.settleChance) {
       // Settle down for a while.
       _idlePosture = _rng.nextDouble() < plan.lieChance
@@ -660,6 +844,17 @@ class DogBrain {
         (choice == DogAction.chaseTail || choice == DogAction.stretch)) {
       return;
     }
+    // Kneading only happens on a bed it means to stay on: it is a statement
+    // about where the cat is sleeping, so it must not fire while standing in
+    // the middle of the room.
+    if (choice == DogAction.knead && _idlePosture == null) {
+      _idlePosture = DogPosture.lie;
+      _idlePostureLeft = 12 + _rng.nextDouble() * 10;
+    }
+    // A grooming bout: the action is one lick, the bout is several.
+    if (choice == DogAction.lick) {
+      _lickLeft = _profile.groomBout - 1;
+    }
     // Cat and rabbit habits that are not simple idle actions.
     if (kind == PetKind.cat && _idlePosture == null && _rng.nextDouble() < 0.3) {
       _idlePosture = _rng.nextDouble() < 0.55 ? DogPosture.lie : DogPosture.sit;
@@ -667,7 +862,8 @@ class DogBrain {
       return;
     }
     if (kind == PetKind.cat && choice == DogAction.chaseTail) {
-      // A cat pounces instead of chasing its tail in circles.
+      // A cat pounces instead of chasing its tail in circles. Not the full
+      // hunt - that has its own action - but the crouch is the same shape.
       _idlePosture = DogPosture.crouch;
       _idlePostureLeft = 0.9;
     }
@@ -858,12 +1054,16 @@ class DogBrain {
         gallopFlex * 3 - crouch * 8 + pitch * tuck * 7;
     final hip = Offset(_p(2) - gallopFlex * 4, -hipH + lift);
     final shoulder = Offset(_p(3) + gallopFlex * 4, -shoulderH + lift);
-    final arch = _p(4) + act(DogAction.stretch) * -0.4 + gallopFlex * 0.25;
+    final arch = _p(4) + act(DogAction.stretch) * _profile.stretchArch + gallopFlex * 0.25;
 
     // --- Head --------------------------------------------------------------
     final look = _lookTarget;
+    // A cat holding still to watch something turns its head just far enough
+    // and leaves the body alone; everything else commits the whole front half
+    // of the animal, which is what a dog does.
+    final headOnly = _profile.tracksWithHeadOnly && look != null;
     _headTurn.target = (_bliss > 0.6 || look != null || _stroking)
-        ? 0.75
+        ? (headOnly ? 0.35 : 0.75)
         : (_action == DogAction.lookAround
             ? (math.sin(_actionTime * 2.4) * 0.5 + 0.5)
             : 0.0);
@@ -889,6 +1089,29 @@ class DogBrain {
       headPitch += (rel.dy / 160).clamp(-0.35, 0.35);
     }
     headPitch += act(DogAction.yawn) * -0.25 + act(DogAction.scratch) * 0.2;
+
+    // A cat watching something small: the head is still, only the eyes move.
+    // That stillness is the behaviour - a dog would turn its whole head, which
+    // is exactly why this is a cat action and not a shared one.
+    if (_action == DogAction.watchSomething) {
+      headPitch += math.sin(_actionTime * 0.9) * 0.02;
+    }
+    // The hunt: flatten and fix on the target, then the head leads the pounce.
+    if (_action == DogAction.stalk) {
+      final u = actionProgress;
+      headPitch += u < 0.75 ? 0.14 : -0.1 * (u - 0.75) * 4;
+      headH -= u < 0.75 ? 6 * envelope : 0;
+    }
+    // A greeting: the head comes up and forward into the cheek rub.
+    if (_action == DogAction.greet) {
+      headPitch -= 0.12 * envelope;
+      headX += 6 * envelope;
+    }
+    // The nip: a short forward lunge of the head, then back.
+    if (_action == DogAction.loveBite) {
+      headX += 10 * envelope;
+      headPitch += 0.2 * envelope;
+    }
     // Crouching it eyes the spot; in the air it looks up, then ahead.
     headPitch += crouch * 0.12 - pitch * tuck * 0.15;
     final headCenter = shoulder +
@@ -943,6 +1166,27 @@ class DogBrain {
         final up = (_p(10) / 46).clamp(0.0, 1.0);
         final tucked = Offset(socket.dx + 12, socket.dy + 22);
         paw = Offset.lerp(paw, tucked, up)!;
+      }
+
+      // Kneading: the front paws press alternately into whatever the cat is
+      // lying on. Alternating rather than together is the whole gesture - two
+      // paws in phase is a dog paddling.
+      if (isFront && _action == DogAction.knead) {
+        final beat = math.sin(_actionTime * 5.2 + (far ? math.pi : 0));
+        paw += Offset(beat * 5, -math.max(0.0, beat) * 7 * envelope);
+      }
+
+      // The hunt's landing. The cat is airborne only in the last quarter of
+      // the action, and it comes down on the front paws first.
+      if (_action == DogAction.stalk && isFront && actionProgress > 0.75) {
+        final u = (actionProgress - 0.75) / 0.25;
+        paw += Offset(-6 + 26 * u, -_profile.jumpHeight * _profile.pounceRise *
+            4 * u * (1 - u));
+      }
+      if (_action == DogAction.stalk && !isFront && actionProgress > 0.75) {
+        final u = (actionProgress - 0.75) / 0.25;
+        // Hind feet drive and stay behind: a cat lands on its front half.
+        paw += Offset(-16 * (1 - u), 0);
       }
       if (_pickedUp) {
         final swing = math.sin(_time * 5 + i) * 4;
@@ -1012,7 +1256,13 @@ class DogBrain {
     final base = _p(11) +
         (_profile.wagsTail ? carriage.tail : 0.0) +
         _profile.tailLiftBonus(mood: mood, blissful: _bliss > 0) +
-        (_pickedUp ? -0.4 : 0);
+        (_pickedUp ? -0.4 : 0) +
+        // A cat's greeting is its tail, held straight up with the tip hooked.
+        // Nothing else in the app makes that shape, so the gesture is
+        // unmistakable when it happens.
+        (_profile.greetsWithTailUp && _action == DogAction.greet
+            ? 0.13 * envelope
+            : 0);
     final root = hip + Offset(-12, -10 - arch * 4);
     final tailPoints = <Offset>[root];
     // Angles in the maths convention (counter-clockwise, y up), starting from
@@ -1077,6 +1327,18 @@ class DogBrain {
     if (_action == DogAction.drink) {
       tongue = math.max(tongue, (math.sin(_time * 21) * 0.5 + 0.5));
       mouthOpen = math.max(mouthOpen, 0.3);
+      // A cat drinks badly: head held high, quick flicks of the tongue, and it
+      // keeps its paws out of the bowl. Same need, same bowl, different body -
+      // which is the only honest way to show an aversion without refusing
+      // water the animal actually needs.
+      if (_profile.waterAversion > 0.5) {
+        // Faster than a dog's lap, and the tongue barely clears the rim.
+        tongue = (math.sin(_time * 34) * 0.5 + 0.5) * 0.7;
+        // The shake-off afterwards: water on the chin is unbearable.
+        if (actionProgress > 0.82) {
+          mouthOpen = 0.05;
+        }
+      }
     }
     if (_action == DogAction.lick) {
       tongue = math.max(tongue, envelope);
@@ -1093,6 +1355,8 @@ class DogBrain {
     final prop = switch (_action) {
       DogAction.eat => DogProp.foodBowl,
       DogAction.drink => DogProp.waterBowl,
+      DogAction.boxSit => DogProp.box,
+      DogAction.circleSit => DogProp.circle,
       _ => DogProp.none,
     };
 
