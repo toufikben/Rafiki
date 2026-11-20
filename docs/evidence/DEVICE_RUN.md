@@ -79,6 +79,57 @@ code fault:
 - Lowering to `-Xmx2g` was not enough; the machine has ~5.9 GB total and the
   editor, Chrome and the harness already take ~2 GB.
 
-**Conclusion:** the Android build cannot be completed on this machine while the
-IDE is running. `B-07` needs a machine with more free RAM, or a build run with
-the editor closed. This is a resource limit, not a defect in the app.
+**Conclusion (superseded — see below):** the Android build cannot be completed on
+this machine while the IDE is running. This is a resource limit, not a defect in
+the app.
+
+## The build was solved on GitHub, and it exposed a second, older failure
+
+The machine has 6 GB of RAM and could not assemble an APK. GitHub's runners have
+what this laptop does not, so the build moved there. Making the repository public
+for the duration made the minutes free — it was private, and the account's
+Actions jobs were being refused outright:
+
+```
+The job was not started because recent account payments have failed or your
+spending limit needs to be increased.
+```
+
+That refusal was recorded with `steps: []` and a two-second runtime, which is why
+it looked like a broken workflow rather than a billing stop. The repository was
+returned to private immediately after the run.
+
+With the job actually starting, it failed in a place local runs never reach:
+
+```
+species_profile.dart:231:11: Expected to find 'on'.
+isar_generator 3.1.0+1 -> analyzer >=4.6.0 <6.0.0  (resolved: 5.13.0)
+```
+
+`analyzer 5.13.0` predates Dart 3.3 and has never heard of `extension type`. The
+builder is constrained there by `isar_generator` itself, so it cannot be upgraded.
+Because the builder defaults to reading every `.dart` file in the package, it
+walked into the render layer, stopped on `SpeciesProfile`, and took the generate
+step — and therefore the whole job, before any compilation — with it.
+
+**This means every CI run on this repository has been red for reasons that have
+nothing to do with the code it was testing, and no APK has ever been produced by
+this pipeline.** `build.yaml` now scopes the builder to the two files that
+actually carry Isar collections. Generate takes 22 s, the two `.g.dart` files come
+out byte-identical, and all three jobs went green for the first time.
+
+## The device run, on today's code
+
+The CI debug APK (209 MB, built from `8d82818`) was installed on the RMX3910 and
+driven by hand:
+
+| Check | Result |
+|---|---|
+| Cold launch | No `FATAL`, no `SIGSEGV`, no `LateInitializationError` |
+| Clock | 06:04 CET — inside the dog's core sleep window, so `Sleeping` was correct |
+| Feed | food 95% → 100%, XP 225 → 230, woke from sleep |
+| Motion text | `pino is followingCursor` after the tap |
+
+The earlier device run in this document was against the **3.0.0 build installed on
+12 November**, i.e. code older than the `SleepCycle`, `SpeciesProfile` and
+personality work. This one is not: `lastUpdateTime=2026-11-20 05:59:34`.

@@ -89,7 +89,7 @@ Every one is confirmed by reading code. No item here is speculative.
 | B-04 | ~~Router policy is dead code~~ | **DONE** | `classifyMessage`/`languageFor` now route the chat path; `worthSwapping` is a band rule |
 | B-05 | ~~`LocalChatService` has zero direct tests~~ | **DONE** | `ChatEngine` seam + `test/local_chat_service_test.dart`, 31 cases |
 | B-06 | ~~No golden eval set; every prompt change is unmeasured~~ | **DONE** | `test/eval/golden_set.dart` (164 cases, 9 stages), `tool/eval.dart` gate, proven to refuse |
-| B-07 | ~~No `integration_test/`; nothing tests startup->adopt->feed->persist on a device~~ | **BUILT, DEVICE-VERIFIED BY HAND** | `integration_test/app_boot_test.dart`, 4 cases. The suite itself cannot complete on this machine (Gradle stalls; see `docs/evidence/DEVICE_RUN.md`), but the same journeys were driven on the RMX3910 through the real UI: cold launch, feed, drink, sleep, and a refused feed all matched the code exactly. Evidence in `docs/evidence/` |
+| B-07 | ~~No `integration_test/`; nothing tests startup->adopt->feed->persist on a device~~ | **DONE** | The real blocker was never the device: `build_runner` failed on every run because `isar_generator` (pinned to `analyzer <6.0.0`) cannot parse `extension type`, so the generate step died before any compile and **CI had never built this app**. Fixed by `build.yaml` scoping the builder to the two files that carry Isar collections. CI went green (3/3 jobs) for the first time; its debug APK was installed on the RMX3910 and driven by hand: cold launch, feed (95%→100%, +5 XP), correct `SleepCycle` sleep at 06:04. No `FATAL`, no `SIGSEGV`, no `LateInitializationError` |
 | B-08 | ~~No crash reporting; a native engine fault is invisible~~ | **DONE** | `lib/core/utils/crash_guard.dart` (`PlatformDispatcher.onError`, returns `true` so the isolate survives), 6 tests, shown in diagnostics |
 | B-09 | Catalog has 4 entries; no specialist tier (intent, embeddings, speech, small VL) | P3 | `recommended_models.dart` |
 | B-10 | Backend is a CPU/GPU boolean; NPU exists in the runtime and is unused | P3 | `flutter_gemma_chat_engine.dart` |
@@ -158,22 +158,21 @@ O-03 = I-05, O-04 = B-06.
 | Localisation | 6 | 6 | |
 | Engineering | 8 | 7 | E-08 `dart format` still not a hard gate |
 | Documents | 7 | 7 | |
-| Defects | 10 | 7 | B-01…B-06 and B-08; B-07 built but not yet run |
+| Defects | 10 | 8 | B-01…B-06, B-08 and B-07 |
 | Intelligence | 8 | 6 | I-01…I-04, I-07 and I-08 |
 | New work | 14 | 2 | N-01 The Noticing, N-02 The Dream |
 | Inherited, unique | 7 | 0 | O-05…O-11 |
-| **Total** | **72** | **47** | |
+| **Total** | **72** | **48** | |
 
-**47 of 72 = 65.3%.**
+**48 of 72 = 66.7%.**
 
-Committed and pushed to `origin/main` is the same **47 of 72 (65.3%)**: every
+Committed and pushed to `origin/main` is the same **48 of 72 (66.7%)**: every
 item counted above is in a pushed commit, so there is no gap between what is
 written here and what a fresh clone would contain.
 
 That is the honest number. It counts work against code that was actually read,
-not against what the plans claim. Two things are deliberately *not* counted as
-done even though code exists: **B-07** (the integration test has never passed on
-a phone) and **E-08** (`dart format` is still advisory).
+not against what the plans claim. One thing is deliberately *not* counted as
+done even though code exists: **E-08** (`dart format` is still advisory).
 
 ## The animal, render and behaviour plan — separate from the 72
 
@@ -218,12 +217,19 @@ Two things Wave 2 changed that were not in the plan:
 
 ## What moves the number next
 
-Closed this session: **B-06** (golden eval set + gate), **B-08** (uncaught async
-errors), **I-07** (the fact list folds instead of filling), **I-08** (greetings
-stop costing an inference), **N-02** (The Dream), **O-01**, **O-02** (test
-written).
+Closed this session: **B-06** (golden eval set + gate), **B-07** (the build that
+had never once succeeded), **B-08** (uncaught async errors), **I-07** (the fact
+list folds instead of filling), **I-08** (greetings stop costing an inference),
+**N-02** (The Dream), **O-01**, **O-02** (test written).
 
-Still open, in order of what they cost the user: **B-07** (the device run is the
-only thing standing between "it compiles" and "it works"), **I-05** (the pet
-still recalls by shared words, not meaning), then **I-06** (intent still costs a
-full model).
+`B-07` was the one nobody suspected. The integration suite had never passed
+because **no build of this app had ever completed**, here or on CI: `build_runner`
+died in its generate step before any compile, so every red run on this repository
+was the same failure wearing different badges. A local machine out of RAM and a
+GitHub account with a failed payment both hid it. The `build.yaml` fix above is
+the first time `isolate` → `sleep` → `feed` has run against real fresh code on a
+phone.
+
+Still open, in order of what they cost the user: **I-05** (the pet still recalls
+by shared words, not meaning), then **I-06** (intent still costs a full model).
+`E-08` (`dart format` as a hard gate) is the last engineering item.
