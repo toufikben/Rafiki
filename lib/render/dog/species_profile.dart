@@ -389,17 +389,21 @@ extension type const SpeciesProfile.of(PetKind kind) {
   List<({DogAction action, _IdleDrive drive, double weight})>
       get idleRepertoire => switch (kind) {
             PetKind.dog => const [
-                (action: DogAction.sniff, drive: _IdleDrive.watch, weight: 0.28),
-                (action: DogAction.lookAround, drive: _IdleDrive.watch, weight: 0.15),
-                (action: DogAction.headTilt, drive: _IdleDrive.watch, weight: 0.11),
-                (action: DogAction.yawn, drive: _IdleDrive.comfort, weight: 0.11),
-                (action: DogAction.scratch, drive: _IdleDrive.comfort, weight: 0.10),
-                (action: DogAction.stretch, drive: _IdleDrive.comfort, weight: 0.09),
+                (action: DogAction.sniff, drive: _IdleDrive.watch, weight: 0.26),
+                (action: DogAction.lookAround, drive: _IdleDrive.watch, weight: 0.14),
+                (action: DogAction.headTilt, drive: _IdleDrive.watch, weight: 0.10),
+                (action: DogAction.yawn, drive: _IdleDrive.comfort, weight: 0.10),
+                (action: DogAction.scratch, drive: _IdleDrive.comfort, weight: 0.09),
+                (action: DogAction.stretch, drive: _IdleDrive.comfort, weight: 0.08),
                 (action: DogAction.shake, drive: _IdleDrive.comfort, weight: 0.06),
-                (action: DogAction.lick, drive: _IdleDrive.groom, weight: 0.10),
+                (action: DogAction.lick, drive: _IdleDrive.groom, weight: 0.09),
                 (action: DogAction.chaseTail, drive: _IdleDrive.play, weight: 0.06),
                 (action: DogAction.wiggle, drive: _IdleDrive.play, weight: 0.05),
                 (action: DogAction.jump, drive: _IdleDrive.play, weight: 0.02),
+                // A dog's own two habits: it digs when it has nothing to do,
+                // and it carries something around because it has it.
+                (action: DogAction.dig, drive: _IdleDrive.play, weight: 0.03),
+                (action: DogAction.carry, drive: _IdleDrive.play, weight: 0.02),
               ],
             PetKind.cat => const [
                 // Grooming is a cat's whole day; it outweighs everything else.
@@ -420,15 +424,22 @@ extension type const SpeciesProfile.of(PetKind kind) {
                 (action: DogAction.circleSit, drive: _IdleDrive.comfort, weight: 0.01),
               ],
             PetKind.bunny => const [
-                (action: DogAction.sniff, drive: _IdleDrive.watch, weight: 0.33),
+                (action: DogAction.sniff, drive: _IdleDrive.watch, weight: 0.28),
                 // Mostly an ear twitch, which is what a rabbit does instead of
                 // a head tilt.
-                (action: DogAction.headTilt, drive: _IdleDrive.watch, weight: 0.16),
-                (action: DogAction.lick, drive: _IdleDrive.groom, weight: 0.18),
-                (action: DogAction.lookAround, drive: _IdleDrive.watch, weight: 0.13),
-                (action: DogAction.stretch, drive: _IdleDrive.comfort, weight: 0.11),
-                (action: DogAction.yawn, drive: _IdleDrive.comfort, weight: 0.07),
-                (action: DogAction.wiggle, drive: _IdleDrive.play, weight: 0.06),
+                (action: DogAction.headTilt, drive: _IdleDrive.watch, weight: 0.14),
+                (action: DogAction.lick, drive: _IdleDrive.groom, weight: 0.15),
+                (action: DogAction.lookAround, drive: _IdleDrive.watch, weight: 0.12),
+                (action: DogAction.stretch, drive: _IdleDrive.comfort, weight: 0.10),
+                (action: DogAction.yawn, drive: _IdleDrive.comfort, weight: 0.06),
+                (action: DogAction.wiggle, drive: _IdleDrive.play, weight: 0.05),
+                // A rabbit's own four: up on the hind legs to look over
+                // something, a hind foot past the ear, teeth that never stop
+                // growing, and a flop that says it feels safe.
+                (action: DogAction.periscope, drive: _IdleDrive.watch, weight: 0.04),
+                (action: DogAction.washEar, drive: _IdleDrive.groom, weight: 0.03),
+                (action: DogAction.gnaw, drive: _IdleDrive.comfort, weight: 0.02),
+                (action: DogAction.flop, drive: _IdleDrive.comfort, weight: 0.01),
               ],
           };
 
@@ -617,8 +628,137 @@ extension type const SpeciesProfile.of(PetKind kind) {
   /// drinking normally.
   double get waterAversion => kind == PetKind.cat ? 1.0 : 0.0;
 
-  // --- Posture -------------------------------------------------------------
+  // --- Dog habits ----------------------------------------------------------
 
+  /// Whether this animal answers a tap on the floor by going to it.
+  ///
+  /// This is the other half of `tracksWithHeadOnly`, and together they are the
+  /// honest version of "the dog follows your point and the cat looks at your
+  /// finger". The app has exactly one pointing gesture - a tap on the floor -
+  /// and the two species already do different things with it: the dog walks to
+  /// the spot, the cat lifts its head and stares at where the finger went.
+  bool get followsTheTap => kind == PetKind.dog;
+
+  /// Whether this animal digs with its front paws.
+  ///
+  /// Digging is a dog's displacement behaviour: bored, excited, or burying
+  /// something, the front paws go alternately into the ground and the soil
+  /// comes out behind. No cat does this and no rabbit does it this way - a
+  /// rabbit's burrowing is a whole-body job, not a paw job.
+  bool get digs => kind == PetKind.dog;
+
+  /// Whether this animal carries something around in its mouth.
+  ///
+  /// A dog carries a toy the way a child carries a trophy: visibly, and for no
+  /// reason except that it has it. Cats carry prey, silently, to somewhere
+  /// private - which is a different behaviour and not this one.
+  bool get carriesThings => kind == PetKind.dog;
+
+  /// Whether this animal turns in circles before lying down.
+  ///
+  /// Three turns, then down. Nobody knows why dogs do it; every dog does. It
+  /// is the last thing that happens before sleep, so it belongs to the moment
+  /// the posture becomes a sleeping one.
+  bool get circlesBeforeSleep => kind == PetKind.dog;
+
+  /// Whether a sudden noise produces a bark.
+  ///
+  /// All three startle. Only the dog also says something about it, which is
+  /// why a quiet house with a rabbit in it feels different from a house with a
+  /// dog in it.
+  bool get barksAtNoise => kind == PetKind.dog;
+
+  /// Whether this animal leans its weight against a person's leg.
+  ///
+  /// A dog's lean is not affection in the abstract: it is the whole body's
+  /// weight given to you, and it is one of the few unambiguous things a dog
+  /// does. Cats rub; rabbits nudge. Only the dog leans.
+  bool get leansOnPeople => kind == PetKind.dog;
+
+  /// Whether excitement makes this animal's mouth water.
+  ///
+  /// A dog that is wound up - food coming, play starting - pants and drools.
+  /// It is not pretty and it is not optional: it is the same autonomic
+  /// response Pavlov measured.
+  bool get droolsWhenExcited => kind == PetKind.dog;
+
+  /// How long a sniffing bout runs when the animal arrives somewhere new.
+  ///
+  /// A dog reads a new room through its nose for several seconds before it
+  /// does anything else. This is the length of that read, and it is the reason
+  /// a dog that has just walked somewhere is not immediately distractible.
+  Duration get sniffBout => switch (kind) {
+        PetKind.dog => const Duration(milliseconds: 3400),
+        PetKind.bunny => const Duration(milliseconds: 2400),
+        PetKind.cat => const Duration(milliseconds: 1900),
+      };
+
+  // --- Rabbit habits -------------------------------------------------------
+
+  /// Whether this animal has a slow blink at all.
+  ///
+  /// Cats and dogs both do it; rabbits do not, and giving a rabbit a cat's
+  /// trust signal would be the exact sort of borrowing this whole wave exists
+  /// to stop. A rabbit shows trust by flopping over, which is its own language.
+  bool get slowBlinks => kind == PetKind.cat || kind == PetKind.dog;
+
+  /// Whether an unknown sound stops this animal completely.
+  ///
+  /// This is not the same as being startled. A dog is startled and then looks;
+  /// a rabbit goes rigid, because a rabbit's only defence in the open is to
+  /// stop being seen moving. The freeze is longer than any other species'
+  /// startle and it overrides everything.
+  bool get freezesAtUnknownSound => kind == PetKind.bunny;
+
+  /// How long a freeze lasts when something is heard and not identified.
+  Duration get freezeLength =>
+      kind == PetKind.bunny ? const Duration(milliseconds: 2600) : Duration.zero;
+
+  /// Whether this animal stands up on its hind legs to look over things.
+  ///
+  /// A rabbit's periscope: it goes vertical, front paws tucked to the chest,
+  /// ears forward, and holds it. Nothing else in the app does this, and it is
+  /// the single most rabbit-shaped thing a rabbit does.
+  bool get periscopes => kind == PetKind.bunny;
+
+  /// Whether this animal gnaws on wood and cardboard.
+  ///
+  /// A rabbit's teeth grow continuously, so chewing is not a habit - it is
+  /// maintenance. Modelled as a long, quiet action with small debris.
+  bool get gnaws => kind == PetKind.bunny;
+
+  /// Whether this animal flops onto its side without warning.
+  ///
+  /// The flop is the loudest thing a rabbit's body language can say: it means
+  /// the animal has decided this is the safest place it knows. It only
+  /// happens when it is genuinely at ease, so it is gated on security, not on
+  /// a dice roll.
+  bool get flopsOver => kind == PetKind.bunny;
+
+  /// Whether this animal cleans its ears with its hind feet.
+  ///
+  /// A rabbit washes its face and ears with wet front paws, then turns its
+  /// head sideways and rakes a hind foot past the ear. A cat licks a paw and
+  /// wipes; the hind-foot rake is the rabbit's own.
+  bool get cleansEarsWithHindFeet => kind == PetKind.bunny;
+
+  /// Whether this animal retreats to a corner when it is afraid.
+  ///
+  /// A frightened rabbit backs into the nearest enclosed space and stays
+  /// there. It is not hiding in the sense of a game; it is the behaviour of an
+  /// animal that wants a wall behind it.
+  bool get retreatsToCorner => kind == PetKind.bunny;
+
+  /// Nose twitches per second when calm, and when paying attention.
+  ///
+  /// A rabbit's nose is its instrument: it runs continuously, and it speeds up
+  /// when the animal is interested and nearly stops when it is terrified. The
+  /// rate is a readout of attention, which is why it is worth modelling rather
+  /// than drawing as decoration.
+  double get noseTwitchCalm => kind == PetKind.bunny ? 3.5 : 0.0;
+  double get noseTwitchAlert => kind == PetKind.bunny ? 7.5 : 0.0;
+
+  // --- Posture -------------------------------------------------------------
   /// The authored geometry of every posture for this species.
   Map<DogPosture, PostureTargets> get postures =>
       PostureTargets.tableFor(kind);

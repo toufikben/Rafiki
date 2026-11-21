@@ -44,6 +44,10 @@ class DogSkeleton {
     this.twitch = 0,
     this.bed = 0,
     this.time = 0,
+    this.earSpread = 0,
+    this.pupil = 0,
+    this.whisker = 0,
+    this.tell = 0,
   });
 
   /// 0..1 how much the sleeping bed is out: it puffs into place when the
@@ -55,6 +59,26 @@ class DogSkeleton {
 
   /// 0..1 nose twitch (a rabbit's nose never stops; a cat's while sniffing).
   final double twitch;
+
+  /// How far the two ears splay apart, -1 (together, pointing) .. 1 (parted).
+  ///
+  /// Separate from `earNear`/`earFar` because those are *angles* and this is a
+  /// distance: frightened ears both go back **and** part. One number could not
+  /// say both, and forcing it to try is how fear used to look like sulking.
+  final double earSpread;
+
+  /// Pupil dilation, -1 (a slit) .. 1 (fully round).
+  final double pupil;
+
+  /// Whisker lift, -1 (drooped) .. 1 (fanned forward).
+  final double whisker;
+
+  /// 0..1 strength of a leaking true feeling, drawn over the composed face.
+  ///
+  /// Not a channel of its own - it modulates the others for a fraction of a
+  /// second. A painter can use it to break the symmetry of the face, which is
+  /// what makes a tell read as involuntary rather than as a new expression.
+  final double tell;
 
   /// Hip and shoulder joints (spine ends).
   final Offset hip;
@@ -151,7 +175,7 @@ class DogSkeleton {
   }
 }
 
-enum DogProp { none, foodBowl, waterBowl, ball, box, circle }
+enum DogProp { none, foodBowl, waterBowl, ball, box, circle, toy }
 
 /// One leg: root (hip/shoulder socket), middle joint, and paw.
 /// Hind legs also carry the hock, between knee and paw.

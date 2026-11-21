@@ -1,7 +1,19 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-enum ParticleKind { heart, sparkle, droplet, crumb, zzz }
+enum ParticleKind {
+  heart,
+  sparkle,
+  droplet,
+  crumb,
+  zzz,
+
+  /// Soil thrown out behind a digging dog.
+  dust,
+
+  /// A string of saliva. Not pretty; that is the point.
+  drool,
+}
 
 class DogParticle {
   DogParticle({
@@ -110,6 +122,39 @@ class DogParticles {
     ));
   }
 
+  /// Soil from a digging dog: thrown backwards and out, then falls.
+  ///
+  /// Fired in a fan behind the animal rather than straight down, because a
+  /// digging dog throws dirt between its hind legs - the direction is what
+  /// makes the action read as digging rather than as scratching.
+  void dust(Offset at, {int count = 3, double back = -1}) {
+    for (var i = 0; i < count; i++) {
+      _add(DogParticle(
+        kind: ParticleKind.dust,
+        position: at + Offset(_r(-8, 8), _r(-4, 4)),
+        velocity: Offset(back * _r(40, 130), _r(-150, -70)),
+        size: _r(2.5, 5.5),
+        life: _r(0.5, 0.9),
+      ));
+    }
+  }
+
+  /// A drop of saliva, hanging and then falling.
+  ///
+  /// Slow, and it does not fly: drool hangs off the jaw and lets go. A fast
+  /// particle here would look like a sneeze.
+  void drool(Offset at, {int count = 1}) {
+    for (var i = 0; i < count; i++) {
+      _add(DogParticle(
+        kind: ParticleKind.drool,
+        position: at + Offset(_r(-4, 4), _r(0, 3)),
+        velocity: Offset(_r(-4, 4), _r(10, 30)),
+        size: _r(2.0, 3.4),
+        life: _r(0.7, 1.2),
+      ));
+    }
+  }
+
   void step(double dt) {
     for (final p in _items) {
       p.life -= dt;
@@ -130,6 +175,15 @@ class DogParticles {
           p.velocity = v;
         case ParticleKind.zzz:
           break;
+        case ParticleKind.dust:
+          // Thrown soil: heavy, and it settles almost at once.
+          p.velocity = Offset(
+            p.velocity.dx * 0.93,
+            p.velocity.dy + 520 * dt,
+          );
+        case ParticleKind.drool:
+          // Saliva accelerates slowly - it is viscous.
+          p.velocity = Offset(p.velocity.dx * 0.99, p.velocity.dy + 260 * dt);
       }
       p.position += p.velocity * dt;
     }
