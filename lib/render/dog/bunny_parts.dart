@@ -142,7 +142,14 @@ extension _BunnyParts on DogPainter {
     canvas.translate(s.headCenter.dx, s.headCenter.dy);
     canvas.rotate(s.headPitch);
 
-    _bunnyEar(canvas, Offset(_lerp(r * 0.05, r * 0.4, t), -r * 0.65),
+    // A rabbit's ears move independently and their spread is the loudest
+    // signal it has: pinned flat and back is terror, forward and apart is
+    // listening. Spread therefore moves the roots apart rather than rotating
+    // them, because rotating a long ear mostly changes where the tip points and
+    // the silhouette that reads at a glance is the V between the roots.
+    final bunSpread = s.earSpread.clamp(-1.0, 1.0);
+    _bunnyEar(canvas, Offset(_lerp(r * 0.05, r * 0.4, t) + bunSpread * r * 0.16,
+        -r * 0.65 + bunSpread.abs() * r * 0.05),
         s.earFar, r, far: true, lop: lop);
 
     final skull = Rect.fromCenter(center: Offset(r * 0.1, 0), width: r * 2.0, height: r * 1.65);
@@ -170,7 +177,13 @@ extension _BunnyParts on DogPainter {
     canvas.drawOval(skull, _bs);
 
     // Nose: a small pink "Y" that twitches.
-    final tw = s.twitch;
+    //
+    // The twitch is the rabbit's tell. A rabbit that has noticed something and
+    // does not want to be noticed *stops sniffing* — the nose freezes mid-tick
+    // while the face holds a composed expression. Nothing else on a rabbit
+    // stops that fast, so a still nose reads as alarm even when nothing else
+    // has changed yet.
+    final tw = s.twitch * (1 - s.tell.clamp(0.0, 1.0) * 0.92);
     final nose = Offset(_lerp(r * 1.02, r * 0.1, t), r * 0.18 - tw * 1.4);
     _bf.color = coat.nose;
     canvas.drawOval(
@@ -193,12 +206,26 @@ extension _BunnyParts on DogPainter {
     }
 
     // Whiskers.
+    //
+    // A rabbit's whiskers are its primary near-field sense organ: fanned
+    // forward they measure the width of a gap before the body commits to it.
+    // `s.whisker` drives that fan, so an animal inspecting something new
+    // reaches out with them instead of only turning its head.
+    final wFan = s.whisker.clamp(-1.0, 1.0);
     _bs
       ..color = coat.outline.withValues(alpha: 0.45)
       ..strokeWidth = 0.9;
     for (var i = -1; i <= 1; i++) {
       final start = nose + Offset(-r * 0.05, r * 0.08 + i * r * 0.07);
-      canvas.drawLine(start, start + Offset(r * 0.75, i * r * 0.14), _bs);
+      canvas.drawLine(
+        start,
+        start +
+            Offset(
+              r * 0.75 * (1 + wFan * 0.2),
+              i * r * (0.14 + wFan * 0.05),
+            ),
+        _bs,
+      );
     }
 
     // Big round eye(s), high on the side of the head.
@@ -213,7 +240,8 @@ extension _BunnyParts on DogPainter {
       canvas.drawOval(Rect.fromCenter(center: nearEye + Offset(r * 0.1, eyeR * 1.6), width: r * 0.4, height: r * 0.18), _bf);
     }
 
-    _bunnyEar(canvas, Offset(_lerp(-r * 0.25, -r * 0.35, t), -r * 0.62),
+    _bunnyEar(canvas, Offset(_lerp(-r * 0.25, -r * 0.35, t) - bunSpread * r * 0.16,
+        -r * 0.62 + bunSpread.abs() * r * 0.05),
         s.earNear, r, far: false, lop: lop);
 
     _drawGlasses(canvas, nearEye, farEye, eyeR, t);
@@ -245,7 +273,17 @@ extension _BunnyParts on DogPainter {
     canvas.drawOval(Rect.fromCenter(center: c, width: r * 1.7, height: h * 1.9), _bf);
     _bf.color = coat.eye;
     final pupil = c + Offset(s.gazeX * r * 0.2, s.gazeY * r * 0.15);
-    canvas.drawOval(Rect.fromCenter(center: pupil, width: r * 1.1, height: h * 1.3), _bf);
+    // A rabbit is a prey animal with a permanently wide aperture - it has no
+    // fovea to speak of and cannot narrow down to a slit. So `pupil` here is a
+    // small modulation, not the cat's dramatic range. Drawing it at full range
+    // would have given the rabbit a cat's eye.
+    final dil = s.pupil.clamp(-1.0, 1.0);
+    canvas.drawOval(
+        Rect.fromCenter(
+            center: pupil,
+            width: r * 1.1 * (1 + dil * 0.12),
+            height: h * 1.3 * (1 + dil * 0.12)),
+        _bf);
     _bf.color = const Color(0xFFFFFFFF);
     canvas.drawCircle(pupil + Offset(-r * 0.3, -h * 0.4), r * 0.3, _bf);
     _bf.color = const Color(0xB3FFFFFF);

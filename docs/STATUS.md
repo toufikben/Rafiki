@@ -200,12 +200,20 @@ Wave 1 is therefore **4 of 8 real**, 4 recorded as false rather than quietly
 deleted. 842 tests pass, including a new assertion that no cue is
 byte-identical to the recording it used to borrow.
 
-**Wave 2 — 6 of 35 done.** `BH-03` (`SpeciesProfile`), `BH-01`/`BH-02`
+**Wave 2 — 35 of 35 done.** `BH-03` (`SpeciesProfile`), `BH-01`/`BH-02`
 (personality reaches cat and rabbit; 15 real combinations from one repertoire
 times one temperament table, not 15 hand-written tables), `BH-04`/`BH-05`
-(petting and boredom clocks), and `BH-06` (`SleepCycle`).
+(petting and boredom clocks), `BH-06` (`SleepCycle`), all twelve cat behaviours,
+all nine dog behaviours, all eight rabbit behaviours.
 
-Two things Wave 2 changed that were not in the plan:
+**Wave 3 — 10 of 10 done.** The face went from five channels to nine (ear angle,
+ear spread, pupil, whisker); seven emotions became twelve; two feelings can now
+resolve into one face; a mood moves through inertia instead of snapping; a true
+feeling leaks for 400 ms before the composed one lands; hunger lifts the head and
+sends the eyes searching; a bad day is still faintly on the face the next
+morning.
+
+Three things the waves changed that were not in the plan:
 
 - **`BH-06` corrected the plan's own numbers.** It claimed a dog sleeps four to
   six hours and a rabbit eight. A real dog rests far more, and a real rabbit
@@ -214,6 +222,11 @@ Two things Wave 2 changed that were not in the plan:
 - **`PetState.species` was `late`,** so any pet constructed before onboarding
   finished threw on its first simulation tick. Every reader already fell back to
   a dog, so the field now says so instead of exploding.
+- **`EX-05` caught a bug in its own design.** `energy ?? 1` and `fullness ?? 1`
+  read "unknown" as "perfectly full", which made every pet in the app
+  permanently `content` and the `calm` face unreachable. Three older tests
+  failed and were right. Unknown is not a value.
+
 
 ## What moves the number next
 

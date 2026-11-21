@@ -557,8 +557,16 @@ class DogPainter extends CustomPainter {
     // Far ear sits behind the skull in profile; both ears frame the face when
     // the dog looks at the viewer.
     final farEarRoot = Offset(_lerp(r * 0.25, r * 0.78, t), -r * 0.62);
+    // Ear spread parts the two ears. It is drawn as a widening of the far ear's
+    // root rather than a change of angle, because frightened ears do both go
+    // back *and* part, and only one of those can come from the angle.
+    final spread = s.earSpread.clamp(-1.0, 1.0);
+    final farRootSpread = Offset(
+      farEarRoot.dx - spread * r * 0.22,
+      farEarRoot.dy + spread.abs() * r * 0.1,
+    );
     // Facing the viewer, both ears hang down the sides of the head.
-    _drawEar(canvas, farEarRoot, _lerp(-0.35, -0.12, t) + s.earFar * 0.8, r, far: true);
+    _drawEar(canvas, farRootSpread, _lerp(-0.35, -0.12, t) + s.earFar * 0.8, r, far: true);
 
     // Skull.
     final skull = Rect.fromCenter(
@@ -688,13 +696,21 @@ class DogPainter extends CustomPainter {
     _drawEye(canvas, nearEye, eyeR, s);
 
     // Brows.
+    //
+    // The brow is the one part of the face that can be pulled in opposite
+    // directions at once, and that asymmetry is what makes a tell read as
+    // involuntary. When the true feeling is leaking through, one brow lifts a
+    // fraction higher than the other for a few frames - too small to name, big
+    // enough that the face stops looking composed.
     _stroke
       ..color = coat.outline.withValues(alpha: 0.75)
       ..strokeWidth = 2.0;
+    final tellSkew = s.tell * eyeR * 0.5;
     for (final e in [nearEye, if (t > 0.25) farEye]) {
       final lift = s.brow * eyeR * 0.6;
+      final skew = e == nearEye ? tellSkew : -tellSkew * 0.4;
       canvas.drawLine(
-        e + Offset(-eyeR * 0.8, -eyeR * 1.45 + lift * 0.4),
+        e + Offset(-eyeR * 0.8, -eyeR * 1.45 + lift * 0.4 - skew),
         e + Offset(eyeR * 0.6, -eyeR * 1.55 - lift),
         _stroke,
       );
@@ -919,9 +935,19 @@ class DogPainter extends CustomPainter {
       Rect.fromCenter(center: pupil, width: r * 1.2, height: h * 1.3),
       _fill,
     );
+    // The pupil is not a fixed dot. Narrow in bright light and concentration,
+    // wide when the animal is excited or frightened - which are the same
+    // widening for the same reason: the body is preparing to act on whatever
+    // it is looking at. Where the two diverge is the *body*, and that is drawn
+    // elsewhere. Here it is only the aperture.
+    final pupilScale = 0.8 + s.pupil.clamp(-1.0, 1.0) * 0.55;
     _fill.color = coat.eye;
     canvas.drawOval(
-      Rect.fromCenter(center: pupil, width: r * 0.8, height: h * 0.9),
+      Rect.fromCenter(
+        center: pupil,
+        width: r * 0.8 * pupilScale,
+        height: h * 0.9 * pupilScale,
+      ),
       _fill,
     );
     // Two catchlights: the single detail that makes eyes look alive.
@@ -945,6 +971,9 @@ class DogPainter extends CustomPainter {
       case DogProp.waterBowl:
       case DogProp.ball:
         break;
+      case DogProp.toy:
+        _drawToy(canvas, s, behind: behind);
+        return;
     }
     final x = s.headCenter.dx + 24;
     final bowl = Rect.fromCenter(center: Offset(x, -7), width: 40, height: 15);
@@ -1022,6 +1051,40 @@ class DogPainter extends CustomPainter {
     }
   }
 
+  /// A toy held in the mouth: a stubby bone, drawn at the muzzle so it moves
+  /// with the head instead of hovering beside it.
+  ///
+  /// In the mouth is the point. A toy drawn on the floor next to the dog would
+  /// be a prop; a toy drawn *between the jaws* is the behaviour.
+  void _drawToy(Canvas canvas, DogSkeleton s, {required bool behind}) {
+    if (behind) return;
+    final r = 25.0 * s.headScale;
+    final mouth = s.headCenter + Offset(r * 0.72, r * 0.5);
+    canvas.save();
+    canvas.translate(mouth.dx, mouth.dy);
+    canvas.rotate(-0.35);
+    // Two knuckles and a shaft: a bone, which is the one object everyone
+    // recognises as a dog's.
+    _fill.color = const Color(0xFFF2E3C8);
+    final bone = Rect.fromCenter(center: Offset.zero, width: 26, height: 7);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(bone, const Radius.circular(3)),
+      _fill,
+    );
+    for (final dir in [-1.0, 1.0]) {
+      canvas.drawCircle(Offset(dir * 12, -2.5), 4.2, _fill);
+      canvas.drawCircle(Offset(dir * 12, 2.5), 4.2, _fill);
+    }
+    _stroke
+      ..color = coat.outline
+      ..strokeWidth = 1.4;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(bone, const Radius.circular(3)),
+      _stroke,
+    );
+    canvas.restore();
+  }
+
   /// A circle chalked on the floor.
   ///
   /// Cats sit in circles: not for any reason anyone has been able to explain,
@@ -1065,6 +1128,21 @@ class DogPainter extends CustomPainter {
             ..color = const Color(0xFF9DB4FF).withValues(alpha: a)
             ..strokeWidth = 2;
           canvas.drawPath(_z(p.position, p.size * (1.4 - a * 0.4)), _stroke);
+        case ParticleKind.dust:
+          // Earthy and dull: soil, not glitter.
+          _fill.color = const Color(0xFF7A5A3C).withValues(alpha: a * 0.85);
+          canvas.drawCircle(p.position, p.size, _fill);
+        case ParticleKind.drool:
+          // Slightly translucent, and it stretches as it falls.
+          _fill.color = const Color(0xFFD8E8F0).withValues(alpha: a * 0.75);
+          canvas.drawOval(
+            Rect.fromCenter(
+              center: p.position,
+              width: p.size,
+              height: p.size * (1.6 + (1 - a) * 1.4),
+            ),
+            _fill,
+          );
       }
     }
   }

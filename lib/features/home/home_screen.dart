@@ -368,6 +368,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       case CallKind.clap:
         _onCalled();
         _brain.perform(DogAction.headTilt);
+        // A sudden noise is the one thing all three species share, and each
+        // answers it in its own way: a dog barks and hops back, a cat freezes
+        // and stares, a rabbit goes rigid and thumps. The app already knew the
+        // dog half - it just did not distinguish "look at that" from "that was
+        // sudden".
+        if (_brain.profile.barksAtNoise) {
+          _brain.perform(DogAction.alarmBark);
+        } else {
+          _brain.perform(DogAction.startle);
+        }
         _speech.say(l10n.clapLook(pet.name), seconds: 2.5);
       case CallKind.doubleClap:
         _onCalled();
@@ -711,6 +721,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     unawaited(_startSteps());
     _remarks.start();
     _startLegacyIfNeeded();
+    // Time passed while the app was closed, and the animal lived through it.
+    // A fright last night should be fainter this morning, not frozen at the
+    // intensity it had when the phone was put down. Simulated from the
+    // interaction clock rather than wall-clock since the process started,
+    // because a backgrounded app is not a paused animal.
+    final pet = ref.read(petProvider);
+    if (pet != null) {
+      final hours = DateTime.now().difference(pet.lastInteraction).inHours;
+      if (hours > 0) _brain.letTimePass(hours);
+    }
     // You came back. A cat says so with its tail; a dog says it by wagging
     // into the middle of the room. Either way the animal noticed, which is the
     // difference between a pet and a wallpaper.
@@ -1072,11 +1092,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       if (_motion.value != _engine.currentBehavior) {
         _motion.value = _engine.currentBehavior;
       }
-      final emotion = emotionFor(mood: pet.mood, stress: pet.stress);
+      final full = 1 - pet.hunger;
+      final emotion = emotionFor(
+        mood: pet.mood,
+        stress: pet.stress,
+        energy: pet.energy,
+        fullness: full,
+        asleep: pet.asleep,
+      );
       _brain.feel(emotion);
       _dogAudio.feel(emotion);
     }
+    // Hunger and thirst live in the simulation, but the *look* of them lives in
+    // the body. The brain is told the numbers so it can lift the head and send
+    // the eyes searching, which is the half of hunger a mouth shape cannot say.
+    _brain.noteNeeds(
+      fullness: 1 - pet.hunger,
+      hydration: pet.hydration,
+    );
     _dogAudio.tick(behavior: decision.type, speed: decision.speed);
+    // A dog leans on a person who is within reach. The only "person" the app
+    // can see is the finger on the floor, so that is what proximity means
+    // here - and it is the honest reading of the gesture, not a stand-in for
+    // something else.
+    final near = (_cursorWorld - Offset(pet.posX, pet.posY)).distance < 90;
+    _brain.notePersonNearby(near);
     ref.read(petProvider.notifier).movePet(decision, delta);
     _stepFetch(dt, pet);
   }
@@ -1521,10 +1561,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 behavior: HitTestBehavior.opaque,
                 onTapDown: (d) {
                   _cursorWorld = _viewportToWorld(d.localPosition);
-                  _engine.force(
-                    BehaviorType.followingCursor,
-                    const Duration(seconds: 3),
-                  );
+                  // The same gesture, and the two species answer it
+                  // differently - which is the honest version of "a dog
+                  // follows your point and a cat looks at your finger". The
+                  // app has exactly one pointing gesture, so it should not
+                  // pretend to have two.
+                  if (_brain.profile.followsTheTap) {
+                    _engine.force(
+                      BehaviorType.followingCursor,
+                      const Duration(seconds: 3),
+                    );
+                    // A dog that has been sent somewhere new reads it with its
+                    // nose before it does anything else.
+                    _brain.arriveSomewhereNew();
+                  } else {
+                    _brain.lookAt(
+                      const Offset(0, -150),
+                      hold: 2.5,
+                    );
+                  }
                   if (pet.asleep) ref.read(petProvider.notifier).wake();
                 },
                 child: _Floor(

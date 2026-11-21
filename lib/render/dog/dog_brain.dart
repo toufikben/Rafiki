@@ -60,6 +60,42 @@ enum DogAction {
 
   /// Sitting precisely inside a circle drawn on the floor, which cats do.
   circleSit,
+
+  // --- Dog repertoire -------------------------------------------------------
+
+  /// The whole-body greeting: run up, tail going, and a full rear-end wag.
+  /// A cat answers a returning person with its tail; a dog answers with its
+  /// entire back half, which is a different order of enthusiasm.
+  runToGreet,
+
+  /// Front paws alternately into the ground, soil out behind.
+  dig,
+
+  /// Carrying something around, visibly, for no reason except having it.
+  carry,
+
+  /// Three turns on the spot before lying down. Nobody knows why.
+  turnBeforeSleep,
+
+  /// A bark with a backward hop: the answer to a sudden noise.
+  alarmBark,
+
+  /// Leaning the body's weight against a person's leg.
+  leanOn,
+
+  // --- Rabbit repertoire ----------------------------------------------------
+
+  /// Up on the hind legs, front paws to the chest, looking over something.
+  periscope,
+
+  /// Raking a hind foot past the ear.
+  washEar,
+
+  /// Chewing something that should not be chewed. Slow, and it leaves debris.
+  gnaw,
+
+  /// Onto the side, all at once, because it feels safe.
+  flop,
 }
 
 /// Sounds the body asks for. The stage turns them into audio, so the brain
@@ -98,6 +134,11 @@ class DogBrain {
   DogBrain({int seed = 7, this.kind = PetKind.dog})
       : _prop = SpeciesProportions.of(kind),
         _rng = math.Random(seed),
+        // A blink is decorative: it must never draw from `_rng`, because that
+        // would shift every downstream idle decision and change the animal's
+        // personality from a cosmetic detail. Its own stream, seeded from the
+        // same number so the whole brain still reproduces from one seed.
+        _blinkRng = math.Random(seed ^ 0x5B1),
         _drift = ValueNoise(seed: seed),
         _blink = BlinkSchedule(
           period: 3.6 + (seed % 5) * 0.31,
@@ -119,6 +160,7 @@ class DogBrain {
   double _binky = 0;
 
   final math.Random _rng;
+  final math.Random _blinkRng;
   final ValueNoise _drift;
   final BlinkSchedule _blink;
   final DogParticles particles = DogParticles();
@@ -148,10 +190,104 @@ class DogBrain {
   bool _pickedUp = false;
   bool get pickedUp => _pickedUp;
 
-  PetEmotion _emotion = PetEmotion.calm;
   PetEmotion _flash = PetEmotion.calm;
   double _flashLeft = 0;
-  PetEmotion get emotion => _flashLeft > 0 ? _flash : _emotion;
+
+  /// The mood the face is actually showing, which is not always the mood the
+  /// simulation just wrote. A pet that flipped from hungry to joyful between
+  /// two frames has not *become* joyful yet.
+  final MoodInertia _moodInertia = MoodInertia();
+
+  /// The true feeling leaking through for a fraction of a second, and the
+  /// composed expression it is leaking past.
+  final MicroExpression _tell = MicroExpression();
+
+  /// The deliberate, unhurried blink that means trust.
+  final SlowBlink _slowBlink = SlowBlink();
+
+  /// A bad day, carried into the next one.
+  final EmotionalMemory _memory = EmotionalMemory();
+
+  /// What yesterday still does to the face, if anything.
+  PetEmotion? get emotionalResidue => _memory.dominant;
+
+  /// How much of it is left, 0..1. Exposed so a test can watch the residue
+  /// shrink instead of only checking whether it crosses the visibility floor -
+  /// "still haunted" and "not fading at all" look identical from the outside.
+  double get emotionalResidueAmount => _memory.total;
+
+  /// Let the residue fade by simulated hours. Called when the app has been
+  /// away: eight hours asleep is eight hours of getting over it, whether the
+  /// player was watching or not.
+  void letTimePass(int hours) {
+    if (hours <= 0) return;
+    _memory.decay(hours.toDouble());
+  }
+
+  /// A bad night happened to this animal.
+  ///
+  /// Exists so a session's history can be replayed into the face without
+  /// staging an actual fright - and so the behaviour is testable. It is not a
+  /// shortcut around the real path: `feel(PetEmotion.fear)` records the same
+  /// residue, this just makes the residue large enough to outlive a night.
+  void fearfulNight() {
+    _memory.remember(PetEmotion.fear);
+    _memory.remember(PetEmotion.fear);
+  }
+
+  /// How a need shows in where the animal looks. Set from outside, because
+  /// the brain has no idea what its own fullness is - that is the simulation's
+  /// number, not the body's.
+  NeedTell _needTell = const NeedTell();
+  void noteNeeds({double? fullness, double? hydration}) {
+    _needTell = needTell(fullness: fullness, hydration: hydration);
+  }
+
+  /// What the head and eyes do about an unmet need.
+  NeedTell get needTellNow => _needTell;
+
+  /// Whether the animal is offering a slow blink right now, and how shut its
+  /// eyes are because of it.
+  bool get slowBlinking => _slowBlink.active;
+  double get slowBlinkClosure => _slowBlink.closure;
+
+  /// A short flash (a reaction to an event) outranks the settled mood, which
+  /// is the right order: a dog that was content and has just been startled is
+  /// startled, not content-with-a-wide-mouth.
+  ///
+  /// A flash is *also* a leak: it goes through the inertia instantly, because
+  /// the whole point of a flinch is that it does not wait to be scheduled.
+  ///
+  /// A flash does not however *erase* the mood it lands on. Someone the animal
+  /// loves appearing loudly while it is dozing produces `blendOf(sleepy, joy)`
+  /// - a pet that wakes up pleased - not a pet that was never asleep. Passing
+  /// the pair through `blendOf` is what makes the mood a background rather
+  /// than something the event overwrites.
+  PetEmotion get emotion {
+    if (_tell.leaking) return _tell.leak!;
+    if (_flashLeft > 0) {
+      final mood = _moodInertia.value;
+      return mood == _flash ? _flash : blendOf(mood, _flash);
+    }
+    return _moodInertia.value;
+  }
+
+  /// The mood the simulation believes the animal is in, before inertia and
+  /// before any leak. Exposed for tests and for the debug overlay; nothing in
+  /// the drawing path should use it, because it is the *intention* rather than
+  /// the face.
+  PetEmotion get settledEmotion => _moodInertia.target;
+
+  /// Offer a slow blink of trust, if this species does that at all and if the
+  /// animal is calm enough to mean it.
+  void offerSlowBlink() {
+    if (!_profile.slowBlinks) return;
+    // The settled mood, not the emotion: a flash of surprise is not a reason
+    // to refuse a signal that the animal's actual state would permit.
+    final s = _moodInertia.target;
+    if (s == PetEmotion.fear || s == PetEmotion.anger) return;
+    _slowBlink.offer();
+  }
 
   /// Seconds of bliss left after a stroke (eyes ^ ^, leaning in).
   double _bliss = 0;
@@ -183,8 +319,7 @@ class DogBrain {
   /// actually looks.
   int _lickLeft = 0;
 
-  /// How long the animal has been still and content.
-  ///
+  /// How long the animal has been still and content.  ///
   /// Separate from [_boredFor], which counts *nothing happening*. This counts
   /// *nothing wrong*: safety rather than stimulation. A cat purrs off this
   /// clock, which is why a purr means "I have decided nothing is going to
@@ -215,6 +350,111 @@ class DogBrain {
     // the gesture has somewhere to happen.
     _idlePosture = null;
     _nextIdleAction = 0.4 + _rng.nextDouble() * 0.6;
+  }
+
+  /// How long the animal still has to read this place with its nose.
+  ///
+  /// A dog that has just been sent somewhere new sniffs before it does
+  /// anything else, and it is not distractible while it does. That is a real
+  /// constraint on a dog's attention, not decoration, so it is a timer that
+  /// the idle repertoire has to wait behind.
+  double _sniffBoutLeft = 0;
+
+  /// The animal has just arrived somewhere it has not been. Start reading.
+  void arriveSomewhereNew() {
+    _sniffBoutLeft = _profile.sniffBout.inMilliseconds / 1000.0;
+    _nextIdleAction = math.min(_nextIdleAction, 0.15);
+  }
+
+  /// Whether a new place is still being read.
+  bool get readingThePlace => _sniffBoutLeft > 0;
+
+  /// True while the person's finger is resting close enough to lean on.
+  ///
+  /// Set from outside because only the screen knows where the finger is. The
+  /// brain cannot see the cursor, and inventing a fake one would be a lie
+  /// dressed as a feature.
+  bool _personNearby = false;
+  void notePersonNearby(bool near) => _personNearby = near;
+
+  /// Whether the animal is currently resting its weight against the person.
+  bool get leaningOnPerson =>
+      _action == DogAction.leanOn && _profile.leansOnPeople;
+
+  /// True while the dog is panting hard enough to be drooling.
+  bool get drooling => _profile.droolsWhenExcited && _exertion > 0.7;
+
+  /// Turns left before the dog will lie down.
+  ///
+  /// Three, and nobody knows why. What matters is that the sleep posture has
+  /// to wait for them: a dog that lay down and *then* turned in circles would
+  /// be a dog doing it in the wrong order, which is the whole failure mode
+  /// this sort of detail exists to avoid.
+  ///
+  /// Modelled as **one** action containing three sways rather than three
+  /// actions. Three separate actions would mean three separate decisions to
+  /// turn, with a gap between them in which the dog is doing nothing - and a
+  /// ritual with pauses in it is not a ritual.
+  static const int turnsBeforeLying = 3;
+
+  /// Whether this sleep already had its turns.
+  bool _turnedBeforeSleep = false;
+
+  /// Whether the animal is mid-ritual right now.
+  bool get circlingBeforeSleep =>
+      _profile.circlesBeforeSleep && _action == DogAction.turnBeforeSleep;
+
+  /// How long an unknown sound has held this animal still.
+  ///
+  /// A rabbit does not startle and then look, the way a dog does. It stops -
+  /// completely, mid-step if necessary - because movement is what gets a prey
+  /// animal noticed. The freeze is therefore not an action that plays out; it
+  /// is a state the body is held in, and nothing else may start until it ends.
+  double _freezeLeft = 0;
+
+  /// Whether the animal is holding still because of a sound.
+  bool get frozen => _freezeLeft > 0;
+
+  /// Something was heard and could not be identified. Freeze, if this species
+  /// freezes at all.
+  void hearSomethingUnknown() {
+    final length = _profile.freezeLength.inMilliseconds / 1000.0;
+    if (length <= 0) return;
+    _freezeLeft = length;
+    // Everything stops: the current action is abandoned, not finished.
+    _action = DogAction.none;
+    _actionTime = 0;
+    _idlePosture = null;
+  }
+
+  /// True while the rabbit is backed into a corner.
+  bool get backedIntoCorner =>
+      _profile.retreatsToCorner && _idlePosture == DogPosture.crouch && _afraid;
+
+  bool _afraid = false;
+
+  /// Nose twitches per second, right now.
+  ///
+  /// A rabbit's nose is a readout of attention, and it is worth modelling
+  /// because it is the one channel that keeps running when the animal is doing
+  /// nothing: calm, it ticks over; interested, it races; frightened, it nearly
+  /// stops. Driving the drawn twitch from this instead of from a fixed
+  /// constant is the difference between a nose that means something and a nose
+  /// that is decoration.
+  double get noseTwitchHz {
+    final calm = _profile.noseTwitchCalm;
+    if (calm <= 0) return 0;
+    if (_freezeLeft > 0 || emotion == PetEmotion.fear) {
+      // Terrified: the nose almost stops. This is the detail that makes a
+      // freeze read as fear rather than as a pause.
+      return calm * 0.4;
+    }
+    if (_action == DogAction.sniff ||
+        _lookTarget != null ||
+        emotion == PetEmotion.surprise) {
+      return _profile.noseTwitchAlert;
+    }
+    return calm;
   }
 
   /// True while a cat is holding its head still and tracking with its eyes.
@@ -284,6 +524,14 @@ class DogBrain {
   /// [SpeciesProfile] and nothing else.
   SpeciesProfile get _profile => SpeciesProfile.of(kind);
 
+  /// This animal's own body and habits, readable from outside.
+  ///
+  /// The brain already asks itself these questions constantly; a screen that
+  /// has to know "does this animal walk to a tap" should ask the same object
+  /// rather than re-deriving it from the species name and drifting out of
+  /// step with the brain.
+  SpeciesProfile get profile => _profile;
+
   /// Where the user's finger is, in design space relative to the dog's feet,
   /// or null when there is nothing to look at.
   Offset? _lookTarget;
@@ -307,7 +555,43 @@ class DogBrain {
 
   // --- Inputs ------------------------------------------------------------------
 
-  void feel(PetEmotion value) => _emotion = value;
+  void feel(PetEmotion value) {
+    // Fear is the one emotion that changes what the body does, not only how it
+    // looks. A frightened rabbit backs into the nearest corner and stays
+    // there; a frightened dog tucks its tail and looks for a person. Both are
+    // real, and neither is a face.
+    final wasAfraid = _afraid;
+    _afraid = value == PetEmotion.fear;
+    if (_afraid && !wasAfraid && _profile.retreatsToCorner) {
+      _idlePosture = DogPosture.crouch;
+      _idlePostureLeft = 30;
+      _action = DogAction.none;
+      _actionTime = 0;
+    }
+    // The settled mood moves through inertia rather than snapping: a pet that
+    // was frightened a moment ago still carries it in the face while it
+    // recovers, and one that has just become happy arrives there gradually.
+    // Fear is the exception, and MoodInertia handles it: dread arrives almost
+    // instantly and leaves slowly.
+    _moodInertia.want(value);
+    // The nasty ones get remembered. Not so the pet holds a grudge - the
+    // residue shifts tomorrow's face, it never draws one of its own - but so a
+    // bad evening is still faintly visible in the morning.
+    //
+    // Recorded once per *arrival*, not once per frame. `feel()` is called sixty
+    // times a second by the simulation loop, and `remember()` adds weight each
+    // call, so an unguarded call here saturated the memory within two frames
+    // and every pet in the app would have woken up permanently haunted. The
+    // memory is a record of events; an emotion that persists is not an event.
+    if (value != _lastFelt) {
+      _lastFelt = value;
+      _memory.remember(value);
+    }
+  }
+
+  /// The last emotion handed to `feel`, so a steady mood is not re-recorded
+  /// every frame. Distinct from the drawn emotion, which lags through inertia.
+  PetEmotion _lastFelt = PetEmotion.calm;
 
   /// No fidgeting on its own (breathing together, calm corner).
   bool quiet = false;
@@ -427,6 +711,48 @@ class DogBrain {
         _idlePosture = DogPosture.sit;
         _idlePostureLeft = _actionLength + 1;
         flash(PetEmotion.calm, seconds: 2);
+      case DogAction.runToGreet:
+        // The greeting is a bark and a wag, not a posture: the dog stays on
+        // its feet because the whole point is that it is moving.
+        _cues.add(DogCue.bark);
+        flash(PetEmotion.joy, seconds: 3);
+      case DogAction.dig:
+        // Digging is silent work until the soil starts moving.
+        _idlePosture = DogPosture.crouch;
+        _idlePostureLeft = _actionLength;
+        flash(PetEmotion.joy, seconds: 2);
+      case DogAction.carry:
+        // Proud, and the tail says so.
+        flash(PetEmotion.joy, seconds: 2.5);
+      case DogAction.turnBeforeSleep:
+        // Nothing to hear: it is a private ritual.
+        flash(PetEmotion.calm, seconds: 1.5);      case DogAction.alarmBark:
+        _cues.add(DogCue.bark);
+        // The hop backwards: away from whatever it was.
+        _lift.impulse(-90);
+        _earNear.impulse(16);
+        _earFar.impulse(13);
+        flash(PetEmotion.surprise, seconds: 1.2);
+      case DogAction.leanOn:
+        flash(PetEmotion.calm, seconds: 2.5);
+      case DogAction.periscope:
+        // Silent and still: a rabbit standing up is listening, not announcing.
+        _idlePosture = DogPosture.stand;
+        _idlePostureLeft = _actionLength;
+        flash(PetEmotion.calm, seconds: 1.5);
+      case DogAction.washEar:
+        _idlePosture = DogPosture.sit;
+        _idlePostureLeft = _actionLength;
+      case DogAction.gnaw:
+        _idlePosture = DogPosture.sit;
+        _idlePostureLeft = _actionLength;
+      case DogAction.flop:
+        // The whole point is that it is sudden and complete: no transition.
+        _idlePosture = DogPosture.lie;
+        _idlePostureLeft = 25;
+        _squash.impulse(1.2);
+        _cues.add(DogCue.thud);
+        flash(PetEmotion.calm, seconds: 3);
       default:
         break;
     }
@@ -440,6 +766,12 @@ class DogBrain {
         // A warning nip outranks the idle repertoire: it is the answer to
         // something the person just did, not a habit.
         DogAction.loveBite || DogAction.stalk || DogAction.greet => 2,
+        // A dog answering a noise, or greeting someone who just arrived,
+        // outranks anything it was idly doing.
+        DogAction.alarmBark || DogAction.runToGreet => 2,
+        // A freeze outranks everything: an animal that has decided not to be
+        // seen moving does not finish what it was doing first.
+        DogAction.flop => 2,
         _ => 1,
       };
 
@@ -466,6 +798,16 @@ class DogBrain {
         DogAction.watchSomething => 4.5,
         DogAction.boxSit => 5.0,
         DogAction.circleSit => 5.0,
+        DogAction.runToGreet => 1.6,
+        DogAction.dig => 3.0,
+        DogAction.carry => 6.0,
+        DogAction.turnBeforeSleep => 5.2,
+        DogAction.alarmBark => 0.8,
+        DogAction.leanOn => 5.5,
+        DogAction.periscope => 2.8,
+        DogAction.washEar => 2.2,
+        DogAction.gnaw => 4.5,
+        DogAction.flop => 1.4,
         DogAction.none => 0,
       };
 
@@ -540,6 +882,17 @@ class DogBrain {
 
   void strokeEnd() {
     _stroking = false;
+    // A hand that has just left is the one moment a slow blink is *offered* by
+    // the animal rather than merely possible. It is the domestic signal for
+    // "I trust you and I am not going to watch you": a dog or cat that has
+    // enjoyed being touched blinks slowly at the hand as it withdraws. The
+    // brain offers here rather than the screen, because the screen does not
+    // know whether the pet actually enjoyed it - `offerSlowBlink` checks.
+    //
+    // Not after `_hadEnough`: an animal that has just asked to be left alone
+    // and then blinks fondly at the departing hand is sending two opposite
+    // signals in the same second, which is the one thing this signal is for.
+    if (_bliss > 0.4 && !_hadEnough) offerSlowBlink();
     _touchFor = 0;
     _hadEnough = false;
   }
@@ -634,6 +987,25 @@ class DogBrain {
     _bed.target = _posture == DogPosture.sleep ? 1 : 0;
     _bed.step(dt);
     _flashLeft = math.max(0, _flashLeft - dt);
+    _moodInertia.step(dt);
+    // Residue fades on simulated time, all the time, not only when the app is
+    // away. Without this the memory was write-only: a pet that lived through a
+    // fright stayed quietly haunted for the life of the process.
+    _memory.decay(dt / 3600);
+    _tell.step(dt);
+    _slowBlink.step(dt);
+    // A slow blink is offered on its own schedule, not on the player's, and
+    // only by species that use it. It is checked here so every caller of
+    // `step` gets the behaviour without having to remember it.
+    if (_profile.slowBlinks &&
+        !_slowBlink.active &&
+        _posture != DogPosture.sleep &&
+        _behavior == BehaviorType.idle &&
+        _moodInertia.target != PetEmotion.fear &&
+        _moodInertia.target != PetEmotion.anger &&
+        _blinkRng.nextDouble() < dt * 0.06) {
+      _slowBlink.offer();
+    }
     if (_binky > 0) _binky = math.max(0, _binky - dt);
     if (_dizzy > 0) {
       _dizzy = math.max(0, _dizzy - dt);
@@ -648,6 +1020,13 @@ class DogBrain {
       }
     }
     _bliss = math.max(0, _bliss - dt * (_stroking ? 0.2 : 0.8));
+    // The sniff bout runs on the brain's own clock, not on the idle tick: a
+    // dog reading a new room keeps reading it even while it is walking.
+    if (_sniffBoutLeft > 0) _sniffBoutLeft = math.max(0, _sniffBoutLeft - dt);
+    // So does a freeze. While it lasts the animal does nothing at all, which
+    // is the behaviour - not an animation of stillness on top of the usual
+    // fidgeting.
+    if (_freezeLeft > 0) _freezeLeft = math.max(0, _freezeLeft - dt);
     _updatePatience(dt);
     _lookHold = math.max(0, _lookHold - dt);
     if (_lookHold == 0) _lookTarget = null;
@@ -663,6 +1042,12 @@ class DogBrain {
     _choosePosture(dt);
     _updateGait(dt, speed, depthSpeed);
     _updateSounds(dt, speed);
+    // Drool hangs off the jaw while the dog is wound up, whatever it is doing
+    // - running, greeting, waiting for food. It is an autonomic response, not
+    // an action, so it must not live inside one.
+    if (drooling && _cycleCrossed(dt, 1.9)) {
+      particles.drool(skeleton.headCenter + const Offset(10, 16));
+    }
     _skeleton = _solve(dt);
   }
 
@@ -737,11 +1122,17 @@ class DogBrain {
     // The animal's *own* fidgets must not reset this, exactly as they must not
     // reset boredom: a cat that grooms itself is still safe, and a purr that
     // restarted every eleven seconds would never happen at all.
+    // The safety clock reads the *settled* mood rather than the drawn one.
+    // Fear now arrives through an inertia window, and during that window the
+    // face is still showing the old mood - but the animal is already afraid,
+    // and a purr that started because the face had not caught up yet would be
+    // the exact failure this whole signal exists to avoid.
+    final settled = _moodInertia.target;
     final undisturbed = !_stroking &&
         !_pickedUp &&
         _behavior == BehaviorType.idle &&
-        emotion != PetEmotion.fear &&
-        emotion != PetEmotion.surprise;
+        settled != PetEmotion.fear &&
+        settled != PetEmotion.surprise;
     _settledFor = undisturbed ? _settledFor + dt : 0;
 
     final purrAfter = _profile.purrAfterSettling.inMilliseconds / 1000.0;
@@ -756,6 +1147,11 @@ class DogBrain {
   }
 
   void _advanceAction(double dt) {
+    // A frozen animal does not act. It is the one state in which the whole
+    // repertoire is suspended, so it has to be checked before anything else -
+    // including before the idle clock, which would otherwise start a fidget
+    // in the middle of the freeze.
+    if (_freezeLeft > 0) return;
     if (_action != DogAction.none) {
       _actionTime += dt;
       if (_action == DogAction.eat && _cycleCrossed(dt, 2.6)) {
@@ -767,6 +1163,21 @@ class DogBrain {
       }
       if (_action == DogAction.shake && _rng.nextDouble() < 0.5) {
         particles.droplets(skeleton.shoulder + const Offset(-20, -10), count: 1);
+      }
+      if (_action == DogAction.dig && _cycleCrossed(dt, 5.0)) {
+        // Soil comes out from under the chest, thrown behind the animal.
+        particles.dust(
+          skeleton.shoulder + const Offset(-6, -2),
+          count: 2,
+          back: -_facing,
+        );
+      }
+      if (_action == DogAction.carry && _cycleCrossed(dt, 4.0)) {
+        _cues.add(DogCue.happy);
+      }
+      if (_action == DogAction.gnaw && _cycleCrossed(dt, 3.2)) {
+        // Small pale flecks: chewed card, not soil.
+        particles.crumbs(skeleton.headCenter + const Offset(12, 12), count: 1);
       }
       if (_actionTime >= _actionLength) {
         final finished = _action;
@@ -790,6 +1201,14 @@ class DogBrain {
     }
     _nextIdleAction -= dt;
     if (_nextIdleAction > 0) return;
+    // A dog that has just arrived somewhere sniffs before it does anything
+    // else. The bout is not decoration: it is why a dog sent to a new place is
+    // not immediately distractible, so it holds the repertoire back.
+    if (_sniffBoutLeft > 0) {
+      if (_action == DogAction.none) perform(DogAction.sniff, seconds: 1.2);
+      _nextIdleAction = 0.1;
+      return;
+    }
     // Character shows in the little things: how often it fidgets, how often
     // it settles down, and what it does when it is bored. The species decides
     // which actions exist at all; the personality decides how much it reaches
@@ -804,16 +1223,41 @@ class DogBrain {
     // the settle roll, or the animal would often lie down instead of noticing.
     if (_petWantsGreeting) {
       _petWantsGreeting = false;
+      // The tell: a pet that was sad, frightened or lonely before you came
+      // back does not stop being any of those things because you walked in.
+      // It greets you *anyway* - and for four tenths of a second, before the
+      // greeting lands, the real feeling shows. That is the whole point of the
+      // mask: the animal is not lying, it is being glad to see you on top of
+      // being unhappy, and the small face is the honest half.
+      final trueState = _moodInertia.target;
+      if (trueState == PetEmotion.sadness ||
+          trueState == PetEmotion.fear ||
+          trueState == PetEmotion.boredom ||
+          trueState == PetEmotion.sleepy) {
+        _tell.note(trueState);
+      }
       switch (kind) {
         case PetKind.cat:
           perform(DogAction.greet);
         case PetKind.dog:
-          perform(DogAction.wiggle);
-          _cues.add(DogCue.bark);
-          flash(PetEmotion.joy, seconds: 2.5);
+          // A dog does not wag from where it stands: it comes to you. The
+          // action is the whole body, and the run is the engine's job - the
+          // brain only has to mean it.
+          perform(DogAction.runToGreet);
         case PetKind.bunny:
           binky();
       }
+      return;
+    }
+    // Leaning is not a fidget: it is what a dog does when a person is within
+    // reach and it has decided that person is safe. Offered before the settle
+    // roll, because a dog that leans has already chosen to stay put.
+    if (_profile.leansOnPeople &&
+        _personNearby &&
+        _action == DogAction.none &&
+        _idlePosture == null &&
+        _rng.nextDouble() < 0.5) {
+      perform(DogAction.leanOn);
       return;
     }
     if (_idlePosture == null && _rng.nextDouble() < plan.settleChance) {
@@ -892,6 +1336,31 @@ class DogBrain {
           (_idlePosture == DogPosture.bow && _idlePostureLeft > 0);
       if (_idlePostureLeft <= 0 || !keep) _idlePosture = null;
     }
+    // Three turns before lying down. The turns are not a flourish to add after
+    // the fact: they happen *instead of* the lying down, so the animal must not
+    // reach the sleeping posture until they are spent. Doing it the other way
+    // round - lie down, then turn - would be a dog doing its own ritual
+    // backwards, which is exactly the kind of detail that reads as wrong
+    // without anyone being able to say why.
+    if (_behavior == BehaviorType.sleeping &&
+        _profile.circlesBeforeSleep &&
+        !_turnedBeforeSleep) {
+      if (_action == DogAction.turnBeforeSleep) {
+        // Mid-ritual: still on its feet, and it stays there until the action
+        // finishes. One action, three sways - not three actions, which would
+        // mean three separate decisions to turn.
+        _applyPosture(DogPosture.stand, dt);
+        return;
+      }
+      _turnedBeforeSleep = true;
+      perform(DogAction.turnBeforeSleep);
+      _applyPosture(DogPosture.stand, dt);
+      return;
+    }
+    if (_behavior != BehaviorType.sleeping) {
+      // Up again: the next sleep owes its ritual afresh.
+      _turnedBeforeSleep = false;
+    }
     final posture = _pickedUp
         ? DogPosture.dangle
         : switch (_behavior) {
@@ -905,6 +1374,10 @@ class DogBrain {
                     ? DogPosture.lie
                     : (_idlePosture ?? DogPosture.stand),
           };
+    _applyPosture(posture, dt);
+  }
+
+  void _applyPosture(DogPosture posture, double dt) {
     if (posture != _posture) {
       if (posture == DogPosture.sleep) _cues.add(DogCue.snoreOn);
       if (_posture == DogPosture.sleep) _cues.add(DogCue.snoreOff);
@@ -963,7 +1436,30 @@ class DogBrain {
 
   DogSkeleton _solve(double dt) {
     final mood = emotion;
-    final face = mood.face;
+    // The residue of a bad day shifts the face without changing the mood. It
+    // only moves *negative* channels toward the worse version - a pet that had
+    // a bad night does not smile less, it smiles the same behind ears that are
+    // a little lower. That asymmetry is what makes it read as a memory rather
+    // than a mood.
+    final residue = _memory.total;
+    final residueEmotion = _memory.dominant;
+    var face = mood.face;
+    if (residue > 0.02 && residueEmotion != null && mood != residueEmotion) {
+      final bad = residueEmotion.face;
+      face = PetFace(
+        brow: face.brow + (bad.brow - face.brow) * residue * 0.4,
+        mouthCurve:
+            face.mouthCurve + (bad.mouthCurve - face.mouthCurve) * residue * 0.25,
+        mouthOpen: face.mouthOpen,
+        eyeWide: face.eyeWide + (bad.eyeWide - face.eyeWide) * residue * 0.3,
+        tremble: math.max(face.tremble, bad.tremble * residue * 0.5),
+        earAngle: face.earAngle + (bad.earAngle - face.earAngle) * residue * 0.5,
+        earSpread:
+            face.earSpread + (bad.earSpread - face.earSpread) * residue * 0.4,
+        pupil: face.pupil,
+        whisker: face.whisker + (bad.whisker - face.whisker) * residue * 0.3,
+      );
+    }
     final carriage = mood.carriage;
     final gaitAmp = _gaitAmount.value;
     final g = _gait;
@@ -1042,8 +1538,18 @@ class DogBrain {
     final spin = _action == DogAction.chaseTail
         ? math.sin(_actionTime * 7) * 0.5 * envelope
         : 0.0;
+    // Turning before sleep: three slow sways on the spot, in one action. Not a
+    // chase-tail spin - that is fast, playful and front-heavy. This is slow,
+    // the body is already heavy, and it happens exactly three times.
+    final turnBefore = act(DogAction.turnBeforeSleep) *
+        math.sin(actionProgress * math.pi * 2 * turnsBeforeLying);
 
-    _lean.target = carriage.lean + (_bliss > 0 ? 0.08 : 0);
+    _lean.target = carriage.lean +
+        (_bliss > 0 ? 0.08 : 0) +
+        // Leaning: the body's weight goes onto the person, which tips the
+        // whole animal and drops the shoulder. Drawn as a sustained tilt, not
+        // a nudge, because a lean is held.
+        (act(DogAction.leanOn) * 0.16);
     _lean.step(dt);
 
     final squashAmt = _squash.value.clamp(0.0, 0.3);
@@ -1052,8 +1558,19 @@ class DogBrain {
         crouch * 13 - pitch * tuck * 4;
     final shoulderH = _p(1) - drop * 0.7 - squashAmt * 16 + bob * 0.8 +
         gallopFlex * 3 - crouch * 8 + pitch * tuck * 7;
-    final hip = Offset(_p(2) - gallopFlex * 4, -hipH + lift);
-    final shoulder = Offset(_p(3) + gallopFlex * 4, -shoulderH + lift);
+    // The periscope stands the animal up: the hips rise and the shoulders rise
+    // further, so the spine goes near-vertical instead of the head simply
+    // being drawn higher. Lifting only the head would look like a stretching
+    // dog, which is a different animal.
+    final periscopeUp = act(DogAction.periscope);
+    final hip = Offset(
+      _p(2) - gallopFlex * 4 - periscopeUp * 4,
+      -hipH - periscopeUp * 10 + lift,
+    );
+    final shoulder = Offset(
+      _p(3) + gallopFlex * 4 + periscopeUp * 2,
+      -shoulderH - periscopeUp * 30 + lift,
+    );
     final arch = _p(4) + act(DogAction.stretch) * _profile.stretchArch + gallopFlex * 0.25;
 
     // --- Head --------------------------------------------------------------
@@ -1081,6 +1598,17 @@ class DogBrain {
       headX += 10 * k;
       if (_action == DogAction.eat) headPitch += math.sin(_time * 14) * 0.06 * k;
       if (_action == DogAction.sniff) headX += math.sin(_time * 18) * 1.5 * k;
+    }
+    // A need lifts and turns the head before it ever reaches the mouth. This
+    // is the difference between a hungry animal and a bored one: both have the
+    // same slack face, but only the hungry one is scanning the room.
+    if (!_needTell.isNeutral) {
+      headPitch -= _needTell.headLift * 0.22;
+      // Head height is measured as a *drop* from the shoulder line, so lifting
+      // it means a larger number here, not a smaller one. Getting this sign
+      // wrong made a hungry animal look at the floor, which is the exact
+      // opposite of searching.
+      headH += _needTell.headLift * 9;
     }
     final tilt = act(DogAction.headTilt) * 0.35 +
         (look != null ? 0.0 : _drift.at(_time * 0.3) * 0.04);
@@ -1188,6 +1716,60 @@ class DogBrain {
         // Hind feet drive and stay behind: a cat lands on its front half.
         paw += Offset(-16 * (1 - u), 0);
       }
+
+      // Digging: the front paws rake alternately, and the near and far paw are
+      // deliberately half a beat apart. In phase they paddle; out of phase they
+      // dig, which is the difference between a dog and a swimming dog.
+      if (_action == DogAction.dig && isFront) {
+        final beat = math.sin(_actionTime * 7.5 + (far ? math.pi : 0));
+        paw += Offset(
+          beat * 9 * envelope,
+          -math.max(0.0, beat) * 12 * envelope,
+        );
+      }
+
+      // Carrying: the head is up and the body is proud, but the paws are
+      // ordinary. Nothing to do here - the prop does the work.
+      if (_action == DogAction.turnBeforeSleep && !isFront) {
+        // The hind feet step round; drawn as a small sideways shift so the
+        // feet do not skate while the body sways above them.
+        final u = actionProgress;
+        paw += Offset(
+          math.sin(u * math.pi * 2 * turnsBeforeLying) * 5,
+          0,
+        );
+      }
+
+      // The periscope: both front paws come off the floor and tuck to the
+      // chest while the animal stands up on its hind legs. The rear legs do
+      // the work, so only the front pair moves here.
+      if (_action == DogAction.periscope && isFront) {
+        paw = Offset.lerp(
+          paw,
+          Offset(socket.dx + 4, socket.dy + 16),
+          envelope,
+        )!;
+      }
+
+      // Washing an ear: one hind foot comes up past the head. The *hind* foot,
+      // which is what makes it a rabbit rather than a cat wiping with a paw.
+      if (_action == DogAction.washEar && !isFront && !far) {
+        final reach = envelope * (0.55 + 0.45 * math.sin(_actionTime * 6));
+        paw = Offset.lerp(
+          paw,
+          Offset(socket.dx + 6, socket.dy - 46),
+          reach.clamp(0.0, 1.0),
+        )!;
+      }
+
+      // Gnawing: the front paws hold the thing still while the jaw works.
+      if (_action == DogAction.gnaw && isFront) {
+        paw = Offset.lerp(
+          paw,
+          Offset(socket.dx + 10, socket.dy + 6),
+          envelope * 0.7,
+        )!;
+      }
       if (_pickedUp) {
         final swing = math.sin(_time * 5 + i) * 4;
         paw = socket + Offset(2 + swing, isFront ? 50 : 46);
@@ -1288,7 +1870,13 @@ class DogBrain {
     }
 
     // --- Ears ----------------------------------------------------------------
+    // The ear angle now has two authors and they must not disagree: the face
+    // says what the animal feels (a flattened ear in fear), and the carriage
+    // says what its body is doing about it. The face wins where the two
+    // conflict, because a frightened animal's ears do not gradually drift back
+    // over two seconds - they go.
     final earTarget = _p(12) +
+        face.earAngle * 0.6 +
         carriage.ear +
         (_pickedUp ? 0.4 : 0) +
         (look != null ? -0.2 : 0);
@@ -1311,6 +1899,12 @@ class DogBrain {
     final yawnAmt = act(DogAction.yawn);
     final baseEyes = _p(13);
     var eyeOpen = baseEyes * _blink.opennessAt(_time) * (1 - yawnAmt * 0.9);
+    // A slow blink closes the eyes deliberately, on top of the automatic one.
+    // It is a separate multiplier rather than a longer blink, because the
+    // signal is the *speed*, not the closure.
+    if (_slowBlink.active) {
+      eyeOpen *= 1 - _slowBlink.closure * 0.95;
+    }
     if (_posture == DogPosture.sleep) eyeOpen = 0;
     final happy = (_bliss / 1.2).clamp(0.0, 1.0) *
         (_posture == DogPosture.sleep ? 0 : 1);
@@ -1345,18 +1939,29 @@ class DogBrain {
       mouthOpen = math.max(mouthOpen, envelope * 0.5);
     }
 
-    final gaze = look == null
+    var gaze = look == null
         ? Offset(_drift.at(_time * 0.5 + 9) * 0.25, 0)
         : Offset(
             ((look.dx - headCenter.dx) * _facing / 90).clamp(-1.0, 1.0),
             ((look.dy - headCenter.dy) / 90).clamp(-1.0, 1.0),
           );
-
+    // A hungry animal looks up and around for food wherever its eyes were
+    // already going. Drawn as a bias on the gaze rather than a new head
+    // movement, because the head is busy living its life - this is the eyes
+    // doing something else at the same time.
+    if (!_needTell.isNeutral) {
+      gaze += Offset(0, (_needTell.gazeBiasY / 90).clamp(-1.0, 1.0));
+      gaze = Offset(
+        gaze.dx.clamp(-1.0, 1.0),
+        gaze.dy.clamp(-1.0, 1.0),
+      );
+    }
     final prop = switch (_action) {
       DogAction.eat => DogProp.foodBowl,
       DogAction.drink => DogProp.waterBowl,
       DogAction.boxSit => DogProp.box,
       DogAction.circleSit => DogProp.circle,
+      DogAction.carry => DogProp.toy,
       _ => DogProp.none,
     };
 
@@ -1389,6 +1994,12 @@ class DogBrain {
       squash: squashAmt,
       bodyRoll: shake +
           spin * 0.15 +
+          // Turning before sleep. The rig has no yaw, so a true revolve is not
+          // available; what it can do is a slow pivot-sway on the hind feet
+          // with the front paws stepping round, which is what the leg pass
+          // above adds. Slow and heavy, never the fast front-heavy spin of a
+          // dog chasing its own tail.
+          turnBefore * 0.18 +
           (_pickedUp ? math.sin(_time * 3) * 0.05 : 0) +
           // Dizzy: a slow circling wobble; dancing: a bob to the beat.
           (_dizzy > 0 ? math.sin(_time * 7) * 0.14 * math.min(1.0, _dizzy) : 0) +
@@ -1403,11 +2014,15 @@ class DogBrain {
       twitch: switch (kind) {
         PetKind.bunny => _posture == DogPosture.sleep
             ? 0.0
-            : (math.sin(_time * (_action == DogAction.sniff ? 34 : 22)) * 0.5 + 0.5),
+            : (math.sin(_time * math.pi * 2 * noseTwitchHz) * 0.5 + 0.5),
         _ => _action == DogAction.sniff ? (math.sin(_time * 30) * 0.5 + 0.5) : 0.0,
       },
       bed: _bed.value.clamp(0.0, 1.3),
       time: _time,
+      earSpread: face.earSpread,
+      pupil: face.pupil,
+      whisker: face.whisker,
+      tell: _tell.strength,
     );
   }
 }

@@ -189,8 +189,17 @@ extension _CatParts on DogPainter {
     canvas.translate(s.headCenter.dx, s.headCenter.dy);
     canvas.rotate(s.headPitch);
 
-    _catEar(canvas, Offset(_lerp(r * 0.35, r * 0.62, t), -r * 0.6),
-        _lerp(0.25, 0.3, t) + s.earFar, r, far: true);
+    // The ears part as well as rotate. `earSpread` moves each root outward
+    // along the skull, which is what a frightened cat does that a merely
+    // angry one does not: anger pins them back against the head, fear flattens
+    // them *and* separates them, giving the wide flat silhouette.
+    final catSpread = s.earSpread.clamp(-1.0, 1.0) * r * 0.18;
+    // The tell, in cat: one ear twitches a few degrees out of agreement with
+    // the other. A cat's face is famously unreadable because the ears are the
+    // only part that cannot lie, and even they are usually symmetrical.
+    final catTell = s.tell * 0.22;
+    _catEar(canvas, Offset(_lerp(r * 0.35, r * 0.62, t) - catSpread, -r * 0.6),
+        _lerp(0.25, 0.3, t) + s.earFar - catTell * 0.4, r, far: true);
 
     final skull = Rect.fromCenter(center: Offset.zero, width: r * 2.0, height: r * 1.8);
     _f.color = coat.fur;
@@ -268,16 +277,24 @@ extension _CatParts on DogPainter {
     }
 
     // Whiskers.
+    //
+    // `s.whisker` fans them forward (+) or droops them (-). A cat's whiskers
+    // are held forward when it is interested and pulled back flat against the
+    // muzzle when it is afraid; that is a different motion from the ear, which
+    // is why it needs its own channel rather than another ear offset.
+    final wFan = s.whisker.clamp(-1.0, 1.0);
     _s
       ..color = coat.outline.withValues(alpha: 0.55)
       ..strokeWidth = 1.0;
     for (var i = -1; i <= 1; i++) {
       final y = muzzleC.dy + i * r * 0.1;
+      final spread = i * r * (0.18 + wFan * 0.12);
+      final reach = r * (0.95 * (1 + wFan * 0.18));
       final start = Offset(muzzleC.dx + r * 0.05, y);
-      canvas.drawLine(start, start + Offset(r * 0.95, i * r * 0.18 - r * 0.04), _s);
+      canvas.drawLine(start, start + Offset(reach, spread - r * 0.04), _s);
       if (t > 0.3) {
         final ls = Offset(muzzleC.dx - r * 0.05, y);
-        canvas.drawLine(ls, ls + Offset(-r * 0.95, i * r * 0.18 - r * 0.04), _s);
+        canvas.drawLine(ls, ls + Offset(-reach, spread - r * 0.04), _s);
       }
     }
 
@@ -293,8 +310,8 @@ extension _CatParts on DogPainter {
       canvas.drawOval(Rect.fromCenter(center: nearEye + Offset(0, eyeR * 1.7), width: r * 0.4, height: r * 0.2), _f);
     }
 
-    _catEar(canvas, Offset(_lerp(-r * 0.35, -r * 0.62, t), -r * 0.58),
-        _lerp(-0.25, -0.3, t) + s.earNear, r, far: false);
+    _catEar(canvas, Offset(_lerp(-r * 0.35, -r * 0.62, t) + catSpread, -r * 0.58),
+        _lerp(-0.25, -0.3, t) + s.earNear + catTell, r, far: false);
 
     _drawGlasses(canvas, nearEye, farEye, eyeR, t);
     _drawHat(canvas, r, t);
@@ -333,10 +350,18 @@ extension _CatParts on DogPainter {
       ..strokeWidth = 1.6;
     canvas.drawPath(almond, _s);
     // The pupil widens when excited or scared, a slit when calm.
-    final pupilW = r * (0.18 + (s.eyeWide.clamp(0.0, 1.0)) * 0.5);
+    //
+    // Driven by `s.pupil`, not `s.eyeWide`. The eyelid and the aperture are
+    // different muscles: a cat can stare wide-eyed through a slit, and that
+    // combination is exactly what it does while deciding whether to bolt. The
+    // old line tied them together, so every wide eye was an open pupil and the
+    // fright silhouette was impossible to draw.
+    final dil = s.pupil.clamp(-1.0, 1.0);
+    final pupilW = r * (0.18 + (dil * 0.5 + 0.5) * 0.62);
     final pupil = c + Offset(s.gazeX * r * 0.3, s.gazeY * r * 0.15);
     _f.color = coat.eye;
-    canvas.drawOval(Rect.fromCenter(center: pupil, width: pupilW, height: h * 1.6), _f);
+    canvas.drawOval(
+        Rect.fromCenter(center: pupil, width: pupilW, height: h * 1.6), _f);
     _f.color = const Color(0xFFFFFFFF);
     canvas.drawCircle(pupil + Offset(-r * 0.25, -h * 0.4), r * 0.18, _f);
   }
