@@ -290,6 +290,37 @@ effect:
 `test/motion_wave4_test.dart`. Fourteen of the 32 items across Waves 1 and 4 were
 false. The plan is read as a direction; the code is read as the truth.
 
+**Wave 5 — fur, light and detail.** Different from Waves 1 and 4: only **three of
+the twelve** were already built (`GR-05` tail segments, `GR-06` paw pads,
+`GR-18` catchlights). The other nine were real.
+
+- **`GR-12` age is a second clock, not a second use of growth.** Growth stops at
+  adulthood — a four-year-old dog is the same size as a two-year-old one — but
+  life does not. Wiring age to growth would have made every adult pet young
+  forever and no pet would ever grey. The muzzle greys and the coat desaturates
+  on a squared curve that starts at a third of a life, so middle age is only
+  lightly touched.
+- **`GR-16` line weight by depth.** A line the same weight on the far leg as the
+  near one flattens the animal into a diagram. Thinning it where the form
+  recedes does more for depth than any amount of shading.
+- **`GR-17` the fringe is per coat, not per species.** A long coat *breaks* the
+  silhouette rather than softening it, and a fringe on a short coat reads as
+  dirt — so the flag lives on the coat.
+- **`GR-18` tapetum.** Green in a cat, red in a rabbit, blue-white in a dog, and
+  only when the pupil is wide: it is light returning the way it came, which is
+  why it cannot show through a slit.
+- **`GR-10`/`GR-11`** four "where the white is" marks, offered to all three
+  species because they name shared anatomy. A sock *replaces* the paw colour
+  rather than tinting it — a translucent sock picks up the coat and reads as
+  dirty feet.
+- `GR-08` eye rings, `GR-14` specular, `GR-15` occlusion, `GR-09` tortoiseshell
+  and tuxedo for cats, agouti and chinchilla for rabbits.
+
+**27 new tests** in `test/fur_wave5_test.dart`. Four of them are reachability
+tests added *with* the work rather than after it: they read `home_screen.dart`
+and `dog_stage.dart` as text and fail if `age` or `night` never reaches the
+painter. That is the Wave 4 lesson applied before the fact.
+
 **Then the tests went green and the work was still not done.** Four of the new
 methods — `zoomies`, `flickTail`, `wonderAboutSomething`, `glanceAtSomething` —
 were reachable from a test and from **nowhere in the app**. Forty-one passing

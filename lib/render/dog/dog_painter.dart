@@ -129,26 +129,31 @@ class DogPainter extends CustomPainter {
   /// A single wash over the whole animal rather than per-part recolouring: the
   /// eye reads "old" from the overall dullness first and the grey muzzle
   /// second, and doing it per part would need every draw call to know the age.
+  ///
+  /// **Reads `look.coat`, not `coat`.** `coat` is this method's own result, so
+  /// reaching for it here is direct infinite recursion — which is exactly what
+  /// happened: every static assertion passed and the first real paint call
+  /// overflowed the stack.
   DogCoat get _agedCoat {
+    final natural = look.coat;
     final g = _greyness * 0.34;
-    if (g <= 0.001) return coat;
-    Color mix(Color c) =>
-        Color.lerp(c, const Color(0xFF9A9A9A), g)!;
+    if (g <= 0.001) return natural;
+    Color mix(Color c) => Color.lerp(c, const Color(0xFF9A9A9A), g)!;
     return DogCoat(
-      fur: mix(coat.fur),
-      furShade: mix(coat.furShade),
-      furFar: mix(coat.furFar),
-      cream: mix(coat.cream),
-      creamShade: mix(coat.creamShade),
-      outline: coat.outline,
-      nose: coat.nose,
-      eye: coat.eye,
-      iris: coat.iris,
-      tongue: coat.tongue,
-      mouth: coat.mouth,
-      blush: coat.blush,
-      collar: coat.collar,
-      tag: coat.tag,
+      fur: mix(natural.fur),
+      furShade: mix(natural.furShade),
+      furFar: mix(natural.furFar),
+      cream: mix(natural.cream),
+      creamShade: mix(natural.creamShade),
+      outline: natural.outline,
+      nose: natural.nose,
+      eye: natural.eye,
+      iris: natural.iris,
+      tongue: natural.tongue,
+      mouth: natural.mouth,
+      blush: natural.blush,
+      collar: natural.collar,
+      tag: natural.tag,
     );
   }
 

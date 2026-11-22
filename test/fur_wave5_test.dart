@@ -1,7 +1,10 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rafiq/core/models/behavior_type.dart';
+import 'package:rafiq/render/dog/dog_brain.dart';
 import 'package:rafiq/render/dog/dog_look.dart';
 import 'package:rafiq/render/dog/dog_painter.dart';
 import 'package:rafiq/render/dog/dog_rig.dart';
@@ -277,6 +280,68 @@ void main() {
       final block = painter.substring(socks, socks + 500);
       expect(block.contains('far ?'), isTrue,
           reason: 'the far leg needs its own sock shade');
+    });
+  });
+
+  group('the painter can actually paint', () {
+    test('an old pet paints without recursing', () {
+      // The bug CI found and the static tests could not: `coat` returns the
+      // aged coat, and the aged coat was built from `coat`. Every value
+      // assertion passed; the first real paint blew the stack. Painting is the
+      // only test that can see this, so it is now one of them.
+      final brain = DogBrain(seed: 7);
+      brain.step(1 / 60, behavior: BehaviorType.idle);
+      final painter = DogPainter(
+        skeleton: brain.skeleton,
+        particles: const [],
+        age: 1.0,
+        night: true,
+      );
+      final recorder = PictureRecorder();
+      final canvas = Canvas(recorder);
+      // Must not throw, and must produce a picture.
+      painter.paint(canvas, const Size(400, 300));
+      final picture = recorder.endRecording();
+      expect(picture, isNotNull);
+      picture.dispose();
+    });
+
+    test('a young pet paints too, with the same code path', () {
+      final brain = DogBrain(seed: 7, kind: PetKind.cat);
+      brain.step(1 / 60, behavior: BehaviorType.idle);
+      final painter = DogPainter(
+        skeleton: brain.skeleton,
+        particles: const [],
+        age: 0.0,
+      );
+      final recorder = PictureRecorder();
+      painter.paint(Canvas(recorder), const Size(400, 300));
+      final picture = recorder.endRecording();
+      expect(picture, isNotNull);
+      picture.dispose();
+    });
+
+    test('a fluffy mark wears and paints', () {
+      // The fringe and the marks are the most draw-heavy additions; if any of
+      // them indexes past the tail or divides by zero it shows here.
+      final brain = DogBrain(seed: 3, kind: PetKind.bunny);
+      brain.step(1 / 60, behavior: BehaviorType.idle);
+      final painter = DogPainter(
+        skeleton: brain.skeleton,
+        particles: const [],
+        look: DogLook.build(
+          coatId: 'chinchilla',
+          marking: DogMarking.tailTip,
+          perkyEars: true,
+          kind: PetKind.bunny,
+        ),
+        age: 0.8,
+      );
+      final recorder = PictureRecorder();
+      painter.paint(Canvas(recorder), const Size(400, 300));
+      final picture = recorder.endRecording();
+      expect(picture, isNotNull);
+      picture.dispose();
     });
   });
 
