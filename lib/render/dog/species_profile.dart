@@ -348,6 +348,21 @@ extension type const SpeciesProfile.of(PetKind kind) {
         PetKind.dog => DogPosture.lie,
       };
 
+  /// Whether this species ever asks the player to play, unprompted.
+  ///
+  /// A dog does, constantly - it brings you things and stares at you until you
+  /// understand. A cat does too, but only when it has decided you are
+  /// furniture-safe, and it does it by getting underfoot rather than by
+  /// bringing anything. A rabbit is the one that does not ask: a prey animal
+  /// does not solicit attention from a large animal it cannot read. Modelling
+  /// that difference is what stops all three from behaving like a dog with a
+  /// different coat on.
+  bool get asksToPlay => switch (kind) {
+        PetKind.dog => true,
+        PetKind.cat => true,
+        PetKind.bunny => false,
+      };
+
   /// What this species does when its patience runs out.
   ///
   /// A dog sits up and keeps hoping, because hope is most of what a dog is. A

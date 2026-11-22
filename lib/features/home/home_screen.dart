@@ -731,6 +731,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       final hours = DateTime.now().difference(pet.lastInteraction).inHours;
       if (hours > 0) _brain.letTimePass(hours);
     }
+    // `BH-36`: a phone opened at one in the morning is a tired person, and the
+    // animal in the same room is tired too.
+    _brain.lateNightYawn(DateTime.now().hour);
     // You came back. A cat says so with its tail; a dog says it by wagging
     // into the middle of the room. Either way the animal noticed, which is the
     // difference between a pet and a wallpaper.
@@ -1000,23 +1003,45 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         _speech.say(l10n.senseDizzy(name, pet.gender), seconds: 3.5);
       case SenseKind.tilt:
         if (asleep || _fetch.active) return;
-        // Downhill: the dog trots to the lower side of the screen.
+        // `BH-37`: downhill is not only where the animal runs. When the phone
+        // is laid flat the screen becomes a floor with a low edge, and an
+        // animal on a slope does not sprint to the bottom - it walks there and
+        // then stops, because the bottom is where the interesting smells
+        // collect. The walk is the engine's; the stopping is a short hold
+        // rather than a permanent force, so it does not become a wall.
         _cursorWorld = Offset(
           e.value > 0 ? 0.0 : BehaviorEngine.worldWidth,
           pet.posY,
         );
         _engine.force(BehaviorType.followingCursor, const Duration(seconds: 2));
+        // Then it inspects the edge it arrived at, which is what an animal does
+        // with any new boundary.
+        _brain.arriveSomewhereNew();
       case SenseKind.dark:
         if (asleep) return;
+        // `BH-40`: the light going out is not an announcement, it is a cue.
+        // An animal in a dark room goes to the warmest lit thing it can find -
+        // here, the screen - and settles next to it rather than in the middle
+        // of the floor. Yawning is the same behaviour arriving a beat earlier.
         _brain.perform(DogAction.yawn);
+        _brain.settle(DogPosture.lie, seconds: 120);
         _speech.say(l10n.senseDark(name), seconds: 4);
       case SenseKind.light:
         if (asleep) return;
+        // `BH-41`: light in a dark room wakes an animal up, and the first thing
+        // it does is look at where the light came from.
         _brain.flash(PetEmotion.surprise, seconds: 1.2);
+        _brain.perform(DogAction.lookAround);
         _speech.say(l10n.senseLight(name), seconds: 3);
       case SenseKind.charging:
         if (asleep) return;
+        // `BH-39`: an animal does not merely notice the charger, it arranges
+        // itself around the warm thing. Three turns on the spot before lying
+        // down is the same behaviour a dog performs on a bed it means to keep,
+        // which is why this reuses that action instead of inventing a wiggle.
         _brain.react('feed');
+        _brain.perform(DogAction.turnBeforeSleep);
+        _brain.settle(DogPosture.lie, seconds: 90);
         _speech.say(l10n.senseCharging(name), seconds: 4);
       case SenseKind.batteryLow:
         if (asleep) return;
@@ -1024,7 +1049,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         _speech.say(l10n.senseBatteryLow(name, e.value.round()), seconds: 4.5);
       case SenseKind.music:
         if (asleep) return;
+        // `BH-38`: dancing is the whole body. `dance()` drives the bounce; the
+        // brain decides whether the species' own display joins in, because only
+        // it knows which action that is and whether the animal is in a state to
+        // perform it.
         _brain.dance(seconds: 600);
+        _brain.showOffToMusic();
         _speech.say(l10n.senseMusic(name), seconds: 3.5);
       case SenseKind.musicStopped:
         _brain.dance(seconds: 0);

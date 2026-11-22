@@ -311,6 +311,14 @@ class DogBrain {
   double _boredFor = 0;
   bool _boredomNoted = false;
 
+  /// True once the animal has asked to play during the current boredom
+  /// episode. Cleared when something finally happens, so it can ask again next
+  /// time, but never twice in the same stretch of nothing.
+  bool _askedToPlay = false;
+
+  /// Whether the animal has asked the player for something.
+  bool get askedToPlay => _askedToPlay;
+
   /// Licks left in the current grooming bout.
   ///
   /// A cat does not lick once and stop: it works through five or six strokes of
@@ -845,18 +853,99 @@ class DogBrain {
     }
   }
 
-  /// A double tap: the dog does its trick.
+  /// A double tap. The animal decides which of three things this one is.
+  ///
+  /// The plan asked for "three different responses", and the obvious reading -
+  /// a rotation through a list - is wrong: a pet that answers tap one with a
+  /// jump, tap two with a spin and tap three with a bow is a slot machine, and
+  /// the player learns the sequence in ten seconds and stops tapping. What
+  /// makes it feel alive is that the *state* picks: a sleepy animal wakes and
+  /// jumps, a settled one shows off, a bored one finds something to do. The
+  /// response is a readout of how it was feeling, not the next item in a queue.
   void trick() {
-    if (_posture == DogPosture.sleep) return tap(skeleton.headCenter);
+    if (_posture == DogPosture.sleep || _moodInertia.target == PetEmotion.sleepy) {
+      // Woken by the finger: the trick is that there is no trick.
+      tap(skeleton.headCenter);
+      return;
+    }
+    final settled = _moodInertia.target;
+    final bored = settled == PetEmotion.boredom ||
+        _boredFor > _profile.boredomLimit.inMilliseconds / 1000.0 * 0.6;
+    final lively = settled == PetEmotion.joy ||
+        settled == PetEmotion.proud ||
+        settled == PetEmotion.curious;
     _idlePosture = null;
-    perform(DogAction.jump);
-    particles.sparkles(skeleton.headCenter, count: 6);
-    _cues.add(DogCue.sparkle);
+    if (bored) {
+      // Something to do, since nothing was happening. The species' own idea of
+      // fun, not a generic jump: a cat gets a box, a dog digs, a rabbit
+      // binkies.
+      final busy = switch (kind) {
+        PetKind.cat => DogAction.boxSit,
+        PetKind.dog => DogAction.dig,
+        PetKind.bunny => DogAction.dig,
+      };
+      perform(busy);
+      _cues.add(DogCue.happy);
+      return;
+    }
+    if (lively) {
+      // Showing off, which is a display rather than an action: sparkles,
+      // a jump, and the sound a delighted animal makes.
+      perform(DogAction.jump);
+      particles.sparkles(skeleton.headCenter, count: 6);
+      _cues.add(DogCue.sparkle);
+      flash(PetEmotion.proud, seconds: 1.4);
+      return;
+    }
+    // Calm and not bored: a small, polite acknowledgement, because a pet that
+    // is doing nothing does not have a trick ready and pretending otherwise
+    // is the slot machine again.
+    perform(DogAction.headTilt);
+    flash(PetEmotion.curious, seconds: 1.2);
+    _cues.add(DogCue.happy);
   }
 
   void strokeStart(Offset local) {
     _stroking = true;
     lookAt(local);
+  }
+
+  /// Music started. The bounce is `dance()`; this adds the species' own way of
+  /// showing off, which is the difference between a pet that reacts to sound
+  /// and a pet that has a favourite song.
+  void showOffToMusic() {
+    if (_posture == DogPosture.sleep || _action != DogAction.none) return;
+    final show = switch (kind) {
+      // A cat kneads on whatever it is standing on. Not a dance, exactly, but
+      // it is what a cat does when a room feels right.
+      PetKind.cat => DogAction.knead,
+      // A dog wags from the hips and lets its tongue out.
+      PetKind.dog => DogAction.wiggle,
+      // A rabbit thumps. It is the only loud thing a rabbit has.
+      PetKind.bunny => DogAction.dig,
+    };
+    // Half the time: an animal that performs on every single song is a music
+    // visualiser. The other half it just bounces, which is also a real answer.
+    if (_rng.nextDouble() < 0.5) perform(show);
+  }
+
+  /// `BH-36`, the honest half of it.
+  ///
+  /// The plan asked for contagious yawning: the pet yawns because you did.
+  /// There is no camera, and a plan item that cannot be measured is a
+  /// wish. The measurable version of the same thing is that yawning is
+  /// *contagious across the day*: a person checking their phone at one in the
+  /// morning is tired, and an animal that shares a room with them yawns too.
+  /// The trigger is the hour, not the person, and that is stated plainly
+  /// rather than dressed up as empathy detection.
+  void lateNightYawn(int hour) {
+    if (hour < 22 && hour > 4) return;
+    if (_posture == DogPosture.sleep) return;
+    perform(DogAction.yawn);
+    // A yawn that is not followed by settling is just a face. At this hour the
+    // animal means it.
+    _idlePosture = DogPosture.lie;
+    _idlePostureLeft = 90;
   }
 
   /// The hand moves along the dog. Belly rubs on a lying dog make it kick.
@@ -1097,6 +1186,10 @@ class DogBrain {
     if (stimulated) {
       _boredFor = 0;
       _boredomNoted = false;
+      // Something happened, so next time nothing happens it may ask again.
+      // This is what keeps it from being a nag: the animal earns a new
+      // request by being played with, not by waiting longer.
+      _askedToPlay = false;
     } else {
       _boredFor += dt;
       final limit = _profile.boredomLimit.inMilliseconds / 1000.0;
@@ -1266,6 +1359,34 @@ class DogBrain {
           ? DogPosture.lie
           : DogPosture.sit;
       _idlePostureLeft = (8 + _rng.nextDouble() * 14) * plan.restLength;
+      return;
+    }
+    // `BH-43`: the animal asks to play. Every other route into play in this app
+    // starts with the player - a button, a thrown ball, a double tap. An animal
+    // that only ever plays when invited is a toy. The condition is deliberately
+    // narrow: it has to already be in a good mood, it has to have had nothing
+    // happen for a while, and it has to be the sort of animal that asks. Then
+    // it picks the thing it does when it wants you, which is species-specific
+    // and unmistakable - a dog brings something, a cat winds around your legs,
+    // a rabbit binkies in your direction.
+    if (_profile.asksToPlay &&
+        !_askedToPlay &&
+        _action == DogAction.none &&
+        _idlePosture == null &&
+        _boredFor > _profile.boredomLimit.inMilliseconds / 1000.0 * 0.5 &&
+        (mood == PetEmotion.content ||
+            mood == PetEmotion.calm ||
+            mood == PetEmotion.joy) &&
+        _rng.nextDouble() < 0.22) {
+      // Once per boredom episode. A pet that asked every eleven seconds is
+      // nagging, and the one thing this must not become is a notification.
+      _askedToPlay = true;
+      perform(switch (kind) {
+        PetKind.cat => DogAction.greet,
+        PetKind.dog => DogAction.carry,
+        PetKind.bunny => DogAction.periscope,
+      });
+      _cues.add(DogCue.happy);
       return;
     }
     // A rabbit thumps when frightened and binkies when it is happy, whatever
