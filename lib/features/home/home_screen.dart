@@ -165,6 +165,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   StreamSubscription<Object?>? _steps;
   StreamSubscription<SenseEvent>? _sense;
   bool _active = true;
+
+  /// Whether the last simulation tick was a play tick, so the *start* of play
+  /// can be told from the middle of it.
+  bool _wasPlaying = false;
   bool _ramadan = false;
   final FetchGame _fetch = FetchGame();
   final ValueNotifier<int> _ballTick = ValueNotifier<int>(0);
@@ -1025,6 +1029,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         _brain.makeDizzy();
         _engine.force(BehaviorType.idle, const Duration(seconds: 4));
         HapticFeedback.mediumImpact();
+        // A shake is the loudest, least explicable thing a phone can do. The
+        // animal cants its head all the way: it has no idea what just happened.
+        _brain.wonderAboutSomething();
         _speech.say(l10n.senseDizzy(name, pet.gender), seconds: 3.5);
       case SenseKind.tilt:
         if (asleep || _fetch.active) return;
@@ -1070,6 +1077,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         _speech.say(l10n.senseCharging(name), seconds: 4);
       case SenseKind.batteryLow:
         if (asleep) return;
+        // A low battery is a *known* sound: the animal has heard this phone
+        // complain before. It checks, briefly, rather than puzzling at it.
+        _brain.glanceAtSomething();
         _brain.perform(DogAction.yawn);
         _speech.say(l10n.senseBatteryLow(name, e.value.round()), seconds: 4.5);
       case SenseKind.music:
@@ -1172,6 +1182,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     // something else.
     final near = (_cursorWorld - Offset(pet.posX, pet.posY)).distance < 90;
     _brain.notePersonNearby(near);
+    // The moment play *begins* is the moment an animal with energy to spare
+    // overflows. Detected as a transition, so it fires once when the behaviour
+    // changes rather than every frame the engine keeps choosing play.
+    if (decision.type == BehaviorType.playing && _wasPlaying == false) {
+      _brain.zoomies(energy: pet.energy);
+    }
+    _wasPlaying = decision.type == BehaviorType.playing;
     ref.read(petProvider.notifier).movePet(decision, delta);
     _stepFetch(dt, pet);
   }

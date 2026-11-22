@@ -1357,7 +1357,10 @@ class DogBrain {
         if (_profile.nipsWhenOverTouched) {
           perform(DogAction.loveBite);
         } else {
-          flash(PetEmotion.calm, seconds: 1.5);
+          // A dog does not nip, but it is not silent either: the tail tip goes
+          // once, which is the smallest complaint available to an animal with
+          // no other vocabulary. Same moment, species-appropriate gesture.
+          if (!flickTail()) flash(PetEmotion.calm, seconds: 1.5);
         }
       }
       // Having had enough lasts as long as the hand does. Letting the posture

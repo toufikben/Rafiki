@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,16 @@ import 'package:rafiq/render/pet_2d/pet_emotion.dart';
 /// and effects are easy to claim. A test that only checks "zoomies started"
 /// would pass with a zoomie that looks like standing still.
 void main() {
+  /// The app's call sites, read as text. A widget test for this would need the
+  /// whole app to boot, and the thing being asserted is precisely that a call
+  /// exists somewhere - which is a fact about the source, not the runtime.
+  final homeScreenSource = File(
+    'lib/features/home/home_screen.dart',
+  ).readAsStringSync();
+  final brainSource = File(
+    'lib/render/dog/dog_brain.dart',
+  ).readAsStringSync();
+
   DogBrain idle({PetKind kind = PetKind.dog, int seed = 5, double growth = 1}) {
     final b = DogBrain(seed: seed, kind: kind, growth: growth);
     for (var i = 0; i < 20; i++) {
@@ -419,6 +430,83 @@ void main() {
       }
       expect(b.skeleton.bed, lessThan(0.1),
           reason: 'the bed tucks away when the animal gets up');
+    });
+  });
+
+  group('reachability: the app must be able to reach these', () {
+    test('the tail flick fires on the over-touch moment, not only on demand', () {
+      // Every Wave-4 API was reachable from a test and from nowhere else on
+      // the first pass: 37 green tests over four methods no user could ever
+      // trigger. This asserts the wiring instead of the method.
+      expect(const SpeciesProfile.of(PetKind.cat).nipsWhenOverTouched, isTrue);
+      expect(const SpeciesProfile.of(PetKind.dog).nipsWhenOverTouched, isFalse);
+
+      // Two dogs, same seed and same clock. One is petted past its tolerance,
+      // the other for a single frame. A dog has no nip to give, so the only
+      // gesture available at that moment is the tail-tip flick - and if the
+      // flick were unwired, the two tails would move identically.
+      final petted = idle(seed: 51);
+      final untouched = idle(seed: 51);
+      for (var i = 0; i < 60 * 20; i++) {
+        petted.strokeStart(const Offset(0, -40));
+        petted.strokeMove(const Offset(0, -40), const Offset(30, 0));
+        petted.step(1 / 60, behavior: BehaviorType.idle);
+        untouched.step(1 / 60, behavior: BehaviorType.idle);
+      }
+      // Sampled over the moment after the tolerance is crossed.
+      var biggestGap = 0.0;
+      for (var i = 0; i < 40; i++) {
+        petted.step(1 / 60, behavior: BehaviorType.idle);
+        untouched.step(1 / 60, behavior: BehaviorType.idle);
+        biggestGap = math.max(
+          biggestGap,
+          (petted.skeleton.tail.last - untouched.skeleton.tail.last).distance,
+        );
+      }
+      expect(biggestGap, greaterThan(1.5),
+          reason: 'an over-petted dog has no nip, so it must flick its tail');
+    });
+
+    test('an unknown sound and a known one reach the brain through the app', () {
+      // Both entry points must exist on the brain *and* be called from
+      // `home_screen._onSense`. The call site is asserted by reading the
+      // source, because a widget test would need the whole app to boot.
+      expect(
+        homeScreenSource.contains('_brain.wonderAboutSomething()'),
+        isTrue,
+        reason: 'a shake must make the animal puzzle, not just wobble',
+      );
+      expect(
+        homeScreenSource.contains('_brain.glanceAtSomething()'),
+        isTrue,
+        reason: 'a low battery is a known sound and gets a smaller tilt',
+      );
+    });
+
+    test('zoomies is reached from the play transition', () {
+      expect(
+        homeScreenSource.contains('_brain.zoomies('),
+        isTrue,
+        reason: 'a zoomie no user can trigger is a method, not a behaviour',
+      );
+    });
+
+    test('no new public brain method is left unreferenced by the app', () {
+      // The general form of the bug, so the next wave cannot repeat it.
+      for (final api in const [
+        'zoomies(',
+        'flickTail(',
+        'wonderAboutSomething()',
+        'glanceAtSomething()',
+      ]) {
+        expect(homeScreenSource.contains(api) || brainSource.contains(api),
+            isTrue);
+        // And at least one of them must be outside dog_brain.dart.
+        if (api != 'flickTail(') {
+          expect(homeScreenSource.contains(api), isTrue,
+              reason: '$api is defined but never called by the app');
+        }
+      }
     });
   });
 
