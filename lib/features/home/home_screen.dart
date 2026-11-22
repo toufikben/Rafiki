@@ -24,6 +24,8 @@ import '../../render/dog/dog_brain.dart';
 import '../../render/dog/dog_stage.dart';
 import '../../render/pet_2d/pet_emotion.dart';
 import '../../render/pet_2d/pet_speech_bubble.dart';
+import '../../render/pet_2d/flat_pet_layout.dart';
+import '../../render/pet_2d/ground_trail.dart';
 import '../../render/dog/dog_rig.dart';
 import '../../render/dog/dog_look.dart';
 import '../../services/ad_service.dart';
@@ -186,6 +188,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// Whether the last simulation tick was a play tick, so the *start* of play
   /// can be told from the middle of it.
   bool _wasPlaying = false;
+
+  /// What the floor remembers: prints behind the animal and the warm patch it
+  /// leaves when it sleeps. Owned by the screen because the floor paints it and
+  /// the simulation advances it, and those are two different widgets.
+  final GroundTrail _trail = GroundTrail();
+
+  /// Repaint clock for the floor.
+  ///
+  /// The trail is mutable state on one instance, so a painter cannot notice it
+  /// changed by comparing references. This notifier is bumped on the frames
+  /// where something is still fading, which is the only time the floor has to
+  /// be redrawn — a floor with no prints and no warm patch never repaints.
+  final ValueNotifier<int> _trailTick = ValueNotifier<int>(0);
+
+  /// Whether the pet was asleep on the previous tick, so lying down can be told
+  /// from lying there.
+  bool _wasAsleep = false;
   bool _ramadan = false;
   final FetchGame _fetch = FetchGame();
   final ValueNotifier<int> _ballTick = ValueNotifier<int>(0);
@@ -1149,6 +1168,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _petHitRegion.dispose();
     _speech.dispose();
     _dogAudio.dispose();
+    _trailTick.dispose();
     super.dispose();
   }
 
@@ -1208,6 +1228,58 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _wasPlaying = decision.type == BehaviorType.playing;
     ref.read(petProvider.notifier).movePet(decision, delta);
     _stepFetch(dt, pet);
+    _stepFloor(dt, pet);
+  }
+
+  /// `WD-02` / `WD-04`: advance what the floor remembers.
+  ///
+  /// The floor is fed the pet's *feet* in viewport pixels, because that is what
+  /// the floor is painted in. Deriving it here — rather than inside the painter
+  /// — keeps the two from disagreeing: the pet is drawn from [FlatPetLayout],
+  /// so its prints are laid from the same layout and cannot drift off it.
+  ///
+  /// Prints are only laid while the animal is on the ground and actually
+  /// moving; a carried pet does not print, and neither does a sleeping one.
+  void _stepFloor(double dt, PetState pet) {
+    _trail.step(dt);
+    final viewport = _viewport;
+    if (!viewport.isEmpty) {
+      final layout = FlatPetLayout(
+        viewport: viewport,
+        world: _worldNormalized(pet),
+        scale: 0.55 * (0.75 + _overallGrowthOf(pet) * 0.35),
+      );
+      final asleep = pet.asleep;
+      if (asleep && !_wasAsleep) {
+        // Lying down is a place, not a motion: one patch where the body is.
+        _trail.settleToSleep(
+          layout.feet - Offset(0, layout.bodyHeight * 0.12),
+          size: layout.bodyWidth * 0.55,
+        );
+      } else if (!asleep && _wasAsleep) {
+        _trail.wokeUp();
+      } else if (!asleep) {
+        final ground = (pet.velocityX / BehaviorEngine.worldWidth * viewport.width)
+                .abs() +
+            (pet.velocityY / BehaviorEngine.worldHeight * viewport.height).abs();
+        if (ground > 4) {
+          _trail.stepPaw(
+            layout.feet,
+            // A step is roughly a fifth of the body, so the spacing grows with
+            // the animal and with how close it is to the camera — which is
+            // exactly how the print itself should scale.
+            stride: layout.bodyWidth * 0.22,
+            facing: _brain.facing,
+          );
+        }
+      }
+      _wasAsleep = asleep;
+    }
+    // Only wake the painter while something is still visible: a floor with no
+    // prints and no warm patch is a static picture and must not cost a frame.
+    if (_trail.prints.isNotEmpty || _trail.sleepSpot != null) {
+      _trailTick.value++;
+    }
   }
 
   /// Fetch overrides where the dog is heading until the ball is back.
@@ -1673,6 +1745,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 },
                 child: _Floor(
                   highlight: candidates.isNotEmpty,
+                  trail: _trail,
+                  repaint: _trailTick,
                   ramadan: _ramadan &&
                       Localizations.localeOf(context).languageCode == 'ar',
                 ),
@@ -2088,8 +2162,18 @@ class _ActionButton extends StatelessWidget {
 }
 
 class _Floor extends StatelessWidget {
-  const _Floor({required this.highlight, this.ramadan = false});
+  const _Floor({
+    required this.highlight,
+    this.trail,
+    this.repaint,
+    this.ramadan = false,
+  });
   final bool highlight;
+  final GroundTrail? trail;
+
+  /// Ticked by the simulation while anything on the floor is still fading.
+  final Listenable? repaint;
+
   final bool ramadan;
 
   @override
@@ -2098,6 +2182,8 @@ class _Floor extends StatelessWidget {
       painter: _FloorPainter(
         highlight: highlight,
         hour: DateTime.now().hour,
+        trail: trail,
+        repaint: repaint,
         ramadan: ramadan,
       ),
     );
@@ -2106,9 +2192,23 @@ class _Floor extends StatelessWidget {
 
 /// A soft room: wall, floor and a window whose sky follows the time of day.
 class _FloorPainter extends CustomPainter {
-  _FloorPainter({required this.highlight, required this.hour, this.ramadan = false});
+  _FloorPainter({
+    required this.highlight,
+    required this.hour,
+    this.trail,
+    super.repaint,
+    this.ramadan = false,
+  });
   final bool highlight;
   final int hour;
+
+  /// The floor's memory: prints and the patch left by a sleeping body.
+  ///
+  /// Painted by the floor rather than by the pet, because it is the *floor*
+  /// that remembers. Drawing it with the animal would make the marks move with
+  /// it, which is the one thing a footprint cannot do.
+  final GroundTrail? trail;
+
   final bool ramadan;
 
   @override
@@ -2171,6 +2271,18 @@ class _FloorPainter extends CustomPainter {
       Paint()..color = const Color(0x22FFFFFF),
     );
     if (ramadan) _paintRamadan(canvas, size, win);
+    _paintTrail(canvas);
+  }
+
+  /// `WD-02` / `WD-04`: what the floor remembers.
+  ///
+  /// The drawing itself lives in [GroundTrailPainter] so it can be painted in a
+  /// test without a widget tree — the marks are pure geometry, and a painter
+  /// that only ever runs inside a build is a painter nobody can prove works.
+  void _paintTrail(Canvas canvas) {
+    final trail = this.trail;
+    if (trail == null) return;
+    GroundTrailPainter.paintOn(canvas, trail);
   }
 
   /// Ramadan decorations: a crescent in the window and a string of lanterns.
@@ -2212,7 +2324,9 @@ class _FloorPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_FloorPainter old) =>
-      old.highlight != highlight || old.hour != hour || old.ramadan != ramadan;
+      old.highlight != highlight ||
+      old.hour != hour ||
+      old.ramadan != ramadan;
 }
 
 

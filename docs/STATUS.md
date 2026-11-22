@@ -341,6 +341,57 @@ Four reachability tests were added, one of which reads `home_screen.dart` as tex
 and fails if any of these is defined but never called. That is the general form of
 the bug, so the next wave cannot repeat it.
 
+**And then CI found the bug the 27 tests could not.** The tests were green, the
+analyzer was clean, and the app crashed on its first real frame. `_agedCoat` — the
+getter `GR-12` added — read `coat`, and `coat` returns `_agedCoat`. Infinite
+recursion, `StackOverflowError`, in the two CI steps that actually paint
+(`Render dog previews` and `Test`). Nothing in the value-level suite touches a
+`Canvas`, so nothing failed. Two fixes, both permanent:
+
+- `_agedCoat` reads `look.coat` — the coat as stored, not as aged. Age is a
+  transformation *of* a coat, so it must not be able to ask for its own output.
+- Three paint tests that run a `PictureRecorder` and a real `Canvas` over the new
+  drawing: an old pet, a young pet, and a fluffy marked bunny. A painter nobody
+  paints is a painter nobody has tested.
+
+`test/fur_wave5_test.dart` is **30 tests**, not 27. The Wave 4 lesson ("a static
+value assertion passes over dead code") had a second half nobody had written down:
+**a static value assertion also passes over code that throws when it is used.**
+
+
+## Wave 6 — the world, half of it
+
+The plan lists 24 items for this wave: senses and the visible world. Nine were
+built first (`BH-36`–`BH-44`), and the world half is now started:
+
+- **`WD-02` footprints.** The floor keeps the last fourteen paw prints and fades
+  them on an eased curve — crisp for most of their eleven seconds, then gone. A
+  linear fade looks like a dissolve; dust settling over a track does not. The
+  spacing is one print per *stride*, not per frame: a print every frame is a
+  smear, and a floor that fills while the animal stands still is not a track.
+- **`WD-04` the warm patch.** Where the body last lay, drawn as an oval (a round
+  patch reads as a puddle), outliving the prints by minutes rather than seconds,
+  drifting slightly while it cools. It survives the animal getting up, because
+  the entire point is that you can tell the pet was here after it left.
+
+Both are pure state in `lib/render/pet_2d/ground_trail.dart`, with no canvas and
+no clock: `step(dt)` is fed seconds. That is what lets a test run ten minutes of
+floor in a loop.
+
+**The prints are laid where the animal is drawn.** The simulation builds the same
+`FlatPetLayout` the painter uses and takes `layout.feet` from it, so a print can
+never drift off the pet it came from. Deriving the mapping inside the painter —
+the obvious shortcut — would have decoupled them the moment the layout changed.
+
+The floor is only repainted while something is still visible. A trail with no
+prints and no patch is a static picture; ticking a frame for it would be a
+60-times-a-second no-op.
+
+**28 tests** in `test/world_wave6_ground_test.dart`, of which four paint into a
+`PictureRecorder` (the Wave 5 lesson) and six read `home_screen.dart` as text to
+prove the model is driven by the screen and drawn by the floor (the Wave 4
+lesson). Wave 6 stands at **11 of 24**: the nine sensor items and these two.
+
 
 ## What moves the number next
 

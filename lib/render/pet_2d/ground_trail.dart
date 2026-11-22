@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:flutter/painting.dart';
+
 /// The marks a pet leaves on the floor and how long they last.
 ///
 /// Two separate things live here because they answer the same question — "what
@@ -46,14 +48,18 @@ class GroundTrail {
 
   /// Lay a print if the paw has moved a full stride since the last one.
   ///
+  /// [paw] and [stride] are in whatever unit the caller paints in — this class
+  /// deliberately does not know about viewports, so it cannot guess wrong.
+  ///
   /// Returns true when a print was actually laid, which is what a test asserts:
   /// standing still must not fill the floor.
-  bool stepPaw(Offset paw, {double bodyScale = 1.0, double facing = 1}) {
+  bool stepPaw(Offset paw, {double stride = 26.0, double facing = 1}) {
     final last = _lastPaw;
-    final stride = strideFor(bodyScale);
     if (last != null && (paw - last).distance < stride) return false;
     _lastPaw = paw;
-    _prints.add(Footprint(paw: paw, age: 0, facing: facing));
+    _prints.add(
+      Footprint(paw: paw, age: 0, facing: facing, size: stride * 0.42),
+    );
     while (_prints.length > maxPrints) {
       _prints.removeAt(0);
     }
@@ -80,8 +86,11 @@ class GroundTrail {
 
   /// The pet lay down here. Replaces any previous spot: an animal has one
   /// sleeping place at a time, and two patches would say it slept in two.
-  void settleToSleep(Offset at, {double bodyScale = 1.0}) {
-    _spot = SleepSpot(at: at, age: 0, size: 46 * bodyScale);
+  ///
+  /// [size] is the body length in the caller's paint unit — a bigger animal
+  /// leaves a bigger patch, and the floor should not have to guess the scale.
+  void settleToSleep(Offset at, {double size = 46.0}) {
+    _spot = SleepSpot(at: at, age: 0, size: size);
     // Lying down is not a step, so the next print must not be measured from
     // where the animal stood up again.
     _lastPaw = null;
@@ -113,7 +122,12 @@ class GroundTrail {
 
 /// One paw print on the floor.
 class Footprint {
-  Footprint({required this.paw, required this.age, required this.facing});
+  Footprint({
+    required this.paw,
+    required this.age,
+    required this.facing,
+    this.size = 11.0,
+  });
 
   /// Where the paw was, in the same space the floor is painted in.
   final Offset paw;
@@ -125,6 +139,11 @@ class Footprint {
   /// way the animal did. A print that always faces right says the pet is
   /// walking backwards half the time.
   final double facing;
+
+  /// Width of the pad, in the same unit as [paw]. A puppy and a big dog do not
+  /// leave the same print, so the print is sized where it is laid rather than
+  /// scaled later by a painter that would have to guess the depth too.
+  final double size;
 }
 
 /// The warm patch left where the pet slept.
@@ -151,4 +170,66 @@ class SleepSpot {
 
   /// A slow drift, so the patch is not perfectly still while it cools.
   double driftAt(double t) => math.sin(t * 0.35) * 1.6;
+}
+
+/// Draws a [GroundTrail] onto the floor.
+///
+/// Lives here rather than in the screen so the drawing can be painted in a test
+/// against a [PictureRecorder]. Wave 5 shipped a painter that threw on its first
+/// real paint while every value-level test passed; the fix is to make the
+/// drawing reachable without a whole widget tree.
+class GroundTrailPainter {
+  const GroundTrailPainter._();
+
+  /// Paint [trail] in whatever coordinate space its prints were laid in.
+  ///
+  /// Nothing is rescaled: the simulation laid the prints where the animal's feet
+  /// were, so re-deriving a mapping here would only make them drift.
+  static void paintOn(Canvas canvas, GroundTrail trail) {
+    final spot = trail.sleepSpot;
+    if (spot != null) {
+      final warm = trail.warmthOf(spot);
+      if (warm > 0.01 && spot.rect.width > 1 && spot.rect.height > 1) {
+        final r = spot.rect;
+        // The patch drifts a little, because a warm patch is air and not a
+        // stain, and it is soft-edged for the same reason.
+        final center = r.center.translate(spot.driftAt(spot.age), 0);
+        final outer = Rect.fromCenter(
+          center: center,
+          width: r.width * 1.5,
+          height: r.height * 1.5,
+        );
+        canvas.drawOval(
+          outer,
+          Paint()
+            ..shader = RadialGradient(
+              colors: [
+                const Color(0xFFFF9A5C).withValues(alpha: 0.15 * warm),
+                const Color(0xFFFF9A5C).withValues(alpha: 0),
+              ],
+            ).createShader(outer),
+        );
+      }
+    }
+    final ink = Paint()..style = PaintingStyle.fill;
+    for (final p in trail.prints) {
+      final a = trail.opacityOf(p);
+      if (a <= 0.01) continue;
+      ink.color = const Color(0xFF241E38).withValues(alpha: 0.22 * a);
+      // A paw print, not a dot: a rounded pad and three toes, pointing the way
+      // the animal was going. A circle would read as a stain.
+      final w = p.size;
+      canvas.drawOval(
+        Rect.fromCenter(center: p.paw, width: w, height: w * 0.78),
+        ink,
+      );
+      for (var i = -1; i <= 1; i++) {
+        canvas.drawCircle(
+          p.paw + Offset(i * w * 0.38 * p.facing, -w * 0.56),
+          w * 0.17,
+          ink,
+        );
+      }
+    }
+  }
 }
