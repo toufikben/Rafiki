@@ -42,12 +42,15 @@ class DogSkeleton {
     required this.prop,
     required this.propAmount,
     this.twitch = 0,
+    this.dreamTwitch = 0,
+    this.headYaw = 0,
     this.bed = 0,
     this.time = 0,
     this.earSpread = 0,
     this.pupil = 0,
     this.whisker = 0,
     this.tell = 0,
+    this.tailPuff = 0,
   });
 
   /// 0..1 how much the sleeping bed is out: it puffs into place when the
@@ -59,6 +62,22 @@ class DogSkeleton {
 
   /// 0..1 nose twitch (a rabbit's nose never stops; a cat's while sniffing).
   final double twitch;
+
+  /// 0..1 a limb moving in sleep, 0 when awake.
+  ///
+  /// Separate from [twitch] on purpose: that one is the nose, which twitches
+  /// for attention while the animal is awake, and this one is a leg or an ear
+  /// moving while it is not. A sleeping animal that is perfectly still reads
+  /// as a drawing; the twitch is the only thing saying it is somewhere else.
+  final double dreamTwitch;
+
+  /// Head yaw toward the thing being looked at, -1 (left) .. 1 (right).
+  ///
+  /// Signed, and that is the whole point: [headTurn] is a 0..1 blend between
+  /// profile and front view, so it can say "looking at the viewer" but never
+  /// "looking left". Without this channel a pet asked to watch a finger on its
+  /// left simply kept facing forward, which reads as ignoring you.
+  final double headYaw;
 
   /// How far the two ears splay apart, -1 (together, pointing) .. 1 (parted).
   ///
@@ -79,6 +98,14 @@ class DogSkeleton {
   /// second. A painter can use it to break the symmetry of the face, which is
   /// what makes a tell read as involuntary rather than as a new expression.
   final double tell;
+
+  /// 0..1 how far the tail is puffed out, 0 for a normal tail.
+  ///
+  /// A frightened cat's tail doubles in width - the arrector muscles stand the
+  /// fur up and it becomes a different object, not a tail that is a bit
+  /// thicker. The brain decides; the painter multiplies. Only fear produces
+  /// this, and only in a species with the anatomy for it.
+  final double tailPuff;
 
   /// Hip and shoulder joints (spine ends).
   final Offset hip;
@@ -287,6 +314,7 @@ class SpeciesProportions {
     required this.tailSegment,
     required this.tailSegments,
     required this.headScale,
+    this.bodyScale = 1.0,
   });
 
   final double frontUpper;
@@ -297,6 +325,14 @@ class SpeciesProportions {
   final double tailSegment;
   final int tailSegments;
   final double headScale;
+
+  /// Torso thickness relative to the adult of this species, 1.0 when grown.
+  ///
+  /// Kept separate from [headScale] because the two grow on different curves
+  /// and the difference is what makes a juvenile read as juvenile: a young
+  /// animal is round-bodied and big-headed at once, and either one alone just
+  /// looks like a badly drawn adult.
+  final double bodyScale;
 
   static const dog = SpeciesProportions(
     frontUpper: DogProportions.frontUpper,
@@ -338,4 +374,39 @@ class SpeciesProportions {
         PetKind.bunny => bunny,
         PetKind.dog => dog,
       };
+
+  /// This body at [growth] of the way from newborn to adult, 0..1.
+  ///
+  /// Not a uniform scale, and that is the whole point: a puppy is not a small
+  /// dog. It has disproportionately short legs, a big head and a short body,
+  /// and those three change at *different rates* as it grows. Scaling the
+  /// whole drawing by 0.7 gives a miniature adult, which is the single most
+  /// recognisable thing about bad animal art.
+  ///
+  /// The curves are the standard allometric ones: head and torso reach adult
+  /// size early, legs keep growing long after. At `growth` 0 a dog's front leg
+  /// is 62% of adult length and its head is 42% oversized; both reach 1.0
+  /// together only at adulthood.
+  SpeciesProportions at(double growth) {
+    final g = growth.clamp(0.0, 1.0);
+    // Legs: slow at first, then the growth spurt. A pup's legs look stubby
+    // because they are, not because the artist forgot them.
+    final leg = 0.62 + 0.38 * (g * g * (3 - 2 * g));
+    // Head: born large, evens out. 1.42 at birth is roughly the real ratio of
+    // a puppy's head to an adult's, relative to the body.
+    final head = 1.42 - 0.42 * g;
+    // Torso: grows faster than the legs early and slower than them late.
+    final torso = 0.70 + 0.30 * math.sqrt(g);
+    return SpeciesProportions(
+      frontUpper: frontUpper * leg,
+      frontLower: frontLower * leg,
+      backThigh: backThigh * leg,
+      backShin: backShin * leg,
+      backFoot: backFoot * (0.75 + 0.25 * leg),
+      tailSegment: tailSegment * torso,
+      tailSegments: tailSegments,
+      headScale: headScale * head,
+      bodyScale: torso,
+    );
+  }
 }

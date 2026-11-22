@@ -76,6 +76,32 @@ class PostureTargets {
         PetKind.dog => table,
       };
 
+  /// This table re-measured for a body that is not yet grown.
+  ///
+  /// Shortening the legs without lowering the hips would leave the feet
+  /// dangling: the solver has a fixed reach, so a hip height meant for adult
+  /// legs is simply unreachable once those legs are shorter. Every vertical
+  /// number that the legs carry therefore scales with them, and every
+  /// horizontal one with the torso - which is what makes a juvenile stand on
+  /// the ground instead of hanging above it.
+  PostureTargets juvenile({required double legs, required double torso}) =>
+      PostureTargets(
+        hipH: hipH * legs,
+        shoulderH: shoulderH * legs,
+        hipX: hipX * torso,
+        shoulderX: shoulderX * torso,
+        arch: arch,
+        headX: headX * torso,
+        headH: headH * legs,
+        headPitch: headPitch,
+        backPawX: backPawX * torso,
+        frontPawX: frontPawX * torso,
+        frontPawH: frontPawH * legs,
+        tail: tail,
+        ears: ears,
+        eyes: eyes,
+      );
+
   /// A cat: higher hips, head carried low and forward; sits tall with the
   /// tail wrapped round; loafs with paws tucked; curls tight to sleep; crouches
   /// flat with ears back before a pounce.
@@ -484,6 +510,15 @@ extension type const SpeciesProfile.of(PetKind kind) {
   /// A rabbit's tail is a stub that does nothing; a cat's is the most
   /// expressive part of it and moves almost independently; a dog's is a flag.
   bool get wagsTail => kind != PetKind.bunny;
+
+  /// Whether fear doubles the tail's width.
+  ///
+  /// Only a cat has the anatomy for a bottle-brush: the arrector pili muscles
+  /// in a cat's tail are strong enough to stand the fur up along its whole
+  /// length. A dog's hackles are on its shoulders and back, not its tail, and
+  /// a rabbit's tail is too small to read either way - so this is modelled per
+  /// species instead of being a shared "fear makes it bigger" effect.
+  bool get puffsTail => kind == PetKind.cat;
 
   /// The tail's swing this frame: how fast, and how far.
   ///

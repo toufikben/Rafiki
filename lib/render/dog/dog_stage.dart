@@ -29,6 +29,7 @@ class DogStage extends StatefulWidget {
     required this.hitRegion,
     this.scale = FlatPetLayout.defaultScale,
     this.sizeScale = 1.0,
+    this.energy,
     this.onTick,
     this.onCue,
     this.onTapPet,
@@ -61,6 +62,11 @@ class DogStage extends StatefulWidget {
   /// Called once per frame before the dog is stepped, with seconds elapsed.
   /// The owner moves the pet here, so motion and drawing share one clock.
   final void Function(double dt)? onTick;
+
+  /// The pet's 0..1 energy, if the owner has it. Null leaves the last known
+  /// value alone rather than resetting it, so a caller that only sometimes
+  /// knows the number does not make the animal's breathing jump.
+  final double? Function()? energy;
   final DogCueHandler? onCue;
   final VoidCallback? onTapPet;
 
@@ -161,6 +167,7 @@ class DogStageState extends State<DogStage>
       behavior: widget.behavior(),
       speed: _carrying ? 0 : v.dx * _viewport.width * k,
       depthSpeed: _carrying ? 0 : v.dy * _viewport.height * k,
+      energy: widget.energy?.call(),
     );
 
     final cues = widget.brain.drainCues();
@@ -294,6 +301,7 @@ class _StagePainter extends CustomPainter {
       layout: layout,
       lift: state._height,
       look: state.widget.look,
+      bodyScale: brain.bodyScale,
     ).paint(canvas, size);
   }
 

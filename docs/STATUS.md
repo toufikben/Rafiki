@@ -250,6 +250,46 @@ are recorded in `ANIMALS.md` next to the item:
 
 18 tests in `test/world_wave6_test.dart`; 198 across the full behaviour set.
 
+**Wave 4 — the silhouette and the proportions.** Read item by item before writing
+any code, and **ten of the twenty-four were already built** — the plan was wrong,
+not the code. `GR-03` (`SpeciesProportions` per species), `MO-02` (`stalk` with
+crouch and front-paws-first pounce), `MO-05` (`flop`), `MO-06` (`SlowBlink`),
+`MO-11` (`greetsWithTailUp`), `MO-13` (`stretchArch` −0.62 for a cat), `MO-14`
+(the near hind leg reaching the ear at 26 Hz), `MO-16` (`BlinkSchedule`), `MO-21`
+(hop phases `[0.0, 0.42, 0.04, 0.46]`), `MO-22` (`_turn` at stiffness 90). Those
+ten are recorded in `ANIMALS.md` as false, not deleted.
+
+The ten that were genuinely missing, and what makes each of them more than an
+effect:
+
+- **`GR-02` age proportions.** A puppy is not a small dog. Legs, head and torso
+  grow on three different curves, and a single scale factor produces a miniature
+  adult — the most recognisable thing about bad animal art. `PostureTargets` is
+  re-measured too, because short legs with adult hips leave the animal floating
+  above the floor.
+- **`MO-17` gaze.** `headTurn` was a 0..1 blend between profile and front view,
+  so it could say "looking at the viewer" but **never "looking left"**. A pet
+  asked to watch a finger at its side kept facing forward. A signed `headYaw`
+  channel with its own spring fixes it.
+- **`MO-09` tail puff** is cats only — the arrector pili muscles in a cat's tail
+  are the only ones strong enough. A dog's hackles are on its shoulders.
+- **`MO-12` dream twitch** is a separate channel from `twitch`, which is the
+  rabbit's nose in waking hours. Reusing it would have made every sleeping rabbit
+  twitch its nose and every sleeping dog lie perfectly still.
+- **`MO-03` zoomies** is never in the idle repertoire: it is an overflow of
+  energy, not a habit, and a zoomie on a timer is a tic.
+- **`MO-20` skid** reads the *change* in speed, because the same reading means
+  running or stopping depending only on what came before it.
+- **`MO-19`** was re-framed: there is no raised furniture in the scene, so the
+  only meaning left is that getting onto the cushion is a hop, not a slide.
+- `MO-07` (tail-tip flick, alternating, two segments only), `MO-15` (breath rate
+  from energy, absent ≠ exhausted), `MO-18` (tilt amplitude by cause, not by a
+  constant) closed the four partial items.
+
+**53 new tests** — 16 in `test/proportions_test.dart`, 37 in
+`test/motion_wave4_test.dart`. Fourteen of the 32 items across Waves 1 and 4 were
+false. The plan is read as a direction; the code is read as the truth.
+
 
 ## What moves the number next
 

@@ -96,6 +96,16 @@ enum DogAction {
 
   /// Onto the side, all at once, because it feels safe.
   flop,
+
+  // --- Shared, event-driven ------------------------------------------------
+
+  /// A short burst of running with no destination: sharp turns, the body low
+  /// over the front legs, dust coming up. Dogs do this and nothing else does.
+  ///
+  /// Never reachable from the idle repertoire. A zoomie is an *overflow* - it
+  /// happens because the animal is too happy and too rested to stand still -
+  /// and putting it on a timer would make it a tic instead of an event.
+  zoom,
 }
 
 /// Sounds the body asks for. The stage turns them into audio, so the brain
@@ -131,8 +141,9 @@ enum DogCue {
 /// passes over it. Everything that reacts (posture, ears, tail, face) goes
 /// through springs, so it lags, overshoots and settles like flesh.
 class DogBrain {
-  DogBrain({int seed = 7, this.kind = PetKind.dog})
-      : _prop = SpeciesProportions.of(kind),
+  DogBrain({int seed = 7, this.kind = PetKind.dog, double growth = 1.0})
+      : _prop = SpeciesProportions.of(kind).at(growth),
+        _growth = growth.clamp(0.0, 1.0),
         _rng = math.Random(seed),
         // A blink is decorative: it must never draw from `_rng`, because that
         // would shift every downstream idle decision and change the animal's
@@ -154,7 +165,41 @@ class DogBrain {
   /// Dog, cat or bunny: one engine, each species' own body and habits.
   final PetKind kind;
   final SpeciesProportions _prop;
-  Map<DogPosture, PostureTargets> get _table => _profile.postures;
+  Map<DogPosture, PostureTargets> get _table => _postures;
+  late final Map<DogPosture, PostureTargets> _postures = _grownTable();
+
+  /// Torso thickness relative to an adult of this species, 1.0 when grown.
+  ///
+  /// Read by the painter so the outline widens with age. The brain owns it
+  /// because the brain already owns the age, and two owners of one number is
+  /// how a drawn body stops matching the skeleton it is drawn on.
+  double get bodyScale => _prop.bodyScale;
+
+  /// Where this animal is between newborn (0) and adult (1).
+  ///
+  /// The brain needs it, not only the painter: an animal whose legs are short
+  /// but whose hips are still at adult height does not stand on the ground.
+  /// Both numbers come from the same growth factor so the body and the
+  /// geometry can never disagree.
+  final double _growth;
+
+  /// The species' posture table, re-measured for this animal's age.
+  ///
+  /// A juvenile's table is not a scaled copy of the adult's: the vertical
+  /// numbers follow the legs and the horizontal ones the torso, because those
+  /// two grow at different rates and a single factor would make a small adult
+  /// instead of a young animal.
+  Map<DogPosture, PostureTargets> _grownTable() {
+    final base = PostureTargets.tableFor(kind);
+    if (_growth >= 0.999) return base;
+    final adult = SpeciesProportions.of(kind);
+    final legs = _prop.frontUpper / adult.frontUpper;
+    final torso = _prop.bodyScale;
+    return {
+      for (final e in base.entries)
+        e.key: e.value.juvenile(legs: legs, torso: torso),
+    };
+  }
 
   /// A rabbit's twisting happy leap: seconds left.
   double _binky = 0;
@@ -249,7 +294,23 @@ class DogBrain {
   /// Whether the animal is offering a slow blink right now, and how shut its
   /// eyes are because of it.
   bool get slowBlinking => _slowBlink.active;
+
   double get slowBlinkClosure => _slowBlink.closure;
+
+  /// 0..1 a leg or ear moving in sleep. Zero whenever the animal is awake.
+  ///
+  /// Driven by the drift noise rather than by a fresh random draw, so it costs
+  /// nothing per frame and the same seed still produces the same night. The
+  /// frequency is deliberately low - real twitches come in short irregular
+  /// bursts every half minute or so, and a fast oscillation would look like a
+  /// seizure instead of a dream.
+  double get _dreamTwitch {
+    if (_posture != DogPosture.sleep) return 0;
+    // A slow envelope that spends most of its time near zero: the animal is
+    // still, then something happens, then it is still again.
+    final e = _drift.at(_time * 0.35 + 21);
+    return (e.abs() < 0.55 ? 0.0 : (e.abs() - 0.55) / 0.45).clamp(0.0, 1.0);
+  }
 
   /// A short flash (a reaction to an event) outranks the settled mood, which
   /// is the right order: a dog that was content and has just been startled is
@@ -506,6 +567,15 @@ class DogBrain {
   );
   final SpringDamper _headTurn =
       SpringDamper(target: 0, stiffness: 70, dampingRatio: 0.8);
+
+  /// Signed yaw of the head toward whatever it is looking at, -1..1.
+  ///
+  /// Slower and softer than [_headTurn], because the two are different
+  /// motions: `_headTurn` swings the *drawing* between profile and front, and
+  /// this one actually turns the muzzle left or right. An animal that swings
+  /// its whole head round in two frames looks like a camera pan.
+  final SpringDamper _headYaw =
+      SpringDamper(target: 0, stiffness: 34, dampingRatio: 0.85);
   final SpringDamper _lean =
       SpringDamper(target: 0, stiffness: 90, dampingRatio: 0.55);
   final SpringDamper _lift =
@@ -547,6 +617,37 @@ class DogBrain {
 
   /// Exertion builds while running and makes the dog pant.
   double _exertion = 0;
+
+  /// The pet's energy, 0..1, as last reported by the caller. Unknown reads as
+  /// rested, which is the same rule the rest of the app follows: an absent
+  /// number is not a value, so it must not make the animal look exhausted.
+  double _energy = 1.0;
+
+  /// The ground speed last frame, for spotting a stop as a change.
+  double _lastGroundSpeed = 0;
+
+  /// 0..1 how hard the animal is still sliding after a fast stop.
+  double _skid = 0;
+
+  /// 0..1 of a discrete flick of the tail *tip*, 0 when none is happening.
+  ///
+  /// Not the wag: a wag is a travelling wave along the whole tail, and it says
+  /// the animal is pleased. A flick is the last two segments moving once, on
+  /// their own, while the rest of the tail stays where it was - which is what
+  /// a cat does when it is irritated but not enough to move. Sharing the wag
+  /// channel would have made annoyance look like joy.
+  double _tailFlick = 0;
+  double _tailFlickLeft = 0;
+  double _tailFlickDir = 1;
+
+  /// How far a head tilt goes, in radians.
+  ///
+  /// A tilt is a question, and the size of the question depends on what was
+  /// heard: a sound the animal already knows gets a glance, an unknown one
+  /// gets the full cant of the head that every dog owner recognises. A single
+  /// constant made both into the same shrug.
+  double _tiltAmplitude = 0.35;
+
   bool _panting = false;
   bool _snoring = false;
 
@@ -659,6 +760,30 @@ class DogBrain {
     _idlePostureLeft = seconds;
   }
 
+  /// A burst of running that goes nowhere: the overflow of an animal with more
+  /// energy than it knows what to do with.
+  ///
+  /// Gated on three things, all of them about the animal rather than the
+  /// player: a dog (this is a dog thing; a cat's version is a sideways pounce
+  /// and a rabbit's is a binky), energy to spare, and a good mood. A tired or
+  /// frightened animal does not do this, and offering it a button for it would
+  /// make the whole gesture a command.
+  ///
+  /// Returns whether it started, so a caller can tell "it refused" from "it
+  /// did it" instead of assuming.
+  bool zoomies({double energy = 1.0}) {
+    if (kind != PetKind.dog) return false;
+    if (energy < 0.65) return false;
+    if (_moodInertia.target == PetEmotion.fear ||
+        _moodInertia.target == PetEmotion.sadness) {
+      return false;
+    }
+    if (_pickedUp || _posture == DogPosture.sleep) return false;
+    final started = perform(DogAction.zoom);
+    if (started) particles.dust(skeleton.hip, count: 5);
+    return started;
+  }
+
   void flash(PetEmotion value, {double seconds = 2.0}) {
     _flash = value;
     _flashLeft = seconds;
@@ -761,6 +886,15 @@ class DogBrain {
         _squash.impulse(1.2);
         _cues.add(DogCue.thud);
         flash(PetEmotion.calm, seconds: 3);
+      case DogAction.zoom:
+        // A zoomie is a run with no destination, so the posture stays standing
+        // and the *body* carries it: the front drops, the spine flattens, and
+        // the whole animal is lower than its legs are long. It is not a jump
+        // and it is not a walk - it is a dog that cannot contain itself.
+        _idlePosture = DogPosture.stand;
+        _idlePostureLeft = _actionLength;
+        flash(PetEmotion.joy, seconds: _actionLength);
+        _cues.add(DogCue.happy);
       default:
         break;
     }
@@ -780,6 +914,9 @@ class DogBrain {
         // A freeze outranks everything: an animal that has decided not to be
         // seen moving does not finish what it was doing first.
         DogAction.flop => 2,
+        // An overflow of energy interrupts a habit but not a reaction: being
+        // startled still beats being happy.
+        DogAction.zoom => 2,
         _ => 1,
       };
 
@@ -810,6 +947,9 @@ class DogBrain {
         DogAction.dig => 3.0,
         DogAction.carry => 6.0,
         DogAction.turnBeforeSleep => 5.2,
+        // Long enough to cross the room and turn twice: a zoomie that ends
+        // before the first corner is a stumble.
+        DogAction.zoom => 3.5,
         DogAction.alarmBark => 0.8,
         DogAction.leanOn => 5.5,
         DogAction.periscope => 2.8,
@@ -927,6 +1067,38 @@ class DogBrain {
     // Half the time: an animal that performs on every single song is a music
     // visualiser. The other half it just bounces, which is also a real answer.
     if (_rng.nextDouble() < 0.5) perform(show);
+  }
+
+  /// A sound it does not recognise: cant the head further, because the
+  /// question is bigger.
+  ///
+  /// A tilt is the dog's way of asking, and the size of the cant is the size
+  /// of the question - that is why every dog owner recognises the full one.
+  /// A known sound gets a glance; an unknown one gets this. The two used to be
+  /// the same constant, which made curiosity and acknowledgement identical.
+  void wonderAboutSomething() {
+    _tiltAmplitude = 0.62;
+    perform(DogAction.headTilt);
+  }
+
+  /// A sound it already knows: a small tilt, because it is only checking.
+  void glanceAtSomething() {
+    _tiltAmplitude = 0.28;
+    perform(DogAction.headTilt);
+  }
+
+  /// Flick the tip of the tail once: irritation that does not deserve a whole
+  /// gesture.
+  ///
+  /// A cat's tail-tip flick is its smallest complaint. It is not a wag (which
+  /// says the opposite) and not a swish (which is a bigger statement), so it
+  /// gets its own channel and its own shape: two segments, once, then nothing.
+  /// Returns whether the species has a tail to flick at all.
+  bool flickTail() {
+    if (!_profile.wagsTail) return false;
+    _tailFlickLeft = 0.28;
+    _tailFlickDir = -_tailFlickDir;
+    return true;
   }
 
   /// `BH-36`, the honest half of it.
@@ -1063,18 +1235,42 @@ class DogBrain {
   /// [speed] is the horizontal ground speed in design units per second
   /// (signed: positive is toward +x of the screen), [depthSpeed] the speed
   /// toward or away from the viewer, used only to keep the legs walking.
+  ///
+  /// [energy] is the pet's 0..1 energy if the caller has it, null if not. It
+  /// only changes how fast the animal breathes: a rested pet breathes slowly
+  /// and a spent one visibly harder, which is the cheapest life there is.
   void step(
     double dt, {
     required BehaviorType behavior,
     double speed = 0,
     double depthSpeed = 0,
+    double? energy,
   }) {
     if (dt <= 0) return;
     dt = math.min(dt, 0.05);
     _time += dt;
     _behavior = behavior;
+    if (energy != null) _energy = energy.clamp(0.0, 1.0);
+    final wasOnBed = _bed.target > 0.5;
     _bed.target = _posture == DogPosture.sleep ? 1 : 0;
     _bed.step(dt);
+    // Getting onto the bed is a hop, not a slide: the cushion is a raised
+    // surface, and an animal does not levitate onto it. Detected as a change
+    // of intent rather than of the spring's value, so the impulse fires once
+    // on the way up and once on the way down instead of every frame.
+    final onBed = _bed.target > 0.5;
+    if (onBed != wasOnBed) {
+      _lift.impulse(onBed ? -70 : -34);
+    }
+    // The tail flick is a single stroke: it rises fast and falls away, and it
+    // must not loop, or the animal is drumming rather than complaining.
+    if (_tailFlickLeft > 0) {
+      _tailFlickLeft = math.max(0, _tailFlickLeft - dt);
+      final t = 1 - _tailFlickLeft / 0.28;
+      _tailFlick = math.sin(t * math.pi);
+    } else {
+      _tailFlick = 0;
+    }
     _flashLeft = math.max(0, _flashLeft - dt);
     _moodInertia.step(dt);
     // Residue fades on simulated time, all the time, not only when the app is
@@ -1517,6 +1713,19 @@ class DogBrain {
   void _updateGait(double dt, double speed, double depthSpeed) {
     final ground = math.sqrt(speed * speed + depthSpeed * depthSpeed * 0.5);
     final standing = _posture == DogPosture.stand && !_pickedUp;
+
+    // A skid is a fast stop, not a fast turn: the animal was running and is
+    // now not. Read from the *drop* in speed rather than from any one frame's
+    // value, because the same speed means running or stopping depending only
+    // on what came before it.
+    final slowed = _lastGroundSpeed - ground;
+    if (slowed > 90 && _lastGroundSpeed > 110 && standing) {
+      _skid = 1.0;
+      particles.dust(skeleton.hip, count: 3);
+    }
+    _lastGroundSpeed = ground;
+    _skid = math.max(0, _skid - dt * 2.6);
+
     _gait = _profile.gaitFor(ground);
     _gaitAmount.target = standing ? (ground / 25).clamp(0.0, 1.0) : 0;
     _gaitAmount.step(dt);
@@ -1600,11 +1809,16 @@ class DogBrain {
     final gallopFlex = _profile.spineFlex(g, _gaitPhase, gaitAmp);
 
     // Breathing: faster when panting, slow and deep asleep.
+    //
+    // Energy sets the floor: a rested animal breathes at 0.45 Hz, a spent one
+    // at 0.75, because a body that has been running keeps working after it
+    // stops. Panting still overrides both - an open mouth is a different
+    // mechanism, not a faster nose.
     final breathHz = _posture == DogPosture.sleep
         ? 0.25
         : _panting
             ? 2.6
-            : 0.45;
+            : 0.45 + (1 - _energy) * 0.30;
     final breath = math.sin(_time * math.pi * 2 * breathHz);
 
     // Jump/lift and landing squash.
@@ -1674,25 +1888,39 @@ class DogBrain {
     _lean.step(dt);
 
     final squashAmt = _squash.value.clamp(0.0, 0.3);
+    // A skid leans the whole body against the direction of travel and drops
+    // it: the feet have stopped and the mass has not.
+    final skidLean = _skid * 0.35 * _facing;
     final drop = carriage.drop * 18;
+    // A zoomie is the body going flat and low while the legs keep going: the
+    // front drops, the spine straightens out of its arch, and the whole animal
+    // gets lower than its legs are long. Drawn on top of the gait rather than
+    // as a gait of its own, because the legs are already running - this is the
+    // shape the running takes.
+    final zoomAmt = act(DogAction.zoom);
+    final zoomDrop = zoomAmt * 9;
     final hipH = _p(0) - drop - squashAmt * 20 + bob - gallopFlex * 3 -
-        crouch * 13 - pitch * tuck * 4;
+        crouch * 13 - pitch * tuck * 4 - zoomDrop - _skid * 4;
     final shoulderH = _p(1) - drop * 0.7 - squashAmt * 16 + bob * 0.8 +
-        gallopFlex * 3 - crouch * 8 + pitch * tuck * 7;
+        gallopFlex * 3 - crouch * 8 + pitch * tuck * 7 - zoomDrop * 1.4 -
+        _skid * 3;
     // The periscope stands the animal up: the hips rise and the shoulders rise
     // further, so the spine goes near-vertical instead of the head simply
     // being drawn higher. Lifting only the head would look like a stretching
     // dog, which is a different animal.
     final periscopeUp = act(DogAction.periscope);
     final hip = Offset(
-      _p(2) - gallopFlex * 4 - periscopeUp * 4,
+      _p(2) - gallopFlex * 4 - periscopeUp * 4 + skidLean * 3,
       -hipH - periscopeUp * 10 + lift,
     );
     final shoulder = Offset(
-      _p(3) + gallopFlex * 4 + periscopeUp * 2,
+      _p(3) + gallopFlex * 4 + periscopeUp * 2 + skidLean * 5,
       -shoulderH - periscopeUp * 30 + lift,
     );
-    final arch = _p(4) + act(DogAction.stretch) * _profile.stretchArch + gallopFlex * 0.25;
+    final arch = _p(4) +
+        act(DogAction.stretch) * _profile.stretchArch +
+        gallopFlex * 0.25 -
+        zoomAmt * 0.18;
 
     // --- Head --------------------------------------------------------------
     final look = _lookTarget;
@@ -1700,12 +1928,22 @@ class DogBrain {
     // and leaves the body alone; everything else commits the whole front half
     // of the animal, which is what a dog does.
     final headOnly = _profile.tracksWithHeadOnly && look != null;
-    _headTurn.target = (_bliss > 0.6 || look != null || _stroking)
+    _headTurn.target = (look != null || _bliss > 0.6 || _stroking)
         ? (headOnly ? 0.35 : 0.75)
         : (_action == DogAction.lookAround
             ? (math.sin(_actionTime * 2.4) * 0.5 + 0.5)
             : 0.0);
     _headTurn.step(dt);
+    // Where the head is *pointed*, as opposed to which way it is drawn. The
+    // normalisation is by a fixed 70 units rather than by the distance to the
+    // target, so a finger twice as far turns the head twice as far - up to the
+    // neck's limit. Normalising by the distance would make every look the same
+    // size again.
+    _headYaw.target = look == null
+        ? 0.0
+        : (((look.dx - (_skeleton?.headCenter.dx ?? hip.dx)) * _facing) / 70)
+            .clamp(-1.0, 1.0);
+    _headYaw.step(dt);
 
     var headPitch = _p(7) + carriage.lean * 0.4;
     var headX = _p(5);
@@ -1731,7 +1969,7 @@ class DogBrain {
       // opposite of searching.
       headH += _needTell.headLift * 9;
     }
-    final tilt = act(DogAction.headTilt) * 0.35 +
+    final tilt = act(DogAction.headTilt) * _tiltAmplitude +
         (look != null ? 0.0 : _drift.at(_time * 0.3) * 0.04);
     if (look != null) {
       final rel = look - (shoulder + Offset(headX, -headH));
@@ -1944,11 +2182,24 @@ class DogBrain {
       }
     }
 
+    // A dream twitch: one near front paw, and only that. A whole-body jerk
+    // would look like a fit; the point is that a sleeping animal is not a
+    // still life, and the smallest possible motion is enough to say so.
+    final twitchAmt = _dreamTwitch;
+    if (twitchAmt > 0.01 && legs.length >= 2) {
+      final near = legs[1];
+      final jerk = Offset(math.sin(_time * 34) * 4.0 * twitchAmt, -2 * twitchAmt);
+      legs[1] = LegPose(
+        root: near.root,
+        knee: near.knee,
+        paw: near.paw + jerk,
+      );
+    }
+
     // --- Tail ------------------------------------------------------------------
     // A dog wags; a cat swishes slowly (faster when annoyed) and holds its
     // tail up like a question mark when content; a rabbit's tail barely moves.
-    final wag = _profile.tailWag(
-      mood: mood,
+    final wag = _profile.tailWag(      mood: mood,
       asleep: _posture == DogPosture.sleep,
       carriageWag: carriage.wag,
       blissful: _bliss > 0,
@@ -1972,6 +2223,9 @@ class DogBrain {
     // straight back (-x). Lifting the tail turns it clockwise from there, so
     // each lift is subtracted.
     var angle = math.pi;
+    // A flick only touches the tip: the last two segments swing while the rest
+    // of the tail holds still. Starting at the root would make it a wag.
+    final flickFrom = math.max(0, _tail.length - 2);
     for (var i = 0; i < _tail.length; i++) {
       final wave = math.sin(_time * math.pi * 2 * wagHz - i * 0.55) * wagAmp;
       // A happy puppy tail curls up toward the back; asleep it wraps round.
@@ -1981,7 +2235,9 @@ class DogBrain {
         segments: _tail.length,
         carriageWag: carriage.wag,
       );
-      _tail[i].target = (i == 0 ? base : curl) + wave + spin * 0.3;
+      final flick =
+          i >= flickFrom ? _tailFlick * _tailFlickDir * 0.55 : 0.0;
+      _tail[i].target = (i == 0 ? base : curl) + wave + spin * 0.3 + flick;
       _tail[i].step(dt);
       angle -= i == 0 ? _tail[i].value : _tail[i].value * 0.6;
       final dir = Offset(math.cos(angle), -math.sin(angle));
@@ -2093,6 +2349,7 @@ class DogBrain {
       headCenter: headCenter,
       headPitch: headPitch + tilt * 0.0,
       headTurn: math.max(_headTurn.value, _turning * 1.3).clamp(0.0, 1.0),
+      headYaw: _headYaw.value.clamp(-1.0, 1.0),
       headScale: _prop.headScale,
       frontNear: legs[1],
       frontFar: legs[3],
@@ -2140,10 +2397,16 @@ class DogBrain {
       },
       bed: _bed.value.clamp(0.0, 1.3),
       time: _time,
-      earSpread: face.earSpread,
-      pupil: face.pupil,
+      dreamTwitch: _dreamTwitch,
+      earSpread: face.earSpread,      pupil: face.pupil,
       whisker: face.whisker,
       tell: _tell.strength,
+      // Fear puffs the tail, and only fear. A cat in a temper holds its tail
+      // still and low; the bottle-brush is a startle response, which is why it
+      // is read from the settled mood rather than from the drawn face.
+      tailPuff: (_moodInertia.target == PetEmotion.fear && _profile.puffsTail)
+          ? _moodInertia.progress.clamp(0.0, 1.0)
+          : 0.0,
     );
   }
 }

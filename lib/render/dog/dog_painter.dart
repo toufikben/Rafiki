@@ -72,6 +72,7 @@ class DogPainter extends CustomPainter {
     this.layout,
     this.look = DogLook.classic,
     this.sizeScale = 1.0,
+    this.bodyScale = 1.0,
     this.lift = 0,
     super.repaint,
   });
@@ -86,6 +87,14 @@ class DogPainter extends CustomPainter {
 
   /// Growth stage scale (a puppy is smaller than an adult).
   final double sizeScale;
+
+  /// Torso thickness relative to an adult of this species, 1.0 when grown.
+  ///
+  /// The body outline is drawn from this rather than from [sizeScale] alone,
+  /// because a young animal is round-bodied as well as small. Scaling the
+  /// whole drawing uniformly gives a miniature adult, which is the one thing
+  /// that makes animal art look wrong.
+  final double bodyScale;
 
   /// Height above the ground in viewport pixels while carried or falling.
   /// The body rises; the shadow stays on the ground and shrinks.
@@ -303,9 +312,14 @@ class DogPainter extends CustomPainter {
   void _drawTail(Canvas canvas, DogSkeleton s) {
     final pts = s.tail;
     // Tapered: thick root, thin tip, cream tip.
+    //
+    // The puff multiplies the whole taper rather than widening one section: a
+    // bottle-brush is a tail that has become a different object, and a cat
+    // whose tail is only thicker at the base reads as fat, not frightened.
+    final puff = 1 + s.tailPuff * 1.05;
     for (var i = 0; i < pts.length - 1; i++) {
       final t = i / (pts.length - 1);
-      final w = 12 - t * 7;
+      final w = (12 - t * 7) * puff;
       _stroke
         ..color = coat.outline
         ..strokeWidth = w + _outlineW * 2;
@@ -313,13 +327,20 @@ class DogPainter extends CustomPainter {
     }
     for (var i = 0; i < pts.length - 1; i++) {
       final t = i / (pts.length - 1);
-      final w = 12 - t * 7;
+      final w = (12 - t * 7) * puff;
       _stroke
         ..color = t > 0.65 ? coat.cream : coat.fur
         ..strokeWidth = w;
       canvas.drawLine(pts[i], pts[i + 1], _stroke);
     }
   }
+
+  /// Extra torso thickness for an animal that is not grown.
+  ///
+  /// Tapered along the body: a young animal's roundness is in the middle and
+  /// the rump, not at the shoulder, and putting it everywhere makes the chest
+  /// look swollen instead of the belly looking full.
+  double _torsoPad(double t) => (bodyScale - 1.0) * 26 * math.sin(math.pi * t);
 
   /// Body as a thick spine: a curve from hip to shoulder, offset up by the
   /// back profile and down by the belly profile, then smoothed.
@@ -347,9 +368,14 @@ class DogPainter extends CustomPainter {
     }
 
     // Back (above spine) and belly (below) half-thickness along the body.
-    double back(double t) => 15 + 3 * math.sin(math.pi * t) + grow;
+    // The juvenile factor widens the torso without lengthening it: a puppy is
+    // round before it is long, and that difference is most of what separates a
+    // young animal from a small one.
+    double back(double t) =>
+        15 + 3 * math.sin(math.pi * t) + grow + _torsoPad(t);
     double belly(double t) =>
-        20 + 5 * math.sin(math.pi * (t * 0.9 + 0.05)) + t * 6 + grow;
+        20 + 5 * math.sin(math.pi * (t * 0.9 + 0.05)) + t * 6 + grow +
+            _torsoPad(t);
 
     const n = 10;
     final top = <Offset>[];
@@ -553,6 +579,12 @@ class DogPainter extends CustomPainter {
     canvas.save();
     canvas.translate(s.headCenter.dx, s.headCenter.dy);
     canvas.rotate(s.headPitch);
+    // Yaw: the muzzle swings to the side it is looking at, and the near eye
+    // comes round with it. Drawn as a skew of the whole head rather than a
+    // rotation, because a head turning left and right pivots about the neck,
+    // not about the middle of the skull.
+    final yaw = s.headYaw.clamp(-1.0, 1.0);
+    if (yaw.abs() > 0.01) canvas.skew(-yaw * 0.20, 0);
 
     // Far ear sits behind the skull in profile; both ears frame the face when
     // the dog looks at the viewer.

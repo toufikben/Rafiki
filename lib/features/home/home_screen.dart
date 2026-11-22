@@ -65,6 +65,27 @@ typedef _HomeView = ({
   bool asleep,
 });
 
+/// How far along the whole lifespan [pet] is, 0 (newborn) .. 1 (adult).
+///
+/// Not the same number the progress bar shows: that one is progress *within*
+/// the current stage and resets at every evolution. This one never goes
+/// backwards, which is what a body needs - a pet that evolves must not shrink
+/// back to a puppy while the bar fills again.
+double _overallGrowthOf(PetState? pet) {
+  if (pet == null) return 1.0;
+  final last = EvolutionSystem.stages.length - 1;
+  if (last <= 0) return 1.0;
+  final stage = pet.evolutionStage.clamp(0, last);
+  final current = EvolutionSystem.stages[stage];
+  final within = stage >= last
+      ? 1.0
+      : ((pet.experiencePoints - current.requiredXP) /
+              (EvolutionSystem.stages[stage + 1].requiredXP -
+                  current.requiredXP))
+          .clamp(0.0, 1.0);
+  return ((stage + within) / last).clamp(0.0, 1.0);
+}
+
 final _homeViewProvider = Provider<_HomeView?>((ref) {
   return ref.watch(petProvider.select((pet) {
     if (pet == null) return null;
@@ -120,6 +141,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   late final DogBrain _brain = DogBrain(
     seed: DateTime.now().millisecond + 1,
     kind: PetKind.of(ref.read(petProvider)?.species ?? 'dog'),
+    // The body starts at the age the pet is now, not at newborn: a pet that
+    // was already three days old when this build first ran must not be drawn
+    // as a puppy for the rest of its life.
+    growth: _overallGrowthOf(ref.read(petProvider)),
   );
   final DogAudioController _dogAudio = DogAudioController();
   final LearningProfileReader _profiles = LearningProfileReader();
@@ -1632,6 +1657,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   // A puppy fills about 40% of the width, an adult ~60%.
                   scale: 0.55,
                   sizeScale: 0.75 + growth * 0.35,
+                  energy: () => ref.read(petProvider)?.energy ?? 1.0,
                   onTick: _simulate,
                   onCue: _dogAudio.cue,
                   onTapPet: () {
