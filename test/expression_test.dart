@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rafiq/core/models/behavior_type.dart';
 import 'package:rafiq/render/dog/dog_brain.dart';
-import 'package:rafiq/render/dog/dog_look.dart';
 import 'package:rafiq/render/dog/dog_rig.dart';
 import 'package:rafiq/render/pet_2d/pet_emotion.dart';
 
@@ -125,9 +124,9 @@ void main() {
     });
 
     test('a cat and a dog have it; a rabbit does not', () {
-      expect(SpeciesProfile.of(PetKind.cat).slowBlinks, isTrue);
-      expect(SpeciesProfile.of(PetKind.dog).slowBlinks, isTrue);
-      expect(SpeciesProfile.of(PetKind.bunny).slowBlinks, isFalse);
+      expect(const SpeciesProfile.of(PetKind.cat).slowBlinks, isTrue);
+      expect(const SpeciesProfile.of(PetKind.dog).slowBlinks, isTrue);
+      expect(const SpeciesProfile.of(PetKind.bunny).slowBlinks, isFalse);
     });
 
     test('a frightened pet never offers one', () {

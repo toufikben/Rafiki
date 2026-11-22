@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rafiq/core/models/behavior_type.dart';
 import 'package:rafiq/render/dog/dog_brain.dart';
-import 'package:rafiq/render/dog/dog_look.dart';
 import 'package:rafiq/render/dog/dog_particles.dart';
 import 'package:rafiq/render/dog/dog_rig.dart';
 import 'package:rafiq/render/pet_2d/pet_emotion.dart';
