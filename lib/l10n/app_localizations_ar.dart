@@ -2018,6 +2018,30 @@ class AppLocalizationsAr extends AppLocalizations {
   String get markPatches => 'بقع ملونة';
 
   @override
+  String get markSocks => 'جوارب بيضاء';
+
+  @override
+  String get markMask => 'قناع داكن';
+
+  @override
+  String get markTailTip => 'طرف ذيل ملوّن';
+
+  @override
+  String get markBelly => 'بطن فاتح';
+
+  @override
+  String get coatTortoiseshell => 'صدفي';
+
+  @override
+  String get coatTuxedo => 'توكسيدو';
+
+  @override
+  String get coatAgouti => 'أغوتي';
+
+  @override
+  String get coatChinchilla => 'شينشيلا';
+
+  @override
   String get earsUpright => 'منتصبة';
 
   @override

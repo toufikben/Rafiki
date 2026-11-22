@@ -74,6 +74,8 @@ class DogPainter extends CustomPainter {
     this.sizeScale = 1.0,
     this.bodyScale = 1.0,
     this.lift = 0,
+    this.age = 0,
+    this.night = false,
     super.repaint,
   });
 
@@ -83,7 +85,9 @@ class DogPainter extends CustomPainter {
 
   /// Coat, marks, ears and outfit of this particular dog.
   final DogLook look;
-  DogCoat get coat => look.coat;
+
+  /// The coat as drawn: the pet's own, desaturated with age.
+  DogCoat get coat => _agedCoat;
 
   /// Growth stage scale (a puppy is smaller than an adult).
   final double sizeScale;
@@ -100,7 +104,95 @@ class DogPainter extends CustomPainter {
   /// The body rises; the shadow stays on the ground and shrinks.
   final double lift;
 
-  static const double _outlineW = 2.2;
+  /// How old this animal is, 0 at birth and 1 at the end of its life.
+  ///
+  /// Only used for the one thing age does that youth cannot: the coat loses
+  /// saturation and the muzzle goes grey. Both are gradual and both start late,
+  /// so a young pet is untouched.
+  final double age;
+
+  /// Whether the scene is dark.
+  ///
+  /// At night the eye changes in a way that has nothing to do with the animal's
+  /// mood: the tapetum lucidum - the mirror behind the retina that lets a cat
+  /// see at dusk - reflects back out. That is why an animal caught in a
+  /// headlight has two bright discs for eyes and why the discs are green in a
+  /// cat and red in a rabbit. It is not a glow effect; it is light going back
+  /// the way it came.
+  final bool night;
+
+  /// How grey the muzzle is, 0..1. Nothing before a third of a life.
+  double get _greyness => ageGreyness(age);
+
+  /// The coat, desaturated with age.
+  ///
+  /// A single wash over the whole animal rather than per-part recolouring: the
+  /// eye reads "old" from the overall dullness first and the grey muzzle
+  /// second, and doing it per part would need every draw call to know the age.
+  DogCoat get _agedCoat {
+    final g = _greyness * 0.34;
+    if (g <= 0.001) return coat;
+    Color mix(Color c) =>
+        Color.lerp(c, const Color(0xFF9A9A9A), g)!;
+    return DogCoat(
+      fur: mix(coat.fur),
+      furShade: mix(coat.furShade),
+      furFar: mix(coat.furFar),
+      cream: mix(coat.cream),
+      creamShade: mix(coat.creamShade),
+      outline: coat.outline,
+      nose: coat.nose,
+      eye: coat.eye,
+      iris: coat.iris,
+      tongue: coat.tongue,
+      mouth: coat.mouth,
+      blush: coat.blush,
+      collar: coat.collar,
+      tag: coat.tag,
+    );
+  }
+
+  /// Base outline weight in design units, before depth.
+  ///
+  /// Not constant across the drawing any more: a line that is the same weight
+  /// on the far leg as on the near one flattens the animal into a diagram. Real
+  /// ink drawing thins the line where the form recedes, and that one change
+  /// does more for depth than any amount of shading.
+  static const double _outlineBase = 2.2;
+
+  /// Outline weight for a part at [depth], 1 being nearest the viewer.
+  ///
+  /// The far side of an animal is roughly 0.55 of the near side's weight. The
+  /// curve is linear rather than eased because the range is small and an eased
+  /// curve at this scale is indistinguishable from a straight line.
+  ///
+  /// Public so the depth rule can be asserted without painting a canvas.
+  static double outlineFor(double depth) =>
+      _outlineBase * (0.55 + 0.45 * depth.clamp(0.0, 1.0));
+
+  /// How grey a muzzle is at [age] (0..1 through a life), 0..1.
+  ///
+  /// Nothing before a third of a life, then rising on a squared curve so that
+  /// middle age is only lightly touched. Public for the same reason as
+  /// [outlineFor]: the curve is the item, and a canvas cannot be read.
+  static double ageGreyness(double age) {
+    final t = ((age - 0.33) / 0.67).clamp(0.0, 1.0);
+    return t * t;
+  }
+
+  /// The colour the tapetum reflects, per species.
+  ///
+  /// The mirror behind the retina is pigmented differently in each animal, and
+  /// that pigment is what an eye caught in a light shows: green in a cat, red
+  /// in a rabbit, blue-white in a dog.
+  static Color tapetumColor(PetKind kind) => switch (kind) {
+        PetKind.cat => const Color(0xFF7BE87B),
+        PetKind.bunny => const Color(0xFFFF7A6B),
+        PetKind.dog => const Color(0xFF9BD8FF),
+      };
+
+  /// Near-side weight, the default for everything drawn at the front.
+  static const double _outlineW = _outlineBase;
 
   // Reused paints. Colours are reassigned per draw; that is far cheaper than
   // allocating, and nothing here keeps a shader.
@@ -246,17 +338,29 @@ class DogPainter extends CustomPainter {
   void _drawLeg(Canvas canvas, LegPose leg,
       {required bool far, required bool hind}) {
     final fur = far ? coat.furFar : coat.fur;
-    final sock = far ? coat.creamShade : coat.cream;
+    // `GR-10`: white feet. A sock is not a marking on the leg, it is the leg
+    // *becoming a different colour* at a fixed height — so it replaces the
+    // lower segment's colour rather than being drawn over it, and it stops at
+    // the wrist instead of fading. The far legs get it too: a tuxedo cat with
+    // socks on the near side only looks like it is standing in paint.
+    final socks = look.marking == DogMarking.socks;
+    final sock = socks
+        ? (far ? const Color(0xFFE8E4DE) : const Color(0xFFFFFFFF))
+        : (far ? coat.creamShade : coat.cream);
+    // A far leg is drawn with a thinner line as well as a darker coat. The
+    // darker coat alone was not enough: at this scale a limb reads as behind
+    // mostly through the weight of its outline.
+    final outline = outlineFor(far ? 0.0 : 1.0);
     if (hind) {
       final hock = leg.hock ?? leg.knee;
       // Outline pass for the whole leg first so the joints fuse.
       _stroke
         ..color = coat.outline
-        ..strokeWidth = 22 + _outlineW * 2;
+        ..strokeWidth = 22 + outline * 2;
       canvas.drawLine(leg.root, leg.knee, _stroke);
-      _stroke.strokeWidth = 13 + _outlineW * 2;
+      _stroke.strokeWidth = 13 + outline * 2;
       canvas.drawLine(leg.knee, hock, _stroke);
-      _stroke.strokeWidth = 12 + _outlineW * 2;
+      _stroke.strokeWidth = 12 + outline * 2;
       canvas.drawLine(hock, leg.paw, _stroke);
       _stroke
         ..color = fur
@@ -274,9 +378,9 @@ class DogPainter extends CustomPainter {
     } else {
       _stroke
         ..color = coat.outline
-        ..strokeWidth = 16 + _outlineW * 2;
+        ..strokeWidth = 16 + outline * 2;
       canvas.drawLine(leg.root, leg.knee, _stroke);
-      _stroke.strokeWidth = 14 + _outlineW * 2;
+      _stroke.strokeWidth = 14 + outline * 2;
       canvas.drawLine(leg.knee, leg.paw, _stroke);
       _stroke
         ..color = fur
@@ -299,7 +403,7 @@ class DogPainter extends CustomPainter {
     canvas.drawOval(paw, _fill);
     _stroke
       ..color = coat.outline
-      ..strokeWidth = 1.6;
+      ..strokeWidth = 1.6 * (far ? 0.7 : 1.0);
     canvas.drawOval(paw, _stroke);
     if (!far) {
       // Toe lines.
@@ -332,6 +436,17 @@ class DogPainter extends CustomPainter {
         ..color = t > 0.65 ? coat.cream : coat.fur
         ..strokeWidth = w;
       canvas.drawLine(pts[i], pts[i + 1], _stroke);
+    }
+    // `GR-11`: the tip of the tail is the last place an animal can show a
+    // different colour without it reading as a paint spill. Drawn as a short
+    // segment over the existing tail rather than by recolouring the last
+    // segment, because the last segment is not always a whole tail-tip's worth.
+    if (look.marking == DogMarking.tailTip) {
+      final n = pts.length;
+      _stroke
+        ..color = look.markColor
+        ..strokeWidth = (12 - 0.85 * 7) * puff;
+      canvas.drawLine(pts[n - 2], pts[n - 1], _stroke);
     }
   }
 
@@ -423,6 +538,22 @@ class DogPainter extends CustomPainter {
       _fill,
     );
     canvas.drawCircle(s.shoulder + dir * 10 - up * 10, 17, _fill);
+    // `GR-11`: a pale belly is the same oval as the cream one, but larger and
+    // whiter. Drawing it as an *addition* rather than a different colour is the
+    // point: a cat with a white front is not a cat with a paler front, the
+    // white has an edge you can see.
+    if (look.marking == DogMarking.belly) {
+      _fill.color = const Color(0xFFFFFFFF);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: bellyCenter + up * 6,
+          width: d.distance + 18,
+          height: 26,
+        ),
+        _fill,
+      );
+      canvas.drawCircle(s.shoulder + dir * 6 - up * 8, 15, _fill);
+    }
     // Spots on the back.
     if (look.marking == DogMarking.backSpots) {
       _fill.color = look.markColor;
@@ -442,7 +573,71 @@ class DogPainter extends CustomPainter {
       ),
       _fill,
     );
+    // `GR-14`: the specular. A body of one flat colour reads as a paper cut-out
+    // however good its outline is, because nothing on it is closer to the light
+    // than anything else. One elongated highlight along the top of the back is
+    // enough: it is the cheapest, most convincing sign of a curved surface, and
+    // it has to sit *above* the shade line or it reads as a stripe.
+    _fill.color = const Color(0xFFFFFFFF).withValues(alpha: 0.20);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: (s.hip + s.shoulder) / 2 - up * 9 - dir * 4,
+        width: d.distance * 0.62,
+        height: 9,
+      ),
+      _fill,
+    );
+    // `GR-15`: ambient occlusion. Where two masses meet, the crevice receives
+    // light from less of the sky than the open surface does, so it darkens even
+    // when both masses are the same colour. Without it the neck fuses into the
+    // shoulder and the belly fuses into the ground.
+    final occl = coat.outline.withValues(alpha: 0.16);
+    _fill.color = occl;
+    // Under the shoulder, where the neck mass meets the body.
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: s.shoulder + dir * 6 + up * 4,
+        width: 30,
+        height: 14,
+      ),
+      _fill,
+    );
+    // Along the underside, where the body meets the legs and the floor.
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: (s.hip + s.shoulder) / 2 + up * 34,
+        width: d.distance + 6,
+        height: 12,
+      ),
+      _fill,
+    );
     canvas.restore();
+
+    // `GR-17`: the fur fringe. A long-haired animal is not a short-haired one
+    // with softer edges - its silhouette is *broken*, and that brokenness is
+    // the whole read. Tufts are drawn outside the body path, on the belly line
+    // only, because a fringe on the back would just thicken the back and read
+    // as fat rather than as fur.
+    if (look.fluffy) {
+      _stroke
+        ..color = coat.fur
+        ..strokeWidth = 3.2;
+      for (var i = 0; i <= 7; i++) {
+        final t = i / 7;
+        final p = Offset.lerp(s.hip, s.shoulder, t)!;
+        final drop = 26 + math.sin(math.pi * t) * 8;
+        // Alternating length, so the edge reads as hair rather than a hem.
+        final len = 5.0 + (i.isEven ? 3.5 : 0.0) + math.sin(t * 9) * 1.5;
+        _stroke.color = i.isEven ? coat.fur : coat.furShade;
+        canvas.drawLine(p + Offset(0, drop), p + Offset(0, drop + len), _stroke);
+      }
+      // A shoulder tuft and a rump tuft: the two places a long coat clumps.
+      _stroke.color = coat.fur;
+      canvas.drawLine(
+          s.shoulder + const Offset(-2, 12), s.shoulder + const Offset(1, 22), _stroke);
+      canvas.drawLine(
+          s.hip + const Offset(4, 14), s.hip + const Offset(8, 24), _stroke);
+    }
 
     _stroke
       ..color = coat.outline
@@ -623,7 +818,9 @@ class DogPainter extends CustomPainter {
       _fill,
     );
     // Marks on the face, clipped to the skull.
-    if (look.marking == DogMarking.eyePatch || look.marking == DogMarking.blaze) {
+    if (look.marking == DogMarking.eyePatch ||
+        look.marking == DogMarking.blaze ||
+        look.marking == DogMarking.mask) {
       canvas.save();
       canvas.clipPath(Path()..addOval(skull));
       if (look.marking == DogMarking.eyePatch) {
@@ -633,6 +830,19 @@ class DogPainter extends CustomPainter {
             center: Offset(_lerp(r * 0.38, -r * 0.42, t), -r * 0.12),
             width: r * 0.85,
             height: r * 0.78,
+          ),
+          _fill,
+        );
+      } else if (look.marking == DogMarking.mask) {
+        // A band across both eyes and the bridge of the nose. One shape, not
+        // two patches: a mask is continuous, and two circles over the eyes
+        // read as a panda instead.
+        _fill.color = look.markColor;
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(_lerp(r * 0.05, 0, t), -r * 0.14),
+            width: r * 1.7,
+            height: r * 0.62,
           ),
           _fill,
         );
@@ -659,6 +869,13 @@ class DogPainter extends CustomPainter {
     );
     _fill.color = coat.cream;
     canvas.drawOval(muzzle, _fill);
+    // `GR-12`: the muzzle goes grey before anything else does, and it is the
+    // single most legible sign of an old dog. Drawn over the cream rather than
+    // replacing it, so the shape of the muzzle survives the colour change.
+    if (_greyness > 0.01) {
+      _fill.color = const Color(0xFFB9B4AE).withValues(alpha: _greyness * 0.75);
+      canvas.drawOval(muzzle, _fill);
+    }
     _stroke
       ..color = coat.outline
       ..strokeWidth = 1.6;
@@ -958,6 +1175,15 @@ class DogPainter extends CustomPainter {
       return;
     }
     final h = r * (0.25 + 0.75 * open);
+    // `GR-08`: the eye sits in a socket, not on a flat face. A soft ring of the
+    // coat's own shade colour, slightly larger than the eye and drawn before it,
+    // is what separates the eye from the fur around it. Without it a pale dog's
+    // eye disappears into a pale face, and every species reads as a mask.
+    _fill.color = coat.furShade.withValues(alpha: 0.55);
+    canvas.drawOval(
+      Rect.fromCenter(center: c, width: r * 2.5, height: h * 2.6 + r * 0.7),
+      _fill,
+    );
     final eye = Rect.fromCenter(center: c, width: r * 1.8, height: h * 2);
     _fill.color = faded ? coat.eye.withValues(alpha: 0.85) : coat.eye;
     canvas.drawOval(eye, _fill);
@@ -987,6 +1213,21 @@ class DogPainter extends CustomPainter {
     canvas.drawCircle(pupil + Offset(-r * 0.32, -h * 0.38), r * 0.3, _fill);
     _fill.color = const Color(0xB3FFFFFF);
     canvas.drawCircle(pupil + Offset(r * 0.3, h * 0.32), r * 0.14, _fill);
+    // `GR-18`: the tapetum. Green in a cat, red in a rabbit, and only when the
+    // pupil is wide - a tapetum behind a slit pupil reflects a slit, and the
+    // bright-disc-in-a-headlight look only happens in the dark.
+    if (night && s.pupil > 0.05) {
+      _fill.color = tapetumColor(look.kind)
+          .withValues(alpha: 0.55 * s.pupil.clamp(0.0, 1.0));
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: pupil,
+          width: r * 1.05 * pupilScale,
+          height: h * 1.1 * pupilScale,
+        ),
+        _fill,
+      );
+    }
   }
 
   void _drawProp(Canvas canvas, DogSkeleton s, {required bool behind}) {

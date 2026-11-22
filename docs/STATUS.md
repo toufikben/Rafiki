@@ -290,6 +290,26 @@ effect:
 `test/motion_wave4_test.dart`. Fourteen of the 32 items across Waves 1 and 4 were
 false. The plan is read as a direction; the code is read as the truth.
 
+**Then the tests went green and the work was still not done.** Four of the new
+methods — `zoomies`, `flickTail`, `wonderAboutSomething`, `glanceAtSomething` —
+were reachable from a test and from **nowhere in the app**. Forty-one passing
+tests over four behaviours no user could trigger. A method is not a feature until
+something calls it:
+
+- `flickTail` fires on the over-touch moment for species that do not nip. A cat
+  puts a soft mouth on your hand; a dog has no nip to give, so the tail tip goes
+  once — the smallest complaint available to an animal with no other vocabulary.
+- `wonderAboutSomething` fires on a shake, the loudest and least explicable thing
+  a phone does. Full head cant, because the question is large.
+- `glanceAtSomething` fires on a low battery: a sound the animal has heard before
+  gets the small tilt.
+- `zoomies` fires on the *transition* into play, detected as a change so it fires
+  once rather than every frame the engine keeps choosing play.
+
+Four reachability tests were added, one of which reads `home_screen.dart` as text
+and fails if any of these is defined but never called. That is the general form of
+the bug, so the next wave cannot repeat it.
+
 
 ## What moves the number next
 

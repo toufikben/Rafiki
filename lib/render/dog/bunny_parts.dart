@@ -288,5 +288,17 @@ extension _BunnyParts on DogPainter {
     canvas.drawCircle(pupil + Offset(-r * 0.3, -h * 0.4), r * 0.3, _bf);
     _bf.color = const Color(0xB3FFFFFF);
     canvas.drawCircle(pupil + Offset(r * 0.28, h * 0.3), r * 0.13, _bf);
+    // `GR-18`: a rabbit's tapetum is red. Same organ as the cat's, different
+    // pigment, and the difference is visible at a glance in the dark.
+    if (night && dil > 0.05) {
+      _bf.color = DogPainter.tapetumColor(PetKind.bunny)
+          .withValues(alpha: 0.55 * dil);
+      canvas.drawOval(
+          Rect.fromCenter(
+              center: pupil,
+              width: r * 1.1 * (1 + dil * 0.12),
+              height: h * 1.3 * (1 + dil * 0.12)),
+          _bf);
+    }
   }
 }

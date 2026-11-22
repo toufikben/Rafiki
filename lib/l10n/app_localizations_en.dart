@@ -1978,6 +1978,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get markPatches => 'Patches';
 
   @override
+  String get markSocks => 'White socks';
+
+  @override
+  String get markMask => 'Dark mask';
+
+  @override
+  String get markTailTip => 'Coloured tail tip';
+
+  @override
+  String get markBelly => 'Pale belly';
+
+  @override
+  String get coatTortoiseshell => 'Tortoiseshell';
+
+  @override
+  String get coatTuxedo => 'Tuxedo';
+
+  @override
+  String get coatAgouti => 'Agouti';
+
+  @override
+  String get coatChinchilla => 'Chinchilla';
+
+  @override
   String get earsUpright => 'Upright';
 
   @override

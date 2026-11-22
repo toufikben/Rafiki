@@ -322,6 +322,10 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
         'siamese' => l10n.coatSiamese,
         'brownBunny' => l10n.coatChocolate,
         'dutchBunny' => l10n.coatDutch,
+        'tortoiseshell' => l10n.coatTortoiseshell,
+        'tuxedo' => l10n.coatTuxedo,
+        'agoutiBunny' => l10n.coatAgouti,
+        'chinchilla' => l10n.coatChinchilla,
         _ => l10n.coatCaramel,
       };
 
@@ -333,6 +337,10 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
         DogMarking.points => l10n.markPoints,
         DogMarking.patches => l10n.markPatches,
         DogMarking.dutch => l10n.coatDutch,
+        DogMarking.socks => l10n.markSocks,
+        DogMarking.mask => l10n.markMask,
+        DogMarking.tailTip => l10n.markTailTip,
+        DogMarking.belly => l10n.markBelly,
         DogMarking.none => l10n.wardrobeNone,
       };
 

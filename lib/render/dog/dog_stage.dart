@@ -29,6 +29,8 @@ class DogStage extends StatefulWidget {
     required this.hitRegion,
     this.scale = FlatPetLayout.defaultScale,
     this.sizeScale = 1.0,
+    this.age = 0,
+    this.night = false,
     this.energy,
     this.onTick,
     this.onCue,
@@ -58,6 +60,16 @@ class DogStage extends StatefulWidget {
 
   /// Growth: a baby is drawn smaller than an adult.
   final double sizeScale;
+
+  /// How far through its life this animal is, 0..1.
+  ///
+  /// Separate from [sizeScale]: a pet stops growing at adulthood and then lives
+  /// for a long time, so growth says "small" and this says "old". Passing one
+  /// for the other would make an old dog a puppy again.
+  final double age;
+
+  /// Whether the room is dark, so the eyes can reflect.
+  final bool night;
 
   /// Called once per frame before the dog is stepped, with seconds elapsed.
   /// The owner moves the pet here, so motion and drawing share one clock.
@@ -302,6 +314,8 @@ class _StagePainter extends CustomPainter {
       lift: state._height,
       look: state.widget.look,
       bodyScale: brain.bodyScale,
+      age: state.widget.age,
+      night: state.widget.night,
     ).paint(canvas, size);
   }
 

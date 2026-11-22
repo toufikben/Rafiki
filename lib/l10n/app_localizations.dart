@@ -3242,6 +3242,54 @@ abstract class AppLocalizations {
   /// **'Patches'**
   String get markPatches;
 
+  /// No description provided for @markSocks.
+  ///
+  /// In en, this message translates to:
+  /// **'White socks'**
+  String get markSocks;
+
+  /// No description provided for @markMask.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark mask'**
+  String get markMask;
+
+  /// No description provided for @markTailTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Coloured tail tip'**
+  String get markTailTip;
+
+  /// No description provided for @markBelly.
+  ///
+  /// In en, this message translates to:
+  /// **'Pale belly'**
+  String get markBelly;
+
+  /// No description provided for @coatTortoiseshell.
+  ///
+  /// In en, this message translates to:
+  /// **'Tortoiseshell'**
+  String get coatTortoiseshell;
+
+  /// No description provided for @coatTuxedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Tuxedo'**
+  String get coatTuxedo;
+
+  /// No description provided for @coatAgouti.
+  ///
+  /// In en, this message translates to:
+  /// **'Agouti'**
+  String get coatAgouti;
+
+  /// No description provided for @coatChinchilla.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinchilla'**
+  String get coatChinchilla;
+
   /// No description provided for @earsUpright.
   ///
   /// In en, this message translates to:

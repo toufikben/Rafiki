@@ -364,5 +364,15 @@ extension _CatParts on DogPainter {
         Rect.fromCenter(center: pupil, width: pupilW, height: h * 1.6), _f);
     _f.color = const Color(0xFFFFFFFF);
     canvas.drawCircle(pupil + Offset(-r * 0.25, -h * 0.4), r * 0.18, _f);
+    // `GR-18`: the cat's tapetum is green, and it is the strongest of the
+    // three - which is why a cat's eyes are the ones people notice at night.
+    if (night && dil > 0.05) {
+      _f.color =
+          DogPainter.tapetumColor(PetKind.cat).withValues(alpha: 0.6 * dil);
+      canvas.drawOval(
+        Rect.fromCenter(center: pupil, width: pupilW, height: h * 1.6),
+        _f,
+      );
+    }
   }
 }

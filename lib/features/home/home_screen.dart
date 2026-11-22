@@ -86,6 +86,23 @@ double _overallGrowthOf(PetState? pet) {
   return ((stage + within) / last).clamp(0.0, 1.0);
 }
 
+/// How far through its whole life [pet] is, 0 (just born) .. 1 (at the end).
+///
+/// Not the same thing as [_overallGrowthOf], and the difference is the point.
+/// Growth stops at adulthood: a four-year-old dog is the same size as a
+/// two-year-old one. Life does not stop. This number keeps rising after the
+/// body has finished, which is what lets the coat grey and the muzzle fade.
+///
+/// A fixed horizon is used rather than a species lifespan because nothing in
+/// the app models death; the animal is a companion, not a simulation. Ten years
+/// is long enough that a real pet's first year already shows the first grey.
+double _lifeFractionOf(PetState? pet) {
+  if (pet == null) return 0.0;
+  const lifespanDays = 3650;
+  final days = EvolutionSystem.ageDays(pet);
+  return (days / lifespanDays).clamp(0.0, 1.0);
+}
+
 final _homeViewProvider = Provider<_HomeView?>((ref) {
   return ref.watch(petProvider.select((pet) {
     if (pet == null) return null;
@@ -1674,6 +1691,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   // A puppy fills about 40% of the width, an adult ~60%.
                   scale: 0.55,
                   sizeScale: 0.75 + growth * 0.35,
+                  age: _lifeFractionOf(pet),
+                  night: DateTime.now().hour >= 20 ||
+                      DateTime.now().hour < 6,
                   energy: () => ref.read(petProvider)?.energy ?? 1.0,
                   onTick: _simulate,
                   onCue: _dogAudio.cue,
