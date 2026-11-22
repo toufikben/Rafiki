@@ -227,6 +227,29 @@ Three things the waves changed that were not in the plan:
   permanently `content` and the `calm` face unreachable. Three older tests
   failed and were right. Unknown is not a value.
 
+**Wave 6 — 9 of 9 done.** The phone's senses reached the body instead of the
+mouth. `BH-36` a late-hour yawn that also lies the animal down, `BH-37` the low
+edge of a tilt is inspected rather than merely run to, `BH-38` music reaches the
+species' own display (cat kneads, dog wags from the hips, rabbit digs) half the
+time, `BH-39` three turns before lying near the charger's warmth, `BH-40`
+settling where the light is, `BH-41` looking at the light source on wake, `BH-42`
+a double tap answered by state instead of by rotation, `BH-43` the animal asks
+to play unprompted, `BH-44` verified rather than assumed (`behavior_engine.dart`
+really does read `behaviorBonus`).
+
+Two of these were re-framed rather than built as written, and both re-framings
+are recorded in `ANIMALS.md` next to the item:
+
+- **`BH-36` could not be built.** Contagious yawning needs a camera. What ships
+  is a yawn at the hours when a person opening their phone is tired — the honest
+  half of the idea, labelled as such in the code.
+- **`BH-43` was the whole design inverted.** Every route into play in this app
+  started with the player: a button, a ball, a tap. An animal that only plays
+  when invited is a toy. It now asks — and a rabbit does not, because a prey
+  animal does not solicit attention from something it cannot read.
+
+18 tests in `test/world_wave6_test.dart`; 198 across the full behaviour set.
+
 
 ## What moves the number next
 
