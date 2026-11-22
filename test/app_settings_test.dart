@@ -54,6 +54,32 @@ void main() {
       expect(loaded.id, 0);
     });
 
+    test('the rain setting roundtrips without disturbing its neighbours',
+        () async {
+      // `windowRain` was added after other booleans, and Isar orders properties
+      // alphabetically: if it had landed before one of them, that setting would
+      // read back as rain. So set several and check every one.
+      await Database.saveSettings(
+        AppSettings()
+          ..windowRain = true
+          ..ramadanMode = false
+          ..soundEnabled = false
+          ..floatingPet = true
+          ..speakReplies = false,
+      );
+
+      final loaded = await Database.getSettings();
+      expect(loaded.windowRain, isTrue);
+      expect(loaded.ramadanMode, isFalse);
+      expect(loaded.soundEnabled, isFalse);
+      expect(loaded.floatingPet, isTrue);
+      expect(loaded.speakReplies, isFalse);
+    });
+
+    test('rain is off by default', () async {
+      expect((await Database.getSettings()).windowRain, isFalse);
+    });
+
     test('settings survive delete-all pet data', () async {
       final now = DateTime.now();
       await Database.savePet(
@@ -100,7 +126,8 @@ void main() {
 
     test('bunny has no dedicated sounds and only gets the generic feed cue',
         () {
-      expect(interactionSound(PetSpecies.bunny, 'feed'), InteractionSound.happy);
+      expect(
+          interactionSound(PetSpecies.bunny, 'feed'), InteractionSound.happy);
       for (final action in ['play', 'pet', 'clean', 'drink']) {
         expect(interactionSound(PetSpecies.bunny, action), isNull);
       }

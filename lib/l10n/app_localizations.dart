@@ -1622,6 +1622,18 @@ abstract class AppLocalizations {
   /// **'Lantern decorations and iftar reminders with your pet.'**
   String get ramadanModeDesc;
 
+  /// No description provided for @windowRain.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain on the window'**
+  String get windowRain;
+
+  /// No description provided for @windowRainDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Drops running down the glass. You choose this, the app never guesses the weather.'**
+  String get windowRainDesc;
+
   /// No description provided for @privacyChoices.
   ///
   /// In en, this message translates to:

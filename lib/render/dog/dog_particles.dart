@@ -127,14 +127,39 @@ class DogParticles {
   /// Fired in a fan behind the animal rather than straight down, because a
   /// digging dog throws dirt between its hind legs - the direction is what
   /// makes the action read as digging rather than as scratching.
-  void dust(Offset at, {int count = 3, double back = -1}) {
+  ///
+  /// [spread] shifts the fan sideways, so successive puffs alternate instead of
+  /// landing on top of each other and reading as one grey smear.
+  void dust(Offset at, {int count = 3, double back = -1, double spread = 0}) {
     for (var i = 0; i < count; i++) {
       _add(DogParticle(
         kind: ParticleKind.dust,
         position: at + Offset(_r(-8, 8), _r(-4, 4)),
-        velocity: Offset(back * _r(40, 130), _r(-150, -70)),
+        velocity: Offset(
+          back * _r(40, 130) + spread * _r(10, 45),
+          _r(-150, -70),
+        ),
         size: _r(2.5, 5.5),
         life: _r(0.5, 0.9),
+      ));
+    }
+  }
+
+  /// Dust thrown out sideways by an impact — the animal landing on the floor.
+  ///
+  /// Unlike digging dust this goes *out in a ring* from the contact point and
+  /// barely upward: something hit the ground here, and the floor reacted. A
+  /// vertical fan would look like the animal had dug.
+  void impact(Offset at, {int count = 6}) {
+    for (var i = 0; i < count; i++) {
+      final a = _r(-math.pi * 0.85, -math.pi * 0.15);
+      final s = _r(50, 120);
+      _add(DogParticle(
+        kind: ParticleKind.dust,
+        position: at + Offset(_r(-6, 6), _r(-2, 2)),
+        velocity: Offset(math.cos(a) * s * 1.6, math.sin(a) * s * 0.45),
+        size: _r(2.0, 4.5),
+        life: _r(0.4, 0.75),
       ));
     }
   }
@@ -171,7 +196,8 @@ class DogParticles {
           p.velocity = Offset(p.velocity.dx * 0.99, p.velocity.dy + 420 * dt);
         case ParticleKind.crumb:
           var v = Offset(p.velocity.dx * 0.97, p.velocity.dy + 300 * dt);
-          if (p.position.dy > 0 && v.dy > 0) v = Offset(v.dx * 0.5, -v.dy * 0.3);
+          if (p.position.dy > 0 && v.dy > 0)
+            v = Offset(v.dx * 0.5, -v.dy * 0.3);
           p.velocity = v;
         case ParticleKind.zzz:
           break;

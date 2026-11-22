@@ -1013,6 +1013,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ramadanModeDesc => 'زينة الفوانيس وتذكير الإفطار مع رفيقك.';
 
   @override
+  String get windowRain => 'مطر على النافذة';
+
+  @override
+  String get windowRainDesc =>
+      'قطرات تسيل على الزجاج. أنت تختاره، والتطبيق لا يخمّن الطقس أبداً.';
+
+  @override
   String get privacyChoices => 'خيارات الخصوصية';
 
   @override

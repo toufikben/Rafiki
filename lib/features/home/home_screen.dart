@@ -26,6 +26,8 @@ import '../../render/pet_2d/pet_emotion.dart';
 import '../../render/pet_2d/pet_speech_bubble.dart';
 import '../../render/pet_2d/flat_pet_layout.dart';
 import '../../render/pet_2d/ground_trail.dart';
+import '../../render/pet_2d/room_light.dart';
+import '../../render/pet_2d/window_rain.dart';
 import '../../render/dog/dog_rig.dart';
 import '../../render/dog/dog_look.dart';
 import '../../services/ad_service.dart';
@@ -43,6 +45,7 @@ import '../settings/settings_screen.dart';
 import '../wellbeing/wellbeing_screen.dart';
 import 'care_reminders.dart';
 import 'fetch_game.dart';
+import 'toys.dart';
 import 'manual_test_controls.dart';
 import 'pet_status_hud.dart';
 import '../../services/world_sense.dart';
@@ -108,11 +111,13 @@ double _lifeFractionOf(PetState? pet) {
 final _homeViewProvider = Provider<_HomeView?>((ref) {
   return ref.watch(petProvider.select((pet) {
     if (pet == null) return null;
-    final stage = pet.evolutionStage.clamp(0, EvolutionSystem.stages.length - 1);
+    final stage =
+        pet.evolutionStage.clamp(0, EvolutionSystem.stages.length - 1);
     final current = EvolutionSystem.stages[stage];
     final isMax = stage >= EvolutionSystem.stages.length - 1;
-    final next =
-        isMax ? current.requiredXP : EvolutionSystem.stages[stage + 1].requiredXP;
+    final next = isMax
+        ? current.requiredXP
+        : EvolutionSystem.stages[stage + 1].requiredXP;
     final growth = isMax || next <= current.requiredXP
         ? 1.0
         : ((pet.experiencePoints - current.requiredXP) /
@@ -155,6 +160,7 @@ const _actions = <_CareAction>[
 class _HomeScreenState extends ConsumerState<HomeScreen>
     with SingleTickerProviderStateMixin, PauseInBackground {
   final BehaviorEngine _engine = BehaviorEngine();
+
   /// Dog, cat or bunny: one procedural engine with each species' body and
   /// habits.
   late final DogBrain _brain = DogBrain(
@@ -206,6 +212,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// from lying there.
   bool _wasAsleep = false;
   bool _ramadan = false;
+
+  /// `WD-06`: rain on the window. A setting, not a sensor reading.
+  bool _rain = false;
+
+  /// `WD-07`: the room's toy, chosen by species. A cat gets a string, a dog a
+  /// ball, a rabbit a box, because those are three different reasons to play.
+  ToyBox? _toys;
+  final ValueNotifier<int> _toyTick = ValueNotifier<int>(0);
+
+  /// Whether the animal is already inside its toy's reach, so one approach is
+  /// one bat rather than sixty a second.
+  bool _toyTouched = false;
+
+  /// Seconds since the screen opened, used only to animate the rain.
+  ///
+  /// Fed by the frame clock like everything else: the rain must not read
+  /// `DateTime.now()`, or two frames a second apart would produce a jump.
+  double _clock = 0;
   final FetchGame _fetch = FetchGame();
   final ValueNotifier<int> _ballTick = ValueNotifier<int>(0);
   bool _manualControlsEnabled = false;
@@ -213,8 +237,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Size _viewport = Size.zero;
 
   /// Where the finger last touched the floor, in world units.
-  Offset _cursorWorld =
-      const Offset(BehaviorEngine.worldWidth / 2, BehaviorEngine.worldHeight / 2);
+  Offset _cursorWorld = const Offset(
+      BehaviorEngine.worldWidth / 2, BehaviorEngine.worldHeight / 2);
 
   /// Legacy renderer clock for the cat and the bunny.
   Timer? _legacyTimer;
@@ -226,7 +250,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     super.initState();
     _events = ref.read(petProvider.notifier).events.listen(_onPetEvent);
     // A chat action ("play!", "sit!") asks the engine to show a behaviour.
-    ref.read(petProvider.notifier).behaviorRequest.addListener(_onBehaviorRequest);
+    ref
+        .read(petProvider.notifier)
+        .behaviorRequest
+        .addListener(_onBehaviorRequest);
     _remarks.start();
     _startLegacyIfNeeded();
     unawaited(_handleWidgetLaunch());
@@ -239,8 +266,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       if (!mounted) return;
       setState(() {
         _ramadan = s.ramadanMode;
+        _rain = s.windowRain;
         _listenForName = s.listenForName;
-        VoiceService.instance.voiceLanguage = s.voiceLanguage.isEmpty ? 'auto' : s.voiceLanguage;
+        VoiceService.instance.voiceLanguage =
+            s.voiceLanguage.isEmpty ? 'auto' : s.voiceLanguage;
       });
       if (_listenForName) _startNameLoop();
     }).catchError((_) {});
@@ -323,7 +352,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (_listenForName) {
       _speech.say(l10n.voiceCallHint(name), seconds: 4);
       Future<void>.delayed(const Duration(milliseconds: 4500), () {
-        if (mounted && _listenForName) _speech.say(l10n.whistleHint(name), seconds: 4);
+        if (mounted && _listenForName)
+          _speech.say(l10n.whistleHint(name), seconds: 4);
       });
       _startNameLoop();
     } else {
@@ -343,7 +373,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     voice.onMicFree = () {
       _micLent = false;
       Future<void>.delayed(const Duration(milliseconds: 300), () {
-        if (_nameLoopRunning && mounted && _active && !_windowOpen) _startCalls();
+        if (_nameLoopRunning && mounted && _active && !_windowOpen)
+          _startCalls();
       });
     };
   }
@@ -500,9 +531,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           // seconds late, as if it had not obeyed.
           final short = words.trim().split(RegExp(r'\s+')).length <= 3;
           if (understood.command != null &&
-              (understood.calledByName || trusted || _recentlyCalled || short)) {
+              (understood.calledByName ||
+                  trusted ||
+                  _recentlyCalled ||
+                  short)) {
             acted = true;
-            unawaited(_onHeard(words.trim(), direct: trusted, shortOrder: true));
+            unawaited(
+                _onHeard(words.trim(), direct: trusted, shortOrder: true));
             unawaited(PetHearing.stop());
           }
         },
@@ -568,7 +603,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       onPartial: (words) {
         if (!mounted || words.trim().isEmpty) return;
         heardWords = true;
-        if (VoiceCommands.mentions(words, pet.name) && !_recentlyCalled) _onCalled();
+        if (VoiceCommands.mentions(words, pet.name) && !_recentlyCalled)
+          _onCalled();
         _speech.say(l10n.voiceHeard(words.trim()), seconds: 3);
       },
       onFinal: (words) {
@@ -598,7 +634,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   }
 
   bool get _recentlyCalled =>
-      _calledAt != null && DateTime.now().difference(_calledAt!) < const Duration(seconds: 7);
+      _calledAt != null &&
+      DateTime.now().difference(_calledAt!) < const Duration(seconds: 7);
 
   /// Its name: the dog stops, turns to face the person and pricks its ears.
   void _onCalled() {
@@ -614,7 +651,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     HapticFeedback.selectionClick();
   }
 
-  Future<void> _onHeard(String words, {bool direct = false, bool shortOrder = false}) async {
+  Future<void> _onHeard(String words,
+      {bool direct = false, bool shortOrder = false}) async {
     if (!mounted || words.isEmpty) return;
     final l10n = AppLocalizations.of(context)!;
     final pet = ref.read(petProvider);
@@ -885,7 +923,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         if (pet == null) return;
         final l10n = AppLocalizations.of(context)!;
         final error = voice.lastError.value ?? '';
-        if (error.contains('network') || error.contains('server') || error.contains('language')) {
+        if (error.contains('network') ||
+            error.contains('server') ||
+            error.contains('language')) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(l10n.voiceNeedsNetwork),
             duration: const Duration(seconds: 7),
@@ -958,7 +998,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       ref.read(petProvider.notifier).shareHabit('play', xp: 20, change: (p) {
         p.happiness = math.min(1.0, p.happiness + 0.1);
       });
-      _speech.say(l10n.trickMastered(pet.name, _trickName(l10n, trick)), seconds: 4);
+      _speech.say(l10n.trickMastered(pet.name, _trickName(l10n, trick)),
+          seconds: 4);
       _showToast('+20 XP');
     } else {
       _speech.say(l10n.trickDone(pet.name), seconds: 3);
@@ -1001,9 +1042,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           children: [
-            Text(l10n.trickBookTitle, style: Theme.of(ctx).textTheme.titleMedium),
+            Text(l10n.trickBookTitle,
+                style: Theme.of(ctx).textTheme.titleMedium),
             const SizedBox(height: 4),
-            Text(l10n.trickBookHelp, style: const TextStyle(color: Colors.white70)),
+            Text(l10n.trickBookHelp,
+                style: const TextStyle(color: Colors.white70)),
             const SizedBox(height: 12),
             for (final t in Trick.values)
               ListTile(
@@ -1024,12 +1067,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       value: book.skill(t),
                       minHeight: 6,
                       borderRadius: BorderRadius.circular(4),
-                      color: book.mastered(t) ? const Color(0xFF9BE15D) : const Color(0xFFFFB870),
+                      color: book.mastered(t)
+                          ? const Color(0xFF9BE15D)
+                          : const Color(0xFFFFB870),
                     ),
                   ],
                 ),
                 trailing: book.mastered(t)
-                    ? const Icon(Icons.emoji_events_rounded, color: Color(0xFFFFC94A))
+                    ? const Icon(Icons.emoji_events_rounded,
+                        color: Color(0xFFFFC94A))
                     : Text('${(book.skill(t) * 100).round()}%'),
               ),
           ],
@@ -1139,9 +1185,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void _onBehaviorRequest() {
     final requested = ref.read(petProvider.notifier).behaviorRequest.value;
     if (requested == null || !mounted) return;
-    final type = BehaviorType.values
-        .where((t) => t.name == requested)
-        .firstOrNull;
+    final type =
+        BehaviorType.values.where((t) => t.name == requested).firstOrNull;
     if (type == null) return;
     _engine.force(type, const Duration(seconds: 5));
     _brain.react(requested);
@@ -1149,7 +1194,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   void dispose() {
-    ref.read(petProvider.notifier).behaviorRequest
+    ref
+        .read(petProvider.notifier)
+        .behaviorRequest
         .removeListener(_onBehaviorRequest);
     _stopSense();
     _stopCalls();
@@ -1169,6 +1216,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _speech.dispose();
     _dogAudio.dispose();
     _trailTick.dispose();
+    _toyTick.dispose();
     super.dispose();
   }
 
@@ -1178,6 +1226,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void _simulate(double dt) {
     final pet = ref.read(petProvider);
     if (pet == null) return;
+    _clock += dt;
     _brain.personality = pet.personality;
     _dogAudio.setSpecies(pet.species);
     final delta = Duration(microseconds: (dt * 1e6).round());
@@ -1242,6 +1291,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// moving; a carried pet does not print, and neither does a sleeping one.
   void _stepFloor(double dt, PetState pet) {
     _trail.step(dt);
+    // `WD-07`: the toy rolls, flicks or sits there, depending on what it is.
+    _toys ??= ToyBox(kind: pet.species);
+    final toys = _toys!;
+    // `WD-08`: the room keeps up with the animal. A puppy's ball is smaller
+    // than the grown dog's, and a rabbit's box has to keep fitting the rabbit.
+    toys.growTo(_overallGrowthOf(pet));
+    toys.step(dt);
     final viewport = _viewport;
     if (!viewport.isEmpty) {
       final layout = FlatPetLayout(
@@ -1259,9 +1315,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       } else if (!asleep && _wasAsleep) {
         _trail.wokeUp();
       } else if (!asleep) {
-        final ground = (pet.velocityX / BehaviorEngine.worldWidth * viewport.width)
-                .abs() +
-            (pet.velocityY / BehaviorEngine.worldHeight * viewport.height).abs();
+        final ground =
+            (pet.velocityX / BehaviorEngine.worldWidth * viewport.width).abs() +
+                (pet.velocityY / BehaviorEngine.worldHeight * viewport.height)
+                    .abs();
         if (ground > 4) {
           _trail.stepPaw(
             layout.feet,
@@ -1275,11 +1332,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       }
       _wasAsleep = asleep;
     }
+    // `WD-07`: the animal reached its toy. Interest decides whether it actually
+    // plays - a toy it has ignored all afternoon is not batted at from across
+    // the room just because the animal happened to walk past it.
+    //
+    // Gated on a cooldown, because the pet stands inside the reach for many
+    // frames at a time: without it, one approach would bat the ball sixty times
+    // a second and send it through the wall.
+    final toy = toys.main;
+    if (toy != null && !pet.asleep) {
+      final here = Offset(pet.posX, pet.posY);
+      final inReach = toys.isWithinReach(here);
+      if (!inReach) {
+        _toyTouched = false;
+      } else if (!_toyTouched && toys.interestOf(here) > 0.35) {
+        _toyTouched = true;
+        toys.touch(here, force: (pet.energy * 1.4).clamp(0.5, 1.4));
+        _brain.react('play');
+      }
+    }
     // Only wake the painter while something is still visible: a floor with no
     // prints and no warm patch is a static picture and must not cost a frame.
-    if (_trail.prints.isNotEmpty || _trail.sleepSpot != null) {
+    // Rain is the exception - it is always moving while it is on.
+    if (_rain || _trail.prints.isNotEmpty || _trail.sleepSpot != null) {
       _trailTick.value++;
     }
+    if (toys.main?.isMoving ?? false) _toyTick.value++;
   }
 
   /// Fetch overrides where the dog is heading until the ball is back.
@@ -1394,7 +1472,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   }
 
   Future<void> _say(String context, InteractionOutcome outcome) async {
-    final line = await ref.read(petProvider.notifier).react(context, outcome: outcome);
+    final line =
+        await ref.read(petProvider.notifier).react(context, outcome: outcome);
     if (!mounted || line == null) return;
     _speech.say(line, seconds: 4.5);
   }
@@ -1511,9 +1590,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       water: habits.isLoaded ? habits.waterToday : null,
       steps: habits.isLoaded ? habits.stepsToday : null,
       yesterdayMood: _yesterdayMood(habits),
-      needIsUrgent: pet.hunger < 0.3 ||
-          pet.hydration < 0.3 ||
-          pet.energy < 0.25,
+      needIsUrgent:
+          pet.hunger < 0.3 || pet.hydration < 0.3 || pet.energy < 0.25,
     );
     if (notice != null) return noticeText(l10n, notice, pet.name);
     // Ask the model for the next joke in the background, when it may (never
@@ -1546,7 +1624,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       final aiJoke = kids ? null : ai.takeAiJoke(level: _cachedJokeLevel);
       if (aiJoke != null) return aiJoke;
       if (ai.jokes.isLoaded) {
-        final joke = ai.jokes.nextFromBank(arabic: arabic, level: kids ? 'kids' : _cachedJokeLevel);
+        final joke = ai.jokes.nextFromBank(
+            arabic: arabic, level: kids ? 'kids' : _cachedJokeLevel);
         unawaited(ai.jokes.remember(joke));
         return joke;
       }
@@ -1594,7 +1673,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final watch = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.auto_awesome, color: Color(0xFFFFC94A), size: 40),
+        icon:
+            const Icon(Icons.auto_awesome, color: Color(0xFFFFC94A), size: 40),
         title: Text(l10n.rewardTreat),
         content: Text(l10n.rewardTreatDesc),
         actions: [
@@ -1655,12 +1735,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             ),
           ),
           IconButton(
-              icon: const Icon(Icons.checkroom_rounded),
-              tooltip: l10n.wardrobeTitle(view.name),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const WardrobeScreen()),
-              ),
+            icon: const Icon(Icons.checkroom_rounded),
+            tooltip: l10n.wardrobeTitle(view.name),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const WardrobeScreen()),
             ),
+          ),
           IconButton(
             icon: const Icon(Icons.chat_bubble_rounded),
             tooltip: l10n.chatLocally,
@@ -1679,7 +1759,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               // In kids mode, settings are for parents.
               final kids = ref.read(kidsModeProvider);
               if (kids.enabled) {
-                final pin = await askParentPin(context, title: l10n.pinForParents);
+                final pin =
+                    await askParentPin(context, title: l10n.pinForParents);
                 if (pin == null || !context.mounted) return;
                 if (!kids.verify(pin)) {
                   ScaffoldMessenger.of(context)
@@ -1747,57 +1828,58 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   highlight: candidates.isNotEmpty,
                   trail: _trail,
                   repaint: _trailTick,
+                  rain: _rain,
+                  clock: () => _clock,
                   ramadan: _ramadan &&
                       Localizations.localeOf(context).languageCode == 'ar',
                 ),
               ),
               DogStage(
-                  brain: _brain,
-                  active: _active,
-                  world: () => _worldNormalized(ref.read(petProvider) ?? pet),
-                  velocity: () =>
-                      _velocityNormalized(ref.read(petProvider) ?? pet),
-                  behavior: () => _motion.value,
-                  hitRegion: _petHitRegion,
-                  look: pet.look,
-                  semanticLabel: AppLocalizations.of(context)!
-                      .petSemantics(pet.name, _motion.value.name),
-                  // A puppy fills about 40% of the width, an adult ~60%.
-                  scale: 0.55,
-                  sizeScale: 0.75 + growth * 0.35,
-                  age: _lifeFractionOf(pet),
-                  night: DateTime.now().hour >= 20 ||
-                      DateTime.now().hour < 6,
-                  energy: () => ref.read(petProvider)?.energy ?? 1.0,
-                  onTick: _simulate,
-                  onCue: _dogAudio.cue,
-                  onTapPet: () {
-                    HapticFeedback.selectionClick();
-                    final p = ref.read(petProvider);
-                    if (p != null && p.asleep) {
-                      ref.read(petProvider.notifier).wake();
-                    }
-                    unawaited(_praiseTrick());
-                  },
-                  onStroke: () {
-                    ref.read(petProvider.notifier).stroke();
-                    unawaited(_praiseTrick());
-                  },
-                  onTouch: () {
-                    // Stop under the finger so it can be stroked or lifted.
-                    final p = ref.read(petProvider);
-                    if (p == null || p.asleep) return;
-                    p.velocityX = 0;
-                    p.velocityY = 0;
-                    _engine.force(BehaviorType.idle, const Duration(seconds: 3));
-                  },
-                  onDragX: (x) {
-                    final p = ref.read(petProvider);
-                    if (p == null) return;
-                    p.posX = x * BehaviorEngine.worldWidth;
-                    p.velocityX = 0;
-                  },
-                ),
+                brain: _brain,
+                active: _active,
+                world: () => _worldNormalized(ref.read(petProvider) ?? pet),
+                velocity: () =>
+                    _velocityNormalized(ref.read(petProvider) ?? pet),
+                behavior: () => _motion.value,
+                hitRegion: _petHitRegion,
+                look: pet.look,
+                semanticLabel: AppLocalizations.of(context)!
+                    .petSemantics(pet.name, _motion.value.name),
+                // A puppy fills about 40% of the width, an adult ~60%.
+                scale: 0.55,
+                sizeScale: 0.75 + growth * 0.35,
+                age: _lifeFractionOf(pet),
+                night: DateTime.now().hour >= 20 || DateTime.now().hour < 6,
+                energy: () => ref.read(petProvider)?.energy ?? 1.0,
+                onTick: _simulate,
+                onCue: _dogAudio.cue,
+                onTapPet: () {
+                  HapticFeedback.selectionClick();
+                  final p = ref.read(petProvider);
+                  if (p != null && p.asleep) {
+                    ref.read(petProvider.notifier).wake();
+                  }
+                  unawaited(_praiseTrick());
+                },
+                onStroke: () {
+                  ref.read(petProvider.notifier).stroke();
+                  unawaited(_praiseTrick());
+                },
+                onTouch: () {
+                  // Stop under the finger so it can be stroked or lifted.
+                  final p = ref.read(petProvider);
+                  if (p == null || p.asleep) return;
+                  p.velocityX = 0;
+                  p.velocityY = 0;
+                  _engine.force(BehaviorType.idle, const Duration(seconds: 3));
+                },
+                onDragX: (x) {
+                  final p = ref.read(petProvider);
+                  if (p == null) return;
+                  p.posX = x * BehaviorEngine.worldWidth;
+                  p.velocityX = 0;
+                },
+              ),
               IgnorePointer(
                 child: CustomPaint(
                   painter: FetchBallPainter(
@@ -1805,6 +1887,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     facingLeft: () => _brain.facing < 0,
                     repaint: _ballTick,
                   ),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+              // `WD-07`: the room's toy, on the floor under the animal.
+              IgnorePointer(
+                child: CustomPaint(
+                  painter: _ToyPainter(() => _toys, repaint: _toyTick),
                   child: const SizedBox.expand(),
                 ),
               ),
@@ -1824,7 +1913,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   speech: _speech,
                   target: region == Rect.zero
                       ? Rect.fromCenter(
-                          center: Offset(_viewport.width / 2, _viewport.height * 0.6),
+                          center: Offset(
+                              _viewport.width / 2, _viewport.height * 0.6),
                           width: 110,
                           height: 80,
                         )
@@ -1833,46 +1923,51 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 ),
               ),
               Positioned(
-                  left: 68,
-                  bottom: 12,
-                  child: FloatingActionButton.small(
-                    heroTag: 'ear',
-                    tooltip: AppLocalizations.of(context)!.voiceCallToggle,
-                    backgroundColor: _listenForName
-                        ? const Color(0xFF2FBF71)
-                        : const Color(0xFF34365C),
-                    onPressed: _toggleListenForName,
-                    child: Icon(_listenForName ? Icons.hearing_rounded : Icons.hearing_disabled_rounded),
-                  ),
+                left: 68,
+                bottom: 12,
+                child: FloatingActionButton.small(
+                  heroTag: 'ear',
+                  tooltip: AppLocalizations.of(context)!.voiceCallToggle,
+                  backgroundColor: _listenForName
+                      ? const Color(0xFF2FBF71)
+                      : const Color(0xFF34365C),
+                  onPressed: _toggleListenForName,
+                  child: Icon(_listenForName
+                      ? Icons.hearing_rounded
+                      : Icons.hearing_disabled_rounded),
                 ),
+              ),
               Positioned(
-                  left: 12,
-                  bottom: 12,
-                  child: ValueListenableBuilder<bool>(
-                    valueListenable: VoiceService.instance.listening,
-                    builder: (context, listening, _) => GestureDetector(
-                      onLongPress: _showTricks,
-                      child: FloatingActionButton.small(
-                        heroTag: 'train',
-                        tooltip: AppLocalizations.of(context)!.trickTrain,
-                        backgroundColor:
-                            listening ? Colors.redAccent : const Color(0xFF34365C),
-                        onPressed: _trainByVoice,
-                        child: Icon(listening ? Icons.mic : Icons.record_voice_over_rounded),
-                      ),
+                left: 12,
+                bottom: 12,
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: VoiceService.instance.listening,
+                  builder: (context, listening, _) => GestureDetector(
+                    onLongPress: _showTricks,
+                    child: FloatingActionButton.small(
+                      heroTag: 'train',
+                      tooltip: AppLocalizations.of(context)!.trickTrain,
+                      backgroundColor: listening
+                          ? Colors.redAccent
+                          : const Color(0xFF34365C),
+                      onPressed: _trainByVoice,
+                      child: Icon(listening
+                          ? Icons.mic
+                          : Icons.record_voice_over_rounded),
                     ),
                   ),
                 ),
-              if (!ref.read(kidsModeProvider).enabled)
-              Positioned(
-                right: 12,
-                bottom: 12,
-                child: _GoldenTreatButton(
-                  premiumAvailable: PurchaseService.isPremium &&
-                      !ref.read(habitsProvider).treatUsedToday,
-                  onTap: _goldenTreat,
-                ),
               ),
+              if (!ref.read(kidsModeProvider).enabled)
+                Positioned(
+                  right: 12,
+                  bottom: 12,
+                  child: _GoldenTreatButton(
+                    premiumAvailable: PurchaseService.isPremium &&
+                        !ref.read(habitsProvider).treatUsedToday,
+                    onTap: _goldenTreat,
+                  ),
+                ),
               for (final toast in _toasts)
                 _FloatingToast(
                   key: toast.key,
@@ -1997,12 +2092,42 @@ class _StatsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stats = <(String, double, IconData, Color)>[
-      (l10n.statFood, pet.hunger, Icons.restaurant_rounded, const Color(0xFFFFB25B)),
-      (l10n.statWater, pet.hydration, Icons.water_drop_rounded, const Color(0xFF6EC6FF)),
-      (l10n.statEnergy, pet.energy, Icons.bolt_rounded, const Color(0xFFFFE066)),
-      (l10n.statHappy, pet.happiness, Icons.mood_rounded, const Color(0xFF9BE15D)),
-      (l10n.statClean, pet.cleanliness, Icons.bubble_chart_rounded, const Color(0xFFB39DFF)),
-      (l10n.statLove, pet.affection, Icons.favorite_rounded, const Color(0xFFFF7EB3)),
+      (
+        l10n.statFood,
+        pet.hunger,
+        Icons.restaurant_rounded,
+        const Color(0xFFFFB25B)
+      ),
+      (
+        l10n.statWater,
+        pet.hydration,
+        Icons.water_drop_rounded,
+        const Color(0xFF6EC6FF)
+      ),
+      (
+        l10n.statEnergy,
+        pet.energy,
+        Icons.bolt_rounded,
+        const Color(0xFFFFE066)
+      ),
+      (
+        l10n.statHappy,
+        pet.happiness,
+        Icons.mood_rounded,
+        const Color(0xFF9BE15D)
+      ),
+      (
+        l10n.statClean,
+        pet.cleanliness,
+        Icons.bubble_chart_rounded,
+        const Color(0xFFB39DFF)
+      ),
+      (
+        l10n.statLove,
+        pet.affection,
+        Icons.favorite_rounded,
+        const Color(0xFFFF7EB3)
+      ),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
@@ -2010,7 +2135,12 @@ class _StatsRow extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           for (final (label, value, icon, color) in stats)
-            _StatRing(label: label, value: value, icon: icon, color: color, l10n: l10n),
+            _StatRing(
+                label: label,
+                value: value,
+                icon: icon,
+                color: color,
+                l10n: l10n),
         ],
       ),
     );
@@ -2161,11 +2291,37 @@ class _ActionButton extends StatelessWidget {
   }
 }
 
+/// Draws the room's toy. A thin wrapper so the painter can rebuild when the toy
+/// moves without the whole screen rebuilding.
+///
+/// Takes a *getter*, not a value: `_toys` is created on the first simulation
+/// frame, which is after the first build, and nothing rebuilds the screen when
+/// it happens. A captured null would leave the toy invisible for the whole
+/// session - the same reason `FetchBallPainter` takes `facingLeft` as a
+/// function.
+class _ToyPainter extends CustomPainter {
+  _ToyPainter(this.toys, {super.repaint});
+
+  final ToyBox? Function() toys;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final box = toys();
+    if (box == null) return;
+    ToyPainter.paintOn(canvas, box, size);
+  }
+
+  @override
+  bool shouldRepaint(_ToyPainter oldDelegate) => true;
+}
+
 class _Floor extends StatelessWidget {
   const _Floor({
     required this.highlight,
     this.trail,
     this.repaint,
+    this.rain = false,
+    this.clock,
     this.ramadan = false,
   });
   final bool highlight;
@@ -2173,6 +2329,13 @@ class _Floor extends StatelessWidget {
 
   /// Ticked by the simulation while anything on the floor is still fading.
   final Listenable? repaint;
+
+  /// `WD-06`: rain on the glass.
+  final bool rain;
+
+  /// Seconds elapsed, for the rain. A getter, so the rain keeps moving between
+  /// builds.
+  final double Function()? clock;
 
   final bool ramadan;
 
@@ -2182,7 +2345,10 @@ class _Floor extends StatelessWidget {
       painter: _FloorPainter(
         highlight: highlight,
         hour: DateTime.now().hour,
+        minute: DateTime.now().minute,
         trail: trail,
+        rain: rain,
+        clock: clock,
         repaint: repaint,
         ramadan: ramadan,
       ),
@@ -2195,12 +2361,29 @@ class _FloorPainter extends CustomPainter {
   _FloorPainter({
     required this.highlight,
     required this.hour,
+    this.minute = 0,
     this.trail,
+    this.rain = false,
+    this.clock,
     super.repaint,
     this.ramadan = false,
   });
   final bool highlight;
   final int hour;
+
+  /// The clock's minutes, so the light creeps instead of jumping on the hour.
+  final int minute;
+
+  /// `WD-06`: rain running down the glass. Set by the user, never guessed.
+  final bool rain;
+
+  /// Seconds elapsed, for the rain. A getter rather than a value, because the
+  /// painter outlives the build: a fixed number would freeze the rain between
+  /// setStates while the repaint notifier kept ticking.
+  final double Function()? clock;
+
+  /// Where the room's light is coming from. `WD-05`.
+  RoomLight get light => RoomLight(hour: hour, minute: minute);
 
   /// The floor's memory: prints and the patch left by a sleeping body.
   ///
@@ -2241,14 +2424,27 @@ class _FloorPainter extends CustomPainter {
       canvas.drawCircle(win.topRight + const Offset(-18, 18), 8,
           Paint()..color = const Color(0xFFFFF4C2));
     } else {
-      canvas.drawCircle(win.center + const Offset(14, -6), 10,
-          Paint()..color = const Color(0xFFFFE27A));
+      // `WD-05`: the sun is *in* the window and it moves across it. A fixed
+      // disc in a fixed window is a sticker; a sun that climbs and sets is the
+      // only thing in this room that agrees with the clock on the phone.
+      final p = light.sunPhase;
+      final sunX = win.left + win.width * (0.12 + 0.76 * p);
+      final sunY = win.top + win.height * (0.62 - 0.46 * math.sin(p * math.pi));
+      canvas.drawCircle(
+        Offset(sunX, sunY),
+        10,
+        Paint()..color = const Color(0xFFFFE27A),
+      );
     }
     final frame = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4
       ..color = const Color(0xFF6B5A8E);
-    canvas.drawRRect(RRect.fromRectAndRadius(win, const Radius.circular(10)), frame);
+    // `WD-06`: rain on the glass, drawn inside the frame so it reads as being
+    // behind the window and not on the wall.
+    if (rain) WindowRain(seconds: clock?.call() ?? 0).paintOn(canvas, win);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(win, const Radius.circular(10)), frame);
     canvas.drawLine(win.topCenter, win.bottomCenter, frame);
     // Floor.
     final floor = Paint()
@@ -2258,9 +2454,13 @@ class _FloorPainter extends CustomPainter {
         colors: highlight
             ? const [Color(0xFF5B4A7A), Color(0xFF6B5A8E)]
             : const [Color(0xFF453A63), Color(0xFF574A78)],
-      ).createShader(Rect.fromLTWH(0, horizon, size.width, size.height - horizon));
+      ).createShader(
+          Rect.fromLTWH(0, horizon, size.width, size.height - horizon));
     canvas.drawRect(
         Rect.fromLTWH(0, horizon, size.width, size.height - horizon), floor);
+    // `WD-05`: the pool of light the window throws onto the floor, before the
+    // rug so the rug is lit by it rather than sitting on top of it.
+    light.paintOn(canvas, size);
     // Rug.
     canvas.drawOval(
       Rect.fromCenter(
@@ -2292,7 +2492,8 @@ class _FloorPainter extends CustomPainter {
     final r = win.height * 0.22;
     final crescent = Path()
       ..addOval(Rect.fromCircle(center: c, radius: r))
-      ..addOval(Rect.fromCircle(center: c + Offset(r * 0.45, -r * 0.2), radius: r * 0.85))
+      ..addOval(Rect.fromCircle(
+          center: c + Offset(r * 0.45, -r * 0.2), radius: r * 0.85))
       ..fillType = PathFillType.evenOdd;
     canvas.save();
     canvas.clipRect(win);
@@ -2307,7 +2508,12 @@ class _FloorPainter extends CustomPainter {
       ..moveTo(0, y0)
       ..quadraticBezierTo(size.width / 2, y0 + 30, size.width, y0);
     canvas.drawPath(rope, string);
-    final colors = [const Color(0xFFE5484D), const Color(0xFFFFC94A), const Color(0xFF4F8FD9), const Color(0xFF9BE15D)];
+    final colors = [
+      const Color(0xFFE5484D),
+      const Color(0xFFFFC94A),
+      const Color(0xFF4F8FD9),
+      const Color(0xFF9BE15D)
+    ];
     for (var i = 1; i <= 5; i++) {
       final t = i / 6;
       final x = size.width * t;
@@ -2318,7 +2524,8 @@ class _FloorPainter extends CustomPainter {
       );
       canvas.drawLine(Offset(x, y - 2), Offset(x, y + 3), string);
       canvas.drawRRect(body, Paint()..color = colors[i % colors.length]);
-      canvas.drawCircle(Offset(x, y + 12), 3, Paint()..color = const Color(0xCCFFF4C2));
+      canvas.drawCircle(
+          Offset(x, y + 12), 3, Paint()..color = const Color(0xCCFFF4C2));
     }
   }
 
@@ -2326,9 +2533,11 @@ class _FloorPainter extends CustomPainter {
   bool shouldRepaint(_FloorPainter old) =>
       old.highlight != highlight ||
       old.hour != hour ||
+      old.minute != minute ||
+      old.rain != rain ||
+      (rain && old.clock?.call() != clock?.call()) ||
       old.ramadan != ramadan;
 }
-
 
 class _Toast {
   _Toast({required this.text, required this.at, required this.key});
@@ -2396,7 +2605,8 @@ class _FloatingToastState extends State<_FloatingToast>
 
 /// A small golden bone: appears only when a treat can actually be given.
 class _GoldenTreatButton extends StatelessWidget {
-  const _GoldenTreatButton({required this.premiumAvailable, required this.onTap});
+  const _GoldenTreatButton(
+      {required this.premiumAvailable, required this.onTap});
 
   final bool premiumAvailable;
   final VoidCallback onTap;

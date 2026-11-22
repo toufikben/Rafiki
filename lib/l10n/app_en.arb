@@ -650,6 +650,8 @@
   "notificationsDesc": "A gentle note when your pet needs you. Never at night.",
   "ramadanMode": "Ramadan mode",
   "ramadanModeDesc": "Lantern decorations and iftar reminders with your pet.",
+  "windowRain": "Rain on the window",
+  "windowRainDesc": "Drops running down the glass. You choose this, the app never guesses the weather.",
   "privacyChoices": "Privacy choices",
   "genderMale": "Boy",
   "genderFemale": "Girl",

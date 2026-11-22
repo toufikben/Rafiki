@@ -45,4 +45,18 @@ class AppSettings {
   int kidsLimitMinutes = 0;
   String kidsDay = '';
   int kidsMinutes = 0;
+
+  /// `WD-06`: rain on the window.
+  ///
+  /// Manual only, and deliberately so. The app has no weather source and the
+  /// plan says not to invent one: reading a barometer would be guessing at the
+  /// weather from air pressure in one room, which is not a forecast. So this is
+  /// a mood the user sets, not a fact the app claims to know.
+  ///
+  /// **Named so it sorts last on purpose.** Isar assigns property offsets in
+  /// *alphabetical* order, not declaration order, so inserting a property
+  /// anywhere earlier shifts every later offset and reinterprets rows already on
+  /// disk - a saved `ramadanMode` would come back as rain. `windowRain` sorts
+  /// after `voiceLanguage`, so every existing offset is preserved.
+  bool windowRain = false;
 }

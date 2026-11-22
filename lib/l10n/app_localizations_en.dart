@@ -970,6 +970,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Lantern decorations and iftar reminders with your pet.';
 
   @override
+  String get windowRain => 'Rain on the window';
+
+  @override
+  String get windowRainDesc =>
+      'Drops running down the glass. You choose this, the app never guesses the weather.';
+
+  @override
   String get privacyChoices => 'Privacy choices';
 
   @override

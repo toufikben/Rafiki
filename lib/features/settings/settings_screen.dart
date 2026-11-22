@@ -27,10 +27,12 @@ import '../premium/premium_screen.dart';
 import 'legal_information_screen.dart';
 
 /// CI build identifier shown in Settings > Version.
-const _buildTag = String.fromEnvironment('RAFIQ_BUILD_TAG', defaultValue: 'dev');
+const _buildTag =
+    String.fromEnvironment('RAFIQ_BUILD_TAG', defaultValue: 'dev');
 
 /// App version, injected by CI from pubspec.yaml (`--dart-define=RAFIQ_APP_VERSION`).
-const _appVersion = String.fromEnvironment('RAFIQ_APP_VERSION', defaultValue: '3.0.0');
+const _appVersion =
+    String.fromEnvironment('RAFIQ_APP_VERSION', defaultValue: '3.0.0');
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key, this.openBrain = false});
@@ -48,6 +50,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   bool _soundTouched = false;
   bool _floatingEnabled = false;
   bool _ramadan = false;
+  bool _rain = false;
 
   @override
   void initState() {
@@ -79,8 +82,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       setState(() {
         if (!_soundTouched) _soundEnabled = settings.soundEnabled;
         _jokeLevel = settings.jokeLevel;
-        _voiceLanguage = settings.voiceLanguage.isEmpty ? 'auto' : settings.voiceLanguage;
+        _voiceLanguage =
+            settings.voiceLanguage.isEmpty ? 'auto' : settings.voiceLanguage;
         _ramadan = settings.ramadanMode;
+        _rain = settings.windowRain;
       });
     } catch (error) {
       debugPrint('Settings load failed: $error');
@@ -239,7 +244,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
 
   String _voiceLanguage = 'auto';
 
-  String _voiceLanguageLabel(AppLocalizations l10n, String code) => switch (code) {
+  String _voiceLanguageLabel(AppLocalizations l10n, String code) =>
+      switch (code) {
         'ar' => l10n.voiceLangAr,
         'en' => l10n.voiceLangEn,
         _ => l10n.voiceLangAuto,
@@ -260,7 +266,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                 child: Row(
                   children: [
                     Icon(
-                      code == _voiceLanguage ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                      code == _voiceLanguage
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_unchecked,
                       size: 20,
                     ),
                     const SizedBox(width: 12),
@@ -282,7 +290,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     final l10n = AppLocalizations.of(context)!;
     final kids = ref.read(kidsModeProvider);
     if (on) {
-      final pin = await askParentPin(context, title: l10n.pinCreate, confirm: true);
+      final pin =
+          await askParentPin(context, title: l10n.pinCreate, confirm: true);
       if (pin == null || !mounted) return;
       final limit = await showDialog<int>(
         context: context,
@@ -306,7 +315,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       final pin = await askParentPin(context, title: l10n.pinForParents);
       if (pin == null || !mounted) return;
       if (!await kids.disable(pin) && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.pinWrong)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.pinWrong)));
       }
     }
   }
@@ -385,7 +395,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             onTap: _openBrain,
           ),
           ListTile(
-            leading: const Icon(Icons.theater_comedy_rounded, color: Color(0xFFFFC94A)),
+            leading: const Icon(Icons.theater_comedy_rounded,
+                color: Color(0xFFFFC94A)),
             title: Text(l10n.jokeStyle),
             subtitle: Text(ref.read(kidsModeProvider).enabled
                 ? l10n.jokeKidsForced
@@ -393,7 +404,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             onTap: ref.read(kidsModeProvider).enabled ? null : _chooseJokeLevel,
           ),
           ListTile(
-            leading: const Icon(Icons.record_voice_over_rounded, color: Color(0xFF7FB2F0)),
+            leading: const Icon(Icons.record_voice_over_rounded,
+                color: Color(0xFF7FB2F0)),
             title: Text(l10n.voiceLanguage),
             subtitle: Text(_voiceLanguageLabel(l10n, _voiceLanguage)),
             onTap: _chooseVoiceLanguage,
@@ -401,7 +413,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           Consumer(builder: (context, ref, _) {
             final kids = ref.watch(kidsModeProvider);
             return SwitchListTile(
-              secondary: const Icon(Icons.child_care_rounded, color: Color(0xFF9BE15D)),
+              secondary: const Icon(Icons.child_care_rounded,
+                  color: Color(0xFF9BE15D)),
               title: Text(l10n.kidsMode),
               subtitle: Text(!kids.enabled
                   ? l10n.kidsModeDesc
@@ -416,8 +429,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           ListTile(
             leading: const Icon(Icons.edit_outlined),
             title: Text(l10n.renamePet),
-            subtitle: Text(
-                ref.watch(petProvider.select((p) => p?.name)) ?? ''),
+            subtitle: Text(ref.watch(petProvider.select((p) => p?.name)) ?? ''),
             onTap: () => _rename(l10n),
           ),
           ListTile(
@@ -464,6 +476,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                 unawaited(_update((s) => s.ramadanMode = v));
               },
             ),
+          SwitchListTile(
+            secondary: const Icon(Icons.water_drop_outlined),
+            title: Text(l10n.windowRain),
+            subtitle: Text(l10n.windowRainDesc),
+            value: _rain,
+            onChanged: (v) {
+              setState(() => _rain = v);
+              unawaited(_update((s) => s.windowRain = v));
+            },
+          ),
           _GpuChatTile(
             onChanged: (value) async {
               await ref.read(petProvider.notifier).setPreferGpuChat(value);
