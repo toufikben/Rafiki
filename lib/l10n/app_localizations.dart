@@ -1484,6 +1484,18 @@ abstract class AppLocalizations {
   /// **'Installed'**
   String get brainInstalled;
 
+  /// No description provided for @brainUseThis.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this brain'**
+  String get brainUseThis;
+
+  /// No description provided for @brainSwitching.
+  ///
+  /// In en, this message translates to:
+  /// **'Switching brain…'**
+  String get brainSwitching;
+
   /// No description provided for @brainActive.
   ///
   /// In en, this message translates to:

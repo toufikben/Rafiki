@@ -266,6 +266,8 @@
   "brainSize": "{mb} م.ب · يحتاج {ram} ج.ب ذاكرة",
   "brainInstall": "تثبيت",
   "brainInstalled": "مثبّت",
+  "brainUseThis": "استخدم هذا الدماغ",
+  "brainSwitching": "جارٍ تبديل الدماغ…",
   "brainActive": "نشط",
   "brainVerifying": "جارٍ التحقق من الملف…",
   "brainDownloading": "جارٍ التنزيل… {percent}٪",

@@ -46,6 +46,12 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
 
   Future<void> _refresh() async {
     try {
+      // Prune before listing: an entry whose bytes are gone (the plugin's
+      // registry outlives the file when a picker install's cache is cleared)
+      // would otherwise show "Installed" forever, and `listInstalled` alone
+      // hides it without ever removing it. Doing it here means opening this
+      // screen once heals the registry.
+      await _manager.pruneStale();
       final installed = await _manager.listInstalled();
       final vault = await ModelVaultService.listVault();
       if (!mounted) return;
@@ -61,7 +67,9 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
     if (e is ModelIntegrityException) return l10n.errIntegrity;
     if (e is FormatException) return e.message;
     final text = '$e'.toLowerCase();
-    if (text.contains('socket') || text.contains('host') || text.contains('network')) {
+    if (text.contains('socket') ||
+        text.contains('host') ||
+        text.contains('network')) {
       return l10n.errNoInternet;
     }
     if (text.contains('cancel')) return '';
@@ -134,6 +142,11 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
     );
   }
 
+  /// Makes an installed model the active brain, without deleting anything.
+  Future<void> _activate(String fileName) async {
+    await _run('activate', () => _manager.activate(fileName));
+  }
+
   Future<void> _delete(String fileName) async {
     final l10n = AppLocalizations.of(context)!;
     final ok = await _confirm(l10n.brainDeleteConfirm);
@@ -175,24 +188,28 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
     );
     final path = files.isEmpty ? null : files.single.path;
     if (path == null || !mounted) return;
-    await _run('file', () => _manager.installFromFile(
-          path: path,
-          onProgress: (p) {
-            if (mounted) setState(() => _progress = p);
-          },
-        ));
+    await _run(
+        'file',
+        () => _manager.installFromFile(
+              path: path,
+              onProgress: (p) {
+                if (mounted) setState(() => _progress = p);
+              },
+            ));
   }
 
   Future<void> _installUrl() async {
     final url = _url.text.trim();
     if (url.isEmpty) return;
     FocusScope.of(context).unfocus();
-    await _run('url', () => _manager.installFromNetwork(
-          url: url,
-          onProgress: (p) {
-            if (mounted) setState(() => _progress = p);
-          },
-        ));
+    await _run(
+        'url',
+        () => _manager.installFromNetwork(
+              url: url,
+              onProgress: (p) {
+                if (mounted) setState(() => _progress = p);
+              },
+            ));
   }
 
   Future<void> _export(String fileName) async {
@@ -246,7 +263,8 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(_error!, style: const TextStyle(color: Colors.redAccent)),
+              child: Text(_error!,
+                  style: const TextStyle(color: Colors.redAccent)),
             ),
           const SizedBox(height: 8),
           for (final model in recommendedModels)
@@ -263,6 +281,7 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
               l10n: l10n,
               onInstall: () => _install(model),
               onDelete: () => _delete(model.fileName),
+              onActivate: () => _activate(model.fileName),
               onCancel: _manager.cancelInstall,
             ),
           const SizedBox(height: 8),
@@ -339,7 +358,8 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
                                 if (!await _confirm(l10n.brainDeleteConfirm)) {
                                   return;
                                 }
-                                await ModelVaultService.deleteVaultFile(entry.name);
+                                await ModelVaultService.deleteVaultFile(
+                                    entry.name);
                                 await _refresh();
                               }
                             : null,
@@ -370,6 +390,7 @@ class _ModelCard extends StatelessWidget {
     required this.l10n,
     required this.onInstall,
     required this.onDelete,
+    required this.onActivate,
     required this.onCancel,
   });
 
@@ -385,6 +406,7 @@ class _ModelCard extends StatelessWidget {
   final AppLocalizations l10n;
   final VoidCallback onInstall;
   final VoidCallback onDelete;
+  final VoidCallback onActivate;
   final VoidCallback onCancel;
 
   @override
@@ -410,10 +432,13 @@ class _ModelCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     model.label,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 16),
                   ),
                 ),
-                Text(tier, style: const TextStyle(fontSize: 12, color: Colors.white70)),
+                Text(tier,
+                    style:
+                        const TextStyle(fontSize: 12, color: Colors.white70)),
               ],
             ),
             const SizedBox(height: 6),
@@ -443,11 +468,20 @@ class _ModelCard extends StatelessWidget {
                 children: [
                   if (active)
                     Chip(
-                      avatar: const Icon(Icons.check_circle, size: 18, color: Colors.greenAccent),
+                      avatar: const Icon(Icons.check_circle,
+                          size: 18, color: Colors.greenAccent),
                       label: Text(l10n.brainActive),
                     )
                   else if (installed)
-                    Chip(label: Text(l10n.brainInstalled))
+                    // Installed but not selected: the app used to offer no way
+                    // back to a brain the user already had, because the active
+                    // model was simply whichever was installed last. This is
+                    // that way back.
+                    OutlinedButton.icon(
+                      onPressed: anyBusy ? null : onActivate,
+                      icon: const Icon(Icons.swap_horiz, size: 18),
+                      label: Text(l10n.brainUseThis),
+                    )
                   else
                     FilledButton.icon(
                       onPressed: anyBusy ? null : onInstall,

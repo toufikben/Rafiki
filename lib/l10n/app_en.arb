@@ -608,6 +608,8 @@
   },
   "brainInstall": "Install",
   "brainInstalled": "Installed",
+  "brainUseThis": "Use this brain",
+  "brainSwitching": "Switching brain…",
   "brainActive": "Active",
   "brainVerifying": "Checking the file…",
   "brainDownloading": "Downloading… {percent}%",

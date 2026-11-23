@@ -20,13 +20,86 @@ class ModelIntegrityException implements Exception {
 /// No method downloads anything implicitly. Installation only happens after an
 /// explicit call from the settings UI, and every install can be cancelled.
 class LocalModelManager {
-  LocalModelManager({Future<String> Function(String fileName)? resolvePath})
-      : _resolvePath = resolvePath ?? FlutterGemma.getModelPath;
+  LocalModelManager({
+    Future<String> Function(String fileName)? resolvePath,
+    Future<List<String>> Function()? listInstalledFn,
+    Future<void> Function(String modelId)? uninstallFn,
+  })  : _resolvePath = resolvePath ?? FlutterGemma.getModelPath,
+        _listInstalledFn = listInstalledFn ?? FlutterGemma.listInstalledModels,
+        _uninstallFn = uninstallFn ?? FlutterGemma.uninstallModel;
 
   final Future<String> Function(String fileName) _resolvePath;
+  final Future<List<String>> Function() _listInstalledFn;
+  final Future<void> Function(String modelId) _uninstallFn;
   CancelToken? _cancelToken;
 
-  Future<List<String>> listInstalled() => FlutterGemma.listInstalledModels();
+  /// Every installed model, by id, **only if its bytes are still there**.
+  ///
+  /// The plugin's registry is metadata, not a filesystem. `listInstalledModels`
+  /// is documented as reporting what was installed, and `getModelPath` is
+  /// documented as "computed, not stat-ed — it is returned even if nothing is
+  /// installed there". An install from the file picker registers the file
+  /// *where it already lives* without copying it, so anything that clears the
+  /// cache — or the picker's own temporary directory — leaves a registry entry
+  /// pointing at nothing.
+  ///
+  /// That combination is how a phone ends up claiming "Installed" for a brain
+  /// that stopped existing days ago, and how the long-form router can be told a
+  /// model is available when it cannot be loaded. Every caller of this method
+  /// wants a model it can actually open, so the existence check belongs here,
+  /// at the boundary, rather than being repeated (and eventually forgotten) by
+  /// each screen.
+  Future<List<String>> listInstalled() async {
+    final ids = await _listInstalledFn();
+    final present = <String>[];
+    for (final id in ids) {
+      if (await isPresent(id)) present.add(id);
+    }
+    return present;
+  }
+
+  /// Whether [fileName]'s bytes exist on the device right now.
+  ///
+  /// A resolution failure counts as absent: the app cannot load what it cannot
+  /// locate, and a thrown path lookup is not a reason to keep advertising a
+  /// brain.
+  Future<bool> isPresent(String fileName) async {
+    try {
+      await installedFilePath(fileName);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Registry entries whose bytes are gone: metadata with no model behind it.
+  Future<List<String>> staleEntries() async {
+    final ids = await _listInstalledFn();
+    final stale = <String>[];
+    for (final id in ids) {
+      if (!await isPresent(id)) stale.add(id);
+    }
+    return stale;
+  }
+
+  /// Deletes the metadata of models whose bytes are gone, and returns what was
+  /// removed.
+  ///
+  /// Without this the registry never empties: each abandoned install leaves an
+  /// entry that survives every restart, and the storage screen keeps counting
+  /// a model that is not there. Removing metadata only — the bytes are already
+  /// gone, and a stuck entry must not stop the rest from being cleaned.
+  Future<List<String>> pruneStale() async {
+    final stale = await staleEntries();
+    for (final id in stale) {
+      try {
+        await _uninstallFn(id);
+      } catch (_) {
+        // Already unusable; a failure here is not worth blocking the UI on.
+      }
+    }
+    return stale;
+  }
 
   Future<StorageStats> storageInfo() => FlutterGemma.getStorageInfo();
 
@@ -111,7 +184,33 @@ class LocalModelManager {
     return path;
   }
 
-  Future<void> uninstall(String modelId) => FlutterGemma.uninstallModel(modelId);
+  Future<void> uninstall(String modelId) => _uninstallFn(modelId);
+
+  /// Makes an already-installed model the active brain.
+  ///
+  /// Until this existed the active brain was "whichever model was installed
+  /// most recently", because the plugin's install builder calls
+  /// `setActiveModel` itself and nothing in the app ever called it again. With
+  /// two models on the phone there was no way back to the first one short of
+  /// deleting and re-downloading it.
+  ///
+  /// The spec is rebuilt from the registry rather than kept in memory: a spec
+  /// is a value describing where the bytes are, and the registry is the one
+  /// record that survives a restart. Throws when the file is gone, so switching
+  /// to a stale entry fails loudly here instead of at the first message.
+  Future<void> activate(String fileName) async {
+    final rec = recommendationForFileName(fileName);
+    final path = await installedFilePath(fileName);
+    FlutterGemmaPlugin.instance.modelManager.setActiveModel(
+      InferenceModelSpec(
+        name: fileName,
+        modelSource: FileSource(path),
+        replacePolicy: ModelReplacePolicy.keep,
+        modelType: rec?.modelType ?? ModelType.general,
+        fileType: ModelFileType.litertlm,
+      ),
+    );
+  }
 
   Future<void> cleanupOrphans() => FlutterGemma.cleanupStorage();
 

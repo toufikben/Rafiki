@@ -890,6 +890,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get brainInstalled => 'Installed';
 
   @override
+  String get brainUseThis => 'Use this brain';
+
+  @override
+  String get brainSwitching => 'Switching brain…';
+
+  @override
   String get brainActive => 'Active';
 
   @override

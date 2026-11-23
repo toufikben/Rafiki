@@ -936,6 +936,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get brainInstalled => 'مثبّت';
 
   @override
+  String get brainUseThis => 'استخدم هذا الدماغ';
+
+  @override
+  String get brainSwitching => 'جارٍ تبديل الدماغ…';
+
+  @override
   String get brainActive => 'نشط';
 
   @override
