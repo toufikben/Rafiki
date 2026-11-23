@@ -438,6 +438,30 @@ were proven to fail when the bug was put back.
 
 **Wave 6: 24 of 24.**
 
+**Wave 4's missing item — `GR-01`, found late.** `GR-01` appeared in the Wave 4
+header and in the dependency notes, and in **no verdict table**: neither built nor
+recorded as false. It fell through the gap between "already existed" and
+"genuinely missing", and the Wave 4 count of 24 closed without it. Reading the
+code found that all three species still shared the generic `DogPosture.lie`, so a
+resting cat, dog and rabbit were the same picture.
+
+Now built: `loaf` (cat), `sphinx` (dog), `flopped` (rabbit), with
+`SpeciesProfile.restPosture` and `settle(DogPosture.lie)` translating to the
+species shape so no call site changed. `isResting`/`isRestingIntent`/`isAsleep`
+replace `== DogPosture.lie`, which would have gone silently dead the moment a
+species used its own shape.
+
+Two design details worth the space: each species table carries **only its own**
+rest shape, so `_table[posture]` now falls back to the generic lie instead of
+throwing — asking a cat to sphinx is a meaningless request, not a fault. And the
+three shapes differ anatomically, not cosmetically: the loaf makes hip and
+shoulder height equal with the paws pulled inward so no legs show; the sphinx
+keeps the front legs planted forward (38 units) and the head up at 30, because a
+dog with its chin on the floor is asleep or ill; the flop drops the shoulder to 9
+and the head to 4 with the ears back, the most defenceless shape a rabbit makes.
+
+28 tests, four of them real `PictureRecorder` paints.
+
 
 ## What moves the number next
 
