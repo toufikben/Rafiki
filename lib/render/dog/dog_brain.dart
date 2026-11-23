@@ -10,7 +10,19 @@ import 'dog_rig.dart';
 part 'species_profile.dart';
 
 /// Whole-body stances the dog blends between.
-enum DogPosture { stand, sit, lie, sleep, bow, beg, crouch, dangle }
+enum DogPosture {
+  stand,
+  sit,
+  lie,
+  sleep,
+  bow,
+  beg,
+  crouch,
+  dangle,
+  loaf,
+  sphinx,
+  flopped
+}
 
 /// Short self-contained actions that ride on top of a posture.
 enum DogAction {
@@ -413,6 +425,31 @@ class DogBrain {
   /// can assert the purr is tied to safety rather than to joy.
   double get settledFor => _settledFor;
 
+  /// `GR-01`: whether the animal is down on the floor, whatever shape that is.
+  ///
+  /// A cat's loaf, a dog's sphinx and a rabbit's flop are the same *event* -
+  /// the animal has settled - in three different silhouettes. Anything that
+  /// asks "is it lying down?" must ask this, not `== DogPosture.lie`, or it
+  /// will silently stop matching the moment the species uses its own shape.
+  bool get isResting => _isRestPosture(_posture);
+
+  /// Whether [posture] is any of the settled shapes.
+  ///
+  /// Static because the same question is asked about two different fields: the
+  /// posture the animal is *in* (`_posture`) and the one it has *asked for*
+  /// (`_idlePosture`). Answering them with different code is how they drift.
+  static bool _isRestPosture(DogPosture? posture) =>
+      posture == DogPosture.lie ||
+      posture == DogPosture.loaf ||
+      posture == DogPosture.sphinx ||
+      posture == DogPosture.flopped;
+
+  /// Whether the animal has settled down or is about to.
+  bool get isRestingIntent => _isRestPosture(_idlePosture);
+
+  /// Whether the animal is deeply asleep rather than merely resting.
+  bool get isAsleep => _posture == DogPosture.sleep;
+
   /// Set when the person comes back to the app, so the next idle fidget is a
   /// greeting rather than whatever the repertoire rolled.
   ///
@@ -774,8 +811,14 @@ class DogBrain {
   }
 
   /// Settles into [posture] for [seconds] while idle.
+  ///
+  /// `GR-01`: asking for `DogPosture.lie` gives the *species'* resting shape -
+  /// a cat's loaf, a dog's sphinx, a rabbit's flop - because "lie down" means a
+  /// different silhouette on each animal. Callers say what they mean (the
+  /// animal should settle) and the species decides what that looks like. An
+  /// explicit posture is honoured as given.
   void settle(DogPosture posture, {double seconds = 20}) {
-    _idlePosture = posture;
+    _idlePosture = posture == DogPosture.lie ? _profile.restPosture : posture;
     _idlePostureLeft = seconds;
   }
 
@@ -844,7 +887,7 @@ class DogBrain {
       case DogAction.knead:
         // Nothing to hear: kneading is silent, which is part of why it reads
         // as contentment rather than performance.
-        _idlePosture = DogPosture.lie;
+        _idlePosture = _profile.restPosture;
         _idlePostureLeft = _actionLength + 0.5;
         flash(PetEmotion.calm, seconds: 2);
       case DogAction.stalk:
@@ -900,7 +943,7 @@ class DogBrain {
         _idlePostureLeft = _actionLength;
       case DogAction.flop:
         // The whole point is that it is sudden and complete: no transition.
-        _idlePosture = DogPosture.lie;
+        _idlePosture = _profile.restPosture;
         _idlePostureLeft = 25;
         _squash.impulse(1.2);
         _cues.add(DogCue.thud);
@@ -1136,7 +1179,7 @@ class DogBrain {
     perform(DogAction.yawn);
     // A yawn that is not followed by settling is just a face. At this hour the
     // animal means it.
-    _idlePosture = DogPosture.lie;
+    _idlePosture = _profile.restPosture;
     _idlePostureLeft = 90;
   }
 
@@ -1151,7 +1194,7 @@ class DogBrain {
     }
     _lean.impulse(-delta.dx.sign * 0.4);
     _lookHold = 0;
-    if ((_posture == DogPosture.lie || _posture == DogPosture.sleep) &&
+    if ((isResting || _posture == DogPosture.sleep) &&
         local.dy > skeleton.hip.dy - 6 &&
         _rng.nextDouble() < 0.04) {
       perform(DogAction.bellyKick);
@@ -1243,7 +1286,7 @@ class DogBrain {
         particles.hearts(skeleton.headCenter + const Offset(0, -24), count: 4);
         _cues.add(DogCue.happy);
       case 'sleep':
-        _idlePosture = DogPosture.lie;
+        _idlePosture = _profile.restPosture;
         _idlePostureLeft = 1.5;
       case 'refuse':
         perform(DogAction.headTilt);
@@ -1595,8 +1638,9 @@ class DogBrain {
     }
     if (_idlePosture == null && _rng.nextDouble() < plan.settleChance) {
       // Settle down for a while.
-      _idlePosture =
-          _rng.nextDouble() < plan.lieChance ? DogPosture.lie : DogPosture.sit;
+      _idlePosture = _rng.nextDouble() < plan.lieChance
+          ? _profile.restPosture
+          : DogPosture.sit;
       _idlePostureLeft = (8 + _rng.nextDouble() * 14) * plan.restLength;
       return;
     }
@@ -1644,7 +1688,7 @@ class DogBrain {
     final choice = plan.pick(_rng.nextDouble());
     if (choice == null) return;
     // A lying animal cannot chase its own tail or stretch its legs out.
-    if (_idlePosture == DogPosture.lie &&
+    if (isRestingIntent &&
         (choice == DogAction.chaseTail || choice == DogAction.stretch)) {
       return;
     }
@@ -1652,7 +1696,7 @@ class DogBrain {
     // about where the cat is sleeping, so it must not fire while standing in
     // the middle of the room.
     if (choice == DogAction.knead && _idlePosture == null) {
-      _idlePosture = DogPosture.lie;
+      _idlePosture = _profile.restPosture;
       _idlePostureLeft = 12 + _rng.nextDouble() * 10;
     }
     // A grooming bout: the action is one lick, the bout is several.
@@ -1663,7 +1707,8 @@ class DogBrain {
     if (kind == PetKind.cat &&
         _idlePosture == null &&
         _rng.nextDouble() < 0.3) {
-      _idlePosture = _rng.nextDouble() < 0.55 ? DogPosture.lie : DogPosture.sit;
+      _idlePosture =
+          _rng.nextDouble() < 0.55 ? _profile.restPosture : DogPosture.sit;
       _idlePostureLeft = 10 + _rng.nextDouble() * 20;
       return;
     }
@@ -1748,7 +1793,11 @@ class DogBrain {
       if (_posture == DogPosture.sleep) _cues.add(DogCue.snoreOff);
       _posture = posture;
     }
-    final targets = _table[posture]!._fields;
+    // `GR-01`: a species only carries its *own* resting shape - a cat has no
+    // sphinx, a dog has no loaf - so a posture the table does not have falls
+    // back to the generic lie rather than throwing. Asking a cat to sphinx is a
+    // meaningless request, not a crash.
+    final targets = (_table[posture] ?? _table[DogPosture.lie]!)._fields;
     final quick = posture == DogPosture.dangle || _action == DogAction.jump;
     for (var i = 0; i < _post.length; i++) {
       _post[i]

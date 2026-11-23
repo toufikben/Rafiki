@@ -19,9 +19,11 @@ class SpeciesGait {
   static const gallop = SpeciesGait(70, 0.36, 15, [0.0, 0.52, 0.1, 0.62], 5.0);
 
   /// A cat's walk: long contact, low steps, almost no bob (stealthy).
-  static const catWalk = SpeciesGait(26, 0.68, 4.5, [0.0, 0.25, 0.5, 0.75], 0.6);
+  static const catWalk =
+      SpeciesGait(26, 0.68, 4.5, [0.0, 0.25, 0.5, 0.75], 0.6);
   static const catTrot = SpeciesGait(40, 0.52, 7, [0.0, 0.5, 0.5, 0.0], 1.4);
-  static const catGallop = SpeciesGait(68, 0.34, 14, [0.0, 0.5, 0.08, 0.6], 4.2);
+  static const catGallop =
+      SpeciesGait(68, 0.34, 14, [0.0, 0.5, 0.08, 0.6], 4.2);
 
   /// A rabbit hops: both hind feet push together, the front pair lands
   /// together, and the whole body rises and falls once per hop.
@@ -70,7 +72,8 @@ class PostureTargets {
   /// Baseline eye openness.
   final double eyes;
 
-  static Map<DogPosture, PostureTargets> tableFor(PetKind kind) => switch (kind) {
+  static Map<DogPosture, PostureTargets> tableFor(PetKind kind) =>
+      switch (kind) {
         PetKind.cat => catTable,
         PetKind.bunny => bunnyTable,
         PetKind.dog => table,
@@ -107,44 +110,153 @@ class PostureTargets {
   /// flat with ears back before a pounce.
   static const Map<DogPosture, PostureTargets> catTable = {
     DogPosture.stand: PostureTargets(
-      hipH: 53, shoulderH: 49, hipX: -32, shoulderX: 30, arch: 0.05,
-      headX: 22, headH: 24, headPitch: 0.05, backPawX: -1, frontPawX: 2,
-      frontPawH: 0, tail: 0.9, ears: 0.0, eyes: 1,
+      hipH: 53,
+      shoulderH: 49,
+      hipX: -32,
+      shoulderX: 30,
+      arch: 0.05,
+      headX: 22,
+      headH: 24,
+      headPitch: 0.05,
+      backPawX: -1,
+      frontPawX: 2,
+      frontPawH: 0,
+      tail: 0.9,
+      ears: 0.0,
+      eyes: 1,
     ),
     DogPosture.sit: PostureTargets(
-      hipH: 15, shoulderH: 52, hipX: -18, shoulderX: 20, arch: 0.3,
-      headX: 14, headH: 40, headPitch: -0.05, backPawX: 18, frontPawX: 0,
-      frontPawH: 0, tail: -1.1, ears: 0.0, eyes: 1,
+      hipH: 15,
+      shoulderH: 52,
+      hipX: -18,
+      shoulderX: 20,
+      arch: 0.3,
+      headX: 14,
+      headH: 40,
+      headPitch: -0.05,
+      backPawX: 18,
+      frontPawX: 0,
+      frontPawH: 0,
+      tail: -1.1,
+      ears: 0.0,
+      eyes: 1,
     ),
     DogPosture.lie: PostureTargets(
-      hipH: 15, shoulderH: 17, hipX: -26, shoulderX: 24, arch: 0.25,
-      headX: 20, headH: 20, headPitch: 0.05, backPawX: 8, frontPawX: 10,
-      frontPawH: 0, tail: -0.9, ears: 0.05, eyes: 0.8,
+      hipH: 15,
+      shoulderH: 17,
+      hipX: -26,
+      shoulderX: 24,
+      arch: 0.25,
+      headX: 20,
+      headH: 20,
+      headPitch: 0.05,
+      backPawX: 8,
+      frontPawX: 10,
+      frontPawH: 0,
+      tail: -0.9,
+      ears: 0.05,
+      eyes: 0.8,
+    ),
+    // `GR-01`: the loaf. A cat at rest is not a dog at rest - it folds its front
+    // legs *under* its chest and tucks the hind feet forward, so the whole
+    // animal becomes one shape with no visible legs at all. The hips and
+    // shoulders therefore come down to the same height and the paws come back
+    // toward the body rather than staying planted where they stood.
+    DogPosture.loaf: PostureTargets(
+      hipH: 12,
+      shoulderH: 12,
+      hipX: -24,
+      shoulderX: 22,
+      arch: 0.30,
+      headX: 16,
+      headH: 18,
+      headPitch: 0.02,
+      backPawX: -4,
+      frontPawX: -6,
+      frontPawH: 0,
+      tail: -1.1,
+      ears: 0.05,
+      eyes: 0.85,
     ),
     DogPosture.sleep: PostureTargets(
-      hipH: 13, shoulderH: 13, hipX: -22, shoulderX: 18, arch: 1.0,
-      headX: -10, headH: 2, headPitch: 0.8, backPawX: 18, frontPawX: 8,
-      frontPawH: 0, tail: -1.2, ears: 0.2, eyes: 0,
+      hipH: 13,
+      shoulderH: 13,
+      hipX: -22,
+      shoulderX: 18,
+      arch: 1.0,
+      headX: -10,
+      headH: 2,
+      headPitch: 0.8,
+      backPawX: 18,
+      frontPawX: 8,
+      frontPawH: 0,
+      tail: -1.2,
+      ears: 0.2,
+      eyes: 0,
     ),
     DogPosture.bow: PostureTargets(
-      hipH: 56, shoulderH: 18, hipX: -32, shoulderX: 32, arch: -0.55,
-      headX: 26, headH: 14, headPitch: -0.2, backPawX: -6, frontPawX: 34,
-      frontPawH: 0, tail: 1.2, ears: -0.1, eyes: 0.6,
+      hipH: 56,
+      shoulderH: 18,
+      hipX: -32,
+      shoulderX: 32,
+      arch: -0.55,
+      headX: 26,
+      headH: 14,
+      headPitch: -0.2,
+      backPawX: -6,
+      frontPawX: 34,
+      frontPawH: 0,
+      tail: 1.2,
+      ears: -0.1,
+      eyes: 0.6,
     ),
     DogPosture.beg: PostureTargets(
-      hipH: 15, shoulderH: 74, hipX: -12, shoulderX: 6, arch: 0.1,
-      headX: 10, headH: 32, headPitch: -0.15, backPawX: 16, frontPawX: 14,
-      frontPawH: 44, tail: 0.2, ears: -0.1, eyes: 1,
+      hipH: 15,
+      shoulderH: 74,
+      hipX: -12,
+      shoulderX: 6,
+      arch: 0.1,
+      headX: 10,
+      headH: 32,
+      headPitch: -0.15,
+      backPawX: 16,
+      frontPawX: 14,
+      frontPawH: 44,
+      tail: 0.2,
+      ears: -0.1,
+      eyes: 1,
     ),
     DogPosture.crouch: PostureTargets(
-      hipH: 24, shoulderH: 16, hipX: -30, shoulderX: 26, arch: 0.1,
-      headX: 24, headH: 8, headPitch: 0.15, backPawX: 4, frontPawX: 8,
-      frontPawH: 0, tail: -0.25, ears: 0.9, eyes: 1,
+      hipH: 24,
+      shoulderH: 16,
+      hipX: -30,
+      shoulderX: 26,
+      arch: 0.1,
+      headX: 24,
+      headH: 8,
+      headPitch: 0.15,
+      backPawX: 4,
+      frontPawX: 8,
+      frontPawH: 0,
+      tail: -0.25,
+      ears: 0.9,
+      eyes: 1,
     ),
     DogPosture.dangle: PostureTargets(
-      hipH: 38, shoulderH: 70, hipX: -24, shoulderX: 22, arch: 0.15,
-      headX: 14, headH: 32, headPitch: -0.1, backPawX: 0, frontPawX: 2,
-      frontPawH: 18, tail: -0.7, ears: 0.4, eyes: 1,
+      hipH: 38,
+      shoulderH: 70,
+      hipX: -24,
+      shoulderX: 22,
+      arch: 0.15,
+      headX: 14,
+      headH: 32,
+      headPitch: -0.1,
+      backPawX: 0,
+      frontPawX: 2,
+      frontPawH: 18,
+      tail: -0.7,
+      ears: 0.4,
+      eyes: 1,
     ),
   };
 
@@ -153,87 +265,306 @@ class PostureTargets {
   /// legs ("periscope") to beg, flat with ears back when frightened.
   static const Map<DogPosture, PostureTargets> bunnyTable = {
     DogPosture.stand: PostureTargets(
-      hipH: 30, shoulderH: 25, hipX: -22, shoulderX: 18, arch: 0.65,
-      headX: 16, headH: 22, headPitch: 0.05, backPawX: 12, frontPawX: 4,
-      frontPawH: 0, tail: 0.0, ears: 0.0, eyes: 1,
+      hipH: 30,
+      shoulderH: 25,
+      hipX: -22,
+      shoulderX: 18,
+      arch: 0.65,
+      headX: 16,
+      headH: 22,
+      headPitch: 0.05,
+      backPawX: 12,
+      frontPawX: 4,
+      frontPawH: 0,
+      tail: 0.0,
+      ears: 0.0,
+      eyes: 1,
     ),
     DogPosture.sit: PostureTargets(
-      hipH: 16, shoulderH: 20, hipX: -18, shoulderX: 14, arch: 0.75,
-      headX: 14, headH: 22, headPitch: 0.0, backPawX: 14, frontPawX: 6,
-      frontPawH: 0, tail: 0.0, ears: 0.0, eyes: 1,
+      hipH: 16,
+      shoulderH: 20,
+      hipX: -18,
+      shoulderX: 14,
+      arch: 0.75,
+      headX: 14,
+      headH: 22,
+      headPitch: 0.0,
+      backPawX: 14,
+      frontPawX: 6,
+      frontPawH: 0,
+      tail: 0.0,
+      ears: 0.0,
+      eyes: 1,
     ),
     DogPosture.lie: PostureTargets(
-      hipH: 13, shoulderH: 13, hipX: -18, shoulderX: 14, arch: 0.8,
-      headX: 14, headH: 16, headPitch: 0.1, backPawX: 10, frontPawX: 4,
-      frontPawH: 0, tail: 0.0, ears: 0.35, eyes: 0.75,
+      hipH: 13,
+      shoulderH: 13,
+      hipX: -18,
+      shoulderX: 14,
+      arch: 0.8,
+      headX: 14,
+      headH: 16,
+      headPitch: 0.1,
+      backPawX: 10,
+      frontPawX: 4,
+      frontPawH: 0,
+      tail: 0.0,
+      ears: 0.35,
+      eyes: 0.75,
+    ),
+    // `GR-01`: the flop. A rabbit at ease does not settle neatly - it drops onto
+    // one side with its hind legs thrown out and its head down, which is the
+    // most defenceless shape it ever makes and therefore the strongest possible
+    // signal of trust. The back is flattened, the head drops almost to the
+    // floor, and the ears lie back along the body rather than standing up.
+    DogPosture.flopped: PostureTargets(
+      hipH: 10,
+      shoulderH: 9,
+      hipX: -26,
+      shoulderX: 20,
+      arch: 0.0,
+      headX: 22,
+      headH: 4,
+      headPitch: 0.55,
+      backPawX: -14,
+      frontPawX: 18,
+      frontPawH: 0,
+      tail: 0.0,
+      ears: 1.05,
+      eyes: 0.55,
     ),
     DogPosture.sleep: PostureTargets(
-      hipH: 11, shoulderH: 10, hipX: -24, shoulderX: 20, arch: 0.15,
-      headX: 20, headH: 6, headPitch: 0.45, backPawX: -12, frontPawX: 16,
-      frontPawH: 0, tail: 0.0, ears: 0.9, eyes: 0,
+      hipH: 11,
+      shoulderH: 10,
+      hipX: -24,
+      shoulderX: 20,
+      arch: 0.15,
+      headX: 20,
+      headH: 6,
+      headPitch: 0.45,
+      backPawX: -12,
+      frontPawX: 16,
+      frontPawH: 0,
+      tail: 0.0,
+      ears: 0.9,
+      eyes: 0,
     ),
     DogPosture.bow: PostureTargets(
-      hipH: 32, shoulderH: 12, hipX: -24, shoulderX: 22, arch: -0.2,
-      headX: 20, headH: 8, headPitch: -0.1, backPawX: 6, frontPawX: 16,
-      frontPawH: 0, tail: 0.0, ears: 0.4, eyes: 0.7,
+      hipH: 32,
+      shoulderH: 12,
+      hipX: -24,
+      shoulderX: 22,
+      arch: -0.2,
+      headX: 20,
+      headH: 8,
+      headPitch: -0.1,
+      backPawX: 6,
+      frontPawX: 16,
+      frontPawH: 0,
+      tail: 0.0,
+      ears: 0.4,
+      eyes: 0.7,
     ),
     DogPosture.beg: PostureTargets(
-      hipH: 14, shoulderH: 50, hipX: -10, shoulderX: 4, arch: 0.2,
-      headX: 8, headH: 26, headPitch: -0.1, backPawX: 14, frontPawX: 10,
-      frontPawH: 30, tail: 0.0, ears: -0.2, eyes: 1,
+      hipH: 14,
+      shoulderH: 50,
+      hipX: -10,
+      shoulderX: 4,
+      arch: 0.2,
+      headX: 8,
+      headH: 26,
+      headPitch: -0.1,
+      backPawX: 14,
+      frontPawX: 10,
+      frontPawH: 30,
+      tail: 0.0,
+      ears: -0.2,
+      eyes: 1,
     ),
     DogPosture.crouch: PostureTargets(
-      hipH: 14, shoulderH: 11, hipX: -20, shoulderX: 16, arch: 0.45,
-      headX: 16, headH: 8, headPitch: 0.2, backPawX: 10, frontPawX: 6,
-      frontPawH: 0, tail: 0.0, ears: 1.2, eyes: 1,
+      hipH: 14,
+      shoulderH: 11,
+      hipX: -20,
+      shoulderX: 16,
+      arch: 0.45,
+      headX: 16,
+      headH: 8,
+      headPitch: 0.2,
+      backPawX: 10,
+      frontPawX: 6,
+      frontPawH: 0,
+      tail: 0.0,
+      ears: 1.2,
+      eyes: 1,
     ),
     DogPosture.dangle: PostureTargets(
-      hipH: 30, shoulderH: 48, hipX: -16, shoulderX: 12, arch: 0.4,
-      headX: 10, headH: 26, headPitch: -0.1, backPawX: 0, frontPawX: 2,
-      frontPawH: 12, tail: 0.0, ears: 0.6, eyes: 1,
+      hipH: 30,
+      shoulderH: 48,
+      hipX: -16,
+      shoulderX: 12,
+      arch: 0.4,
+      headX: 10,
+      headH: 26,
+      headPitch: -0.1,
+      backPawX: 0,
+      frontPawX: 2,
+      frontPawH: 12,
+      tail: 0.0,
+      ears: 0.6,
+      eyes: 1,
     ),
   };
 
   static const Map<DogPosture, PostureTargets> table = {
     DogPosture.stand: PostureTargets(
-      hipH: 53, shoulderH: 55, hipX: -30, shoulderX: 30, arch: 0.0,
-      headX: 20, headH: 30, headPitch: 0.0, backPawX: -2, frontPawX: 3,
-      frontPawH: 0, tail: 0.75, ears: 0.0, eyes: 1,
+      hipH: 53,
+      shoulderH: 55,
+      hipX: -30,
+      shoulderX: 30,
+      arch: 0.0,
+      headX: 20,
+      headH: 30,
+      headPitch: 0.0,
+      backPawX: -2,
+      frontPawX: 3,
+      frontPawH: 0,
+      tail: 0.75,
+      ears: 0.0,
+      eyes: 1,
     ),
     DogPosture.sit: PostureTargets(
-      hipH: 18, shoulderH: 50, hipX: -22, shoulderX: 24, arch: 0.25,
-      headX: 16, headH: 38, headPitch: -0.05, backPawX: 22, frontPawX: 2,
-      frontPawH: 0, tail: -0.2, ears: 0.0, eyes: 1,
+      hipH: 18,
+      shoulderH: 50,
+      hipX: -22,
+      shoulderX: 24,
+      arch: 0.25,
+      headX: 16,
+      headH: 38,
+      headPitch: -0.05,
+      backPawX: 22,
+      frontPawX: 2,
+      frontPawH: 0,
+      tail: -0.2,
+      ears: 0.0,
+      eyes: 1,
     ),
     DogPosture.lie: PostureTargets(
-      hipH: 16, shoulderH: 20, hipX: -30, shoulderX: 28, arch: 0.05,
-      headX: 24, headH: 22, headPitch: 0.08, backPawX: 26, frontPawX: 34,
-      frontPawH: 0, tail: -0.35, ears: 0.15, eyes: 1,
+      hipH: 16,
+      shoulderH: 20,
+      hipX: -30,
+      shoulderX: 28,
+      arch: 0.05,
+      headX: 24,
+      headH: 22,
+      headPitch: 0.08,
+      backPawX: 26,
+      frontPawX: 34,
+      frontPawH: 0,
+      tail: -0.35,
+      ears: 0.15,
+      eyes: 1,
+    ),
+    // `GR-01`: the sphinx. A dog lying down is not the same shape as a dog
+    // standing with its legs folded - the front legs stay *forward and planted*,
+    // the chest rests on them, and the head stays up on watch. That upright head
+    // is the whole point: a dog that lies down with its chin on the floor is
+    // asleep or ill, and this posture is the one that says "I am resting but I
+    // am still here with you".
+    DogPosture.sphinx: PostureTargets(
+      hipH: 14,
+      shoulderH: 22,
+      hipX: -30,
+      shoulderX: 28,
+      arch: 0.10,
+      headX: 22,
+      headH: 30,
+      headPitch: 0.0,
+      backPawX: 20,
+      frontPawX: 38,
+      frontPawH: 0,
+      tail: -0.15,
+      ears: 0.1,
+      eyes: 1,
     ),
     DogPosture.sleep: PostureTargets(
-      hipH: 14, shoulderH: 15, hipX: -26, shoulderX: 22, arch: 0.85,
-      headX: -6, headH: 2, headPitch: 0.7, backPawX: 22, frontPawX: 10,
-      frontPawH: 0, tail: -0.9, ears: 0.35, eyes: 0,
+      hipH: 14,
+      shoulderH: 15,
+      hipX: -26,
+      shoulderX: 22,
+      arch: 0.85,
+      headX: -6,
+      headH: 2,
+      headPitch: 0.7,
+      backPawX: 22,
+      frontPawX: 10,
+      frontPawH: 0,
+      tail: -0.9,
+      ears: 0.35,
+      eyes: 0,
     ),
     DogPosture.bow: PostureTargets(
-      hipH: 56, shoulderH: 22, hipX: -32, shoulderX: 30, arch: -0.45,
-      headX: 26, headH: 16, headPitch: -0.15, backPawX: -4, frontPawX: 30,
-      frontPawH: 0, tail: 1.05, ears: -0.2, eyes: 1,
+      hipH: 56,
+      shoulderH: 22,
+      hipX: -32,
+      shoulderX: 30,
+      arch: -0.45,
+      headX: 26,
+      headH: 16,
+      headPitch: -0.15,
+      backPawX: -4,
+      frontPawX: 30,
+      frontPawH: 0,
+      tail: 1.05,
+      ears: -0.2,
+      eyes: 1,
     ),
     DogPosture.beg: PostureTargets(
-      hipH: 16, shoulderH: 78, hipX: -14, shoulderX: 6, arch: 0.15,
-      headX: 10, headH: 34, headPitch: -0.12, backPawX: 18, frontPawX: 12,
-      frontPawH: 46, tail: 0.3, ears: -0.15, eyes: 1,
+      hipH: 16,
+      shoulderH: 78,
+      hipX: -14,
+      shoulderX: 6,
+      arch: 0.15,
+      headX: 10,
+      headH: 34,
+      headPitch: -0.12,
+      backPawX: 18,
+      frontPawX: 12,
+      frontPawH: 46,
+      tail: 0.3,
+      ears: -0.15,
+      eyes: 1,
     ),
     DogPosture.crouch: PostureTargets(
-      hipH: 30, shoulderH: 28, hipX: -30, shoulderX: 28, arch: 0.35,
-      headX: 22, headH: 10, headPitch: 0.25, backPawX: 6, frontPawX: 8,
-      frontPawH: 0, tail: -1.0, ears: 0.8, eyes: 0.7,
+      hipH: 30,
+      shoulderH: 28,
+      hipX: -30,
+      shoulderX: 28,
+      arch: 0.35,
+      headX: 22,
+      headH: 10,
+      headPitch: 0.25,
+      backPawX: 6,
+      frontPawX: 8,
+      frontPawH: 0,
+      tail: -1.0,
+      ears: 0.8,
+      eyes: 0.7,
     ),
     DogPosture.dangle: PostureTargets(
-      hipH: 40, shoulderH: 70, hipX: -26, shoulderX: 24, arch: 0.2,
-      headX: 16, headH: 34, headPitch: -0.1, backPawX: 0, frontPawX: 2,
-      frontPawH: 18, tail: -0.5, ears: 0.3, eyes: 1,
+      hipH: 40,
+      shoulderH: 70,
+      hipX: -26,
+      shoulderX: 24,
+      arch: 0.2,
+      headX: 16,
+      headH: 34,
+      headPitch: -0.1,
+      backPawX: 0,
+      frontPawX: 2,
+      frontPawH: 18,
+      tail: -0.5,
+      ears: 0.3,
+      eyes: 1,
     ),
   };
 }
@@ -306,7 +637,8 @@ extension type const SpeciesProfile.of(PetKind kind) {
   /// keeps a still spine.
   double spineFlex(SpeciesGait gait, double phase, double amount) {
     final wave = math.sin(phase * math.pi * 2);
-    if (gait == SpeciesGait.gallop || gait == SpeciesGait.catGallop) return wave * amount;
+    if (gait == SpeciesGait.gallop || gait == SpeciesGait.catGallop)
+      return wave * amount;
     if (kind == PetKind.bunny) return wave * amount * 0.6;
     return 0;
   }
@@ -399,6 +731,26 @@ extension type const SpeciesProfile.of(PetKind kind) {
         PetKind.dog => DogPosture.sit,
       };
 
+  /// `GR-01`: the shape this animal makes when it settles down.
+  ///
+  /// Three animals at rest are three different silhouettes, and using one
+  /// generic `lie` for all of them is what makes a cat read as a small dog:
+  ///
+  /// - A **cat** folds into a loaf - front legs tucked under the chest, hind
+  ///   feet brought forward, the whole animal one shape with no legs showing.
+  /// - A **dog** lies in a sphinx - front legs planted forward, chest down on
+  ///   them, head still up. A dog that puts its chin on the floor is asleep.
+  /// - A **rabbit** flops onto its side, hind legs thrown out, head down. It is
+  ///   the most defenceless shape it makes, which is why it means trust.
+  ///
+  /// This is the posture the idle plan picks when it decides to lie down, and
+  /// the posture the screens mean when they call `settle(DogPosture.lie)`.
+  DogPosture get restPosture => switch (kind) {
+        PetKind.cat => DogPosture.loaf,
+        PetKind.bunny => DogPosture.flopped,
+        PetKind.dog => DogPosture.sphinx,
+      };
+
   /// How much longer this species' idle fidgets are spaced, relative to a dog.
   ///
   /// A multiplier rather than a duration, because the base interval is already
@@ -430,16 +782,52 @@ extension type const SpeciesProfile.of(PetKind kind) {
   List<({DogAction action, _IdleDrive drive, double weight})>
       get idleRepertoire => switch (kind) {
             PetKind.dog => const [
-                (action: DogAction.sniff, drive: _IdleDrive.watch, weight: 0.26),
-                (action: DogAction.lookAround, drive: _IdleDrive.watch, weight: 0.14),
-                (action: DogAction.headTilt, drive: _IdleDrive.watch, weight: 0.10),
-                (action: DogAction.yawn, drive: _IdleDrive.comfort, weight: 0.10),
-                (action: DogAction.scratch, drive: _IdleDrive.comfort, weight: 0.09),
-                (action: DogAction.stretch, drive: _IdleDrive.comfort, weight: 0.08),
-                (action: DogAction.shake, drive: _IdleDrive.comfort, weight: 0.06),
+                (
+                  action: DogAction.sniff,
+                  drive: _IdleDrive.watch,
+                  weight: 0.26
+                ),
+                (
+                  action: DogAction.lookAround,
+                  drive: _IdleDrive.watch,
+                  weight: 0.14
+                ),
+                (
+                  action: DogAction.headTilt,
+                  drive: _IdleDrive.watch,
+                  weight: 0.10
+                ),
+                (
+                  action: DogAction.yawn,
+                  drive: _IdleDrive.comfort,
+                  weight: 0.10
+                ),
+                (
+                  action: DogAction.scratch,
+                  drive: _IdleDrive.comfort,
+                  weight: 0.09
+                ),
+                (
+                  action: DogAction.stretch,
+                  drive: _IdleDrive.comfort,
+                  weight: 0.08
+                ),
+                (
+                  action: DogAction.shake,
+                  drive: _IdleDrive.comfort,
+                  weight: 0.06
+                ),
                 (action: DogAction.lick, drive: _IdleDrive.groom, weight: 0.09),
-                (action: DogAction.chaseTail, drive: _IdleDrive.play, weight: 0.06),
-                (action: DogAction.wiggle, drive: _IdleDrive.play, weight: 0.05),
+                (
+                  action: DogAction.chaseTail,
+                  drive: _IdleDrive.play,
+                  weight: 0.06
+                ),
+                (
+                  action: DogAction.wiggle,
+                  drive: _IdleDrive.play,
+                  weight: 0.05
+                ),
                 (action: DogAction.jump, drive: _IdleDrive.play, weight: 0.02),
                 // A dog's own two habits: it digs when it has nothing to do,
                 // and it carries something around because it has it.
@@ -449,38 +837,122 @@ extension type const SpeciesProfile.of(PetKind kind) {
             PetKind.cat => const [
                 // Grooming is a cat's whole day; it outweighs everything else.
                 (action: DogAction.lick, drive: _IdleDrive.groom, weight: 0.28),
-                (action: DogAction.lookAround, drive: _IdleDrive.watch, weight: 0.13),
-                (action: DogAction.watchSomething, drive: _IdleDrive.watch, weight: 0.11),
-                (action: DogAction.stretch, drive: _IdleDrive.comfort, weight: 0.11),
-                (action: DogAction.yawn, drive: _IdleDrive.comfort, weight: 0.10),
-                (action: DogAction.scratch, drive: _IdleDrive.comfort, weight: 0.08),
-                (action: DogAction.headTilt, drive: _IdleDrive.watch, weight: 0.07),
-                (action: DogAction.sniff, drive: _IdleDrive.watch, weight: 0.05),
-                (action: DogAction.chaseTail, drive: _IdleDrive.play, weight: 0.04),
+                (
+                  action: DogAction.lookAround,
+                  drive: _IdleDrive.watch,
+                  weight: 0.13
+                ),
+                (
+                  action: DogAction.watchSomething,
+                  drive: _IdleDrive.watch,
+                  weight: 0.11
+                ),
+                (
+                  action: DogAction.stretch,
+                  drive: _IdleDrive.comfort,
+                  weight: 0.11
+                ),
+                (
+                  action: DogAction.yawn,
+                  drive: _IdleDrive.comfort,
+                  weight: 0.10
+                ),
+                (
+                  action: DogAction.scratch,
+                  drive: _IdleDrive.comfort,
+                  weight: 0.08
+                ),
+                (
+                  action: DogAction.headTilt,
+                  drive: _IdleDrive.watch,
+                  weight: 0.07
+                ),
+                (
+                  action: DogAction.sniff,
+                  drive: _IdleDrive.watch,
+                  weight: 0.05
+                ),
+                (
+                  action: DogAction.chaseTail,
+                  drive: _IdleDrive.play,
+                  weight: 0.04
+                ),
                 // A cat's own two ideas about where to be: a box, a circle,
                 // and the paws pressed into the bed before it gives in and
                 // stays there.
-                (action: DogAction.knead, drive: _IdleDrive.comfort, weight: 0.03),
-                (action: DogAction.boxSit, drive: _IdleDrive.comfort, weight: 0.02),
-                (action: DogAction.circleSit, drive: _IdleDrive.comfort, weight: 0.01),
+                (
+                  action: DogAction.knead,
+                  drive: _IdleDrive.comfort,
+                  weight: 0.03
+                ),
+                (
+                  action: DogAction.boxSit,
+                  drive: _IdleDrive.comfort,
+                  weight: 0.02
+                ),
+                (
+                  action: DogAction.circleSit,
+                  drive: _IdleDrive.comfort,
+                  weight: 0.01
+                ),
               ],
             PetKind.bunny => const [
-                (action: DogAction.sniff, drive: _IdleDrive.watch, weight: 0.28),
+                (
+                  action: DogAction.sniff,
+                  drive: _IdleDrive.watch,
+                  weight: 0.28
+                ),
                 // Mostly an ear twitch, which is what a rabbit does instead of
                 // a head tilt.
-                (action: DogAction.headTilt, drive: _IdleDrive.watch, weight: 0.14),
+                (
+                  action: DogAction.headTilt,
+                  drive: _IdleDrive.watch,
+                  weight: 0.14
+                ),
                 (action: DogAction.lick, drive: _IdleDrive.groom, weight: 0.15),
-                (action: DogAction.lookAround, drive: _IdleDrive.watch, weight: 0.12),
-                (action: DogAction.stretch, drive: _IdleDrive.comfort, weight: 0.10),
-                (action: DogAction.yawn, drive: _IdleDrive.comfort, weight: 0.06),
-                (action: DogAction.wiggle, drive: _IdleDrive.play, weight: 0.05),
+                (
+                  action: DogAction.lookAround,
+                  drive: _IdleDrive.watch,
+                  weight: 0.12
+                ),
+                (
+                  action: DogAction.stretch,
+                  drive: _IdleDrive.comfort,
+                  weight: 0.10
+                ),
+                (
+                  action: DogAction.yawn,
+                  drive: _IdleDrive.comfort,
+                  weight: 0.06
+                ),
+                (
+                  action: DogAction.wiggle,
+                  drive: _IdleDrive.play,
+                  weight: 0.05
+                ),
                 // A rabbit's own four: up on the hind legs to look over
                 // something, a hind foot past the ear, teeth that never stop
                 // growing, and a flop that says it feels safe.
-                (action: DogAction.periscope, drive: _IdleDrive.watch, weight: 0.04),
-                (action: DogAction.washEar, drive: _IdleDrive.groom, weight: 0.03),
-                (action: DogAction.gnaw, drive: _IdleDrive.comfort, weight: 0.02),
-                (action: DogAction.flop, drive: _IdleDrive.comfort, weight: 0.01),
+                (
+                  action: DogAction.periscope,
+                  drive: _IdleDrive.watch,
+                  weight: 0.04
+                ),
+                (
+                  action: DogAction.washEar,
+                  drive: _IdleDrive.groom,
+                  weight: 0.03
+                ),
+                (
+                  action: DogAction.gnaw,
+                  drive: _IdleDrive.comfort,
+                  weight: 0.02
+                ),
+                (
+                  action: DogAction.flop,
+                  drive: _IdleDrive.comfort,
+                  weight: 0.01
+                ),
               ],
           };
 
@@ -551,7 +1023,9 @@ extension type const SpeciesProfile.of(PetKind kind) {
               carriageWag +
               (blissful ? 2.2 : 0) +
               (playing ? 2.0 : 0),
-          amp: asleep ? 0.03 : (0.18 + (carriageWag > 0 || blissful ? 0.32 : 0.0)),
+          amp: asleep
+              ? 0.03
+              : (0.18 + (carriageWag > 0 || blissful ? 0.32 : 0.0)),
         );
     }
   }
@@ -566,7 +1040,8 @@ extension type const SpeciesProfile.of(PetKind kind) {
     required bool blissful,
   }) {
     if (kind == PetKind.bunny) return 0;
-    if (kind == PetKind.cat && (blissful || mood == PetEmotion.joy)) return 0.35;
+    if (kind == PetKind.cat && (blissful || mood == PetEmotion.joy))
+      return 0.35;
     return 0;
   }
 
@@ -761,8 +1236,9 @@ extension type const SpeciesProfile.of(PetKind kind) {
   bool get freezesAtUnknownSound => kind == PetKind.bunny;
 
   /// How long a freeze lasts when something is heard and not identified.
-  Duration get freezeLength =>
-      kind == PetKind.bunny ? const Duration(milliseconds: 2600) : Duration.zero;
+  Duration get freezeLength => kind == PetKind.bunny
+      ? const Duration(milliseconds: 2600)
+      : Duration.zero;
 
   /// Whether this animal stands up on its hind legs to look over things.
   ///
@@ -810,8 +1286,7 @@ extension type const SpeciesProfile.of(PetKind kind) {
 
   // --- Posture -------------------------------------------------------------
   /// The authored geometry of every posture for this species.
-  Map<DogPosture, PostureTargets> get postures =>
-      PostureTargets.tableFor(kind);
+  Map<DogPosture, PostureTargets> get postures => PostureTargets.tableFor(kind);
 }
 
 /// What pulls an animal to do something when nothing is happening.
