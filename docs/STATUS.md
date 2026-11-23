@@ -227,7 +227,8 @@ Three things the waves changed that were not in the plan:
   permanently `content` and the `calm` face unreachable. Three older tests
   failed and were right. Unknown is not a value.
 
-**Wave 6 — 9 of 9 done.** The phone's senses reached the body instead of the
+**Wave 6 — 9 of 9 done** (the sensor half; the world and audio halves are
+below). The phone's senses reached the body instead of the
 mouth. `BH-36` a late-hour yawn that also lies the animal down, `BH-37` the low
 edge of a tilt is inspected rather than merely run to, `BH-38` music reaches the
 species' own display (cat kneads, dog wags from the hips, rabbit digs) half the
@@ -359,38 +360,83 @@ value assertion passes over dead code") had a second half nobody had written dow
 **a static value assertion also passes over code that throws when it is used.**
 
 
-## Wave 6 — the world, half of it
+## Wave 6 — the world, and the voices
 
-The plan lists 24 items for this wave: senses and the visible world. Nine were
-built first (`BH-36`–`BH-44`), and the world half is now started:
+The plan lists 24 items for this wave: senses, the visible world, and sound. All
+24 are now built.
+
+**The senses** (`BH-36`–`BH-44`) came first, because the visible world needs a
+body that moves through it.
+
+**The world:**
 
 - **`WD-02` footprints.** The floor keeps the last fourteen paw prints and fades
   them on an eased curve — crisp for most of their eleven seconds, then gone. A
   linear fade looks like a dissolve; dust settling over a track does not. The
   spacing is one print per *stride*, not per frame: a print every frame is a
   smear, and a floor that fills while the animal stands still is not a track.
+- **`WD-03` dust.** Running throws dust, but only above a real ground speed
+  (150) and only once per completed stride, with the two hind feet alternating.
+  Emitting per frame produced a permanent cloud behind the animal; the gait
+  phase already knows when a foot lands, so the dust rides that. Landing dust is
+  a separate sideways ring, and only above an impact speed of 260 — a gentle
+  set-down is placed, not dropped.
 - **`WD-04` the warm patch.** Where the body last lay, drawn as an oval (a round
   patch reads as a puddle), outliving the prints by minutes rather than seconds,
   drifting slightly while it cools. It survives the animal getting up, because
   the entire point is that you can tell the pet was here after it left.
+- **`WD-05` room light.** Pure arithmetic on hour and minute — no sensor. The
+  sun climbs, the patch of light it throws through the window crosses the floor
+  and goes out. The patch is drawn as a **parallelogram**, not an ellipse: a
+  window projection has corners, and an ellipse reads as a spotlight.
+- **`WD-06` rain on the window.** Manual only. No network, no barometer — a pet
+  app that lies about the weather is worse than a quiet one. The drops are
+  derived from an index and the seconds, so they are reproducible and can be
+  painted in a `PictureRecorder` with no widget tree.
+- **`WD-07` the toy.** One per species, chosen by *why* it plays: a dog gets a
+  ball that comes back, a cat gets a string that flicks and settles, a rabbit
+  gets a box it can hide in and that does not move. Interest **rises** when the
+  toy was just touched — the opposite of a decay, and getting that backwards is
+  why pet games feel dead.
+- **`WD-08` the toy grows.** On a gentle curve: a rabbit outgrows its box, a dog
+  never outgrows a ball.
 
-Both are pure state in `lib/render/pet_2d/ground_trail.dart`, with no canvas and
-no clock: `step(dt)` is fed seconds. That is what lets a test run ten minutes of
-floor in a loop.
+**The voices** (`AU-02`, `AU-05`, `AU-07`, `AU-09`, `AU-10`, `AU-11`):
 
-**The prints are laid where the animal is drawn.** The simulation builds the same
-`FlatPetLayout` the painter uses and takes `layout.feet` from it, so a print can
-never drift off the pet it came from. Deriving the mapping inside the painter —
-the obvious shortcut — would have decoupled them the moment the layout changed.
+- **`AU-02`** the cat has five calls rather than one. There is one recording;
+  the five are shaped from it by playback rate, and `assetFor` is the seam for
+  real files. Inventing audio is not something a build step can do honestly.
+- **`AU-05`** the purr has a **strength**. It rises over the first seconds of
+  being settled and again with stroking, and never reaches full volume — a purr
+  at full scale is a motor.
+- **`AU-07`** each species chews with its own mouth: a cat's jaw is smaller and
+  faster than a dog's, a rabbit's barely there. Eating and drinking are
+  different sounds for the cat — teeth, then a tongue.
+- **`AU-09`** sleep is a layer, not a snore. The dog breathes from the snore
+  sample at 0.72 rate; eight hours of continuous snoring is a joke, not an
+  animal.
+- **`AU-10`** being stroked sounds different per species, and is **always a
+  one-shot**. The first implementation started the purr *loop* on a touch,
+  which left a cat purring forever after one pat with nothing able to stop it.
+  The purr belongs to the safety clock in the brain; a touch owns only a
+  one-shot.
+- **`AU-11`** the animal is placed in the room. `place(pan)` from `posX` drives
+  the one-shots *and* the body loop, and the position is remembered before
+  anything is playing — otherwise a cat that walked to the left wall would purr
+  from the centre.
 
-The floor is only repainted while something is still visible. A trail with no
-prints and no patch is a static picture; ticking a frame for it would be a
-60-times-a-second no-op.
+**Testing.** 28 tests for the ground, 16 for dust and light, 14 for rain, 37 for
+the toys, 25 for the audio. Four ground tests and five toy tests paint into a
+`PictureRecorder` (the Wave 5 lesson), and the audio tests read `home_screen.dart`
+and `audio_service.dart` as text (the Wave 4 lesson).
 
-**28 tests** in `test/world_wave6_ground_test.dart`, of which four paint into a
-`PictureRecorder` (the Wave 5 lesson) and six read `home_screen.dart` as text to
-prove the model is driven by the screen and drawn by the floor (the Wave 4
-lesson). Wave 6 stands at **11 of 24**: the nine sensor items and these two.
+Two of those text tests were wrong the first time and are worth recording: a
+regex for `case DogCue.crunch:` over the whole file matches the **dog's** branch
+first, so the "a cat does not eat with a dog's crunch" test passed while the cat
+was broken. Both tests now extract the function body before searching, and both
+were proven to fail when the bug was put back.
+
+**Wave 6: 24 of 24.**
 
 
 ## What moves the number next

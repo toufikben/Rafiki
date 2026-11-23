@@ -352,8 +352,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (_listenForName) {
       _speech.say(l10n.voiceCallHint(name), seconds: 4);
       Future<void>.delayed(const Duration(milliseconds: 4500), () {
-        if (mounted && _listenForName)
+        if (mounted && _listenForName) {
           _speech.say(l10n.whistleHint(name), seconds: 4);
+        }
       });
       _startNameLoop();
     } else {
@@ -373,8 +374,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     voice.onMicFree = () {
       _micLent = false;
       Future<void>.delayed(const Duration(milliseconds: 300), () {
-        if (_nameLoopRunning && mounted && _active && !_windowOpen)
+        if (_nameLoopRunning && mounted && _active && !_windowOpen) {
           _startCalls();
+        }
       });
     };
   }
@@ -603,8 +605,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       onPartial: (words) {
         if (!mounted || words.trim().isEmpty) return;
         heardWords = true;
-        if (VoiceCommands.mentions(words, pet.name) && !_recentlyCalled)
+        if (VoiceCommands.mentions(words, pet.name) && !_recentlyCalled) {
           _onCalled();
+        }
         _speech.say(l10n.voiceHeard(words.trim()), seconds: 3);
       },
       onFinal: (words) {
@@ -1262,6 +1265,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       hydration: pet.hydration,
     );
     _dogAudio.tick(behavior: decision.type, speed: decision.speed);
+    // `AU-11`: where the animal stands, so its voice and its body sounds come
+    // from where it is instead of the centre of the screen. `posX` is 0..world
+    // width; -1 is hard left, 1 hard right.
+    _dogAudio.place((pet.posX / BehaviorEngine.worldWidth) * 2 - 1);
+    // `AU-05`: the purr's strength, not just its existence.
+    _dogAudio.purrLevel(_brain.purrLevel);
     // A dog leans on a person who is within reach. The only "person" the app
     // can see is the finger on the floor, so that is what proximity means
     // here - and it is the honest reading of the gesture, not a stand-in for
@@ -1863,6 +1872,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 },
                 onStroke: () {
                   ref.read(petProvider.notifier).stroke();
+                  // `AU-10`: the sound of a hand on the animal, per species -
+                  // a purr from a cat, a soft huff from a dog, a small squeak
+                  // from a rabbit.
+                  _dogAudio.stroke();
                   unawaited(_praiseTrick());
                 },
                 onTouch: () {

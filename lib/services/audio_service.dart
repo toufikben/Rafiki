@@ -8,6 +8,33 @@ import '../render/dog/dog_brain.dart';
 import '../render/pet_2d/pet_emotion.dart';
 import 'audio_cooldown_policy.dart';
 
+/// `AU-02`: the kinds of thing a cat says.
+///
+/// Named for what the animal is doing, not for a file: a greeting, a demand, a
+/// warning. [rate] is how much faster or slower the recording is played, which
+/// is what separates a clipped chirp from a long yowl until real recordings
+/// exist for each.
+enum CatVoice {
+  /// The ordinary meow.
+  meow(1.0),
+
+  /// A short rising hello, made at a person rather than for a reason.
+  trill(1.28),
+
+  /// A clipped hunting chirp, aimed at something moving.
+  chirp(1.45),
+
+  /// A long, low complaint.
+  yowl(0.72),
+
+  /// The warning. Never playful.
+  hiss(0.88);
+
+  const CatVoice(this.rate);
+
+  final double rate;
+}
+
 /// Central audio mixer for the virtual pet.
 ///
 /// - Body loops (breathing, panting, snoring) have their own player.
@@ -40,6 +67,7 @@ class AudioService {
   static bool _initialized = false;
   static String? _bodyLoop;
   static double _bodyVolume = -1;
+  static double _bodyPan = 0;
   static final AudioCooldownPolicy _cooldowns = AudioCooldownPolicy();
   static final math.Random _rng = math.Random();
 
@@ -68,6 +96,7 @@ class AudioService {
     double volume = 0.85,
     double pan = 0,
     double pitchJitter = 0.06,
+    double? rate,
   }) async {
     if (!_enabled || !_initialized) return;
     final player = _pool[_poolNext];
@@ -76,7 +105,9 @@ class AudioService {
       await player.stop();
       await player.setVolume(volume.clamp(0.0, 1.0));
       await player.setBalance(pan.clamp(-1.0, 1.0) * 0.6);
-      if (pitchJitter > 0) {
+      if (rate != null) {
+        await player.setPlaybackRate(rate.clamp(0.5, 2.0));
+      } else if (pitchJitter > 0) {
         await player.setPlaybackRate(
           1 + (_rng.nextDouble() * 2 - 1) * pitchJitter,
         );
@@ -88,18 +119,38 @@ class AudioService {
   static Future<void> _startBodyLoop(
     String asset, {
     double volume = 0.42,
+    double rate = 1.0,
   }) async {
     if (!_enabled || !_initialized || _bodyLoop == asset) return;
     try {
       await _body.stop();
       await _body.setReleaseMode(ReleaseMode.loop);
       await _body.setVolume(volume.clamp(0.0, 1.0));
+      await _body.setPlaybackRate(rate.clamp(0.5, 2.0));
+      // `AU-11`: the body loop follows the animal. It starts where the animal
+      // currently is, then `setBodyPan` keeps it there as it walks.
+      await _body.setBalance(_bodyPan * 0.6);
       _bodyVolume = volume;
       _bodyLoop = asset;
       await _body.play(AssetSource(asset));
     } catch (_) {
       _bodyLoop = null;
     }
+  }
+
+  /// `AU-11`: move the body loop to where the animal now stands.
+  ///
+  /// The position is remembered even when nothing is playing, so a purr that
+  /// starts after the cat has walked to the left wall begins on the left rather
+  /// than in the middle. Only the platform call is skipped.
+  static Future<void> setBodyPan(double pan) async {
+    final p = pan.clamp(-1.0, 1.0);
+    if ((p - _bodyPan).abs() < 0.05) return;
+    _bodyPan = p;
+    if (!_enabled || _bodyLoop == null) return;
+    try {
+      await _body.setBalance(p * 0.6);
+    } catch (_) {}
   }
 
   static Future<void> _stopBodyLoop() async {
@@ -121,9 +172,57 @@ class AudioService {
     } catch (_) {}
   }
 
-  static Future<void> playPurr() => _playOneShot('sounds/purr.mp3', volume: 0.58);
+  /// `AU-05`: how hard the cat is purring, 0..1.
+  ///
+  /// Only touches the body player when the purr is what is playing, so a level
+  /// computed while the animal is snoring cannot quietly turn the snore up.
+  /// Mapped into a narrow band: the purr is meant to be felt more than heard,
+  /// and the top of the range is still quieter than a bark.
+  static Future<void> setPurrLevel(double level) async {
+    if (_bodyLoop != 'sounds/purr.mp3') return;
+    await setBodyVolume(0.12 + level.clamp(0.0, 1.0) * 0.16);
+  }
+
+  static Future<void> playPurr() =>
+      _playOneShot('sounds/purr.mp3', volume: 0.58);
   static Future<void> playMeow() => _playOneShot('sounds/meow.mp3');
   static Future<void> playHappy() => _playOneShot('sounds/happy.mp3');
+
+  /// `AU-02`: the kinds of thing a cat says.
+  ///
+  /// The plan asks for six separate recordings (`meow_1..4`, `trill`, `chirp`,
+  /// `hiss`, `yowl`). There is one recording, and inventing audio is not
+  /// something a build step can do honestly. What *is* honest is that these are
+  /// genuinely different calls — a trill is short and rising, a yowl is long and
+  /// low, a chirp is a clipped greeting — so each is shaped from the recording
+  /// by pitch and rate, which produces a recognisably different sound even
+  /// before the real files exist. When they do, only [assetFor] changes.
+  static Future<void> playCatVoice(
+    CatVoice voice, {
+    double pan = 0,
+  }) async {
+    if (!_cooldowns.allow('catvoice', const Duration(milliseconds: 700))) {
+      return;
+    }
+    await _playOneShot(
+      assetFor(voice),
+      volume: switch (voice) {
+        CatVoice.yowl => 0.55,
+        CatVoice.hiss => 0.42,
+        CatVoice.trill || CatVoice.chirp => 0.42,
+        CatVoice.meow => 0.55,
+      },
+      pan: pan,
+      pitchJitter: 0.04,
+      rate: voice.rate,
+    );
+  }
+
+  /// Which recording answers [voice].
+  ///
+  /// One file today. The switch is the seam: drop `meow_2.wav` into the assets,
+  /// name it here, and the call changes without touching any caller.
+  static String assetFor(CatVoice voice) => 'sounds/meow.mp3';
 
   static Future<void> playDogBark({double pan = 0}) async {
     if (!_cooldowns.allow('bark', _minBarkGap)) return;
@@ -183,7 +282,8 @@ class AudioService {
       await _steps.setVolume(0.16 + _rng.nextDouble() * 0.06);
       await _steps.setBalance(pan * 0.6);
       await _steps.setPlaybackRate(0.9 + _rng.nextDouble() * 0.2);
-      await _steps.play(AssetSource('sounds/dog/step_${1 + _rng.nextInt(3)}.wav'));
+      await _steps
+          .play(AssetSource('sounds/dog/step_${1 + _rng.nextInt(3)}.wav'));
     } catch (_) {}
   }
 
@@ -207,29 +307,39 @@ class AudioService {
       case DogCue.sniff:
         return _playOneShot('sounds/dog/sniff.wav', volume: 0.45, pan: pan);
       case DogCue.crunch:
-        return _playOneShot('sounds/dog/crunch.wav', volume: 0.55, pan: pan,
-            pitchJitter: 0.12);
+        return _playOneShot('sounds/dog/crunch.wav',
+            volume: 0.55, pan: pan, pitchJitter: 0.12);
       case DogCue.lap:
-        return _playOneShot('sounds/dog/lap.wav', volume: 0.5, pan: pan,
-            pitchJitter: 0.1);
+        return _playOneShot('sounds/dog/lap.wav',
+            volume: 0.5, pan: pan, pitchJitter: 0.1);
       case DogCue.shake:
         return _playOneShot('sounds/dog/shake.wav', volume: 0.6, pan: pan);
       case DogCue.yawn:
         return _playOneShot('sounds/dog/yawn.wav', volume: 0.55, pan: pan);
       case DogCue.thud:
-        if (!_cooldowns.allow('thud', const Duration(milliseconds: 400))) return;
+        if (!_cooldowns.allow('thud', const Duration(milliseconds: 400))) {
+          return;
+        }
         return _playOneShot('sounds/dog/thud.wav', volume: 0.5, pan: pan);
       case DogCue.sparkle:
-        return _playOneShot('sounds/dog/sparkle.wav', volume: 0.5,
-            pitchJitter: 0);
+        return _playOneShot('sounds/dog/sparkle.wav',
+            volume: 0.5, pitchJitter: 0);
       case DogCue.boop:
-        if (!_cooldowns.allow('boop', const Duration(milliseconds: 250))) return;
+        if (!_cooldowns.allow('boop', const Duration(milliseconds: 250))) {
+          return;
+        }
         return _playOneShot('sounds/dog/boop.wav', volume: 0.5, pan: pan,
             pitchJitter: 0.15);
       case DogCue.pantOn:
         return _startBodyLoop('sounds/dog/pant.wav', volume: 0.32);
       case DogCue.snoreOn:
-        return _startBodyLoop('sounds/dog/snore.wav', volume: 0.3);
+        // `AU-09`: the sleep layer. A sleeping dog breathes first and only
+        // occasionally snores, so the bed sound is its breathing at a slow rate
+        // rather than the snore loop on its own. The snore sample is still the
+        // body of the sound - it is the only sustained recording there is - but
+        // pitched down and quietened it reads as breath, and a dog that snores
+        // continuously for eight hours is a joke rather than an animal asleep.
+        return _startBodyLoop('sounds/dog/snore.wav', volume: 0.26, rate: 0.72);
       case DogCue.pantOff:
         if (_bodyLoop == 'sounds/dog/pant.wav') return _stopBodyLoop();
       case DogCue.snoreOff:
@@ -249,13 +359,38 @@ class AudioService {
       case DogCue.bark:
       case DogCue.yip:
       case DogCue.whine:
-        if (!_cooldowns.allow('meow', const Duration(seconds: 3))) return;
-        return _playOneShot('sounds/meow.mp3',
-            volume: cue == DogCue.whine ? 0.45 : 0.6, pan: pan, pitchJitter: 0.15);
+        // `AU-02`: shaped rather than a flat meow - a complaint is a yowl, a
+        // greeting is a trill.
+        return playCatVoice(
+          cue == DogCue.whine ? CatVoice.yowl : CatVoice.meow,
+          pan: pan,
+        );
       case DogCue.happy:
         if (!_cooldowns.allow('purr', const Duration(seconds: 4))) return;
         return _playOneShot('sounds/purr.mp3', volume: 0.55, pan: pan);
+      case DogCue.crunch:
+        // `AU-07`: a cat eating is not a dog eating. Both crunch dry food, but a
+        // cat's jaw is smaller and faster, so the same recording at a higher
+        // playback rate and a lower volume is a small animal eating rather than
+        // a dog. Distinct from the cat's *drinking* below, which is a different
+        // sound entirely - a cat eats with its teeth and laps with its tongue.
+        if (!_cooldowns.allow('catbites', const Duration(milliseconds: 420))) {
+          return;
+        }
+        return _playOneShot('sounds/dog/crunch.wav',
+            volume: 0.22, pan: pan, rate: 1.35);
+      case DogCue.lap:
+        // A cat laps faster and lighter than a dog, and without the dog's jaw
+        // weight - hence the higher rate and the jitter.
+        if (!_cooldowns.allow('catlap', const Duration(milliseconds: 380))) {
+          return;
+        }
+        return _playOneShot('sounds/dog/lap.wav',
+            volume: 0.24, pan: pan, pitchJitter: 0.25, rate: 1.25);
       case DogCue.snoreOn:
+        // `AU-09`: a sleeping cat is not just a snore. It breathes - a quiet
+        // purr at a sleeping volume, which is what a cat actually does on a
+        // cushion in the afternoon.
         return _startBodyLoop('sounds/purr.mp3', volume: 0.22);
       case DogCue.snoreOff:
         if (_bodyLoop == 'sounds/purr.mp3') return _stopBodyLoop();
@@ -285,13 +420,17 @@ class AudioService {
       case DogCue.yip:
       case DogCue.happy:
         if (!_cooldowns.allow('squeak', const Duration(seconds: 2))) return;
-        return _playOneShot('sounds/dog/bunny_squeak.wav', volume: 0.4, pan: pan, pitchJitter: 0.12);
+        return _playOneShot('sounds/dog/bunny_squeak.wav',
+            volume: 0.4, pan: pan, pitchJitter: 0.12);
       case DogCue.thud:
-        if (!_cooldowns.allow('thump', const Duration(milliseconds: 500))) return;
+        if (!_cooldowns.allow('thump', const Duration(milliseconds: 500))) {
+          return;
+        }
         return _playOneShot('sounds/dog/thud.wav', volume: 0.75, pan: pan);
       case DogCue.footstep:
         if (!_cooldowns.allow('hop', const Duration(milliseconds: 280))) return;
-        return _playOneShot('sounds/dog/bunny_step.wav', volume: 0.34, pan: pan, pitchJitter: 0.2);
+        return _playOneShot('sounds/dog/bunny_step.wav',
+            volume: 0.34, pan: pan, pitchJitter: 0.2);
       case DogCue.whine:
       case DogCue.pantOn:
       case DogCue.pantOff:
@@ -300,6 +439,18 @@ class AudioService {
       case DogCue.purrOn:
       case DogCue.purrOff:
         return;
+      case DogCue.crunch:
+      case DogCue.lap:
+        // `AU-07`: a rabbit eating is nearly silent - quiet, rapid nibbling
+        // that a phone speaker barely carries. A rabbit has no jaw weight at
+        // all, so this is the dog's crunch played very fast and very quiet,
+        // which is what a rabbit working through a leaf actually sounds like.
+        // Never a footstep: a mouth is not a paw.
+        if (!_cooldowns.allow('nibble', const Duration(milliseconds: 300))) {
+          return;
+        }
+        return _playOneShot('sounds/dog/crunch.wav',
+            volume: 0.14, pan: pan, rate: 1.7);
       default:
         return playCue(cue, pan: pan);
     }
@@ -356,9 +507,11 @@ class DogAudioController {
 
   void setSpecies(String species) {
     final s = species.toLowerCase();
-    _isDog = s.contains('dog') || s.contains('puppy') || species.contains('كلب');
+    _isDog =
+        s.contains('dog') || s.contains('puppy') || species.contains('كلب');
     _isCat = s.contains('cat') || species.contains('قط');
-    _isBunny = s.contains('bunny') || s.contains('rabbit') || species.contains('أرنب');
+    _isBunny =
+        s.contains('bunny') || s.contains('rabbit') || species.contains('أرنب');
   }
 
   void tick({required BehaviorType behavior, required double speed}) {
@@ -381,7 +534,20 @@ class DogAudioController {
         PetVocalization.whine => DogCue.whine,
         _ => DogCue.bark,
       };
-      unawaited(_isCat ? AudioService.playCatCue(cue) : AudioService.playBunnyCue(cue));
+      if (_isCat) {
+        // `AU-02`: a cat does not make one sound for everything. Anger is a
+        // hiss, a greeting is a trill, a complaint is a yowl, and the ordinary
+        // meow is what is left. Same recording, four call shapes.
+        final voice = switch (emotion) {
+          PetEmotion.anger => CatVoice.hiss,
+          PetEmotion.joy => CatVoice.trill,
+          PetEmotion.sadness || PetEmotion.boredom => CatVoice.yowl,
+          _ => CatVoice.meow,
+        };
+        unawaited(AudioService.playCatVoice(voice, pan: _pan));
+      } else {
+        unawaited(AudioService.playBunnyCue(cue, pan: _pan));
+      }
       return emotion.voice;
     }
     if (!_isDog) return null;
@@ -413,6 +579,49 @@ class DogAudioController {
       unawaited(AudioService.playCue(cue, pan: pan));
     }
   }
+
+  /// `AU-05`: how hard a cat is purring, 0..1. Only a cat purrs.
+  void purrLevel(double level) {
+    if (!_isCat) return;
+    unawaited(AudioService.setPurrLevel(level));
+  }
+
+  /// `AU-10`: the sound of being touched, per species.
+  ///
+  /// A dog does not purr, so being stroked makes it huff softly; a cat purrs;
+  /// a rabbit has almost no voice and answers with a soft squeak that it would
+  /// not otherwise make. The cue exists for all three because "a hand is on me"
+  /// is the same event, and what each animal does with it is not.
+  ///
+  /// Every one of these is a *one-shot*. A stroke must never start the body
+  /// loop: the purr is owned by the safety clock in the brain, which starts it
+  /// when the animal has been settled long enough and stops it when anything
+  /// startles it. Letting a touch start the loop would leave a cat purring
+  /// forever after a single pat, with nothing in the model to switch it off.
+  void stroke() {
+    if (_isCat) {
+      // The soft breathy one, not the complaint: being touched is pleasant.
+      unawaited(AudioService.playCatVoice(CatVoice.trill, pan: _pan));
+    } else if (_isDog) {
+      unawaited(AudioService.playCue(DogCue.happy, pan: _pan));
+    } else if (_isBunny) {
+      unawaited(AudioService.playBunnyCue(DogCue.happy, pan: _pan));
+    }
+  }
+
+  /// `AU-11`: where the animal is standing, -1 (left) .. 1 (right).
+  ///
+  /// Stored rather than passed at every call site so the *body* sounds - the
+  /// purr, the snore, the pant - can be panned too, not just the one-shots.
+  /// A sound that stays in the centre while the animal walks across the room
+  /// is the single thing that makes a pet app feel like a video and not a place.
+  void place(double pan) {
+    _pan = pan.clamp(-1.0, 1.0);
+    unawaited(AudioService.setBodyPan(_pan));
+  }
+
+  double _pan = 0;
+  double get pan => _pan;
 
   void dispose() {
     _lastBehavior = null;

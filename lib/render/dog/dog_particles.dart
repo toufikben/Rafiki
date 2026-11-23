@@ -196,8 +196,9 @@ class DogParticles {
           p.velocity = Offset(p.velocity.dx * 0.99, p.velocity.dy + 420 * dt);
         case ParticleKind.crumb:
           var v = Offset(p.velocity.dx * 0.97, p.velocity.dy + 300 * dt);
-          if (p.position.dy > 0 && v.dy > 0)
+          if (p.position.dy > 0 && v.dy > 0) {
             v = Offset(v.dx * 0.5, -v.dy * 0.3);
+          }
           p.velocity = v;
         case ParticleKind.zzz:
           break;

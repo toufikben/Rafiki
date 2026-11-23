@@ -399,6 +399,16 @@ class DogBrain {
   /// True while the animal is making its contentment audible.
   bool get purring => _purring;
 
+  /// `AU-05`: how hard the cat is purring, 0..1.
+  ///
+  /// A purr is not a switch. A cat settles, starts a quiet purr, and it grows
+  /// as the animal relaxes — the volume *is* the signal, and a purr pinned at
+  /// one level is a motor. Driven by how long it has been undisturbed and by
+  /// how much stroking it is getting, and it never reaches full volume: the top
+  /// of the range is still a quiet sound you notice only when you stop talking.
+  double get purrLevel => _purrLevel;
+  double _purrLevel = 0;
+
   /// How long it has been still and content, in seconds - exposed so a test
   /// can assert the purr is tied to safety rather than to joy.
   double get settledFor => _settledFor;
@@ -1454,6 +1464,18 @@ class DogBrain {
       _purring = shouldPurr;
       _cues.add(shouldPurr ? DogCue.purrOn : DogCue.purrOff);
     }
+    // `AU-05`: the purr's *strength*, not just its existence. It rises over the
+    // first several seconds of being settled and rises again with stroking, so
+    // the sound swells when the animal relaxes instead of switching on at a
+    // fixed volume. Capped below 1: a purr at full scale is a motor.
+    final target = shouldPurr
+        ? (0.35 +
+                (0.35 * (_settledFor / (purrAfter + 8.0)).clamp(0.0, 1.0)) +
+                (0.30 * (_bliss / 1.2).clamp(0.0, 1.0)))
+            .clamp(0.0, 1.0)
+        : 0.0;
+    // Eased, because a purr does not change volume in a frame.
+    _purrLevel += (target - _purrLevel) * (1 - math.exp(-dt * 1.6));
   }
 
   void _advanceAction(double dt) {
@@ -2020,8 +2042,9 @@ class DogBrain {
       headPitch += 0.9 * k;
       headH -= 34 * k;
       headX += 10 * k;
-      if (_action == DogAction.eat)
+      if (_action == DogAction.eat) {
         headPitch += math.sin(_time * 14) * 0.06 * k;
+      }
       if (_action == DogAction.sniff) headX += math.sin(_time * 18) * 1.5 * k;
     }
     // A need lifts and turns the head before it ever reaches the mouth. This
