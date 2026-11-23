@@ -1,0 +1,222 @@
+# Kids mode for autistic children — a design proposal
+
+> Written against the code as it is today, not against the plan. Every claim
+> about behaviour below cites a file and a line I read. Every claim about
+> autism cites a paper and says what its effect size actually was, because
+> "good for autistic children" is a phrase that has been used to sell a great
+> deal of bad software.
+
+## 1. Why this is its own document
+
+`docs/ANIMALS.md` is about making the animal convincing. This is about making
+the app *safe and useful for a specific child*, which is a different problem
+with a different failure mode: the animal being wrong is disappointing, the
+app being wrong for a sensory-sensitive child is harmful.
+
+It also must not be folded into the 72-ledger (`docs/STATUS.md`), because the
+ledger measures features that were promised and delivered, and this measures
+whether a child can use the thing at all.
+
+## 2. What the app already does that happens to be right
+
+Worth stating first, because most of the foundation is luck rather than design
+and it should not be broken by accident.
+
+| Property | Where | Why it matters here |
+|---|---|---|
+| **The pet never dies, never starves, never resets** | No death/morale-decay code anywhere; `NeedsSystem` lowers comfort, never kills | Loss-aversion loop is the standard mobile retention trick and a known anxiety amplifier. It is absent. Keep it absent. |
+| **No streaks, no "you missed a day"** | `_streak` exists only in `learn_game.dart` and measures *word* mastery, not visit frequency | No guilt mechanic. A missed day costs nothing. |
+| **Notices are rate-limited and silence is the default** | `noticing.dart` — max one notice per 5 h, body need outranks it, every notice anchored to stored evidence | An unpredictable notification stream is exactly wrong for this child. This is already correct. |
+| **Kids mode never calls the model** | `local_chat_service.dart:249` — `if (!useModel)` returns the built-in brain | Deterministic replies. The same input gives the same answer every time. That is a feature for this child, not a limitation. |
+| **Fast path answers whole messages from a closed set** | `chat_fast_path.dart` — whole-message match, never substring | "مرحبا" always gets the same greeting. Predictable. |
+| **Crisis detection is 5 fixed regexes, not the model** | `crisis_guard.dart` | A 230M model must never be the safety net. It is not. |
+| **Breathing, grounding, focus already exist** | `wellbeing/breathing_screen.dart` (`BreathPattern.at`), `grounding_screen.dart` (5-4-3-2-1), `focus_screen.dart` | The regulation toolkit is built. It needs an entry point a child can find alone. |
+| **The pet settles beside the user** | `breathing_screen.dart:82` — `settle(DogPosture.lie, seconds: 1e6)` | Co-regulation by proxy already works. |
+
+## 3. What the app does that is wrong for this child
+
+Read from code, not guessed.
+
+1. **`soundEnabled` is the only sensory control.** The entire settings surface
+   is `soundEnabled`, `languageMode`, `speakReplies`, `ramadanMode`,
+   `floatingPet`, `listenForName`, `jokeLevel`, `voiceLanguage`, `kidsMode`,
+   `windowRain` (`app_settings.dart:12..61`). There is no way to:
+   - turn off the purr/breathing body loop while keeping one-shot cues,
+   - reduce or stop the idle animation (the animal is never still),
+   - turn off haptics independently,
+   - slow the animation down,
+   - make the room darker (the room follows the wall clock, not the child).
+2. **The animal is never still.** `DogBrain.step` always advances posture,
+   gait, springs, breathing, blinking, tail. A child who needs one static thing
+   to look at cannot get one.
+3. **Kids mode's exit is a PIN gate in front of settings** — correct for
+   purchases, but the child has no way to *ask* for a break, only to hit a wall
+   (`kids_rest_screen.dart`) when time runs out with no warning.
+4. **Time is invisible.** The daily limit is a number in settings
+   (`kidsModeOn(limit, used)`). The rest screen arrives with no countdown, so
+   the transition is sudden. Sudden transitions are the single most reliable
+   trigger for a meltdown.
+5. **Chat is open-ended.** Even in kids mode the child can type anything, and
+   the built-in brain answers from templates. That is safer than a model, but
+   it is still an unbounded conversational partner, which is not what most
+   autistic children need from an app.
+6. **The face shows an emotion; nothing names it.** `PetEmotion` has 12 values
+   and `PetFace` has 9 channels, and all of that expressiveness is spent on the
+   animal. For a child with alexithymia — a very common co-occurrence — the
+   animal is the one thing in their life that displays a legible emotion, and
+   the app never connects it to a word.
+
+## 4. What the evidence actually says
+
+Being precise about effect sizes, because this section is where a proposal
+usually starts lying.
+
+- Digital interventions for autistic children and adolescents: **Hedges'
+  g = 0.62** (95% CI 0.36–0.88) across 28 studies, medium-to-large — and the
+  effect was **significantly larger for social-emotional skills than for
+  language, cognitive, daily-living or physical skills**. Computer-based beat
+  tablet/phone-based. *(J Autism Dev Disord, 2024.)* This favours "the animal
+  teaches feeling-words" over "the animal teaches vocabulary".
+- Gamified digital health, 21 RCTs / 1,050 participants: emotional **0.56**,
+  social **0.45**, executive function **−0.43** (i.e. improvement), motor
+  **1.53** — but **no significant effect on behavioural problems** (−0.14,
+  ns). *(Child Adolesc Psychiatry Ment Health, 2025.)* Read this as: expect the
+  app to help a child *name and regulate*, not to reduce challenging behaviour.
+  Any pitch claiming the latter is unearned.
+- Visual schedules are an evidence-based practice (NCAEP). An iPad schedule vs
+  an analogue one, single-subject ABCABC, **n = 3**: two of three children
+  completed more activities independently; **all three started faster with
+  either schedule than with verbal prompts alone**. *(J Appl School Psychol,
+  2025.)* Small n, honest result: the win is *latency*, not magic.
+- XR for anxiety-based avoidance: **"little evidence", certainty "very low"**
+  (NIHR ARC-GM rapid synthesis, 2024). Do not build the immersive thing.
+- Anxiety co-occurs in roughly **50–79%** of autistic children. Treat anxiety
+  support as a core need, not an add-on.
+- Only about **10% of autism apps** have evidence beyond anecdote *(Kim et al.,
+  cited in Frontiers Psychiatry 2024)*. Being in the other 90% is the default
+  outcome of shipping an "autism app".
+
+**The honest summary:** predictability, visual structure, and emotion
+vocabulary have real support. Gamified skill-drill has modest support. Anything
+claiming to change behaviour or "treat" autism does not.
+
+## 5. The stance, before any feature
+
+1. **No diagnosis, no screening, no scoring.** This app will never tell a
+   parent their child is autistic. It is not a medical device and must not
+   behave like one. In the EU that has a regulatory meaning (MDR); in the US,
+   the FDA's general-wellness line. Staying on the safe side is also the
+   honest side.
+2. **No masking training.** A large part of the autistic adult community
+   describes "look me in the eye", "sit still", "use a normal voice" drills as
+   the harm, not the help. Nothing in this app will reward a child for
+   suppressing a stim, quieting their hands, or faking eye contact.
+3. **The child is not a user to be retained.** No streaks, no "come back
+   tomorrow", no loss. Already true; it must stay true.
+4. **Consent and privacy.** A child's usage data is the most sensitive data the
+   app will ever hold. It stays on the device. The app already transmits
+   nothing about the child (`crisis_guard` reports nothing either); that
+   remains a hard rule.
+5. **The parent is the user too.** A feature that helps the child and adds work
+   for an already-exhausted parent will not be used.
+
+## 6. The proposals
+
+Ordered by what to build first. Effort: S ≈ a day, M ≈ a few days, L ≈ a week.
+Every item names the file it lands in, because a plan without a landing site is
+a wish.
+
+### Phase A — sensory safety (do this before anything else)
+
+Nothing else matters if the app hurts to use. These are all `S` and all belong
+in one new settings section.
+
+| # | Item | What | Why |
+|---|---|---|---|
+| **AT-01** | **Stillness mode** | A brain flag that freezes the idle stream, keeps only breathing at 0.25 Hz and slow blinking. The animal is alive but *still*. Land in `dog_brain.dart` next to the existing `quiet` flag (which `breathing_screen.dart:86` already sets). | "The animal never stops moving" is the most common sensory complaint about pet apps. `quiet` already exists and is half of this. |
+| **AT-02** | **Three independent audio switches** | Split `soundEnabled` into `cues` / `bodyLoop` / `haptics`. `audio_service.dart` already distinguishes them (`_startBodyLoop` vs one-shots, `HapticFeedback` calls). | A purr loop is a different stimulus from a single bark. A parent turning off sound to escape the purr also loses the bark they wanted. |
+| **AT-03** | **Motion scale slider (0 / 0.5 / 1)** | Multiplies spring targets and gait amplitude; 0 is stillness, not a different animal. | Some children tolerate slow movement and not fast. The pieces (`_gaitAmount`, `SpringDamper`) already take a single number. |
+| **AT-04** | **Dim room override** | Pin `RoomLight` to a fixed hour instead of the wall clock. `room_light.dart` is pure arithmetic on hour+minute, so this is a parameter, not a rewrite. | The window brightening at dusk is a real, unrequested change in the child's environment. |
+| **AT-05** | **No surprise sounds, ever, in this mode** | Audit every trigger that can fire without the child's action (`alarmBark`, `startle`, impact dust + thud). Gate them. | A sudden bark at a child with sound sensitivity is the app causing the incident. |
+
+### Phase B — predictability and transitions
+
+The evidence-backed core. A visual schedule's measured win is **latency to
+start**, and a predictable transition is what a meltdown usually needs.
+
+| # | Item | What | Why |
+|---|---|---|---|
+| **AT-06** | **The daily limit becomes a visible countdown ring** | Replace the silent minute counter with an always-visible ring around the pet. `kidsModeProvider` already ticks a minute at a time (`app.dart:75`); only the display is missing. | Time blindness is near-universal here. A limit that arrives without warning is a punishment. |
+| **AT-07** | **Two warnings before the wall** | At 5 min and 1 min, the pet *says* it is getting sleepy and lies down. No modal, no blocking. `kids_rest_screen.dart` already draws the sleeping pet. | Transition warning is the cheapest intervention in the entire literature. |
+| **AT-08** | **The rest screen offers the calm corner instead of nothing** | Right now the child hits a wall with one button ("ask a parent"). Add: breathe with the sleeping pet, using the existing `BreathingScreen`. | The wall is the worst possible moment to offer nothing. |
+| **AT-09** | **A "what happens next" strip** | Three icons: now / next / then. Static per day, editable by the parent. Data in `app_settings.dart`. | This *is* the visual schedule, which is the one thing in this area with an evidence base. |
+| **AT-10** | **The same input always gives the same reply in kids mode** | Already true (`useModel: false`, closed-set fast path). Add a test that asserts it, so nobody "improves" it later by wiring the model in for variety. | Novelty is a feature for adults and a stressor for this child. |
+
+### Phase C — emotion vocabulary (the highest-value idea here)
+
+This is where the app's existing investment pays off, and it is the item I
+would build first if only one thing gets built.
+
+| # | Item | What | Why |
+|---|---|---|---|
+| **AT-11** | **The pet names its own face** | When `PetFace` resolves to an emotion, a small word appears *beside the animal in the animal's own voice*: "I feel calm" / "أشعر بالهدوء". The 12 `PetEmotion` values already exist and the 9-channel face already drives them. | The app already *displays* 12 emotions legibly. Connecting them to words turns the pet into a labelling scaffold — an actual therapeutic mechanism, not decoration. |
+| **AT-12** | **"How does the pet feel?" — a 3-choice question, sometimes** | Once a day at most, ask the child to pick the word for the face. Both answers are accepted; no score, no streak, no wrong. | Discrimination practice with zero stakes. This is the social-emotional skill the 2024 meta-analysis says digital tools are best at (g > 0.62). |
+| **AT-13** | **The child's own feeling gets the same words** | A 4-icon check-in (calm / tense / sad / tired) that changes nothing except the pet's behaviour: a tense child gets the pet lying down beside them, not the pet asking to play. `PetEmotion` and `settle` already support this. | The pet modelling a response to *the child's* state is the co-regulation the breathing screen already does, extended to the whole app. |
+| **AT-14** | **No idioms, no sarcasm, no rhetorical questions, in this mode** | `jokeLevel` already supports a `kids` value forced by kids mode (`home_screen.dart:749`). Add a literal-language pass on all kids-mode strings and the fallback brain. | Idioms are the classic comprehension failure. The plumbing exists. |
+
+### Phase D — the parent's side
+
+| # | Item | What | Why |
+|---|---|---|---|
+| **AT-15** | **A plain weekly summary, on-device** | Minutes, which check-in answers, which calm tool was used and when. No advice, no score, no "your child is..." | Parents need data to bring to a clinician. Advice from an app is not wanted and risks being wrong. |
+| **AT-16** | **Sensory profile memory** | The settings the parent settled on (stillness, which sounds off, motion scale) are saved as one named profile and restored in one tap after a reinstall. | The settings *are* the accessibility configuration. Losing them is a real cost. |
+| **AT-17** | **A one-screen "what this app does not claim"** | Plain text: not a therapist, not a diagnosis, no data leaves the phone. | Trust is the whole product here, and the honest statement is short. |
+
+### What I would refuse to build
+
+- **Anything that measures or scores the child.** No "social skills level".
+- **Any "your child may be autistic" prompt.** Not our call, never.
+- **Immersive VR.** Evidence: little to none, certainty very low.
+- **A talking therapist character.** It is a device-free promise we cannot keep
+  and a liability we cannot carry.
+- **Rewards for eye contact, quiet hands, or sitting still.**
+
+## 7. How this gets tested
+
+The Wave 4 and Wave 5 lessons apply directly — a value that is right and
+unreachable is not a feature, and a painter that is never painted is never
+tested.
+
+- **Sensory switches must be proven to change the thing they name.**
+  `AT-01` is a test that steps the brain 600 times and asserts the skeleton does
+  not move. `AT-02` is a test that reads `audio_service.dart` and asserts the
+  one-shot path and the body-loop path consult different flags.
+- **`AT-06`/`AT-07` need a fake clock.** `KidsMode` already takes
+  `DateTime Function()? clock` — the seams exist.
+- **`AT-10` needs a determinism test**: same message, 50 times, one reply.
+- **`AT-11` needs a paint test**, not a string test: assert a `Picture` was
+  produced with the label, via `PictureRecorder`, as `posture_wave6_test.dart`
+  already does.
+- **Every proposal needs a reachability test** that reads the screen file and
+  fails if the feature is defined and never called.
+
+## 8. Risks, stated plainly
+
+1. **A calm app can become an avoidance tool.** If the child uses it to escape
+   every difficult moment, it has not helped. This is why `AT-13` changes the
+   pet's behaviour and nothing else, and why there is no score to chase.
+2. **The parent's settings are the child's environment.** `AT-16` is listed for
+   that reason: losing them is a bigger deal than a normal preference reset.
+3. **12 emotions may be too many.** If testing shows a child cannot
+   discriminate them, the right answer is to show fewer in this mode, not to
+   teach harder. That is a real possibility and should be the default
+   assumption until shown otherwise.
+4. **No claim of clinical benefit.** The app may support regulation and
+   labelling. It will not be marketed as treatment, and the wording in-app must
+   match the wording in the store listing.
+
+## 9. Status
+
+Nothing in this document is built. `AT-01..AT-17` are a proposal pending a
+decision on scope, and they are deliberately not in `ANIMALS.md`'s 136 or in the
+72-ledger, because those two numbers measure other things.

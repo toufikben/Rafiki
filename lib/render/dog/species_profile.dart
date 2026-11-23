@@ -637,8 +637,9 @@ extension type const SpeciesProfile.of(PetKind kind) {
   /// keeps a still spine.
   double spineFlex(SpeciesGait gait, double phase, double amount) {
     final wave = math.sin(phase * math.pi * 2);
-    if (gait == SpeciesGait.gallop || gait == SpeciesGait.catGallop)
+    if (gait == SpeciesGait.gallop || gait == SpeciesGait.catGallop) {
       return wave * amount;
+    }
     if (kind == PetKind.bunny) return wave * amount * 0.6;
     return 0;
   }
@@ -1040,8 +1041,9 @@ extension type const SpeciesProfile.of(PetKind kind) {
     required bool blissful,
   }) {
     if (kind == PetKind.bunny) return 0;
-    if (kind == PetKind.cat && (blissful || mood == PetEmotion.joy))
+    if (kind == PetKind.cat && (blissful || mood == PetEmotion.joy)) {
       return 0.35;
+    }
     return 0;
   }
 
