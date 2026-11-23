@@ -30,7 +30,12 @@ void main() {
       // Posture is solved during `step`, not when `settle` is called, so one
       // frame has to pass before the getter means anything.
       b.step(1 / 60, behavior: BehaviorType.idle);
-      expect(b.posture, DogPosture.lie);
+      // `GR-01`: a dog settles into a *sphinx*, not the generic lie. Asserting
+      // `DogPosture.lie` here encoded the old shared-shape design and went red
+      // the moment each species got its own rest posture.
+      expect(b.posture, DogPosture.sphinx);
+      expect(b.isResting, isTrue,
+          reason: 'a sphinx is lying down; the predicate must know that');
     });
 
     test('a wakeful dog is put down by it', () {
@@ -42,7 +47,7 @@ void main() {
       expect(b.posture, DogPosture.stand);
       b.lateNightYawn(23);
       b.step(1 / 60, behavior: BehaviorType.idle);
-      expect(b.posture, DogPosture.lie,
+      expect(b.posture, DogPosture.sphinx,
           reason: 'the yawn has to actually change the posture, or it is a face');
     });
 

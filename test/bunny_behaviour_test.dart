@@ -247,7 +247,11 @@ void main() {
       final b = DogBrain(seed: 16, kind: PetKind.bunny);
       b.perform(DogAction.flop);
       b.step(1 / 60, behavior: BehaviorType.idle);
-      expect(b.posture, DogPosture.lie);
+      // `GR-01`: a rabbit flops onto its side (`flopped`), not into the generic
+      // lie that all three species used to share. The behaviour under test -
+      // that a flop lands immediately, with a thud - is unchanged.
+      expect(b.posture, DogPosture.flopped);
+      expect(b.isResting, isTrue);
       expect(b.skeleton.isFinite, isTrue);
     });
   });

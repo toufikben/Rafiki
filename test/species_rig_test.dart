@@ -79,13 +79,53 @@ void main() {
         expect(p.strokeLimit.inSeconds, greaterThan(0),
             reason: '${kind.name} stroke limit');
         expect(p.idlePace, greaterThan(0), reason: '${kind.name} idle pace');
-        expect(p.postures.keys.toSet(), DogPosture.values.toSet(),
-            reason: '${kind.name} must define every posture');
+        // `GR-01`: a species carries its own rest shape plus the eight postures
+        // every animal shares. It does **not** carry the other species' rest
+        // shapes - a cat has no sphinx and a dog has no loaf - which is the
+        // point of the feature and also why `_table[posture]` falls back to the
+        // generic lie instead of null-checking.
+        //
+        // The old assertion here was `keys.toSet() == DogPosture.values.toSet()`,
+        // which was true only while all three species shared one table. It is
+        // now false by design, so it is replaced rather than deleted: the
+        // requirement (no posture is silently missing) is still checked, on the
+        // set of postures that species actually owns.
+        expect(p.postures.keys, contains(p.restPosture),
+            reason: '${kind.name} must define its own rest shape');
+        // A species owns exactly one of the three rest shapes, so the other two
+        // are the only postures it is allowed to be missing.
+        const restShapes = {
+          DogPosture.loaf,
+          DogPosture.sphinx,
+          DogPosture.flopped,
+        };
+        final notRequired = restShapes.difference({p.restPosture});
         for (final posture in DogPosture.values) {
+          if (notRequired.contains(posture)) continue;
           expect(p.postures[posture], isNotNull,
               reason: '${kind.name} is missing ${posture.name}');
         }
       }
+    });
+
+    test('no species carries another species rest shape', () {
+      // The feature would be decoration if a cat's table also had a sphinx:
+      // the fallback would never fire and `restPosture` would be unreachable.
+      expect(
+        PostureTargets.catTable.containsKey(DogPosture.sphinx),
+        isFalse,
+        reason: 'a cat does not sphinx',
+      );
+      expect(
+        PostureTargets.table.containsKey(DogPosture.loaf),
+        isFalse,
+        reason: 'a dog does not loaf',
+      );
+      expect(
+        PostureTargets.bunnyTable.containsKey(DogPosture.sphinx),
+        isFalse,
+        reason: 'a rabbit does not sphinx',
+      );
     });
 
     test('gait choice is monotonic: a faster animal never gets a slower gait',
