@@ -462,9 +462,24 @@ and the head to 4 with the ears back, the most defenceless shape a rabbit makes.
 
 28 tests, four of them real `PictureRecorder` paints.
 
+**`docs/AUTISM.md` — kids mode for autistic children.** A separate proposal, not
+part of either number. It opens by recording what the app already does right
+(no death, no loss, no streak, rate-limited notices, deterministic replies, a
+crisis guard that is five regexes and not the model), because those are the
+things the child needs and they exist by luck rather than design. The proposal
+is 17 items in four phases: sensory safety first (stillness mode, split audio
+switches, motion scale, pinned room light), then predictable transitions (a
+visible countdown, two warnings, calm tools at the wall, a now/next/then strip),
+then emotion vocabulary — the highest-value item, because the app already
+renders 12 emotions on a 9-channel face and never says the word — and finally
+the parent's side. It also lists what will **not** be built: no screening, no
+masking drills, no behaviour-change claims, no immersive VR. The evidence is
+cited with its real effect sizes, including the one that does not help (no
+significant effect on behavioural problems, −0.14) and the one that is barely
+evidence at all (XR for anxiety: little evidence, certainty very low).
+
 
 ## What moves the number next
-
 Closed this session: **B-06** (golden eval set + gate), **B-07** (the build that
 had never once succeeded), **B-08** (uncaught async errors), **I-07** (the fact
 list folds instead of filling), **I-08** (greetings stop costing an inference),
