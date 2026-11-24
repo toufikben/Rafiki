@@ -10,6 +10,7 @@ ios/
 *.xcworkspace
 *.xcuserstate
 android/.gradle/
+android/.kotlin/
 android/build/
 android/local.properties
 android/key.properties

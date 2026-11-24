@@ -47,6 +47,42 @@ android {
         ]
     }
 
+    packagingOptions {
+        // LiteRT ships every accelerator it was ever built against in one
+        // tarball, and the plugin's build hook copies all of them into
+        // jniLibs. Measured on the arm64 set (147.3 MB on disk):
+        //
+        //   QNN NPU stack            65.0 MB   (Htp + System + 4x Stub + 4x Skel + dispatch)
+        //   WebGPU sampler/accel     14.9 MB   (Linux/Windows GPU path)
+        //   Vulkan validation layer  14.5 MB   (a debug tool, not a runtime)
+        //
+        // 94.4 MB of that is unreachable from this app: the only backends it
+        // ever asks for are PreferredBackend.cpu and PreferredBackend.gpu
+        // (`lib/ai/flutter_gemma_chat_engine.dart:31`), never .npu, and the
+        // WebGPU path is desktop-only. Removing them from the APK cannot
+        // change behaviour — a library the process never dlopen()s is not a
+        // feature. OpenCL (Android GPU) and LiteRtGpuAccelerator stay, because
+        // the GPU toggle in Settings does reach them.
+        jniLibs {
+            excludes.addAll([
+                "**/libQnnHtp.so",
+                "**/libQnnSystem.so",
+                "**/libQnnHtpV73Stub.so",
+                "**/libQnnHtpV73Skel.so",
+                "**/libQnnHtpV75Stub.so",
+                "**/libQnnHtpV75Skel.so",
+                "**/libQnnHtpV79Stub.so",
+                "**/libQnnHtpV79Skel.so",
+                "**/libQnnHtpV81Stub.so",
+                "**/libQnnHtpV81Skel.so",
+                "**/libLiteRtDispatch_Qualcomm.so",
+                "**/libLiteRtWebGpuAccelerator.so",
+                "**/libLiteRtTopKWebGpuSampler.so",
+                "**/libVkLayer_khronos_validation.so",
+            ])
+        }
+    }
+
     signingConfigs {
         // A fixed, non-secret debug key: CI runners otherwise create a new
         // one per run and every test build refused to install over the last.
