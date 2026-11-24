@@ -64,7 +64,13 @@ android {
         // feature. OpenCL (Android GPU) and LiteRtGpuAccelerator stay, because
         // the GPU toggle in Settings does reach them.
         jniLibs {
-            excludes.addAll([
+            // `excludes` is a plain MutableSet on the AGP 8.11 DSL, not a
+            // Property — verified with `javap` against the real jar:
+            //   public abstract java.util.Set<java.lang.String> getExcludes();
+            // So `+=` mutates the set in place and `.addAll(...)` on a Property
+            // would not compile. The variant-facing interface does return a
+            // Property; this is the DSL one.
+            excludes += [
                 "**/libQnnHtp.so",
                 "**/libQnnSystem.so",
                 "**/libQnnHtpV73Stub.so",
@@ -79,7 +85,7 @@ android {
                 "**/libLiteRtWebGpuAccelerator.so",
                 "**/libLiteRtTopKWebGpuSampler.so",
                 "**/libVkLayer_khronos_validation.so",
-            ])
+            ]
         }
     }
 
