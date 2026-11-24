@@ -188,4 +188,72 @@ void main() {
       expect(ChatRecall.rank(corpus, 'كرة'), isEmpty);
     });
   });
+
+  /// Recall compares strings, so every spelling of the same word looked like a
+  /// different word: a slip, a missing letter, a recogniser's phonetic guess.
+  /// The pet then "forgot" a thing the person had said twice. These tests pin
+  /// the fuzzy allowance *and* its three limits, because a fuzzy matcher that
+  /// is too generous is worse than none — it answers with an unrelated memory.
+  group('near-miss spellings', () {
+    test('finds a line through a one-letter slip', () {
+      const corpus = <({String text, bool fromUser})>[
+        (text: 'I have an exam tomorow morning', fromUser: true),
+      ];
+      // "tomorrow" against "tomorow": one deletion, seven letters.
+      final hits = ChatRecall.rank(corpus, 'tomorrow');
+      expect(hits, isNotEmpty);
+      expect(hits.first.text, contains('tomorow'));
+    });
+
+    test('finds an Arabic line through a missing letter', () {
+      const corpus = <({String text, bool fromUser})>[
+        (text: 'عندي امتحان غدا', fromUser: true),
+      ];
+      // "امتحن" against "امتحان": one insertion, five letters.
+      final hits = ChatRecall.rank(corpus, 'امتحن');
+      expect(hits, isNotEmpty);
+      expect(hits.first.text, contains('امتحان'));
+    });
+
+    test('a short word never matches fuzzily', () {
+      // "عمل" and "أمل" differ by one letter and mean different things. At
+      // three letters one edit is a whole different word, so no allowance.
+      const corpus = <({String text, bool fromUser})>[
+        (text: 'عندي أمل كبير', fromUser: true),
+      ];
+      expect(ChatRecall.rank(corpus, 'عمل'), isEmpty);
+    });
+
+    test('a different first letter never matches, however close', () {
+      // "trick" and "brick" differ by one edit and share the whole tail. The
+      // first-letter guard is what keeps that from becoming "the same word".
+      const corpus = <({String text, bool fromUser})>[
+        (text: 'the brick wall', fromUser: true),
+      ];
+      expect(ChatRecall.rank(corpus, 'trick'), isEmpty);
+      // The control: the word that is actually there still matches.
+      expect(ChatRecall.rank(corpus, 'brick'), isNotEmpty);
+    });
+
+    test('an exact match outranks a near miss', () {
+      const corpus = <({String text, bool fromUser})>[
+        (text: 'I saw a tomorow sign', fromUser: true),
+        (text: 'I have an exam tomorrow morning', fromUser: true),
+      ];
+      final hits = ChatRecall.rank(corpus, 'tomorrow');
+      expect(hits, hasLength(2));
+      expect(hits.first.text, contains('tomorrow'));
+      expect(hits.last.text, contains('tomorow'));
+      expect(hits.first.score, greaterThan(hits.last.score));
+    });
+
+    test('a near miss still clears the relevance floor', () {
+      // It has to be worth quoting: above the 0.18 default minimum.
+      const corpus = <({String text, bool fromUser})>[
+        (text: 'I have an exam tomorow morning', fromUser: true),
+      ];
+      final hits = ChatRecall.rank(corpus, 'tomorrow');
+      expect(hits.first.score, greaterThan(0.18));
+    });
+  });
 }

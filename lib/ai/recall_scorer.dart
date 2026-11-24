@@ -128,6 +128,89 @@ abstract class Scorer {
   });
 }
 
+/// How far apart two words may be and still count as the same word.
+///
+/// Recall compares strings, and a person types and speaks the same word in more
+/// than one way: a spelling slip, a missing hamza, a different plural ending,
+/// or an Arabic recogniser that wrote "الشغل" as "الشعل". An exact comparison
+/// treats every one of those as a different word, so the pet "forgets" a thing
+/// the person said twice.
+///
+/// A bounded edit distance fixes that class of miss without a model, without a
+/// download, and without a permission. It is deliberately conservative, because
+/// a fuzzy matcher that is generous is worse than none: two unrelated words
+/// that differ by one letter would become "the same", and the pet would answer
+/// with a memory that has nothing to do with the question.
+///
+/// The three limits, and why:
+///
+/// - Words shorter than [_minimumLength] never match fuzzily. At four letters
+///   or fewer, one edit is a whole different word: "كلب" and "قلب", "work" and
+///   "word". Precision there matters more than recall.
+/// - The first letter must be identical. This is the single cheapest guard
+///   against nonsense, and it holds for the errors that actually happen
+///   (misspelling, inflection, a recogniser's phonetic guess) far more often
+///   than for coincidences.
+/// - The budget grows with length: one edit up to [_longWord], two beyond it.
+///   Two edits on a seven-letter word would allow "كتابة" and "مكاتبة" to
+///   collapse into each other.
+class _Fuzzy {
+  const _Fuzzy._();
+
+  /// Below this length, only an exact match counts.
+  static const int _minimumLength = 5;
+
+  /// Up to this length, one edit is allowed; beyond it, two.
+  static const int _longWord = 8;
+
+  /// The edit budget for a [length]-letter word, or 0 when it is too short to
+  /// be compared fuzzily at all.
+  static int budgetFor(int length) {
+    if (length < _minimumLength) return 0;
+    return length < _longWord ? 1 : 2;
+  }
+
+  /// True when [a] and [b] are the same word up to the budget for their length.
+  static bool same(String a, String b) {
+    if (a == b) return true;
+    final shortest = a.length < b.length ? a.length : b.length;
+    final budget = budgetFor(shortest);
+    if (budget == 0) return false;
+    // A length difference beyond the budget cannot be bridged by edits.
+    final gap = (a.length - b.length).abs();
+    if (gap > budget) return false;
+    // The first letter is the guard that keeps this from matching coincidences.
+    if (a.codeUnitAt(0) != b.codeUnitAt(0)) return false;
+    return _distanceWithin(a, b, budget);
+  }
+
+  /// Levenshtein distance, abandoned as soon as it provably exceeds [budget].
+  ///
+  /// The early exit is what makes this affordable in a loop over every older
+  /// line: most pairs are rejected after one row, because the running minimum
+  /// of a row can only grow.
+  static bool _distanceWithin(String a, String b, int budget) {
+    var prev = List<int>.generate(b.length + 1, (i) => i);
+    for (var i = 1; i <= a.length; i++) {
+      final cur = List<int>.filled(b.length + 1, 0)..[0] = i;
+      var rowMin = cur[0];
+      for (var j = 1; j <= b.length; j++) {
+        final cost = a.codeUnitAt(i - 1) == b.codeUnitAt(j - 1) ? 0 : 1;
+        var best = prev[j] + 1;
+        final insert = cur[j - 1] + 1;
+        if (insert < best) best = insert;
+        final swap = prev[j - 1] + cost;
+        if (swap < best) best = swap;
+        cur[j] = best;
+        if (best < rowMin) rowMin = best;
+      }
+      if (rowMin > budget) return false;
+      prev = cur;
+    }
+    return prev[b.length] <= budget;
+  }
+}
+
 /// The shipped scorer: stripped tokens, bounded inverse document frequency,
 /// normalised by the query.
 ///
@@ -136,8 +219,21 @@ abstract class Scorer {
 /// normalised by its own length, not by the union with the candidate, so a
 /// three-word question can score high against a twenty-word message that
 /// contains it.
+///
+/// Two kinds of match count, at different weights. An exact word is full
+/// evidence; a word within [_Fuzzy]'s edit budget is [_fuzzyWeight] of it,
+/// because it is a well-argued guess rather than a fact, and a single misspelt
+/// word should not tie with a verbatim one.
 class LexicalScorer implements Scorer {
   const LexicalScorer();
+
+  /// What a fuzzy match is worth against an exact one.
+  ///
+  /// Not 1.0: a candidate that matches three words exactly must outrank one
+  /// that matched the same three only approximately. Not below 0.5 either:
+  /// two fuzzy matches should still beat one exact match, which is the shape
+  /// of a real paraphrase.
+  static const double _fuzzyWeight = 0.72;
 
   @override
   bool get isReady => true;
@@ -163,21 +259,46 @@ class LexicalScorer implements Scorer {
     final queryTokens = RecallTokenizer.tokens(query);
     if (queryTokens.isEmpty || candidates.isEmpty) return const <RecallHit>[];
 
-    // Document frequency, so a word that appears everywhere counts for less.
-    final df = <String, int>{};
     final tokenised = <List<String>>[];
     for (final c in candidates) {
-      final t = RecallTokenizer.tokens(c.text);
-      tokenised.add(t);
-      for (final w in t.toSet()) {
-        df[w] = (df[w] ?? 0) + 1;
-      }
+      tokenised.add(RecallTokenizer.tokens(c.text));
     }
     final n = candidates.length;
+    final uniqueQuery = queryTokens.toSet().toList(growable: false);
+
+    // For every (document, query word) pair, how well the document answers that
+    // word: 1.0 for the same word, [_fuzzyWeight] for one within the edit
+    // budget, absent otherwise. Computed once per pair and reused for both the
+    // document frequency and the score, so the fuzzy scan is not repeated.
+    final matches = <String, List<double?>>{
+      for (final q in uniqueQuery) q: List<double?>.filled(n, null),
+    };
+    final df = <String, int>{for (final q in uniqueQuery) q: 0};
+    for (var i = 0; i < n; i++) {
+      final docTokens = tokenised[i].toSet();
+      if (docTokens.isEmpty) continue;
+      for (final q in uniqueQuery) {
+        double? factor;
+        if (docTokens.contains(q)) {
+          factor = 1.0;
+        } else {
+          for (final w in docTokens) {
+            if (_Fuzzy.same(q, w)) {
+              factor = _fuzzyWeight;
+              break;
+            }
+          }
+        }
+        if (factor != null) {
+          matches[q]![i] = factor;
+          df[q] = df[q]! + 1;
+        }
+      }
+    }
 
     double idf(String word) {
       final d = df[word] ?? 0;
-      if (d == 0) return 0; // the query word is not in the corpus at all
+      if (d == 0) return 0; // the query word is nowhere, even approximately
       // Smoothed inverse document frequency. A word in every document scores
       // 1.0; a word in one of twenty scores about 2.4. Bounded so one rare
       // word cannot dominate a whole query.
@@ -186,19 +307,19 @@ class LexicalScorer implements Scorer {
     }
 
     final queryWeight = <String, double>{};
-    for (final w in queryTokens.toSet()) {
+    for (final w in uniqueQuery) {
       queryWeight[w] = idf(w);
     }
     final queryTotal = queryWeight.values.fold(0.0, (a, b) => a + b);
     if (queryTotal <= 0) return const <RecallHit>[];
 
     final hits = <RecallHit>[];
-    for (var i = 0; i < candidates.length; i++) {
-      final docTokens = tokenised[i].toSet();
-      if (docTokens.isEmpty) continue;
+    for (var i = 0; i < n; i++) {
+      if (tokenised[i].isEmpty) continue;
       var matched = 0.0;
       for (final entry in queryWeight.entries) {
-        if (docTokens.contains(entry.key)) matched += entry.value;
+        final factor = matches[entry.key]![i];
+        if (factor != null) matched += entry.value * factor;
       }
       // Normalised by the query only: a long message that contains the whole
       // question scores 1.0, which is what we want.
