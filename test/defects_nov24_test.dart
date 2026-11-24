@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -205,6 +206,30 @@ void main() {
         ChatLanguageDetector.detect('تعال يا gatto'),
         ChatLanguage.arabic,
       );
+    });
+
+    test('the app no longer asks the display locale which language to answer',
+        () {
+      // A source-text test because the wrong version compiled and looked right:
+      // it read `Localizations.localeOf(context)`, which is the menus' language.
+      // Two sites did this — the joke in `_onHeard` and the reply builder — and
+      // only the second was obvious from reading the screen.
+      final source =
+          File('lib/features/home/home_screen.dart').readAsStringSync();
+      // Scoped to the reply handlers only. `_trainByVoice` legitimately reads
+      // the locale: that is which language the *recogniser* listens in, and it
+      // should follow the menus rather than a transcript it has not heard yet.
+      final start = source.indexOf('Future<void> _onHeard(');
+      final end = source.indexOf('// --- Tricks by voice');
+      expect(start, greaterThan(-1));
+      expect(end, greaterThan(start));
+      final voiceHandlers = source.substring(start, end);
+      expect(
+        voiceHandlers.contains('localeOf(context)'),
+        isFalse,
+        reason: 'the reply language must come from the transcript, not the UI',
+      );
+      expect(voiceHandlers.contains('_spokenLocalizations'), isTrue);
     });
   });
 }

@@ -727,7 +727,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         _speech.say(l10n.voiceSleepy(pet.name), seconds: 3);
       case VoiceIntent.joke:
         final ai = ref.read(petProvider.notifier).ai;
-        final arabic = Localizations.localeOf(context).languageCode == 'ar';
+        // The joke is told in the language the person just spoke. `l10n` here
+        // is the one `_spokenLocalizations` chose from the transcript, not the
+        // app's display language; reading `context` at this point was also an
+        // await-gap violation.
+        final arabic = l10n.localeName == 'ar';
         final joke = await ai.tellJoke(
           pet: pet,
           arabic: arabic,
