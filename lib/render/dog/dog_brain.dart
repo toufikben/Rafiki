@@ -209,7 +209,12 @@ class DogBrain {
     final torso = _prop.bodyScale;
     return {
       for (final e in base.entries)
-        e.key: e.value.juvenile(legs: legs, torso: torso),
+        e.key: e.value.juvenileWithHead(
+          legs: legs,
+          torso: torso,
+          headScale: _prop.headScale,
+          adultHeadScale: adult.headScale,
+        ),
     };
   }
 

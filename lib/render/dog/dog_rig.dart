@@ -271,6 +271,15 @@ class LegPose {
 class DogProportions {
   const DogProportions._();
 
+  /// Radius of the skull, in paint units, before `headScale`.
+  ///
+  /// Shared rather than repeated: the painters draw the skull at
+  /// `headBaseRadius * headScale` and the posture table has to carry its centre
+  /// high enough for that circle to clear the ground. When the two disagree the
+  /// head is drawn through the floor — which is how a newborn bunny ended up
+  /// four units underground.
+  static const double headBaseRadius = 25;
+
   static const double frontUpper = 27;
   static const double frontLower = 29;
   static const double backThigh = 26;
@@ -392,9 +401,13 @@ class SpeciesProportions {
     // Legs: slow at first, then the growth spurt. A pup's legs look stubby
     // because they are, not because the artist forgot them.
     final leg = 0.62 + 0.38 * (g * g * (3 - 2 * g));
-    // Head: born large, evens out. 1.42 at birth is roughly the real ratio of
-    // a puppy's head to an adult's, relative to the body.
-    final head = 1.42 - 0.42 * g;
+    // Head: born large, evens out. The allometric head/body ratio for a puppy
+    // is about 1.25x the adult's *by body length*, and this is applied on top of
+    // a base `headScale` that is already the adult's — so 1.42 here compounds
+    // to 1.59x on a dog and 1.42x on a cat, at the same moment the legs are only
+    // 0.62 of their length. That combination is what made a newborn read as a
+    // head with a body attached, so the surplus is held to the real figure.
+    final head = 1.27 - 0.27 * g;
     // Torso: grows faster than the legs early and slower than them late.
     final torso = 0.70 + 0.30 * math.sqrt(g);
     return SpeciesProportions(

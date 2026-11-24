@@ -14,8 +14,40 @@ import 'chat_memory.dart';
 class ChatFallbackPolicy {
   static final Random _random = Random();
 
-  static bool _has(String text, List<String> words) =>
-      words.any((w) => text.contains(w));
+  /// True when [text] contains any of [words] **as whole words**.
+  ///
+  /// Whole words, not substrings. The first version used `text.contains(w)`,
+  /// which made "this is great" answer a question about food ('eat' sits in
+  /// "great"), "snap out of it" answer about sleep ('nap' sits in "snap"), and
+  /// any message with "thin" in it a greeting ('hi ' sits in "this "). The
+  /// pet's replies are supposed to be about what was said, and a substring
+  /// match is a reply about what the letters happened to spell.
+  ///
+  /// Arabic is matched plainly: it is written without case and glues its
+  /// proclitics onto the front of a word ("تعال" / "وتعال"), so an ASCII word
+  /// boundary would miss the forms people actually type.
+  static bool _has(String text, List<String> words) {
+    for (final w in words) {
+      if (_isArabic(w)) {
+        if (text.contains(w)) return true;
+        continue;
+      }
+      // A trailing space in the table ("hi ") means "this word followed by
+      // something"; the boundary below does that job better, so it is trimmed.
+      final word = w.trim();
+      if (word.isEmpty) continue;
+      final pattern = RegExp(
+        '(?<![a-z0-9])${RegExp.escape(word)}(?![a-z0-9])',
+        caseSensitive: false,
+      );
+      if (pattern.hasMatch(text)) return true;
+    }
+    return false;
+  }
+
+  static bool _isArabic(String s) => s.runes.any(
+        (r) => (r >= 0x0621 && r <= 0x063a) || (r >= 0x0641 && r <= 0x064a),
+      );
 
   static String respond({
     required PetState pet,
@@ -67,15 +99,21 @@ class ChatFallbackPolicy {
         _has(text, ['ماء', 'عطش', 'تشرب', 'شرب']);
     if (asksThirst || pet.hydration < 0.22) {
       return pet.hydration < 0.4
-          ? (en ? '$name needs water — a bowl would be perfect.' : '$name بحاجة إلى الماء، وعاء ماء سيكون رائعاً.')
-          : (en ? 'I just drank, thank you!' : ar('شربت للتو، شكراً لك!', 'شربت للتو، شكراً لك!'));
+          ? (en
+              ? '$name needs water — a bowl would be perfect.'
+              : '$name بحاجة إلى الماء، وعاء ماء سيكون رائعاً.')
+          : (en
+              ? 'I just drank, thank you!'
+              : ar('شربت للتو، شكراً لك!', 'شربت للتو، شكراً لك!'));
     }
 
     final asksSleep = _has(lower, ['sleep', 'tired', 'nap']) ||
         _has(text, ['نوم', 'تنام', 'نعس', 'تعب']);
     if (asksSleep || pet.energy < 0.2) {
       return pet.energy < 0.35
-          ? (en ? 'Yaaawn… I could use a little nap.' : ar('آآه… أحتاج قيلولة صغيرة.', 'آآه… أحتاج قيلولة صغيرة.'))
+          ? (en
+              ? 'Yaaawn… I could use a little nap.'
+              : ar('آآه… أحتاج قيلولة صغيرة.', 'آآه… أحتاج قيلولة صغيرة.'))
           : (en ? 'Sleep? No way, let us play!' : 'نوم؟ لا لا، هيا نلعب!');
     }
 
@@ -107,19 +145,28 @@ class ChatFallbackPolicy {
         break;
     }
 
-    final asksFeeling = _has(lower, ['how are you', 'how do you feel', "how's it going"]) ||
-        _has(text, ['كيف حالك', 'كيفك', 'واش راك', 'شلونك', 'كيف الحال']);
+    final asksFeeling =
+        _has(lower, ['how are you', 'how do you feel', "how's it going"]) ||
+            _has(text, ['كيف حالك', 'كيفك', 'واش راك', 'شلونك', 'كيف الحال']);
     if (asksFeeling) {
       if (pet.stress > 0.7) {
-        return en ? 'A bit worried… stay with me?' : ar('قلق قليلاً… ابقَ معي؟', 'قلقة قليلاً… ابقَ معي؟');
+        return en
+            ? 'A bit worried… stay with me?'
+            : ar('قلق قليلاً… ابقَ معي؟', 'قلقة قليلاً… ابقَ معي؟');
       }
       if (pet.happiness > 0.7) {
-        return en ? 'Super happy, especially now that you are here!' : ar('سعيد جداً، خاصة وأنت هنا!', 'سعيدة جداً، خاصة وأنت هنا!');
+        return en
+            ? 'Super happy, especially now that you are here!'
+            : ar('سعيد جداً، خاصة وأنت هنا!', 'سعيدة جداً، خاصة وأنت هنا!');
       }
-      return en ? 'I am okay! A cuddle would make it better.' : ar('أنا بخير! والدلال سيجعلني أفضل.', 'أنا بخير! والدلال سيجعلني أفضل.');
+      return en
+          ? 'I am okay! A cuddle would make it better.'
+          : ar('أنا بخير! والدلال سيجعلني أفضل.',
+              'أنا بخير! والدلال سيجعلني أفضل.');
     }
 
-    final asksJoke = _has(lower, ['joke', 'funny']) || _has(text, ['نكتة', 'نكته', 'ضحك']);
+    final asksJoke =
+        _has(lower, ['joke', 'funny']) || _has(text, ['نكتة', 'نكته', 'ضحك']);
     if (asksJoke) {
       const enJokes = [
         'Why did the puppy sit in the shade? It did not want to be a hot dog!',

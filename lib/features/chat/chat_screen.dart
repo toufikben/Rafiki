@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ai/chat_context.dart';
 import '../../ai/chat_memory.dart';
+import '../../ai/local_model_manager.dart';
 import '../../ai/pet_action.dart';
 import '../../core/kids_mode.dart';
 import '../../core/constants/pet_species.dart';
@@ -51,6 +52,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   /// Hands-free: after the pet speaks, the microphone opens again by itself.
   bool _handsFree = false;
+
+  /// Whether the brain really is there, not merely remembered by the registry.
+  ///
+  /// Seeded from the registry answer in `initState` (so a phone with no model at
+  /// all shows the banner immediately) and corrected by [_checkBrain], which
+  /// asks the filesystem. The registry outlives the file it names — see
+  /// `LocalModelManager.listInstalled` — and on this phone that meant no banner
+  /// while every single answer came from the template fallback: the app thought
+  /// it had a brain that had been gone for days.
+  bool _brainReady = false;
   final ValueNotifier<Rect> _miniHit = ValueNotifier<Rect>(Rect.zero);
 
   /// The little dog in the header, reacting to the conversation.
@@ -75,6 +86,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    _brainReady = ref.read(petProvider.notifier).ai.localModelAvailable;
+    unawaited(_checkBrain());
     _memory.addListener(_onMemory);
     _voice.speaking.addListener(_onSpeaking);
     unawaited(_memory.load().then((_) => _greet()));
@@ -86,6 +99,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         });
       }
     }).catchError((_) {});
+  }
+
+  /// Asks the filesystem whether the selected brain's bytes are still there.
+  ///
+  /// The banner exists to tell the person which brain is speaking. It used to
+  /// be driven by the plugin registry alone, which answers "a model is
+  /// installed" from metadata that survives the file being deleted — so the
+  /// phone showed no banner at all while answering every message from the
+  /// fallback. Correcting it costs one `stat` per chat-screen open.
+  Future<void> _checkBrain() async {
+    final manager = LocalModelManager();
+    final name = manager.activeModelFileName;
+    if (name == null) {
+      if (mounted) setState(() => _brainReady = false);
+      return;
+    }
+    final present = await manager.isPresent(name);
+    if (!mounted || present == _brainReady) return;
+    setState(() => _brainReady = present);
   }
 
   /// What the pet knows about the user's day right now.
@@ -217,7 +249,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         final sameDay =
             at.year == now.year && at.month == now.month && at.day == now.day;
         _showActionLine(
-          l10n.reminderSet(sameDay ? time : l10n.reminderTomorrowAt(time), what),
+          l10n.reminderSet(
+              sameDay ? time : l10n.reminderTomorrowAt(time), what),
         );
       case AddTask(:final what):
         await ref.read(plannerProvider).addTask(what);
@@ -232,7 +265,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           MaterialPageRoute<void>(builder: (_) => const BreathingScreen()),
         ));
       case RememberFact(:final kind, :final value):
-        ref.read(petProvider.notifier).ai.memory
+        ref
+            .read(petProvider.notifier)
+            .ai
+            .memory
             .remember(MemoryFact(kind: kind, value: value));
         _showActionLine(action.describe(english: !_arabic));
       case ChangeBehavior(:final behavior):
@@ -299,7 +335,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             at.year == now.year && at.month == now.month && at.day == now.day;
         await _answerLocally(
           text,
-          l10n.reminderSet(sameDay ? time : l10n.reminderTomorrowAt(time), what),
+          l10n.reminderSet(
+              sameDay ? time : l10n.reminderTomorrowAt(time), what),
         );
         return true;
       case TaskCommand(:final what):
@@ -353,24 +390,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     _actionLine = null;
     _reply = ai
         .chatStream(
-          pet: pet,
-          text: text,
-          userLanguage: _arabic ? 'ar' : 'en',
-          preferGpu: pet.preferGpuChat,
-          context: dayContext,
-          useModel: !ref.read(kidsModeProvider).enabled,
-          jokeLevel: ref.read(kidsModeProvider).enabled ? 'kids' : _jokeLevel,
-          onAction: (action) async {
-            try {
-              await _runAction(action, pet.name);
-            } catch (error) {
-              // The appliance may have half-happened. Say so rather than
-              // pretending, and keep the turn alive.
-              debugPrint('action failed: $error');
-              _showActionLine(l10n.actionFailed);
-            }
-          },
-        )
+      pet: pet,
+      text: text,
+      userLanguage: _arabic ? 'ar' : 'en',
+      preferGpu: pet.preferGpuChat,
+      context: dayContext,
+      useModel: !ref.read(kidsModeProvider).enabled,
+      jokeLevel: ref.read(kidsModeProvider).enabled ? 'kids' : _jokeLevel,
+      onAction: (action) async {
+        try {
+          await _runAction(action, pet.name);
+        } catch (error) {
+          // The appliance may have half-happened. Say so rather than
+          // pretending, and keep the turn alive.
+          debugPrint('action failed: $error');
+          _showActionLine(l10n.actionFailed);
+        }
+      },
+    )
         .listen(
       (value) {
         last = value;
@@ -533,7 +570,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final pet = ref.watch(petProvider);
     final name = pet?.name ?? '';
     final messages = _memory.messages;
-    final hasModel = ref.read(petProvider.notifier).ai.localModelAvailable;
+    final hasModel = _brainReady;
 
     return Scaffold(
       appBar: AppBar(
@@ -575,7 +612,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ),
           IconButton(
             tooltip: l10n.chatSpeakReplies,
-            icon: Icon(_speak ? Icons.volume_up_rounded : Icons.volume_off_rounded),
+            icon: Icon(
+                _speak ? Icons.volume_up_rounded : Icons.volume_off_rounded),
             onPressed: _toggleSpeak,
           ),
           IconButton(
@@ -633,10 +671,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 supportLabel: l10n.supportGetHelp,
                 breatheLabel: l10n.breathTitle(name),
                 onSupport: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const SupportScreen()),
+                  MaterialPageRoute<void>(
+                      builder: (_) => const SupportScreen()),
                 ),
                 onBreathe: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const BreathingScreen()),
+                  MaterialPageRoute<void>(
+                      builder: (_) => const BreathingScreen()),
                 ),
                 onClose: () => setState(() => _support = CrisisLevel.none),
               ),
@@ -682,7 +722,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.text, required this.fromUser, this.typing = false});
+  const _Bubble(
+      {required this.text, required this.fromUser, this.typing = false});
   final String text;
   final bool fromUser;
   final bool typing;
@@ -692,8 +733,9 @@ class _Bubble extends StatelessWidget {
     final bg = fromUser ? const Color(0xFFFFB870) : const Color(0xFF34365C);
     final fg = fromUser ? const Color(0xFF2A1D16) : Colors.white;
     return Align(
-      alignment:
-          fromUser ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+      alignment: fromUser
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -721,7 +763,8 @@ class _Bubble extends StatelessWidget {
                   ),
                 ],
               )
-            : Text(text, style: TextStyle(color: fg, fontSize: 15, height: 1.35)),
+            : Text(text,
+                style: TextStyle(color: fg, fontSize: 15, height: 1.35)),
       ),
     );
   }
@@ -756,7 +799,8 @@ class _SupportCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.favorite_rounded, color: Color(0xFFFF8FA3), size: 20),
+                const Icon(Icons.favorite_rounded,
+                    color: Color(0xFFFF8FA3), size: 20),
                 const SizedBox(width: 8),
                 Expanded(child: Text(text)),
                 IconButton(
@@ -822,7 +866,8 @@ class _TypingDotsState extends State<_TypingDots>
                         (((_c.value * 3 - i) % 3) < 1
                             ? 1 - ((_c.value * 3 - i) % 1)
                             : 0),
-                child: const CircleAvatar(radius: 3.5, backgroundColor: Colors.white),
+                child: const CircleAvatar(
+                    radius: 3.5, backgroundColor: Colors.white),
               ),
             ),
         ],

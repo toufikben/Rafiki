@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../ai/chat_language.dart';
 import '../../ai/learning_profile.dart';
 import '../../ai/noticing.dart';
 import '../../ai/pet_remarks.dart';
@@ -654,10 +655,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     HapticFeedback.selectionClick();
   }
 
+  /// Words for the language [heard] was said in.
+  ///
+  /// The recogniser already knows which language it was listening in, and the
+  /// text itself says so too, so the reply is built before anything is said
+  /// rather than after. Falls back to the displayed language, which is what
+  /// `l10n` used to be unconditionally.
+  Future<AppLocalizations> _spokenLocalizations(String heard) async {
+    final spoken = ChatLanguageDetector.detect(heard);
+    if (spoken == ChatLanguage.unknown) return AppLocalizations.of(context)!;
+    return ref
+        .read(petProvider.notifier)
+        .localizationsIn(spoken == ChatLanguage.arabic ? 'ar' : 'en');
+  }
+
   Future<void> _onHeard(String words,
       {bool direct = false, bool shortOrder = false}) async {
     if (!mounted || words.isEmpty) return;
-    final l10n = AppLocalizations.of(context)!;
+    // The animal answers in the language it was spoken to, not the language the
+    // menus are drawn in. Someone with an English phone who says "تعال" used to
+    // get "gatto: Coming!" — an English line in answer to an Arabic command.
+    final l10n = await _spokenLocalizations(words);
     final pet = ref.read(petProvider);
     if (pet == null) return;
     final heard = VoiceCommands.understand(words, pet.name);
@@ -954,7 +972,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   Future<void> _onCommand(String heard) async {
     if (!mounted || heard.isEmpty) return;
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = await _spokenLocalizations(heard);
     final pet = ref.read(petProvider);
     if (pet == null) return;
     final book = ref.read(trickProvider);
@@ -1238,6 +1256,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       delta,
       _cursorWorld + const Offset(40, 40),
       learningProfile: _profiles.forPet(pet),
+      // `WD-07`: when the animal decides to play, it goes to its toy. The box
+      // is created in `_stepFloor`, which runs after this on the first frame,
+      // so a null here on frame one is correct rather than a bug.
+      toyAt: _toys?.main?.at,
     );
     if (_manualControlsEnabled) {
       // Testing only: shows a mood without writing it into the saved pet.

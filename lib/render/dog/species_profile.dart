@@ -105,6 +105,57 @@ class PostureTargets {
         eyes: eyes,
       );
 
+  /// This table re-measured for a body that is not yet grown **and carries a
+  /// juvenile's oversized head**.
+  ///
+  /// Scaling the legs and torso alone is not enough once the head grows. The
+  /// head's radius comes from `headScale`, which rises at birth, while every
+  /// height in the table follows the legs and therefore shrinks to 0.62x. The
+  /// head's *centre* is carried at `shoulderH + headH`, and with both of those
+  /// scaled down the centre rises far less than the skull grows, so the head
+  /// ends up sitting lower on a body that is smaller in every other direction.
+  /// That is what made a newborn read as "a head with a body attached".
+  ///
+  /// So the centre is lifted by most of the surplus radius the juvenile head
+  /// has over the adult one, which keeps the chin where it belongs instead of
+  /// letting the skull eat the shoulders.
+  PostureTargets juvenileWithHead({
+    required double legs,
+    required double torso,
+    required double headScale,
+    required double adultHeadScale,
+  }) {
+    final scaled = juvenile(legs: legs, torso: torso);
+    // Both radii in paint units, from the one constant the painter uses.
+    final radius = DogProportions.headBaseRadius * headScale;
+    final adultRadius = DogProportions.headBaseRadius * adultHeadScale;
+    final extra = radius - adultRadius;
+    if (extra <= 0) return scaled;
+    // The lift is the surplus radius itself, not a fraction of a ratio: the
+    // centre has to rise by however much more skull there now is. Lifting by
+    // less leaves the chin under the floor, which is what the test caught on a
+    // newborn bunny (its adult shoulder is the lowest of the three, so a fixed
+    // proportion of the *number* 1.33 lifted it 4 units short).
+    final lifted = scaled.shoulderH + scaled.headH + extra;
+    return PostureTargets(
+      hipH: scaled.hipH,
+      shoulderH: scaled.shoulderH,
+      hipX: scaled.hipX,
+      shoulderX: scaled.shoulderX,
+      arch: scaled.arch,
+      headX: scaled.headX,
+      // `headH` is measured from the shoulder, so the surplus lands here.
+      headH: lifted - scaled.shoulderH,
+      headPitch: scaled.headPitch,
+      backPawX: scaled.backPawX,
+      frontPawX: scaled.frontPawX,
+      frontPawH: scaled.frontPawH,
+      tail: scaled.tail,
+      ears: scaled.ears,
+      eyes: scaled.eyes,
+    );
+  }
+
   /// A cat: higher hips, head carried low and forward; sits tall with the
   /// tail wrapped round; loafs with paws tucked; curls tight to sleep; crouches
   /// flat with ears back before a pounce.

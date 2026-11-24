@@ -79,7 +79,8 @@ class _GemmaSession implements ChatSession {
     required String name,
     required Map<String, dynamic> response,
   }) =>
-      _chat.addQueryChunk(Message.toolResponse(toolName: name, response: response));
+      _chat.addQueryChunk(
+          Message.toolResponse(toolName: name, response: response));
 
   @override
   Stream<EngineReply> reply() async* {

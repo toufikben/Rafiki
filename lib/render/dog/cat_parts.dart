@@ -33,7 +33,8 @@ extension _CatParts on DogPainter {
     canvas.drawLine(a, b, _s);
   }
 
-  void _catLeg(Canvas canvas, LegPose leg, {required bool far, required bool hind}) {
+  void _catLeg(Canvas canvas, LegPose leg,
+      {required bool far, required bool hind}) {
     final fur = far ? coat.furFar : coat.fur;
     final paw = _points ? _pointColor : (far ? coat.creamShade : coat.cream);
     if (hind) {
@@ -47,7 +48,8 @@ extension _CatParts on DogPainter {
       _line(canvas, leg.root, leg.knee, 12, fur);
       _line(canvas, leg.knee, leg.paw, 10, _points ? _pointColor : fur);
     }
-    final pad = Rect.fromCenter(center: leg.paw + const Offset(2, -1.5), width: 11, height: 7);
+    final pad = Rect.fromCenter(
+        center: leg.paw + const Offset(2, -1.5), width: 11, height: 7);
     _f.color = paw;
     canvas.drawOval(pad, _f);
     _s
@@ -93,7 +95,10 @@ extension _CatParts on DogPainter {
     final up = Offset(dir.dy, -dir.dx);
     _f.color = coat.cream;
     canvas.drawOval(
-      Rect.fromCenter(center: (s.hip + s.shoulder) / 2 - up * 22, width: d.distance + 18, height: 16),
+      Rect.fromCenter(
+          center: (s.hip + s.shoulder) / 2 - up * 22,
+          width: d.distance + 18,
+          height: 16),
       _f,
     );
     canvas.drawCircle(s.shoulder + dir * 8 - up * 8, 13, _f);
@@ -110,9 +115,19 @@ extension _CatParts on DogPainter {
       case DogMarking.patches:
         // Calico: an orange patch and a dark patch.
         _f.color = look.markColor;
-        canvas.drawOval(Rect.fromCenter(center: Offset.lerp(s.hip, s.shoulder, 0.3)! + up * 8, width: 30, height: 20), _f);
+        canvas.drawOval(
+            Rect.fromCenter(
+                center: Offset.lerp(s.hip, s.shoulder, 0.3)! + up * 8,
+                width: 30,
+                height: 20),
+            _f);
         _f.color = const Color(0xFF3A3438);
-        canvas.drawOval(Rect.fromCenter(center: Offset.lerp(s.hip, s.shoulder, 0.72)! + up * 10, width: 22, height: 16), _f);
+        canvas.drawOval(
+            Rect.fromCenter(
+                center: Offset.lerp(s.hip, s.shoulder, 0.72)! + up * 10,
+                width: 22,
+                height: 16),
+            _f);
       default:
         break;
     }
@@ -128,7 +143,8 @@ extension _CatParts on DogPainter {
     final top = s.headCenter + const Offset(-6, 10);
     _strokeLine(canvas, [base, top], 18, coat.fur);
     _f.color = coat.cream;
-    canvas.drawCircle(Offset.lerp(base, top, 0.45)! + const Offset(5, 4), 7, _f);
+    canvas.drawCircle(
+        Offset.lerp(base, top, 0.45)! + const Offset(5, 4), 7, _f);
     final c = Offset.lerp(base, top, 0.6)!;
     final neck = top - base;
     final angle = math.atan2(neck.dy, neck.dx) + math.pi / 2;
@@ -153,7 +169,8 @@ extension _CatParts on DogPainter {
     canvas.drawCircle(bell, 3.2, _s);
   }
 
-  void _catEar(Canvas canvas, Offset root, double angle, double r, {required bool far}) {
+  void _catEar(Canvas canvas, Offset root, double angle, double r,
+      {required bool far}) {
     canvas.save();
     canvas.translate(root.dx, root.dy);
     canvas.rotate(angle * 0.5);
@@ -183,7 +200,7 @@ extension _CatParts on DogPainter {
   }
 
   void _catHead(Canvas canvas, DogSkeleton s) {
-    final r = 25.0 * s.headScale;
+    final r = DogProportions.headBaseRadius * s.headScale;
     final t = s.headTurn;
     canvas.save();
     canvas.translate(s.headCenter.dx, s.headCenter.dy);
@@ -199,9 +216,11 @@ extension _CatParts on DogPainter {
     // only part that cannot lie, and even they are usually symmetrical.
     final catTell = s.tell * 0.22;
     _catEar(canvas, Offset(_lerp(r * 0.35, r * 0.62, t) - catSpread, -r * 0.6),
-        _lerp(0.25, 0.3, t) + s.earFar - catTell * 0.4, r, far: true);
+        _lerp(0.25, 0.3, t) + s.earFar - catTell * 0.4, r,
+        far: true);
 
-    final skull = Rect.fromCenter(center: Offset.zero, width: r * 2.0, height: r * 1.8);
+    final skull =
+        Rect.fromCenter(center: Offset.zero, width: r * 2.0, height: r * 1.8);
     _f.color = coat.fur;
     canvas.drawOval(skull, _f);
     _s
@@ -214,14 +233,20 @@ extension _CatParts on DogPainter {
     // Fluffy cream cheeks.
     _f.color = coat.cream;
     canvas.drawOval(
-      Rect.fromCenter(center: Offset(_lerp(r * 0.45, 0, t), r * 0.5), width: _lerp(r * 1.2, r * 1.5, t), height: r * 0.8),
+      Rect.fromCenter(
+          center: Offset(_lerp(r * 0.45, 0, t), r * 0.5),
+          width: _lerp(r * 1.2, r * 1.5, t),
+          height: r * 0.8),
       _f,
     );
     if (_points) {
       // Siamese mask.
       _f.color = _pointColor.withValues(alpha: 0.85);
       canvas.drawOval(
-        Rect.fromCenter(center: Offset(_lerp(r * 0.75, 0, t), r * 0.25), width: r * 1.0, height: r * 0.85),
+        Rect.fromCenter(
+            center: Offset(_lerp(r * 0.75, 0, t), r * 0.25),
+            width: r * 1.0,
+            height: r * 0.85),
         _f,
       );
     }
@@ -232,21 +257,25 @@ extension _CatParts on DogPainter {
         ..strokeWidth = 2.6;
       final fx = _lerp(r * 0.3, 0, t);
       for (final dx in [-r * 0.22, 0.0, r * 0.22]) {
-        canvas.drawLine(Offset(fx + dx, -r * 0.82), Offset(fx + dx * 0.7, -r * 0.45), _s);
+        canvas.drawLine(
+            Offset(fx + dx, -r * 0.82), Offset(fx + dx * 0.7, -r * 0.45), _s);
       }
     }
     if (look.marking == DogMarking.patches) {
       _f.color = look.markColor;
-      canvas.drawCircle(Offset(_lerp(-r * 0.3, -r * 0.5, t), -r * 0.4), r * 0.55, _f);
+      canvas.drawCircle(
+          Offset(_lerp(-r * 0.3, -r * 0.5, t), -r * 0.4), r * 0.55, _f);
     }
     canvas.restore();
 
     // Small muzzle with a pink triangle nose.
     final muzzleC = Offset(_lerp(r * 0.82, 0, t), _lerp(r * 0.3, r * 0.38, t));
-    final muzzle = Rect.fromCenter(center: muzzleC, width: _lerp(r * 0.78, r * 0.8, t), height: r * 0.5);
+    final muzzle = Rect.fromCenter(
+        center: muzzleC, width: _lerp(r * 0.78, r * 0.8, t), height: r * 0.5);
     _f.color = _points ? Color.lerp(coat.cream, _pointColor, 0.6)! : coat.cream;
     canvas.drawOval(muzzle, _f);
-    final nose = Offset(_lerp(muzzle.right - r * 0.1, 0, t), muzzle.top + r * 0.06 - s.twitch * 0.8);
+    final nose = Offset(_lerp(muzzle.right - r * 0.1, 0, t),
+        muzzle.top + r * 0.06 - s.twitch * 0.8);
     final noseP = Path()
       ..moveTo(nose.dx - r * 0.12, nose.dy - r * 0.05)
       ..lineTo(nose.dx + r * 0.12, nose.dy - r * 0.05)
@@ -261,18 +290,28 @@ extension _CatParts on DogPainter {
       ..color = coat.outline
       ..strokeWidth = 1.5;
     if (s.mouthOpen > 0.2) {
-      final m = Rect.fromCenter(center: mouthTop + Offset(0, r * 0.14), width: r * 0.3, height: r * 0.28 * s.mouthOpen + 2);
+      final m = Rect.fromCenter(
+          center: mouthTop + Offset(0, r * 0.14),
+          width: r * 0.3,
+          height: r * 0.28 * s.mouthOpen + 2);
       _f.color = coat.mouth;
       canvas.drawOval(m, _f);
       if (s.tongue > 0.1) {
         _f.color = coat.tongue;
-        canvas.drawOval(Rect.fromCenter(center: m.center + Offset(0, m.height * 0.2), width: m.width * 0.6, height: m.height * 0.5), _f);
+        canvas.drawOval(
+            Rect.fromCenter(
+                center: m.center + Offset(0, m.height * 0.2),
+                width: m.width * 0.6,
+                height: m.height * 0.5),
+            _f);
       }
     } else {
       final w = Path()
         ..moveTo(mouthTop.dx - r * 0.16, mouthTop.dy + r * 0.04)
-        ..quadraticBezierTo(mouthTop.dx - r * 0.08, mouthTop.dy + r * 0.14, mouthTop.dx, mouthTop.dy)
-        ..quadraticBezierTo(mouthTop.dx + r * 0.08, mouthTop.dy + r * 0.14, mouthTop.dx + r * 0.16, mouthTop.dy + r * 0.04);
+        ..quadraticBezierTo(mouthTop.dx - r * 0.08, mouthTop.dy + r * 0.14,
+            mouthTop.dx, mouthTop.dy)
+        ..quadraticBezierTo(mouthTop.dx + r * 0.08, mouthTop.dy + r * 0.14,
+            mouthTop.dx + r * 0.16, mouthTop.dy + r * 0.04);
       canvas.drawPath(w, _s);
     }
 
@@ -307,11 +346,20 @@ extension _CatParts on DogPainter {
 
     if (s.blush > 0.05) {
       _f.color = coat.blush.withValues(alpha: 0.4 * s.blush);
-      canvas.drawOval(Rect.fromCenter(center: nearEye + Offset(0, eyeR * 1.7), width: r * 0.4, height: r * 0.2), _f);
+      canvas.drawOval(
+          Rect.fromCenter(
+              center: nearEye + Offset(0, eyeR * 1.7),
+              width: r * 0.4,
+              height: r * 0.2),
+          _f);
     }
 
-    _catEar(canvas, Offset(_lerp(-r * 0.35, -r * 0.62, t) + catSpread, -r * 0.58),
-        _lerp(-0.25, -0.3, t) + s.earNear + catTell, r, far: false);
+    _catEar(
+        canvas,
+        Offset(_lerp(-r * 0.35, -r * 0.62, t) + catSpread, -r * 0.58),
+        _lerp(-0.25, -0.3, t) + s.earNear + catTell,
+        r,
+        far: false);
 
     _drawGlasses(canvas, nearEye, farEye, eyeR, t);
     _drawHat(canvas, r, t);
@@ -326,7 +374,8 @@ extension _CatParts on DogPainter {
     if (s.happyEyes > 0.5 && open > 0.1) {
       final p = Path()
         ..moveTo(c.dx - r * 0.9, c.dy + r * 0.2)
-        ..quadraticBezierTo(c.dx, c.dy - r * 0.8, c.dx + r * 0.9, c.dy + r * 0.2);
+        ..quadraticBezierTo(
+            c.dx, c.dy - r * 0.8, c.dx + r * 0.9, c.dy + r * 0.2);
       canvas.drawPath(p, _s);
       return;
     }

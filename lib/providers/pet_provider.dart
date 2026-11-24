@@ -233,6 +233,22 @@ class PetNotifier extends StateNotifier<PetState?> {
         .load(supported ? locale : const Locale('en'));
   }
 
+  /// Words in [languageCode] (`'ar'`, `'en'`), whatever the app is displayed
+  /// in.
+  ///
+  /// The pet answers in the language it was *spoken to*. A person whose phone
+  /// is in English and who says "تعال" must not get "Coming!" back: the app's
+  /// display language is a setting about menus, and the animal's reply is about
+  /// the conversation. Falls back to the display language for anything the
+  /// delegate does not have.
+  Future<AppLocalizations> localizationsIn(String languageCode) async {
+    final wanted = Locale(languageCode);
+    final supported = AppLocalizations.supportedLocales
+        .any((l) => l.languageCode == languageCode);
+    if (!supported) return localizations();
+    return AppLocalizations.delegate.load(wanted);
+  }
+
   void movePet(BehaviorDecision decision, Duration delta) {
     if (state == null) return;
     final pet = state!;
@@ -249,8 +265,8 @@ class PetNotifier extends StateNotifier<PetState?> {
       if (dist > 3) {
         final angle = math.atan2(dy, dx);
         // Ease into the target instead of stopping dead on it.
-        final approachSpeed = decision.speed *
-            (dist < 60 ? (dist / 60).clamp(0.25, 1.0) : 1.0);
+        final approachSpeed =
+            decision.speed * (dist < 60 ? (dist / 60).clamp(0.25, 1.0) : 1.0);
         final step = math.min(approachSpeed * dt, dist);
         pet.velocityX = math.cos(angle) * approachSpeed;
         pet.velocityY = math.sin(angle) * approachSpeed;

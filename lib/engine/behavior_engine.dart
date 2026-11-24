@@ -39,6 +39,7 @@ class BehaviorEngine {
     Duration delta,
     Offset cursor, {
     LearningProfile? learningProfile,
+    Offset? toyAt,
   }) {
     if (_forced != null) {
       _forcedLeft -= delta;
@@ -50,8 +51,8 @@ class BehaviorEngine {
         _wanderTarget ??= _newWanderTarget(pet, type);
         return BehaviorDecision(
           type: type,
-          targetX: _computeTargetX(type, cursor, pet),
-          targetY: _computeTargetY(type, cursor, pet),
+          targetX: _computeTargetX(type, cursor, pet, toyAt: toyAt),
+          targetY: _computeTargetY(type, cursor, pet, toyAt: toyAt),
           speed: _speedFor(type),
           duration: _forcedLeft,
         );
@@ -70,13 +71,13 @@ class BehaviorEngine {
       _current = _decideNextBehavior(pet, learningProfile);
       _stateElapsed = Duration.zero;
       _stateDuration = _randomDuration(_current);
-      _wanderTarget = _newWanderTarget(pet, _current);
+      _wanderTarget = _newWanderTarget(pet, _current, toyAt: toyAt);
     }
 
     return BehaviorDecision(
       type: _current,
-      targetX: _computeTargetX(_current, cursor, pet),
-      targetY: _computeTargetY(_current, cursor, pet),
+      targetX: _computeTargetX(_current, cursor, pet, toyAt: toyAt),
+      targetY: _computeTargetY(_current, cursor, pet, toyAt: toyAt),
       speed: _speedFor(_current),
       duration: _stateDuration,
     );
@@ -166,7 +167,7 @@ class BehaviorEngine {
     }
   }
 
-  Offset _newWanderTarget(PetState pet, BehaviorType type) {
+  Offset _newWanderTarget(PetState pet, BehaviorType type, {Offset? toyAt}) {
     if (type == BehaviorType.hiding) {
       // Toward the nearest back corner rather than always the same one.
       return Offset(pet.posX < worldWidth / 2 ? 24 : worldWidth - 24, 24);
@@ -176,6 +177,15 @@ class BehaviorEngine {
         type == BehaviorType.eating ||
         type == BehaviorType.begging) {
       return Offset(pet.posX, pet.posY);
+    }
+    // `WD-07`: playing means going to the toy. Without this the room had a
+    // ball on the floor that the animal never once went to — it only ever
+    // touched it if a random wander happened to pass within reach, which on a
+    // 350 x 550 floor is rare enough that the ball read as scenery. The toy is
+    // a place the animal chooses, so it belongs in the wander target rather
+    // than in a separate steering system.
+    if (type == BehaviorType.playing && toyAt != null) {
+      return toyAt;
     }
     final radius = type == BehaviorType.running ? 180.0 : 110.0;
     final angle = _rng.nextDouble() * 2 * pi;
@@ -193,18 +203,32 @@ class BehaviorEngine {
       type == BehaviorType.celebrating ||
       type == BehaviorType.hiding;
 
-  double? _computeTargetX(BehaviorType type, Offset cursor, PetState pet) {
+  double? _computeTargetX(
+    BehaviorType type,
+    Offset cursor,
+    PetState pet, {
+    Offset? toyAt,
+  }) {
     if (type == BehaviorType.followingCursor) return cursor.dx - 40;
+    // Not cached: a ball rolls, and a cached target would leave the animal
+    // standing where the ball used to be.
+    if (type == BehaviorType.playing && toyAt != null) return toyAt.dx;
     if (_travels(type)) {
-      return (_wanderTarget ??= _newWanderTarget(pet, type)).dx;
+      return (_wanderTarget ??= _newWanderTarget(pet, type, toyAt: toyAt)).dx;
     }
     return null;
   }
 
-  double? _computeTargetY(BehaviorType type, Offset cursor, PetState pet) {
+  double? _computeTargetY(
+    BehaviorType type,
+    Offset cursor,
+    PetState pet, {
+    Offset? toyAt,
+  }) {
     if (type == BehaviorType.followingCursor) return cursor.dy - 40;
+    if (type == BehaviorType.playing && toyAt != null) return toyAt.dy;
     if (_travels(type)) {
-      return (_wanderTarget ??= _newWanderTarget(pet, type)).dy;
+      return (_wanderTarget ??= _newWanderTarget(pet, type, toyAt: toyAt)).dy;
     }
     return null;
   }

@@ -245,9 +245,10 @@ class DogPainter extends CustomPainter {
 
     final liftDesign = lift <= 0
         ? 0.0
-        : lift / (l != null
-            ? l.bodyWidth / FlatPetLayout.designWidth * sizeScale
-            : math.min(size.width / 230, size.height / 200) * sizeScale);
+        : lift /
+            (l != null
+                ? l.bodyWidth / FlatPetLayout.designWidth * sizeScale
+                : math.min(size.width / 230, size.height / 200) * sizeScale);
     final bed = look.outfit.bed;
     final showBed = bed != DogBed.none && s.bed > 0.02 && liftDesign <= 0;
     if (showBed) {
@@ -294,7 +295,8 @@ class DogPainter extends CustomPainter {
 
   /// The bed under the sleeping pet, sized to its body and grown from the
   /// floor as it puffs into place.
-  void _drawBed(Canvas canvas, DogSkeleton s, DogBed bed, {required bool front}) {
+  void _drawBed(Canvas canvas, DogSkeleton s, DogBed bed,
+      {required bool front}) {
     final centreX = (s.hip.dx + s.shoulder.dx) / 2;
     final half = (s.shoulder.dx - s.hip.dx).abs() / 2 + 52;
     canvas.save();
@@ -413,8 +415,10 @@ class DogPainter extends CustomPainter {
     if (!far) {
       // Toe lines.
       _stroke.strokeWidth = 1.1;
-      canvas.drawLine(paw.center + const Offset(1, -1), paw.center + const Offset(1, 3), _stroke);
-      canvas.drawLine(paw.center + const Offset(4.5, -1), paw.center + const Offset(4.5, 3), _stroke);
+      canvas.drawLine(paw.center + const Offset(1, -1),
+          paw.center + const Offset(1, 3), _stroke);
+      canvas.drawLine(paw.center + const Offset(4.5, -1),
+          paw.center + const Offset(4.5, 3), _stroke);
     }
   }
 
@@ -494,8 +498,11 @@ class DogPainter extends CustomPainter {
     double back(double t) =>
         15 + 3 * math.sin(math.pi * t) + grow + _torsoPad(t);
     double belly(double t) =>
-        20 + 5 * math.sin(math.pi * (t * 0.9 + 0.05)) + t * 6 + grow +
-            _torsoPad(t);
+        20 +
+        5 * math.sin(math.pi * (t * 0.9 + 0.05)) +
+        t * 6 +
+        grow +
+        _torsoPad(t);
 
     const n = 10;
     final top = <Offset>[];
@@ -564,9 +571,13 @@ class DogPainter extends CustomPainter {
       _fill.color = look.markColor;
       final mid = (s.hip + s.shoulder) / 2;
       canvas.drawOval(
-          Rect.fromCenter(center: mid + up * 12 - dir * 8, width: 26, height: 16), _fill);
+          Rect.fromCenter(
+              center: mid + up * 12 - dir * 8, width: 26, height: 16),
+          _fill);
       canvas.drawOval(
-          Rect.fromCenter(center: s.hip + up * 10 + dir * 6, width: 16, height: 11), _fill);
+          Rect.fromCenter(
+              center: s.hip + up * 10 + dir * 6, width: 16, height: 11),
+          _fill);
     }
     // Soft back shade.
     _fill.color = coat.furShade.withValues(alpha: 0.35);
@@ -634,12 +645,13 @@ class DogPainter extends CustomPainter {
         // Alternating length, so the edge reads as hair rather than a hem.
         final len = 5.0 + (i.isEven ? 3.5 : 0.0) + math.sin(t * 9) * 1.5;
         _stroke.color = i.isEven ? coat.fur : coat.furShade;
-        canvas.drawLine(p + Offset(0, drop), p + Offset(0, drop + len), _stroke);
+        canvas.drawLine(
+            p + Offset(0, drop), p + Offset(0, drop + len), _stroke);
       }
       // A shoulder tuft and a rump tuft: the two places a long coat clumps.
       _stroke.color = coat.fur;
-      canvas.drawLine(
-          s.shoulder + const Offset(-2, 12), s.shoulder + const Offset(1, 22), _stroke);
+      canvas.drawLine(s.shoulder + const Offset(-2, 12),
+          s.shoulder + const Offset(1, 22), _stroke);
       canvas.drawLine(
           s.hip + const Offset(4, 14), s.hip + const Offset(8, 24), _stroke);
     }
@@ -726,7 +738,9 @@ class DogPainter extends CustomPainter {
         canvas.drawRRect(wrap, _fill);
         _fill.color = const Color(0xFFFFFFFF).withValues(alpha: 0.5);
         for (var i = -1; i <= 1; i++) {
-          canvas.drawRect(Rect.fromCenter(center: Offset(i * 9.0, 0), width: 3, height: 11), _fill);
+          canvas.drawRect(
+              Rect.fromCenter(center: Offset(i * 9.0, 0), width: 3, height: 11),
+              _fill);
         }
         _stroke
           ..color = coat.outline
@@ -774,7 +788,7 @@ class DogPainter extends CustomPainter {
   double _lerp(double a, double b, double t) => a + (b - a) * t;
 
   void _drawHead(Canvas canvas, DogSkeleton s) {
-    final r = 25.0 * s.headScale;
+    final r = DogProportions.headBaseRadius * s.headScale;
     final t = s.headTurn;
     canvas.save();
     canvas.translate(s.headCenter.dx, s.headCenter.dy);
@@ -798,7 +812,8 @@ class DogPainter extends CustomPainter {
       farEarRoot.dy + spread.abs() * r * 0.1,
     );
     // Facing the viewer, both ears hang down the sides of the head.
-    _drawEar(canvas, farRootSpread, _lerp(-0.35, -0.12, t) + s.earFar * 0.8, r, far: true);
+    _drawEar(canvas, farRootSpread, _lerp(-0.35, -0.12, t) + s.earFar * 0.8, r,
+        far: true);
 
     // Skull.
     final skull = Rect.fromCenter(
@@ -866,7 +881,8 @@ class DogPainter extends CustomPainter {
     }
 
     // Muzzle.
-    final muzzleCenter = Offset(_lerp(r * 0.95, 0, t), _lerp(r * 0.38, r * 0.45, t));
+    final muzzleCenter =
+        Offset(_lerp(r * 0.95, 0, t), _lerp(r * 0.38, r * 0.45, t));
     final muzzle = Rect.fromCenter(
       center: muzzleCenter,
       width: _lerp(r * 1.15, r * 0.92, t),
@@ -925,7 +941,8 @@ class DogPainter extends CustomPainter {
     _drawMouthLine(canvas, mouthTop, r, s, t);
 
     // Nose with a highlight.
-    final noseRect = Rect.fromCenter(center: nose, width: r * 0.42, height: r * 0.3);
+    final noseRect =
+        Rect.fromCenter(center: nose, width: r * 0.42, height: r * 0.3);
     _fill.color = coat.nose;
     canvas.drawRRect(
       RRect.fromRectAndRadius(noseRect, Radius.circular(r * 0.14)),
@@ -995,7 +1012,8 @@ class DogPainter extends CustomPainter {
 
     // Near ear hangs over the side of the head.
     final nearEarRoot = Offset(_lerp(-r * 0.35, -r * 0.78, t), -r * 0.6);
-    _drawEar(canvas, nearEarRoot, _lerp(0.25, 0.12, t) + s.earNear * 0.8, r, far: false);
+    _drawEar(canvas, nearEarRoot, _lerp(0.25, 0.12, t) + s.earNear * 0.8, r,
+        far: false);
 
     _drawGlasses(canvas, nearEye, farEye, eyeR, t);
     _drawHat(canvas, r, t);
@@ -1003,7 +1021,8 @@ class DogPainter extends CustomPainter {
     canvas.restore();
   }
 
-  void _drawGlasses(Canvas canvas, Offset near, Offset far, double eyeR, double t) {
+  void _drawGlasses(
+      Canvas canvas, Offset near, Offset far, double eyeR, double t) {
     final g = look.outfit.glasses;
     if (g == DogGlasses.none) return;
     final lens = eyeR * 1.35;
@@ -1025,11 +1044,15 @@ class DogPainter extends CustomPainter {
         canvas.drawCircle(c, rr, _stroke);
       }
     }
-    canvas.drawLine(near + Offset(lens * 0.9, 0), far - Offset(farLens * 0.9, 0), _stroke);
+    canvas.drawLine(
+        near + Offset(lens * 0.9, 0), far - Offset(farLens * 0.9, 0), _stroke);
     if (dark) {
       _fill.color = const Color(0x66FFFFFF);
       canvas.drawOval(
-          Rect.fromCenter(center: near + Offset(-lens * 0.35, -lens * 0.3), width: lens * 0.6, height: lens * 0.25),
+          Rect.fromCenter(
+              center: near + Offset(-lens * 0.35, -lens * 0.3),
+              width: lens * 0.6,
+              height: lens * 0.25),
           _fill);
     }
   }
@@ -1057,7 +1080,8 @@ class DogPainter extends CustomPainter {
         canvas.clipPath(cone);
         _fill.color = const Color(0xFFFFC94A);
         for (var i = 0; i < 3; i++) {
-          canvas.drawRect(Rect.fromLTWH(-r, -r * (0.3 + i * 0.4), r * 2, r * 0.13), _fill);
+          canvas.drawRect(
+              Rect.fromLTWH(-r, -r * (0.3 + i * 0.4), r * 2, r * 0.13), _fill);
         }
         canvas.restore();
         canvas.drawPath(cone, _stroke);
@@ -1082,12 +1106,14 @@ class DogPainter extends CustomPainter {
         canvas.drawCircle(Offset(-r * 0.38, -r * 0.15), r * 0.07, _fill);
         canvas.drawCircle(Offset(r * 0.38, -r * 0.15), r * 0.07, _fill);
       case DogHat.beanie:
-        final dome = Rect.fromCenter(center: Offset(0, -r * 0.05), width: r * 1.5, height: r * 1.1);
+        final dome = Rect.fromCenter(
+            center: Offset(0, -r * 0.05), width: r * 1.5, height: r * 1.1);
         _fill.color = const Color(0xFFE5484D);
         canvas.drawArc(dome, math.pi, math.pi, true, _fill);
         canvas.drawArc(dome, math.pi, math.pi, true, _stroke);
         final band = RRect.fromRectAndRadius(
-            Rect.fromCenter(center: Offset(0, -r * 0.02), width: r * 1.6, height: r * 0.32),
+            Rect.fromCenter(
+                center: Offset(0, -r * 0.02), width: r * 1.6, height: r * 0.32),
             Radius.circular(r * 0.12));
         _fill.color = const Color(0xFFF7F3EE);
         canvas.drawRRect(band, _fill);
@@ -1095,14 +1121,16 @@ class DogPainter extends CustomPainter {
         canvas.drawCircle(Offset(0, -r * 0.65), r * 0.2, _fill);
         canvas.drawCircle(Offset(0, -r * 0.65), r * 0.2, _stroke);
       case DogHat.cap:
-        final dome = Rect.fromCenter(center: Offset.zero, width: r * 1.45, height: r * 1.0);
+        final dome = Rect.fromCenter(
+            center: Offset.zero, width: r * 1.45, height: r * 1.0);
         _fill.color = const Color(0xFF3E8BFF);
         canvas.drawArc(dome, math.pi, math.pi, true, _fill);
         canvas.drawArc(dome, math.pi, math.pi, true, _stroke);
         // The visor points where the dog looks.
         final visor = Path()
           ..moveTo(_lerp(r * 0.2, -r * 0.5, t), 0)
-          ..quadraticBezierTo(_lerp(r * 1.1, 0, t), _lerp(r * 0.05, r * 0.2, t), _lerp(r * 1.2, r * 0.5, t), 0)
+          ..quadraticBezierTo(_lerp(r * 1.1, 0, t), _lerp(r * 0.05, r * 0.2, t),
+              _lerp(r * 1.2, r * 0.5, t), 0)
           ..close();
         _fill.color = const Color(0xFF2B6BD6);
         canvas.drawPath(visor, _fill);
@@ -1111,7 +1139,10 @@ class DogPainter extends CustomPainter {
         for (var i = 0; i < 5; i++) {
           final a = i * math.pi * 2 / 5;
           _fill.color = const Color(0xFFFF8FC7);
-          canvas.drawCircle(Offset(math.cos(a) * r * 0.22, -r * 0.1 + math.sin(a) * r * 0.22), r * 0.16, _fill);
+          canvas.drawCircle(
+              Offset(math.cos(a) * r * 0.22, -r * 0.1 + math.sin(a) * r * 0.22),
+              r * 0.16,
+              _fill);
         }
         _fill.color = const Color(0xFFFFC94A);
         canvas.drawCircle(Offset(0, -r * 0.1), r * 0.13, _fill);
@@ -1149,10 +1180,13 @@ class DogPainter extends CustomPainter {
         ..moveTo(top.dx, top.dy - r * 0.08)
         ..lineTo(top.dx, top.dy + r * 0.02)
         ..moveTo(top.dx - w, top.dy - smile * r * 0.04)
-        ..quadraticBezierTo(top.dx - w / 2, top.dy + r * 0.14 + smile * r * 0.06,
-            top.dx, top.dy + r * 0.02)
-        ..quadraticBezierTo(top.dx + w / 2, top.dy + r * 0.14 + smile * r * 0.06,
-            top.dx + w, top.dy - smile * r * 0.04);
+        ..quadraticBezierTo(top.dx - w / 2,
+            top.dy + r * 0.14 + smile * r * 0.06, top.dx, top.dy + r * 0.02)
+        ..quadraticBezierTo(
+            top.dx + w / 2,
+            top.dy + r * 0.14 + smile * r * 0.06,
+            top.dx + w,
+            top.dy - smile * r * 0.04);
       canvas.drawPath(p, _stroke);
     }
   }
@@ -1167,7 +1201,8 @@ class DogPainter extends CustomPainter {
       // ^ ^ : the happiest face a dog can make.
       final p = Path()
         ..moveTo(c.dx - r * 0.9, c.dy + r * 0.25)
-        ..quadraticBezierTo(c.dx, c.dy - r * 0.9, c.dx + r * 0.9, c.dy + r * 0.25);
+        ..quadraticBezierTo(
+            c.dx, c.dy - r * 0.9, c.dx + r * 0.9, c.dy + r * 0.25);
       canvas.drawPath(p, _stroke);
       return;
     }
@@ -1267,7 +1302,8 @@ class DogPainter extends CustomPainter {
       if (s.prop == DogProp.foodBowl) {
         _fill.color = const Color(0xFF8A4F22);
         for (var i = 0; i < 5; i++) {
-          canvas.drawCircle(Offset(x - 10 + i * 5.0, -14 + (i % 2) * 1.5), 2.4, _fill);
+          canvas.drawCircle(
+              Offset(x - 10 + i * 5.0, -14 + (i % 2) * 1.5), 2.4, _fill);
         }
       }
       return;
@@ -1305,7 +1341,8 @@ class DogPainter extends CustomPainter {
       _fill.color = const Color(0xFF9A6B3F);
       canvas.drawRect(inner, _fill);
       _fill.color = const Color(0x33803F1C);
-      canvas.drawRect(Rect.fromLTWH(inner.left, inner.top, inner.width, 10), _fill);
+      canvas.drawRect(
+          Rect.fromLTWH(inner.left, inner.top, inner.width, 10), _fill);
       return;
     }
     // Outside walls.
@@ -1336,7 +1373,7 @@ class DogPainter extends CustomPainter {
   /// be a prop; a toy drawn *between the jaws* is the behaviour.
   void _drawToy(Canvas canvas, DogSkeleton s, {required bool behind}) {
     if (behind) return;
-    final r = 25.0 * s.headScale;
+    final r = DogProportions.headBaseRadius * s.headScale;
     final mouth = s.headCenter + Offset(r * 0.72, r * 0.5);
     canvas.save();
     canvas.translate(mouth.dx, mouth.dy);
@@ -1395,7 +1432,8 @@ class DogPainter extends CustomPainter {
         case ParticleKind.droplet:
           _fill.color = const Color(0xFF8FD3FF).withValues(alpha: a * 0.9);
           canvas.drawOval(
-            Rect.fromCenter(center: p.position, width: p.size, height: p.size * 1.4),
+            Rect.fromCenter(
+                center: p.position, width: p.size, height: p.size * 1.4),
             _fill,
           );
         case ParticleKind.crumb:
@@ -1429,10 +1467,10 @@ class DogPainter extends CustomPainter {
     final w = size;
     return Path()
       ..moveTo(c.dx, c.dy + w * 0.35)
-      ..cubicTo(c.dx - w * 1.1, c.dy - w * 0.35, c.dx - w * 0.45, c.dy - w * 1.05,
-          c.dx, c.dy - w * 0.45)
-      ..cubicTo(c.dx + w * 0.45, c.dy - w * 1.05, c.dx + w * 1.1, c.dy - w * 0.35,
-          c.dx, c.dy + w * 0.35)
+      ..cubicTo(c.dx - w * 1.1, c.dy - w * 0.35, c.dx - w * 0.45,
+          c.dy - w * 1.05, c.dx, c.dy - w * 0.45)
+      ..cubicTo(c.dx + w * 0.45, c.dy - w * 1.05, c.dx + w * 1.1,
+          c.dy - w * 0.35, c.dx, c.dy + w * 0.35)
       ..close();
   }
 

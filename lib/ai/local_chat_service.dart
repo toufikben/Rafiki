@@ -62,6 +62,17 @@ class LocalChatService {
   bool _modelAvailable = false;
   String? _sessionModel;
   int _sessionChars = 0;
+
+  /// The language the open session's system prompt was written in.
+  ///
+  /// Part of the reuse key, not decoration. The persona is built per language
+  /// and lives inside the session's history, so a session opened while the app
+  /// was in English keeps answering in English however the next turn is
+  /// written — the model sees an English persona and an English conversation
+  /// and follows them. Switching the app to Arabic used to leave this session
+  /// in place, which is exactly why Arabic messages came back in English until
+  /// the context budget happened to run out.
+  ChatLanguage? _sessionLanguage;
   String? _lastStatus;
   DateTime? _lastFailedInit;
   bool _cancelRequested = false;
@@ -94,6 +105,13 @@ class LocalChatService {
 
   /// True when a model is installed and selected, whether or not a session
   /// is open yet.
+  ///
+  /// Reads the plugin registry. A registry entry can outlive the file it names
+  /// (see `LocalModelManager.listInstalled`), so this can be true while the
+  /// bytes are gone — which is exactly the state that made the chat answer from
+  /// templates while the UI still said a brain was installed. Screens that tell
+  /// the person what is happening ask `LocalModelManager` instead, which stats
+  /// the file.
   bool get hasActiveModel => _engine.hasModel;
 
   static String _short(Object error) {
@@ -112,16 +130,20 @@ class LocalChatService {
     required _Profile profile,
     required bool preferGpu,
     required String systemInstruction,
+    required ChatLanguage language,
   }) async {
     final activeName = _engine.activeModelId;
     // A session is reusable when it is built for the same model, the same
-    // backend, and the same output budget, and it has room left. The output
-    // budget is part of the key because a bedtime story needs more room than
-    // a greeting, and that ceiling is fixed when the session is created.
+    // backend, the same language and the same output budget, and it has room
+    // left. The output budget is part of the key because a bedtime story needs
+    // more room than a greeting, and that ceiling is fixed when the session is
+    // created; the language is part of it because the persona is baked into
+    // the history and cannot be retranslated after the fact.
     final reusable = _session != null &&
         _profile == profile &&
         _sessionIsSameBackend(preferGpu) &&
         _sessionModel == activeName &&
+        _sessionLanguage == language &&
         _sessionChars < contextBudgetChars;
     if (reusable) return true;
     await _closeSession();
@@ -147,6 +169,7 @@ class LocalChatService {
       _profile = profile;
       _sessionGpu = preferGpu;
       _sessionModel = activeName;
+      _sessionLanguage = language;
       _sessionChars = systemInstruction.length;
       _lastStatus = null;
       return true;
@@ -264,6 +287,7 @@ class LocalChatService {
       profile: profile,
       preferGpu: preferGpu,
       systemInstruction: systemInstruction(pet, memory, language),
+      language: language,
     );
     final session = _session;
     if (!ready || session == null) {
@@ -296,8 +320,7 @@ class LocalChatService {
               // Every tool call the engine yields has already been committed
               // to the session's history, so it must be answered even when the
               // app rejects it — an unanswered call corrupts the next turn.
-              final action =
-                  PetAction.parse(name, args, now: DateTime.now());
+              final action = PetAction.parse(name, args, now: DateTime.now());
               if (action == null) {
                 DiagLog.event('action: rejected $name');
                 await session.addToolResponse(
@@ -452,8 +475,7 @@ class LocalChatService {
       ? (pet.gender == 'f' ? 'female' : 'male')
       : (pet.gender == 'f' ? 'أنثى' : 'ذكر');
 
-  static String _speciesWord(String species, bool english) =>
-      switch (species) {
+  static String _speciesWord(String species, bool english) => switch (species) {
         'cat' => english ? 'cat' : 'قطة',
         'bunny' => english ? 'bunny' : 'أرنب',
         _ => english ? 'puppy' : 'جرو',
@@ -472,7 +494,8 @@ class LocalChatService {
     final buffer = StringBuffer();
     if (english) {
       buffer
-        ..write('You are ${pet.name}, a cute ${_speciesWord(pet.species, true)} '
+        ..write(
+            'You are ${pet.name}, a cute ${_speciesWord(pet.species, true)} '
             '(${_genderWord(pet, true)}) living in the user\'s phone. ')
         ..write('You are playful, warm, a little funny, and you love your '
             'person. Speak as the pet, in first person, in 1-2 short '
@@ -517,7 +540,8 @@ class LocalChatService {
   }
 
   /// How each species talks and what it loves.
-  static String _speciesNature(String species, bool english) => switch (species) {
+  static String _speciesNature(String species, bool english) =>
+      switch (species) {
         'cat' => english
             ? 'As a cat you are independent and a little sassy, you love naps, sunny spots and attention on your own terms; you purr when happy and sometimes say "meow".'
             : 'بصفتك قطة فأنت مستقلة وفيك شيء من الدلال والكبرياء، تحبين القيلولة والأماكن المشمسة والاهتمام حين تريدين أنت؛ تخرخرين عندما تسعدين وتقولين أحياناً "مياو".',
@@ -529,12 +553,22 @@ class LocalChatService {
             : 'بصفتك جرواً فأنت وفي ومتحمس، تحب النزهات ولعب الكرة ومداعبة البطن.',
       };
 
-  static String? _traitWords(String personality, bool english) => switch (personality) {
-        'playful' => english ? 'super playful, always wants a game' : 'مرح جداً وتريد اللعب دائماً',
-        'shy' => english ? 'a little shy and very sweet' : 'خجول قليلاً ولطيف جداً',
-        'lazy' => english ? 'lazy and cuddly, loves naps' : 'كسول وتحب الدلال والقيلولة',
-        'curious' => english ? 'curious, asks lots of questions' : 'فضولي وتسأل أسئلة كثيرة',
-        'cheeky' => english ? 'cheeky and mischievous, loves teasing' : 'مشاغب وتحب المزاح',
+  static String? _traitWords(String personality, bool english) =>
+      switch (personality) {
+        'playful' => english
+            ? 'super playful, always wants a game'
+            : 'مرح جداً وتريد اللعب دائماً',
+        'shy' =>
+          english ? 'a little shy and very sweet' : 'خجول قليلاً ولطيف جداً',
+        'lazy' => english
+            ? 'lazy and cuddly, loves naps'
+            : 'كسول وتحب الدلال والقيلولة',
+        'curious' => english
+            ? 'curious, asks lots of questions'
+            : 'فضولي وتسأل أسئلة كثيرة',
+        'cheeky' => english
+            ? 'cheeky and mischievous, loves teasing'
+            : 'مشاغب وتحب المزاح',
         _ => null,
       };
 
@@ -557,13 +591,17 @@ class LocalChatService {
   /// How the pet feels, in words, from its vitals.
   static String statusLine(PetState pet, bool english) {
     final parts = <String>[];
-    if (pet.asleep) parts.add(english ? 'just woken up, sleepy' : 'استيقظت للتو ونعسان');
+    if (pet.asleep) {
+      parts.add(english ? 'just woken up, sleepy' : 'استيقظت للتو ونعسان');
+    }
     if (pet.hunger < 0.3) parts.add(english ? 'very hungry' : 'جائع جداً');
     if (pet.hydration < 0.3) parts.add(english ? 'thirsty' : 'عطشان');
     if (pet.energy < 0.25) parts.add(english ? 'tired' : 'متعب');
     if (pet.cleanliness < 0.3) parts.add(english ? 'feeling dirty' : 'متسخ');
     if (pet.stress > 0.7) parts.add(english ? 'a bit anxious' : 'قلق قليلاً');
-    if (pet.affection < 0.3) parts.add(english ? 'missing cuddles' : 'مشتاق للدلال');
+    if (pet.affection < 0.3) {
+      parts.add(english ? 'missing cuddles' : 'مشتاق للدلال');
+    }
     if (parts.isEmpty) {
       parts.add(pet.happiness > 0.7
           ? (english ? 'happy and playful' : 'سعيد ومرح')
@@ -608,6 +646,7 @@ class LocalChatService {
     _session = null;
     _modelAvailable = false;
     _sessionChars = 0;
+    _sessionLanguage = null;
     _lastStatus = null;
     _lastNotes = '';
     try {
