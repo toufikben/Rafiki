@@ -2320,4 +2320,115 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get documentConfidence => 'مقدار التأكد';
+
+  @override
+  String get aacTitle => 'تحدّث بالصور';
+
+  @override
+  String get aacBack => 'العودة إلى اللوحة الأولى';
+
+  @override
+  String get aacSentenceHint => 'المس الصور لتكوين جملة';
+
+  @override
+  String get aacSpeak => 'قلها';
+
+  @override
+  String get aacBackspace => 'امسح الكلمة الأخيرة';
+
+  @override
+  String get aacClear => 'امسح الكل';
+
+  @override
+  String get boardHome => 'الكلمات الأولى';
+
+  @override
+  String get boardFood => 'الطعام والشراب';
+
+  @override
+  String get boardFeel => 'كيف أشعر';
+
+  @override
+  String get aacI => 'أنا';
+
+  @override
+  String get aacWant => 'أريد';
+
+  @override
+  String get aacMore => 'المزيد';
+
+  @override
+  String get aacStop => 'توقّف';
+
+  @override
+  String get aacHelp => 'ساعدني';
+
+  @override
+  String get aacYes => 'نعم';
+
+  @override
+  String get aacNo => 'لا';
+
+  @override
+  String get aacFinished => 'انتهيت';
+
+  @override
+  String get aacFood => 'طعام';
+
+  @override
+  String get aacFeel => 'أشعر';
+
+  @override
+  String get aacPlease => 'من فضلك';
+
+  @override
+  String get aacThanks => 'شكراً';
+
+  @override
+  String get aacWater => 'ماء';
+
+  @override
+  String get aacMilk => 'حليب';
+
+  @override
+  String get aacBread => 'خبز';
+
+  @override
+  String get aacRice => 'أرز';
+
+  @override
+  String get aacFruit => 'فاكهة';
+
+  @override
+  String get aacJuice => 'عصير';
+
+  @override
+  String get aacHot => 'حار';
+
+  @override
+  String get aacCold => 'بارد';
+
+  @override
+  String get aacHappy => 'سعيد';
+
+  @override
+  String get aacSad => 'حزين';
+
+  @override
+  String get aacTired => 'متعب';
+
+  @override
+  String get aacScared => 'خائف';
+
+  @override
+  String get aacAngry => 'غاضب';
+
+  @override
+  String get aacHurt => 'متألم';
+
+  @override
+  String get aacLoud => 'صوت عالٍ';
+
+  @override
+  String get aacQuiet => 'هادئ';
 }

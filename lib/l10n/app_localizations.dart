@@ -3769,6 +3769,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'How sure'**
   String get documentConfidence;
+
+  /// No description provided for @aacTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk with pictures'**
+  String get aacTitle;
+
+  /// No description provided for @aacBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the first board'**
+  String get aacBack;
+
+  /// No description provided for @aacSentenceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap pictures to build a sentence'**
+  String get aacSentenceHint;
+
+  /// No description provided for @aacSpeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Say it'**
+  String get aacSpeak;
+
+  /// No description provided for @aacBackspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo last word'**
+  String get aacBackspace;
+
+  /// No description provided for @aacClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get aacClear;
+
+  /// No description provided for @boardHome.
+  ///
+  /// In en, this message translates to:
+  /// **'First words'**
+  String get boardHome;
+
+  /// No description provided for @boardFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Food and drink'**
+  String get boardFood;
+
+  /// No description provided for @boardFeel.
+  ///
+  /// In en, this message translates to:
+  /// **'How I feel'**
+  String get boardFeel;
+
+  /// No description provided for @aacI.
+  ///
+  /// In en, this message translates to:
+  /// **'I'**
+  String get aacI;
+
+  /// No description provided for @aacWant.
+  ///
+  /// In en, this message translates to:
+  /// **'want'**
+  String get aacWant;
+
+  /// No description provided for @aacMore.
+  ///
+  /// In en, this message translates to:
+  /// **'more'**
+  String get aacMore;
+
+  /// No description provided for @aacStop.
+  ///
+  /// In en, this message translates to:
+  /// **'stop'**
+  String get aacStop;
+
+  /// No description provided for @aacHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'help'**
+  String get aacHelp;
+
+  /// No description provided for @aacYes.
+  ///
+  /// In en, this message translates to:
+  /// **'yes'**
+  String get aacYes;
+
+  /// No description provided for @aacNo.
+  ///
+  /// In en, this message translates to:
+  /// **'no'**
+  String get aacNo;
+
+  /// No description provided for @aacFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'finished'**
+  String get aacFinished;
+
+  /// No description provided for @aacFood.
+  ///
+  /// In en, this message translates to:
+  /// **'food'**
+  String get aacFood;
+
+  /// No description provided for @aacFeel.
+  ///
+  /// In en, this message translates to:
+  /// **'feel'**
+  String get aacFeel;
+
+  /// No description provided for @aacPlease.
+  ///
+  /// In en, this message translates to:
+  /// **'please'**
+  String get aacPlease;
+
+  /// No description provided for @aacThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'thank you'**
+  String get aacThanks;
+
+  /// No description provided for @aacWater.
+  ///
+  /// In en, this message translates to:
+  /// **'water'**
+  String get aacWater;
+
+  /// No description provided for @aacMilk.
+  ///
+  /// In en, this message translates to:
+  /// **'milk'**
+  String get aacMilk;
+
+  /// No description provided for @aacBread.
+  ///
+  /// In en, this message translates to:
+  /// **'bread'**
+  String get aacBread;
+
+  /// No description provided for @aacRice.
+  ///
+  /// In en, this message translates to:
+  /// **'rice'**
+  String get aacRice;
+
+  /// No description provided for @aacFruit.
+  ///
+  /// In en, this message translates to:
+  /// **'fruit'**
+  String get aacFruit;
+
+  /// No description provided for @aacJuice.
+  ///
+  /// In en, this message translates to:
+  /// **'juice'**
+  String get aacJuice;
+
+  /// No description provided for @aacHot.
+  ///
+  /// In en, this message translates to:
+  /// **'hot'**
+  String get aacHot;
+
+  /// No description provided for @aacCold.
+  ///
+  /// In en, this message translates to:
+  /// **'cold'**
+  String get aacCold;
+
+  /// No description provided for @aacHappy.
+  ///
+  /// In en, this message translates to:
+  /// **'happy'**
+  String get aacHappy;
+
+  /// No description provided for @aacSad.
+  ///
+  /// In en, this message translates to:
+  /// **'sad'**
+  String get aacSad;
+
+  /// No description provided for @aacTired.
+  ///
+  /// In en, this message translates to:
+  /// **'tired'**
+  String get aacTired;
+
+  /// No description provided for @aacScared.
+  ///
+  /// In en, this message translates to:
+  /// **'scared'**
+  String get aacScared;
+
+  /// No description provided for @aacAngry.
+  ///
+  /// In en, this message translates to:
+  /// **'angry'**
+  String get aacAngry;
+
+  /// No description provided for @aacHurt.
+  ///
+  /// In en, this message translates to:
+  /// **'hurt'**
+  String get aacHurt;
+
+  /// No description provided for @aacLoud.
+  ///
+  /// In en, this message translates to:
+  /// **'loud'**
+  String get aacLoud;
+
+  /// No description provided for @aacQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'quiet'**
+  String get aacQuiet;
 }
 
 class _AppLocalizationsDelegate

@@ -2279,4 +2279,115 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get documentConfidence => 'How sure';
+
+  @override
+  String get aacTitle => 'Talk with pictures';
+
+  @override
+  String get aacBack => 'Back to the first board';
+
+  @override
+  String get aacSentenceHint => 'Tap pictures to build a sentence';
+
+  @override
+  String get aacSpeak => 'Say it';
+
+  @override
+  String get aacBackspace => 'Undo last word';
+
+  @override
+  String get aacClear => 'Clear';
+
+  @override
+  String get boardHome => 'First words';
+
+  @override
+  String get boardFood => 'Food and drink';
+
+  @override
+  String get boardFeel => 'How I feel';
+
+  @override
+  String get aacI => 'I';
+
+  @override
+  String get aacWant => 'want';
+
+  @override
+  String get aacMore => 'more';
+
+  @override
+  String get aacStop => 'stop';
+
+  @override
+  String get aacHelp => 'help';
+
+  @override
+  String get aacYes => 'yes';
+
+  @override
+  String get aacNo => 'no';
+
+  @override
+  String get aacFinished => 'finished';
+
+  @override
+  String get aacFood => 'food';
+
+  @override
+  String get aacFeel => 'feel';
+
+  @override
+  String get aacPlease => 'please';
+
+  @override
+  String get aacThanks => 'thank you';
+
+  @override
+  String get aacWater => 'water';
+
+  @override
+  String get aacMilk => 'milk';
+
+  @override
+  String get aacBread => 'bread';
+
+  @override
+  String get aacRice => 'rice';
+
+  @override
+  String get aacFruit => 'fruit';
+
+  @override
+  String get aacJuice => 'juice';
+
+  @override
+  String get aacHot => 'hot';
+
+  @override
+  String get aacCold => 'cold';
+
+  @override
+  String get aacHappy => 'happy';
+
+  @override
+  String get aacSad => 'sad';
+
+  @override
+  String get aacTired => 'tired';
+
+  @override
+  String get aacScared => 'scared';
+
+  @override
+  String get aacAngry => 'angry';
+
+  @override
+  String get aacHurt => 'hurt';
+
+  @override
+  String get aacLoud => 'loud';
+
+  @override
+  String get aacQuiet => 'quiet';
 }
