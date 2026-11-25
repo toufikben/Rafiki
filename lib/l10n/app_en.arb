@@ -1435,16 +1435,46 @@
   "earsUpright": "Upright",
   "earsLop": "Lop",
   "voiceHeardNothing": "{name}: I didn't catch any words 👂 Come a little closer and say e.g. \"{name}, jump!\"",
-  "@voiceHeardNothing": {"placeholders":{"name":{"type":"String"}}},
+  "@voiceHeardNothing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "voiceNeedsNetwork": "Speech recognition needs the internet, or the offline language pack (Settings › Google › Voice › Offline speech recognition).",
   "voiceHeard": "👂 \"{words}\"",
-  "@voiceHeard": {"placeholders":{"words":{"type":"String"}}},
+  "@voiceHeard": {
+    "placeholders": {
+      "words": {
+        "type": "String"
+      }
+    }
+  },
   "whistleCome": "{name}: A whistle! Coming! 🐾",
-  "@whistleCome": {"placeholders":{"name":{"type":"String"}}},
+  "@whistleCome": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "clapLook": "{name}: 👀 Yes?",
-  "@clapLook": {"placeholders":{"name":{"type":"String"}}},
+  "@clapLook": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "whistleHint": "Whistle or clap and {name} comes running — works offline.",
-  "@whistleHint": {"placeholders":{"name":{"type":"String"}}},
+  "@whistleHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "wardrobeBed": "Bed",
   "bedCushion": "Cushion",
   "bedPlaid": "Plaid pillow",
@@ -1455,11 +1485,69 @@
   "bedNightSky": "Starry night",
   "bedStrawberry": "Strawberry",
   "voiceAwake": "{name}: *stretch* I'm up, I'm up! ☀️",
-  "@voiceAwake": {"placeholders":{"name":{"type":"String"}}},
+  "@voiceAwake": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "voiceStay": "{name}: Staying right here. 🐾",
-  "@voiceStay": {"placeholders":{"name":{"type":"String"}}},
+  "@voiceStay": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "voiceLanguage": "Voice command language",
   "voiceLangAuto": "Automatic: Arabic and English together",
   "voiceLangAr": "Arabic only",
-  "voiceLangEn": "English only"
+  "voiceLangEn": "English only",
+  "waitTitle": "Waiting timer",
+  "waitHowLong": "How long is the wait?",
+  "waitMinutes": "{minutes} min",
+  "@waitMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "waitRemainingLabel": "Time remaining: {time}",
+  "@waitRemainingLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "waitProgressLabel": "How much of the wait has passed",
+  "waitPause": "Pause",
+  "waitResume": "Resume",
+  "waitPlusOne": "+1 min",
+  "waitPlusFive": "+5 min",
+  "waitStop": "Stop",
+  "waitAgain": "Start again",
+  "waitMinutesLeft": "{minutes} minutes left.",
+  "@waitMinutesLeft": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "waitFinished": "Time's up. The wait is over.",
+  "waitNothing": "Nothing needs doing right now.",
+  "sensorySettings": "Sensory comfort",
+  "sensorySettingsDesc": "Change how much the pet moves, flashes and vibrates.",
+  "reduceMotion": "Less movement",
+  "reduceMotionDesc": "The pet holds still and only its face moves. Useful when moving background is hard to look past.",
+  "dimFlashing": "No flashing",
+  "dimFlashingDesc": "Stops bright flashes and colour bursts. The pet still walks around if movement is left on.",
+  "hapticsLabel": "Vibration",
+  "hapticsDesc": "Let the phone vibrate for the pet's reactions.",
+  "touchDelay": "Tap response delay",
+  "touchDelayDesc": "Wait a moment before the pet reacts, so an accidental brush is not an answer.",
+  "touchDelayNone": "No delay"
 }

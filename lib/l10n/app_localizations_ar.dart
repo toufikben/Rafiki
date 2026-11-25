@@ -2137,4 +2137,89 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get voiceLangEn => 'الإنجليزية فقط';
+
+  @override
+  String get waitTitle => 'مؤقت الانتظار';
+
+  @override
+  String get waitHowLong => 'كم بقي على الانتظار؟';
+
+  @override
+  String waitMinutes(String minutes) {
+    return '$minutes دقيقة';
+  }
+
+  @override
+  String waitRemainingLabel(String time) {
+    return 'الوقت المتبقي: $time';
+  }
+
+  @override
+  String get waitProgressLabel => 'كم مضى من الانتظار';
+
+  @override
+  String get waitPause => 'إيقاف مؤقت';
+
+  @override
+  String get waitResume => 'متابعة';
+
+  @override
+  String get waitPlusOne => '+1 دقيقة';
+
+  @override
+  String get waitPlusFive => '+5 دقائق';
+
+  @override
+  String get waitStop => 'إلغاء';
+
+  @override
+  String get waitAgain => 'ابدأ من جديد';
+
+  @override
+  String waitMinutesLeft(int minutes) {
+    return 'بقي $minutes دقيقة.';
+  }
+
+  @override
+  String get waitFinished => 'انتهى الوقت. انتهى الانتظار.';
+
+  @override
+  String get waitNothing => 'لا شيء يحتاج فعله الآن.';
+
+  @override
+  String get sensorySettings => 'الراحة الحسية';
+
+  @override
+  String get sensorySettingsDesc =>
+      'تحكم في مقدار حركة الحيوان ووميضه واهتزازه.';
+
+  @override
+  String get reduceMotion => 'حركة أقل';
+
+  @override
+  String get reduceMotionDesc =>
+      'يبقى الحيوان ساكناً ولا يتحرك سوى وجهه. مفيد عندما يصعب تجاهل حركة الخلفية.';
+
+  @override
+  String get dimFlashing => 'بلا وميض';
+
+  @override
+  String get dimFlashingDesc =>
+      'يوقف الوميض الساطع وانفجارات الألوان. يظل الحيوان يمشي إن كانت الحركة مفعّلة.';
+
+  @override
+  String get hapticsLabel => 'الاهتزاز';
+
+  @override
+  String get hapticsDesc => 'دع الهاتف يهتز مع ردود فعل الحيوان.';
+
+  @override
+  String get touchDelay => 'تأخير استجابة اللمس';
+
+  @override
+  String get touchDelayDesc =>
+      'انتظر لحظة قبل أن يتفاعل الحيوان، حتى لا تكون اللمسة العابرة رداً.';
+
+  @override
+  String get touchDelayNone => 'بلا تأخير';
 }

@@ -55,11 +55,25 @@ class ModelRouter {
   /// Returns null rather than a "best effort" model on purpose: proposing a
   /// swap to a model that is not installed would make the caller reload for
   /// nothing.
+  ///
+  /// [installedModelIds] holds whatever the caller's source reports, and that
+  /// is **not** the catalog id. `LocalModelManager.listInstalled()` returns
+  /// registry basenames (`LFM2.5-1.2B-Instruct_int4.litertlm`) and
+  /// `activeModelId` returns the stem of one. Both are resolved through
+  /// [catalogModelFor] so the comparison happens in the catalog's own space;
+  /// matching raw strings here was false on every phone and the router
+  /// silently returned null.
   ModelRecommendation? modelFor(TaskKind kind) {
     if (!allowSwap) return null;
-    final available = recommendedModels
-        .where((m) => installedModelIds.contains(m.id))
-        .toList(growable: false);
+    final available = <ModelRecommendation>[];
+    final seen = <String>{};
+    for (final raw in installedModelIds) {
+      final model = catalogModelFor(raw);
+      // An unrecognised file is not a candidate: the catalog has no size or
+      // type for it, so it cannot be compared or loaded by id.
+      if (model == null || !seen.add(model.id)) continue;
+      available.add(model);
+    }
     if (available.isEmpty) return null;
 
     switch (kind) {
@@ -144,9 +158,13 @@ bool worthSwapping({
 }) {
   if (next == null) return false;
   if (current == null) return true;
-  if (current == next.id) return false;
-  final from = modelById(current);
+  // [current] is the active spec's name (a stem, e.g. `LFM2.5-1.2B-Instruct_int4`),
+  // never a catalog id. Comparing it to `next.id` was false for the same model,
+  // so the function answered "yes, swap" for the model already loaded — a full
+  // reload to reach the model it was already on.
+  final from = catalogModelFor(current);
   if (from == null) return true;
+  if (from.id == next.id) return false;
   // Same band means the two models are close enough in capability that the
   // reload buys nothing measurable. A band is a factor of two in size, which
   // is the point at which the catalog's tiers actually differ.

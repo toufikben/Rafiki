@@ -23,6 +23,7 @@ import 'breathing_screen.dart';
 import 'focus_screen.dart';
 import 'grounding_screen.dart';
 import 'support_screen.dart';
+import 'wait_screen.dart';
 
 /// "My day": the small real-life habits the user shares with the pet.
 class WellbeingScreen extends ConsumerStatefulWidget {
@@ -189,6 +190,16 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
               onTap: () {
                 Navigator.pop(ctx);
                 _open(const GroundingScreen());
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.hourglass_bottom_rounded,
+                  color: Color(0xFFFFC46B)),
+              title: Text(l10n.waitTitle),
+              subtitle: Text(l10n.waitNothing),
+              onTap: () {
+                Navigator.pop(ctx);
+                _open(const WaitScreen());
               },
             ),
             ListTile(

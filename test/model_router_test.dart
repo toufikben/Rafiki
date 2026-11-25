@@ -26,6 +26,18 @@ void main() {
       }
     });
 
+    test('accepts the file names the registry really returns', () {
+      // `listInstalled()` returns `ModelInfo.id`, which is the basename of the
+      // download URL — not the catalog id. Feeding catalog ids here is what
+      // let the router tests pass while the feature was dead on every phone.
+      final router = ModelRouter(installedModelIds: const {
+        'LFM2.5-230M_int4.litertlm',
+        'LFM2.5-1.2B-Instruct_int4.litertlm',
+      });
+      expect(router.modelFor(TaskKind.quick)!.id, 'lfm2.5-230m');
+      expect(router.modelFor(TaskKind.longForm)!.id, 'lfm2.5-1.2b');
+    });
+
     test('ignores a catalog entry that is not installed', () {
       // Only the tiny model is present; long-form must not reach for Gemma.
       final router = ModelRouter(installedModelIds: const {'lfm2.5-230m'});

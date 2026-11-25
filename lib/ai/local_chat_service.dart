@@ -415,7 +415,8 @@ class LocalChatService {
     // loaded, the request is declined rather than silently answered by a
     // model too small for it: the caller falls back to its template, which is
     // a better outcome than a rambling three-sentence story from a 230M.
-    if (preferModel != null && _engine.activeModelId != preferModel.id) {
+    if (preferModel != null &&
+        catalogModelFor(_engine.activeModelId ?? '')?.id != preferModel.id) {
       DiagLog.event(
         'one-shot: declined, ${preferModel.id} is not the active model',
       );

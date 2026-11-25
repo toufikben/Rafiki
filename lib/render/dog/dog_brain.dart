@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
+
 import '../../core/models/behavior_type.dart';
 import '../pet_2d/pet_emotion.dart';
 import '../pet_2d/springs.dart';
@@ -598,6 +600,19 @@ class DogBrain {
   double _gaitPhase = 0;
   final SpringDamper _gaitAmount =
       SpringDamper(target: 0, stiffness: 40, dampingRatio: 1);
+
+  /// The gait clock, for tests only.
+  ///
+  /// `stillBody` is a stored setting; without reading the phase there is no
+  /// way to tell a setting that moves the animal from one that only gets
+  /// written. Tests assert on this, nothing in the app reads it.
+  @visibleForTesting
+  double get debugGaitPhase => _gaitPhase;
+
+  /// The applied stride amplitude, for tests only. See [debugGaitPhase].
+  @visibleForTesting
+  double get debugGaitAmount => _gaitAmount.value;
+
   SpeciesGait _gait = SpeciesGait.walk;
   final List<bool> _footDown = [true, true, true, true];
 
@@ -766,6 +781,18 @@ class DogBrain {
   /// No fidgeting on its own (breathing together, calm corner).
   bool quiet = false;
 
+  /// Whether the body may move at all.
+  ///
+  /// The sensory setting, distinct from [quiet]: `quiet` stops the pet deciding
+  /// to wander, and this stops the *drawing* moving — gait, zoomies, the idle
+  /// sway, the tail. A person who cannot look past background motion needs the
+  /// second one, and a person who wants the pet still but responsive to a tap
+  /// needs [quiet] alone.
+  ///
+  /// Movement the person caused still happens: a tapped pet turns its head and
+  /// changes its face. Turning that off too would make the app feel broken
+  /// rather than calm.
+  bool stillBody = false;
   /// playful, shy, lazy, curious, cheeky, or empty for none.
   String personality = '';
 
@@ -1815,6 +1842,19 @@ class DogBrain {
   void _updateGait(double dt, double speed, double depthSpeed) {
     final ground = math.sqrt(speed * speed + depthSpeed * depthSpeed * 0.5);
     final standing = _posture == DogPosture.stand && !_pickedUp;
+
+    // The sensory setting: with the body stilled, the gait phase stops
+    // advancing even if the caller says the animal is moving. Freezing the
+    // phase rather than the position is deliberate — a pet whose feet stopped
+    // while its body slid forward reads as a bug, so the whole gait (phase,
+    // dust, skid) goes quiet together.
+    if (stillBody) {
+      _gaitAmount.target = 0;
+      _gaitAmount.step(dt);
+      _skid = 0;
+      _lastGroundSpeed = 0;
+      return;
+    }
 
     // A skid is a fast stop, not a fast turn: the animal was running and is
     // now not. Read from the *drop* in speed rather than from any one frame's

@@ -593,5 +593,51 @@
   "voiceLanguage": "لغة الأوامر الصوتية",
   "voiceLangAuto": "تلقائي: العربية والإنجليزية معاً",
   "voiceLangAr": "العربية فقط",
-  "voiceLangEn": "الإنجليزية فقط"
+  "voiceLangEn": "الإنجليزية فقط",
+  "waitTitle": "مؤقت الانتظار",
+  "waitHowLong": "كم بقي على الانتظار؟",
+  "waitMinutes": "{minutes} دقيقة",
+  "waitRemainingLabel": "الوقت المتبقي: {time}",
+  "waitProgressLabel": "كم مضى من الانتظار",
+  "waitPause": "إيقاف مؤقت",
+  "waitResume": "متابعة",
+  "waitPlusOne": "+1 دقيقة",
+  "waitPlusFive": "+5 دقائق",
+  "waitStop": "إلغاء",
+  "waitAgain": "ابدأ من جديد",
+  "waitMinutesLeft": "بقي {minutes} دقيقة.",
+  "waitFinished": "انتهى الوقت. انتهى الانتظار.",
+  "waitNothing": "لا شيء يحتاج فعله الآن.",
+  "@waitMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "@waitRemainingLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@waitMinutesLeft": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sensorySettings": "الراحة الحسية",
+  "sensorySettingsDesc": "تحكم في مقدار حركة الحيوان ووميضه واهتزازه.",
+  "reduceMotion": "حركة أقل",
+  "reduceMotionDesc": "يبقى الحيوان ساكناً ولا يتحرك سوى وجهه. مفيد عندما يصعب تجاهل حركة الخلفية.",
+  "dimFlashing": "بلا وميض",
+  "dimFlashingDesc": "يوقف الوميض الساطع وانفجارات الألوان. يظل الحيوان يمشي إن كانت الحركة مفعّلة.",
+  "hapticsLabel": "الاهتزاز",
+  "hapticsDesc": "دع الهاتف يهتز مع ردود فعل الحيوان.",
+  "touchDelay": "تأخير استجابة اللمس",
+  "touchDelayDesc": "انتظر لحظة قبل أن يتفاعل الحيوان، حتى لا تكون اللمسة العابرة رداً.",
+  "touchDelayNone": "بلا تأخير"
 }

@@ -3451,6 +3451,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'English only'**
   String get voiceLangEn;
+
+  /// No description provided for @waitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting timer'**
+  String get waitTitle;
+
+  /// No description provided for @waitHowLong.
+  ///
+  /// In en, this message translates to:
+  /// **'How long is the wait?'**
+  String get waitHowLong;
+
+  /// No description provided for @waitMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String waitMinutes(String minutes);
+
+  /// No description provided for @waitRemainingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Time remaining: {time}'**
+  String waitRemainingLabel(String time);
+
+  /// No description provided for @waitProgressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'How much of the wait has passed'**
+  String get waitProgressLabel;
+
+  /// No description provided for @waitPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get waitPause;
+
+  /// No description provided for @waitResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get waitResume;
+
+  /// No description provided for @waitPlusOne.
+  ///
+  /// In en, this message translates to:
+  /// **'+1 min'**
+  String get waitPlusOne;
+
+  /// No description provided for @waitPlusFive.
+  ///
+  /// In en, this message translates to:
+  /// **'+5 min'**
+  String get waitPlusFive;
+
+  /// No description provided for @waitStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get waitStop;
+
+  /// No description provided for @waitAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Start again'**
+  String get waitAgain;
+
+  /// No description provided for @waitMinutesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} minutes left.'**
+  String waitMinutesLeft(int minutes);
+
+  /// No description provided for @waitFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Time\'s up. The wait is over.'**
+  String get waitFinished;
+
+  /// No description provided for @waitNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing needs doing right now.'**
+  String get waitNothing;
+
+  /// No description provided for @sensorySettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensory comfort'**
+  String get sensorySettings;
+
+  /// No description provided for @sensorySettingsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Change how much the pet moves, flashes and vibrates.'**
+  String get sensorySettingsDesc;
+
+  /// No description provided for @reduceMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Less movement'**
+  String get reduceMotion;
+
+  /// No description provided for @reduceMotionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The pet holds still and only its face moves. Useful when moving background is hard to look past.'**
+  String get reduceMotionDesc;
+
+  /// No description provided for @dimFlashing.
+  ///
+  /// In en, this message translates to:
+  /// **'No flashing'**
+  String get dimFlashing;
+
+  /// No description provided for @dimFlashingDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops bright flashes and colour bursts. The pet still walks around if movement is left on.'**
+  String get dimFlashingDesc;
+
+  /// No description provided for @hapticsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibration'**
+  String get hapticsLabel;
+
+  /// No description provided for @hapticsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the phone vibrate for the pet\'s reactions.'**
+  String get hapticsDesc;
+
+  /// No description provided for @touchDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap response delay'**
+  String get touchDelay;
+
+  /// No description provided for @touchDelayDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait a moment before the pet reacts, so an accidental brush is not an answer.'**
+  String get touchDelayDesc;
+
+  /// No description provided for @touchDelayNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No delay'**
+  String get touchDelayNone;
 }
 
 class _AppLocalizationsDelegate

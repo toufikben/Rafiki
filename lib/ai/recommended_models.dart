@@ -155,6 +155,74 @@ ModelRecommendation? modelById(String id) {
   return null;
 }
 
+/// File suffixes the model manager recognises, copied from the plugin's
+/// `FileNameUtils.supportedExtensions`.
+///
+/// A fixed list rather than "everything after the last dot", because the model
+/// names themselves contain dots: `lfm2.5-1.2b` stripped at its last dot becomes
+/// `lfm2.5-1`, which matches no catalog entry. The plugin strips the same list,
+/// so the stem computed here is the string the active spec really carries.
+const _modelExtensions = <String>[
+  '.litertlm',
+  '.tflite',
+  '.task',
+  '.model',
+  '.bin',
+  '.json',
+];
+
+/// Strips a recognised model extension: `a_int4.litertlm` -> `a_int4`.
+///
+/// Leaves the name alone when it carries no known extension, which is the case
+/// for the stem the active spec already holds.
+String _stemOf(String name) {
+  final lower = name.toLowerCase();
+  for (final extension in _modelExtensions) {
+    if (lower.endsWith(extension)) {
+      return lower.substring(0, lower.length - extension.length);
+    }
+  }
+  return lower;
+}
+
+/// The catalog entry for **any** of the three strings this app holds for the
+/// same model.
+///
+/// Those three strings do not match each other, and the mismatch was silent:
+///
+/// | space | value | produced by |
+/// |---|---|---|
+/// | catalog id | `lfm2.5-1.2b` | this file |
+/// | registry name | `LFM2.5-1.2B-Instruct_int4.litertlm` | `listInstalledModels()` |
+/// | active name | `LFM2.5-1.2B-Instruct_int4` | `activeModelSpec.name` |
+///
+/// The plugin derives the last two from the file: `ModelInfo.id` is the
+/// basename of the download URL, and `InferenceModelSpec.name` is that
+/// basename with the extension stripped (`FileNameUtils.getBaseName`). Neither
+/// is the catalog id.
+///
+/// So `installedModelIds.contains(m.id)` in [ModelRouter.modelFor] was false on
+/// every phone, and the router returned null — meaning the diary and the
+/// bedtime story fell back to their hand-written banks even with a 1.2B model
+/// installed and working. The unit tests passed because they fed catalog ids
+/// directly, which is exactly the input production never provides.
+ModelRecommendation? catalogModelFor(String name) {
+  final trimmed = name.trim();
+  if (trimmed.isEmpty) return null;
+  final byId = modelById(trimmed);
+  if (byId != null) return byId;
+  final lower = trimmed.toLowerCase();
+  final lowerStem = _stemOf(lower);
+  for (final model in recommendedModels) {
+    if (model.installUrl == null) continue;
+    final file = model.fileName.toLowerCase();
+    if (file == lower) return model;
+    // The active spec has already lost its extension.
+    if (_stemOf(file) == lowerStem) return model;
+  }
+  return null;
+}
+
 /// Short storage guidance shown next to the model manager.
 String modelStorageGuidance() =>
     'Model files are large (often 100+ MB). Wi-Fi is recommended, and the '

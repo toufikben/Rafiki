@@ -59,4 +59,45 @@ class AppSettings {
   /// disk - a saved `ramadanMode` would come back as rain. `windowRain` sorts
   /// after `voiceLanguage`, so every existing offset is preserved.
   bool windowRain = false;
+
+  /// Pause before the pet reacts to a tap, in milliseconds.
+  ///
+  /// The first of the sensory controls, and the one that matters most for the
+  /// people this is for: an instant reaction to every accidental brush is
+  /// noise, and noise is the thing that makes an app unusable to someone who
+  /// is overwhelmed. `0` means "react immediately", which is what it was.
+  ///
+  /// **The `@Name` prefix is load-bearing.** Isar 3 has no migrations: a
+  /// property's offset is its position in the schema, and the schema is sorted
+  /// by *database name*. Adding `touchDelayMs` plainly slotted it between
+  /// `ramadanMode` and `soundEnabled` and pushed `soundEnabled` from offset 11
+  /// to 15, so every row already on disk would have been read back as a
+  /// different setting. Names starting with `z` sort after `windowRain`, the
+  /// current last property, so the four new fields are appended and every
+  /// existing offset is preserved. `test/app_settings_schema_test.dart` fails
+  /// if this ever drifts.
+  @Name('zTouchDelayMs')
+  int touchDelayMs = 0;
+
+  /// Whether flashes, quick colour changes and the celebration bursts run.
+  ///
+  /// Separate from [reduceMotion] on purpose. A person can want the pet to
+  /// walk around and still need no strobing: the two are different sensory
+  /// channels, and folding them into one switch forces a choice nobody should
+  /// have to make.
+  @Name('zDimFlashing')
+  bool dimFlashing = false;
+
+  /// Whether the phone may vibrate for the pet's reactions.
+  @Name('zHaptics')
+  bool haptics = true;
+
+  /// Whether the pet's drawn motion may run at all.
+  ///
+  /// Off means the pet holds its pose and only the face moves. The plan's
+  /// `reduceMotion` is not about aesthetics: several autistic users report
+  /// that continuous background motion makes it impossible to look at
+  /// anything else on the screen.
+  @Name('zReduceMotion')
+  bool reduceMotion = false;
 }

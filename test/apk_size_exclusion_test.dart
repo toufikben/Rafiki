@@ -27,13 +27,35 @@ void main() {
       File('lib/ai/flutter_gemma_chat_engine.dart').readAsStringSync();
 
   // The comment block above the excludes names the libraries it removes; the
-  // assertions below read the actual `excludes.addAll([...])` list, so a
-  // library mentioned only in prose cannot satisfy them.
+  // assertions below read the actual list, so a library mentioned only in
+  // prose cannot satisfy them.
+  //
+  // The closing bracket is found as the first `]` that starts a line, not as
+  // `])`: the list is written `excludes += [` ... `]` on the AGP 8.11 DSL
+  // because `excludes` is a plain MutableSet there, not a Property. Tying the
+  // search to one of those two spellings is how this test broke the first
+  // time the syntax changed.
   String exclusions() {
     final start = gradle.indexOf('jniLibs {');
     expect(start, isNot(-1), reason: 'jniLibs block is gone from build.gradle');
     final open = gradle.indexOf('[', start);
-    final close = gradle.indexOf('])', open);
+    expect(open, isNot(-1), reason: 'the excludes list never opens');
+    var close = -1;
+    for (var i = open + 1; i < gradle.length; i++) {
+      if (gradle[i] != ']') continue;
+      // The closing bracket may be indented, so look back to the line start
+      // and accept it only if everything between is whitespace. That still
+      // rejects a `]` inside a quoted library name.
+      var lineStart = i - 1;
+      while (lineStart > open && gradle[lineStart] != '\n') {
+        lineStart--;
+      }
+      final indent = gradle.substring(lineStart + 1, i);
+      if (indent.trim().isEmpty) {
+        close = i;
+        break;
+      }
+    }
     expect(close, isNot(-1), reason: 'the excludes list is not closed');
     return gradle.substring(open, close);
   }

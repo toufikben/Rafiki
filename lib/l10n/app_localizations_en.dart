@@ -2097,4 +2097,89 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceLangEn => 'English only';
+
+  @override
+  String get waitTitle => 'Waiting timer';
+
+  @override
+  String get waitHowLong => 'How long is the wait?';
+
+  @override
+  String waitMinutes(String minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String waitRemainingLabel(String time) {
+    return 'Time remaining: $time';
+  }
+
+  @override
+  String get waitProgressLabel => 'How much of the wait has passed';
+
+  @override
+  String get waitPause => 'Pause';
+
+  @override
+  String get waitResume => 'Resume';
+
+  @override
+  String get waitPlusOne => '+1 min';
+
+  @override
+  String get waitPlusFive => '+5 min';
+
+  @override
+  String get waitStop => 'Stop';
+
+  @override
+  String get waitAgain => 'Start again';
+
+  @override
+  String waitMinutesLeft(int minutes) {
+    return '$minutes minutes left.';
+  }
+
+  @override
+  String get waitFinished => 'Time\'s up. The wait is over.';
+
+  @override
+  String get waitNothing => 'Nothing needs doing right now.';
+
+  @override
+  String get sensorySettings => 'Sensory comfort';
+
+  @override
+  String get sensorySettingsDesc =>
+      'Change how much the pet moves, flashes and vibrates.';
+
+  @override
+  String get reduceMotion => 'Less movement';
+
+  @override
+  String get reduceMotionDesc =>
+      'The pet holds still and only its face moves. Useful when moving background is hard to look past.';
+
+  @override
+  String get dimFlashing => 'No flashing';
+
+  @override
+  String get dimFlashingDesc =>
+      'Stops bright flashes and colour bursts. The pet still walks around if movement is left on.';
+
+  @override
+  String get hapticsLabel => 'Vibration';
+
+  @override
+  String get hapticsDesc => 'Let the phone vibrate for the pet\'s reactions.';
+
+  @override
+  String get touchDelay => 'Tap response delay';
+
+  @override
+  String get touchDelayDesc =>
+      'Wait a moment before the pet reacts, so an accidental brush is not an answer.';
+
+  @override
+  String get touchDelayNone => 'No delay';
 }

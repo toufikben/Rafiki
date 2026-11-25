@@ -6,8 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ai/chat_language.dart';
-import '../../ai/local_model_manager.dart';
 import '../../ai/model_router.dart';
+import '../../ai/model_swap.dart';
 import '../../core/models/behavior_type.dart';
 import '../../diary/diary_store.dart';
 import '../../l10n/app_localizations.dart';
@@ -107,18 +107,21 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
               'short, funny and warm diary page in first person (3 to 5 '
               'sentences) about your day with ${facts.userName ?? 'your person'}, '
               'using only these facts: ${facts.forModel(english: true)}. Start with "Dear diary".';
+      // A diary page is where prose quality shows, so the task is routed to
+      // the model that deserves it. The decision and the swap are one call:
+      // comparing the catalog against the registry by hand is what silently
+      // returned "no better model" on every phone and fell back to the
+      // template below even with a 1.2B installed.
+      final swap = await ModelSwapService().prepareFor(TaskKind.longForm);
       text = await ai.localChat.oneShot(
         instruction: instruction,
         language: arabic ? ChatLanguage.arabic : ChatLanguage.english,
         maxOutputTokens: 220,
         maxChars: 600,
-        // A diary page is where prose quality shows. Ask the router which
-        // model deserves it; if that model is not the loaded one, oneShot
-        // declines and the template below runs, which reads better than
-        // three rambling sentences from a 230M.
-        preferModel: ModelRouter(
-          installedModelIds: (await LocalModelManager().listInstalled()).toSet(),
-        ).modelFor(TaskKind.longForm),
+        // Handing the model in makes oneShot refuse when the swap did not
+        // happen: a 230M asked to write a diary page rambles, and the template
+        // reads better than that.
+        preferModel: swap.didSwap ? swap.to : null,
       );
     }
     text ??= facts.template(english: !arabic);

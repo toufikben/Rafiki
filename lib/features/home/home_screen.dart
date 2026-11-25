@@ -272,6 +272,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         VoiceService.instance.voiceLanguage =
             s.voiceLanguage.isEmpty ? 'auto' : s.voiceLanguage;
       });
+      // The sensory settings are not `setState` state: nothing in the build
+      // reads them, the brain does. Applied after the frame so the first paint
+      // is not held up by a database read that is already async.
+      _brain.stillBody = s.reduceMotion;
       if (_listenForName) _startNameLoop();
     }).catchError((_) {});
     unawaited(_dream());

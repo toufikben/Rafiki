@@ -51,6 +51,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   bool _floatingEnabled = false;
   bool _ramadan = false;
   bool _rain = false;
+  bool _reduceMotion = false;
+  bool _dimFlashing = false;
+  bool _haptics = true;
+  int _touchDelayMs = 0;
 
   @override
   void initState() {
@@ -86,6 +90,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             settings.voiceLanguage.isEmpty ? 'auto' : settings.voiceLanguage;
         _ramadan = settings.ramadanMode;
         _rain = settings.windowRain;
+        _reduceMotion = settings.reduceMotion;
+        _dimFlashing = settings.dimFlashing;
+        _haptics = settings.haptics;
+        _touchDelayMs = settings.touchDelayMs;
       });
     } catch (error) {
       debugPrint('Settings load failed: $error');
@@ -321,6 +329,49 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     }
   }
 
+  /// Lets the person choose how long the pet waits before reacting to a tap.
+  ///
+  /// A four-option list rather than a free slider: the question "how many
+  /// milliseconds feels right" is not one anybody can answer, and the useful
+  /// range is short. Zero is kept as an explicit option because immediate is
+  /// what the app did before this existed, and changing that silently for
+  /// everyone would be worse than the problem.
+  Future<void> _pickTouchDelay() async {
+    final l10n = AppLocalizations.of(context)!;
+    const options = <int>[0, 400, 800, 1500];
+    final chosen = await showDialog<int>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(l10n.touchDelay),
+        children: [
+          for (final ms in options)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, ms),
+              child: Row(
+                children: [
+                  Icon(
+                    ms == _touchDelayMs
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    ms == 0
+                        ? l10n.touchDelayNone
+                        : '${(ms / 1000).toStringAsFixed(1)}s',
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    setState(() => _touchDelayMs = chosen);
+    await _update((s) => s.touchDelayMs = chosen);
+  }
+
   Future<void> _privacyChoices() async {
     // Forget the stored consent so the form appears on next launch.
     try {
@@ -485,6 +536,65 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
               setState(() => _rain = v);
               unawaited(_update((s) => s.windowRain = v));
             },
+          ),
+          const Divider(),
+          // The sensory block, in one place and phrased as comfort rather than
+          // as an accessibility accommodation: a person who needs less motion
+          // should not have to identify themselves as needing help to get it.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Text(
+              l10n.sensorySettings,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              l10n.sensorySettingsDesc,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.animation_outlined),
+            title: Text(l10n.reduceMotion),
+            subtitle: Text(l10n.reduceMotionDesc),
+            value: _reduceMotion,
+            onChanged: (v) {
+              setState(() => _reduceMotion = v);
+              unawaited(_update((s) => s.reduceMotion = v));
+            },
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.flash_off_outlined),
+            title: Text(l10n.dimFlashing),
+            subtitle: Text(l10n.dimFlashingDesc),
+            value: _dimFlashing,
+            onChanged: (v) {
+              setState(() => _dimFlashing = v);
+              unawaited(_update((s) => s.dimFlashing = v));
+            },
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.vibration_outlined),
+            title: Text(l10n.hapticsLabel),
+            subtitle: Text(l10n.hapticsDesc),
+            value: _haptics,
+            onChanged: (v) {
+              setState(() => _haptics = v);
+              unawaited(_update((s) => s.haptics = v));
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.touch_app_outlined),
+            title: Text(l10n.touchDelay),
+            subtitle: Text(l10n.touchDelayDesc),
+            trailing: Text(
+              _touchDelayMs == 0
+                  ? l10n.touchDelayNone
+                  : '${(_touchDelayMs / 1000).toStringAsFixed(1)}s',
+            ),
+            onTap: _pickTouchDelay,
           ),
           _GpuChatTile(
             onChanged: (value) async {
