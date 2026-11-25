@@ -2390,4 +2390,173 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aacQuiet => 'quiet';
+
+  @override
+  String get feelingsTitle => 'Name how I feel';
+
+  @override
+  String get feelingsPrompt => 'Which of these is closest?';
+
+  @override
+  String get feelingsAgain => 'Name it again';
+
+  @override
+  String get feelingsRecorded => 'Recorded. Nothing else is required of you.';
+
+  @override
+  String get feelingsMightHelp => 'Sometimes one of these helps';
+
+  @override
+  String get feelingHeavy => 'Heavy';
+
+  @override
+  String get feelingTense => 'Wound up';
+
+  @override
+  String get feelingTired => 'Worn out';
+
+  @override
+  String get feelingBody => 'In my body';
+
+  @override
+  String get feelingOkay => 'All right';
+
+  @override
+  String get feelingSad => 'sad';
+
+  @override
+  String get feelingLonely => 'lonely';
+
+  @override
+  String get feelingEmpty => 'empty';
+
+  @override
+  String get feelingHurt => 'hurt';
+
+  @override
+  String get feelingAnxious => 'anxious';
+
+  @override
+  String get feelingAngry => 'angry';
+
+  @override
+  String get feelingOverwhelmed => 'overwhelmed';
+
+  @override
+  String get feelingScared => 'scared';
+
+  @override
+  String get feelingExhausted => 'exhausted';
+
+  @override
+  String get feelingSleepy => 'sleepy';
+
+  @override
+  String get feelingNumb => 'numb';
+
+  @override
+  String get feelingRestless => 'restless';
+
+  @override
+  String get feelingHungry => 'hungry';
+
+  @override
+  String get feelingThirsty => 'thirsty';
+
+  @override
+  String get feelingHot => 'too hot';
+
+  @override
+  String get feelingCold => 'too cold';
+
+  @override
+  String get feelingCalm => 'calm';
+
+  @override
+  String get feelingOkayWord => 'okay';
+
+  @override
+  String get feelingGrateful => 'grateful';
+
+  @override
+  String get feelingHopeful => 'hopeful';
+
+  @override
+  String get needWater => 'water';
+
+  @override
+  String get needRest => 'rest';
+
+  @override
+  String get needQuiet => 'quiet';
+
+  @override
+  String get needCompany => 'company';
+
+  @override
+  String get needAir => 'fresh air';
+
+  @override
+  String get needFood => 'food';
+
+  @override
+  String get needTalk => 'talk about it';
+
+  @override
+  String get needMove => 'move';
+
+  @override
+  String get routineTitle => 'My day';
+
+  @override
+  String get routineWake => 'wake up';
+
+  @override
+  String get routineWash => 'wash';
+
+  @override
+  String get routineBreakfast => 'breakfast';
+
+  @override
+  String get routineTeeth => 'brush teeth';
+
+  @override
+  String get routineOutside => 'go outside';
+
+  @override
+  String get routineDinner => 'dinner';
+
+  @override
+  String get routineBed => 'bedtime';
+
+  @override
+  String get routineGap => 'A quiet moment';
+
+  @override
+  String get routineDone => 'The day is done';
+
+  @override
+  String get routineDoneBody => 'Nothing else is expected of you today.';
+
+  @override
+  String get routineOptional => 'you may skip this one';
+
+  @override
+  String routineThen(String step) {
+    return 'Then: $step';
+  }
+
+  @override
+  String routineInMinutes(int minutes, String step) {
+    return 'In $minutes min: $step';
+  }
+
+  @override
+  String routineMinutesLeft(int minutes) {
+    return '$minutes min left';
+  }
+
+  @override
+  String get routineNoScore =>
+      'No score, no streak. This is only a map of the day.';
 }

@@ -1614,5 +1614,83 @@
   "aacAngry": "angry",
   "aacHurt": "hurt",
   "aacLoud": "loud",
-  "aacQuiet": "quiet"
+  "aacQuiet": "quiet",
+  "feelingsTitle": "Name how I feel",
+  "feelingsPrompt": "Which of these is closest?",
+  "feelingsAgain": "Name it again",
+  "feelingsRecorded": "Recorded. Nothing else is required of you.",
+  "feelingsMightHelp": "Sometimes one of these helps",
+  "feelingHeavy": "Heavy",
+  "feelingTense": "Wound up",
+  "feelingTired": "Worn out",
+  "feelingBody": "In my body",
+  "feelingOkay": "All right",
+  "feelingSad": "sad",
+  "feelingLonely": "lonely",
+  "feelingEmpty": "empty",
+  "feelingHurt": "hurt",
+  "feelingAnxious": "anxious",
+  "feelingAngry": "angry",
+  "feelingOverwhelmed": "overwhelmed",
+  "feelingScared": "scared",
+  "feelingExhausted": "exhausted",
+  "feelingSleepy": "sleepy",
+  "feelingNumb": "numb",
+  "feelingRestless": "restless",
+  "feelingHungry": "hungry",
+  "feelingThirsty": "thirsty",
+  "feelingHot": "too hot",
+  "feelingCold": "too cold",
+  "feelingCalm": "calm",
+  "feelingOkayWord": "okay",
+  "feelingGrateful": "grateful",
+  "feelingHopeful": "hopeful",
+  "needWater": "water",
+  "needRest": "rest",
+  "needQuiet": "quiet",
+  "needCompany": "company",
+  "needAir": "fresh air",
+  "needFood": "food",
+  "needTalk": "talk about it",
+  "needMove": "move",
+  "routineTitle": "My day",
+  "routineWake": "wake up",
+  "routineWash": "wash",
+  "routineBreakfast": "breakfast",
+  "routineTeeth": "brush teeth",
+  "routineOutside": "go outside",
+  "routineDinner": "dinner",
+  "routineBed": "bedtime",
+  "routineGap": "A quiet moment",
+  "routineDone": "The day is done",
+  "routineDoneBody": "Nothing else is expected of you today.",
+  "routineOptional": "you may skip this one",
+  "routineThen": "Then: {step}",
+  "@routineThen": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "routineInMinutes": "In {minutes} min: {step}",
+  "@routineInMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "routineMinutesLeft": "{minutes} min left",
+  "@routineMinutesLeft": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "routineNoScore": "No score, no streak. This is only a map of the day."
 }

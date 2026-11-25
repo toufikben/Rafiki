@@ -3991,6 +3991,330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'quiet'**
   String get aacQuiet;
+
+  /// No description provided for @feelingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Name how I feel'**
+  String get feelingsTitle;
+
+  /// No description provided for @feelingsPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Which of these is closest?'**
+  String get feelingsPrompt;
+
+  /// No description provided for @feelingsAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Name it again'**
+  String get feelingsAgain;
+
+  /// No description provided for @feelingsRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded. Nothing else is required of you.'**
+  String get feelingsRecorded;
+
+  /// No description provided for @feelingsMightHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sometimes one of these helps'**
+  String get feelingsMightHelp;
+
+  /// No description provided for @feelingHeavy.
+  ///
+  /// In en, this message translates to:
+  /// **'Heavy'**
+  String get feelingHeavy;
+
+  /// No description provided for @feelingTense.
+  ///
+  /// In en, this message translates to:
+  /// **'Wound up'**
+  String get feelingTense;
+
+  /// No description provided for @feelingTired.
+  ///
+  /// In en, this message translates to:
+  /// **'Worn out'**
+  String get feelingTired;
+
+  /// No description provided for @feelingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'In my body'**
+  String get feelingBody;
+
+  /// No description provided for @feelingOkay.
+  ///
+  /// In en, this message translates to:
+  /// **'All right'**
+  String get feelingOkay;
+
+  /// No description provided for @feelingSad.
+  ///
+  /// In en, this message translates to:
+  /// **'sad'**
+  String get feelingSad;
+
+  /// No description provided for @feelingLonely.
+  ///
+  /// In en, this message translates to:
+  /// **'lonely'**
+  String get feelingLonely;
+
+  /// No description provided for @feelingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'empty'**
+  String get feelingEmpty;
+
+  /// No description provided for @feelingHurt.
+  ///
+  /// In en, this message translates to:
+  /// **'hurt'**
+  String get feelingHurt;
+
+  /// No description provided for @feelingAnxious.
+  ///
+  /// In en, this message translates to:
+  /// **'anxious'**
+  String get feelingAnxious;
+
+  /// No description provided for @feelingAngry.
+  ///
+  /// In en, this message translates to:
+  /// **'angry'**
+  String get feelingAngry;
+
+  /// No description provided for @feelingOverwhelmed.
+  ///
+  /// In en, this message translates to:
+  /// **'overwhelmed'**
+  String get feelingOverwhelmed;
+
+  /// No description provided for @feelingScared.
+  ///
+  /// In en, this message translates to:
+  /// **'scared'**
+  String get feelingScared;
+
+  /// No description provided for @feelingExhausted.
+  ///
+  /// In en, this message translates to:
+  /// **'exhausted'**
+  String get feelingExhausted;
+
+  /// No description provided for @feelingSleepy.
+  ///
+  /// In en, this message translates to:
+  /// **'sleepy'**
+  String get feelingSleepy;
+
+  /// No description provided for @feelingNumb.
+  ///
+  /// In en, this message translates to:
+  /// **'numb'**
+  String get feelingNumb;
+
+  /// No description provided for @feelingRestless.
+  ///
+  /// In en, this message translates to:
+  /// **'restless'**
+  String get feelingRestless;
+
+  /// No description provided for @feelingHungry.
+  ///
+  /// In en, this message translates to:
+  /// **'hungry'**
+  String get feelingHungry;
+
+  /// No description provided for @feelingThirsty.
+  ///
+  /// In en, this message translates to:
+  /// **'thirsty'**
+  String get feelingThirsty;
+
+  /// No description provided for @feelingHot.
+  ///
+  /// In en, this message translates to:
+  /// **'too hot'**
+  String get feelingHot;
+
+  /// No description provided for @feelingCold.
+  ///
+  /// In en, this message translates to:
+  /// **'too cold'**
+  String get feelingCold;
+
+  /// No description provided for @feelingCalm.
+  ///
+  /// In en, this message translates to:
+  /// **'calm'**
+  String get feelingCalm;
+
+  /// No description provided for @feelingOkayWord.
+  ///
+  /// In en, this message translates to:
+  /// **'okay'**
+  String get feelingOkayWord;
+
+  /// No description provided for @feelingGrateful.
+  ///
+  /// In en, this message translates to:
+  /// **'grateful'**
+  String get feelingGrateful;
+
+  /// No description provided for @feelingHopeful.
+  ///
+  /// In en, this message translates to:
+  /// **'hopeful'**
+  String get feelingHopeful;
+
+  /// No description provided for @needWater.
+  ///
+  /// In en, this message translates to:
+  /// **'water'**
+  String get needWater;
+
+  /// No description provided for @needRest.
+  ///
+  /// In en, this message translates to:
+  /// **'rest'**
+  String get needRest;
+
+  /// No description provided for @needQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'quiet'**
+  String get needQuiet;
+
+  /// No description provided for @needCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'company'**
+  String get needCompany;
+
+  /// No description provided for @needAir.
+  ///
+  /// In en, this message translates to:
+  /// **'fresh air'**
+  String get needAir;
+
+  /// No description provided for @needFood.
+  ///
+  /// In en, this message translates to:
+  /// **'food'**
+  String get needFood;
+
+  /// No description provided for @needTalk.
+  ///
+  /// In en, this message translates to:
+  /// **'talk about it'**
+  String get needTalk;
+
+  /// No description provided for @needMove.
+  ///
+  /// In en, this message translates to:
+  /// **'move'**
+  String get needMove;
+
+  /// No description provided for @routineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My day'**
+  String get routineTitle;
+
+  /// No description provided for @routineWake.
+  ///
+  /// In en, this message translates to:
+  /// **'wake up'**
+  String get routineWake;
+
+  /// No description provided for @routineWash.
+  ///
+  /// In en, this message translates to:
+  /// **'wash'**
+  String get routineWash;
+
+  /// No description provided for @routineBreakfast.
+  ///
+  /// In en, this message translates to:
+  /// **'breakfast'**
+  String get routineBreakfast;
+
+  /// No description provided for @routineTeeth.
+  ///
+  /// In en, this message translates to:
+  /// **'brush teeth'**
+  String get routineTeeth;
+
+  /// No description provided for @routineOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'go outside'**
+  String get routineOutside;
+
+  /// No description provided for @routineDinner.
+  ///
+  /// In en, this message translates to:
+  /// **'dinner'**
+  String get routineDinner;
+
+  /// No description provided for @routineBed.
+  ///
+  /// In en, this message translates to:
+  /// **'bedtime'**
+  String get routineBed;
+
+  /// No description provided for @routineGap.
+  ///
+  /// In en, this message translates to:
+  /// **'A quiet moment'**
+  String get routineGap;
+
+  /// No description provided for @routineDone.
+  ///
+  /// In en, this message translates to:
+  /// **'The day is done'**
+  String get routineDone;
+
+  /// No description provided for @routineDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing else is expected of you today.'**
+  String get routineDoneBody;
+
+  /// No description provided for @routineOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'you may skip this one'**
+  String get routineOptional;
+
+  /// No description provided for @routineThen.
+  ///
+  /// In en, this message translates to:
+  /// **'Then: {step}'**
+  String routineThen(String step);
+
+  /// No description provided for @routineInMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'In {minutes} min: {step}'**
+  String routineInMinutes(int minutes, String step);
+
+  /// No description provided for @routineMinutesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min left'**
+  String routineMinutesLeft(int minutes);
+
+  /// No description provided for @routineNoScore.
+  ///
+  /// In en, this message translates to:
+  /// **'No score, no streak. This is only a map of the day.'**
+  String get routineNoScore;
 }
 
 class _AppLocalizationsDelegate

@@ -44,6 +44,8 @@ import '../../services/remark_ticker.dart';
 import '../chat/chat_screen.dart';
 import '../aac/aac_screen.dart';
 import '../documents/documents_screen.dart';
+import '../feelings/feelings_screen.dart';
+import '../kids/routine_screen.dart';
 import '../settings/settings_screen.dart';
 import '../wellbeing/wellbeing_screen.dart';
 import 'care_reminders.dart';
@@ -1787,6 +1789,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             tooltip: l10n.aacTitle,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const AacScreen()),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.self_improvement_rounded),
+            tooltip: l10n.feelingsTitle,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const FeelingsScreen()),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.view_day_rounded),
+            tooltip: l10n.routineTitle,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const RoutineScreen()),
             ),
           ),
           IconButton(

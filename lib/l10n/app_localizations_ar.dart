@@ -2431,4 +2431,172 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get aacQuiet => 'هادئ';
+
+  @override
+  String get feelingsTitle => 'سمّ ما أشعر به';
+
+  @override
+  String get feelingsPrompt => 'أيٌّ من هذه أقرب؟';
+
+  @override
+  String get feelingsAgain => 'سمّه من جديد';
+
+  @override
+  String get feelingsRecorded => 'سُجّل. لا يُطلب منك شيء آخر.';
+
+  @override
+  String get feelingsMightHelp => 'أحياناً يفيد أحد هذه';
+
+  @override
+  String get feelingHeavy => 'ثقل';
+
+  @override
+  String get feelingTense => 'مشدود';
+
+  @override
+  String get feelingTired => 'منهك القوى';
+
+  @override
+  String get feelingBody => 'في جسدي';
+
+  @override
+  String get feelingOkay => 'على ما يرام';
+
+  @override
+  String get feelingSad => 'حزين';
+
+  @override
+  String get feelingLonely => 'وحيد';
+
+  @override
+  String get feelingEmpty => 'فارغ';
+
+  @override
+  String get feelingHurt => 'مجرود';
+
+  @override
+  String get feelingAnxious => 'قلق';
+
+  @override
+  String get feelingAngry => 'غاضب';
+
+  @override
+  String get feelingOverwhelmed => 'غارق حتى أذني';
+
+  @override
+  String get feelingScared => 'خائف';
+
+  @override
+  String get feelingExhausted => 'منهار من التعب';
+
+  @override
+  String get feelingSleepy => 'نعسان';
+
+  @override
+  String get feelingNumb => 'مخدّر الإحساس';
+
+  @override
+  String get feelingRestless => 'لا أهدأ';
+
+  @override
+  String get feelingHungry => 'جائع';
+
+  @override
+  String get feelingThirsty => 'عطشان';
+
+  @override
+  String get feelingHot => 'حارّ جداً';
+
+  @override
+  String get feelingCold => 'بارد جداً';
+
+  @override
+  String get feelingCalm => 'هادئ';
+
+  @override
+  String get feelingOkayWord => 'بخير';
+
+  @override
+  String get feelingGrateful => 'ممتنّ';
+
+  @override
+  String get feelingHopeful => 'متفائل';
+
+  @override
+  String get needWater => 'ماء';
+
+  @override
+  String get needRest => 'راحة';
+
+  @override
+  String get needQuiet => 'هدوء';
+
+  @override
+  String get needCompany => 'رفقة';
+
+  @override
+  String get needAir => 'هواء نقي';
+
+  @override
+  String get needFood => 'طعام';
+
+  @override
+  String get needTalk => 'لنتكلّم';
+
+  @override
+  String get needMove => 'حركة';
+
+  @override
+  String get routineTitle => 'يومي';
+
+  @override
+  String get routineWake => 'أستيقظ';
+
+  @override
+  String get routineWash => 'أغتسل';
+
+  @override
+  String get routineBreakfast => 'الفطور';
+
+  @override
+  String get routineTeeth => 'أنظّف أسناني';
+
+  @override
+  String get routineOutside => 'أخرج';
+
+  @override
+  String get routineDinner => 'العشاء';
+
+  @override
+  String get routineBed => 'النوم';
+
+  @override
+  String get routineGap => 'لحظة هادئة';
+
+  @override
+  String get routineDone => 'انتهى اليوم';
+
+  @override
+  String get routineDoneBody => 'لا يُطلب منك شيء آخر اليوم.';
+
+  @override
+  String get routineOptional => 'يمكنك تجاوز هذه';
+
+  @override
+  String routineThen(String step) {
+    return 'بعدها: $step';
+  }
+
+  @override
+  String routineInMinutes(int minutes, String step) {
+    return 'بعد $minutes دقيقة: $step';
+  }
+
+  @override
+  String routineMinutesLeft(int minutes) {
+    return 'بقي $minutes دقيقة';
+  }
+
+  @override
+  String get routineNoScore => 'لا نقاط ولا سلسلة. هذه خريطة اليوم فقط.';
 }
