@@ -2222,4 +2222,102 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get touchDelayNone => 'بلا تأخير';
+
+  @override
+  String get documents => 'المستندات';
+
+  @override
+  String get documentsDesc => 'اقرأ ملفاً واسأل عمّا يقول.';
+
+  @override
+  String get documentsEmpty => 'لا مستندات بعد.';
+
+  @override
+  String get documentsEmptyHint =>
+      'استورد ملف PDF أو ملفاً نصياً. يمكن قراءة صفحة مصوّرة أيضاً، لكن النتيجة تخمين ويُوسم بأنها كذلك.';
+
+  @override
+  String get documentImport => 'استيراد ملف';
+
+  @override
+  String get documentReading => 'يقرأ…';
+
+  @override
+  String get documentReadingScan =>
+      'هذه الصفحة صورة. قراءة حروفها تستغرق لحظة، وقد لا تكون دقيقة تماماً.';
+
+  @override
+  String get documentScanConfirm => 'اقرأها نصاً على أي حال';
+
+  @override
+  String get documentScanCancel => 'ليس الآن';
+
+  @override
+  String get documentPassword =>
+      'هذا الملف مقفل. أزل كلمة مروره على حاسوب ثم استورده من جديد.';
+
+  @override
+  String get documentDamaged => 'تعذّر فتح هذا الملف. قد يكون تالفاً.';
+
+  @override
+  String get documentTooLarge => 'هذا الملف أكبر من أن يُفتح على هاتف.';
+
+  @override
+  String get documentUnsupported => 'يمكن استيراد ملفات PDF والنصوص فقط.';
+
+  @override
+  String get documentEmpty => 'لا شيء في هذا الملف.';
+
+  @override
+  String get documentMissing => 'هذا الملف لم يعد موجوداً.';
+
+  @override
+  String get documentUnreadable => 'تعذّرت قراءة هذا الملف.';
+
+  @override
+  String get documentNoLanguage => 'تلك اللغة غير مثبّتة.';
+
+  @override
+  String get documentNoText => 'لم يُعثر على نص في تلك الصورة.';
+
+  @override
+  String get documentGuess => 'مقروء من صورة';
+
+  @override
+  String get documentExact => 'من الملف نفسه';
+
+  @override
+  String documentPages(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count صفحة',
+      few: '$count صفحات',
+      two: 'صفحتان',
+      one: 'صفحة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get documentDelete => 'حذف';
+
+  @override
+  String get documentDeleteConfirm =>
+      'أحذف هذا المستند؟ الملف الأصلي يبقى مكانه.';
+
+  @override
+  String get documentRename => 'إعادة تسمية';
+
+  @override
+  String get documentSearch => 'ابحث في الداخل';
+
+  @override
+  String get documentNoMatch => 'لا شيء في هذا المستند يطابق ذلك.';
+
+  @override
+  String get documentSource => 'المصدر';
+
+  @override
+  String get documentConfidence => 'مقدار التأكد';
 }

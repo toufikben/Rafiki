@@ -42,6 +42,7 @@ import '../../wellbeing/steps_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/remark_ticker.dart';
 import '../chat/chat_screen.dart';
+import '../documents/documents_screen.dart';
 import '../settings/settings_screen.dart';
 import '../wellbeing/wellbeing_screen.dart';
 import 'care_reminders.dart';
@@ -1771,6 +1772,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             tooltip: l10n.dailyTitle,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const WellbeingScreen()),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.article_outlined),
+            tooltip: l10n.documents,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const DocumentsScreen()),
             ),
           ),
           IconButton(

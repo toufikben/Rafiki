@@ -35,6 +35,8 @@ dependencies:
   home_widget: ^0.10.0
   pedometer: ^4.2.0
   qr: ^3.0.2
+  syncfusion_flutter_pdf: ^33.2.13
+  tesseract_ocr: ^0.6.0
 
 dev_dependencies:
   flutter_test:
@@ -63,3 +65,6 @@ flutter:
     - assets/sounds/
     - assets/sounds/dog/
     - assets/models/
+    - assets/tessdata_config.json
+    - assets/tessdata/ara.traineddata
+    - assets/tessdata/eng.traineddata

@@ -1,6 +1,7 @@
 import 'package:isar/isar.dart';
 import 'package:path_provider/path_provider.dart';
 import '../core/models/app_settings.dart';
+import '../core/models/document.dart';
 import '../core/models/pet_state.dart';
 
 class Database {
@@ -30,7 +31,11 @@ class Database {
     final path = directory ?? (await getApplicationDocumentsDirectory()).path;
     _isar = Isar.getInstance(name) ??
         await Isar.open(
-          [PetStateSchema, AppSettingsSchema],
+          // A new collection is safe to add: Isar creates its table beside the
+          // existing ones without touching them. Changing a property inside an
+          // existing collection is not, which is why `AppSettings` documents the
+          // offset rule and `Document` keeps its own history flat.
+          [PetStateSchema, AppSettingsSchema, DocumentSchema],
           directory: path,
           name: name,
         );

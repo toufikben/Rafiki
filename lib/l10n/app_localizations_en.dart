@@ -2182,4 +2182,101 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get touchDelayNone => 'No delay';
+
+  @override
+  String get documents => 'Documents';
+
+  @override
+  String get documentsDesc => 'Read a file, and ask about what it says.';
+
+  @override
+  String get documentsEmpty => 'No documents yet.';
+
+  @override
+  String get documentsEmptyHint =>
+      'Import a PDF or a text file. A scanned page can be read too, but that result is a guess and is marked as one.';
+
+  @override
+  String get documentImport => 'Import a file';
+
+  @override
+  String get documentReading => 'Reading…';
+
+  @override
+  String get documentReadingScan =>
+      'This page is a picture. Reading the letters takes a moment, and the result may be imperfect.';
+
+  @override
+  String get documentScanConfirm => 'Read it as text anyway';
+
+  @override
+  String get documentScanCancel => 'Not now';
+
+  @override
+  String get documentPassword =>
+      'This file is locked. Remove its password on a computer, then import it again.';
+
+  @override
+  String get documentDamaged =>
+      'This file could not be opened. It may be damaged.';
+
+  @override
+  String get documentTooLarge => 'This file is too large to open on a phone.';
+
+  @override
+  String get documentUnsupported => 'Only PDF and text files can be imported.';
+
+  @override
+  String get documentEmpty => 'This file has nothing in it.';
+
+  @override
+  String get documentMissing => 'That file is no longer there.';
+
+  @override
+  String get documentUnreadable => 'That file could not be read.';
+
+  @override
+  String get documentNoLanguage => 'That language is not installed.';
+
+  @override
+  String get documentNoText => 'No text was found in that picture.';
+
+  @override
+  String get documentGuess => 'Read from a picture';
+
+  @override
+  String get documentExact => 'From the file itself';
+
+  @override
+  String documentPages(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get documentDelete => 'Delete';
+
+  @override
+  String get documentDeleteConfirm =>
+      'Delete this document? The original file stays where it is.';
+
+  @override
+  String get documentRename => 'Rename';
+
+  @override
+  String get documentSearch => 'Search inside';
+
+  @override
+  String get documentNoMatch => 'Nothing in this document matches that.';
+
+  @override
+  String get documentSource => 'Source';
+
+  @override
+  String get documentConfidence => 'How sure';
 }

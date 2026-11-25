@@ -8,8 +8,11 @@
 #
 # Rather than downgrade the language used to describe a species, or pay for a
 # newer analyzer that isar_generator refuses, the builder is told exactly which
-# two files it exists to process. Nothing in the render layer carries an Isar
+# files it exists to process. Nothing in the render layer carries an Isar
 # annotation, so there is nothing there for it to find anyway.
+#
+# A new collection has to be listed here or its `.g.dart` is never generated,
+# and the only symptom is an unresolved schema name at compile time.
 targets:
   $default:
     builders:
@@ -18,3 +21,4 @@ targets:
           include:
             - lib/core/models/pet_state.dart
             - lib/core/models/app_settings.dart
+            - lib/core/models/document.dart

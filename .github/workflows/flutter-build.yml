@@ -205,6 +205,18 @@ jobs:
       RAFIQ_ADMOB_APP_ID: ${{ secrets.RAFIQ_ADMOB_APP_ID }}
       RAFIQ_PREMIUM_PRODUCT_ID: ${{ secrets.RAFIQ_PREMIUM_PRODUCT_ID }}
       RAFIQ_MONTHLY_PRODUCT_ID: ${{ secrets.RAFIQ_MONTHLY_PRODUCT_ID }}
+      # `android/gradle.properties` is tuned for the development machine, which
+      # has 1.8 GB of physical memory: 1280 MB heap, one worker, no daemon. That
+      # is the right trade there and the wrong one here — the runner has 16 GB,
+      # and with a 1280 MB heap the release build died after 33 minutes with
+      # "Could not receive a message from the daemon", which is the daemon
+      # being killed rather than reporting a real error.
+      #
+      # GRADLE_OPTS is read by the launcher and wins over the properties file,
+      # so the local machine keeps its low ceiling and the runner gets a
+      # realistic one. Both values must stay in one place, which is why this is
+      # a comment here and not a second gradle.properties.
+      GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dorg.gradle.workers.max=4 -Dorg.gradle.parallel=false -Dorg.gradle.daemon=false"
     steps:
       - name: Checkout
         uses: actions/checkout@v4

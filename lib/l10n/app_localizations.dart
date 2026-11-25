@@ -3601,6 +3601,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No delay'**
   String get touchDelayNone;
+
+  /// No description provided for @documents.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get documents;
+
+  /// No description provided for @documentsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Read a file, and ask about what it says.'**
+  String get documentsDesc;
+
+  /// No description provided for @documentsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No documents yet.'**
+  String get documentsEmpty;
+
+  /// No description provided for @documentsEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a PDF or a text file. A scanned page can be read too, but that result is a guess and is marked as one.'**
+  String get documentsEmptyHint;
+
+  /// No description provided for @documentImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a file'**
+  String get documentImport;
+
+  /// No description provided for @documentReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading…'**
+  String get documentReading;
+
+  /// No description provided for @documentReadingScan.
+  ///
+  /// In en, this message translates to:
+  /// **'This page is a picture. Reading the letters takes a moment, and the result may be imperfect.'**
+  String get documentReadingScan;
+
+  /// No description provided for @documentScanConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Read it as text anyway'**
+  String get documentScanConfirm;
+
+  /// No description provided for @documentScanCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get documentScanCancel;
+
+  /// No description provided for @documentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is locked. Remove its password on a computer, then import it again.'**
+  String get documentPassword;
+
+  /// No description provided for @documentDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'This file could not be opened. It may be damaged.'**
+  String get documentDamaged;
+
+  /// No description provided for @documentTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is too large to open on a phone.'**
+  String get documentTooLarge;
+
+  /// No description provided for @documentUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Only PDF and text files can be imported.'**
+  String get documentUnsupported;
+
+  /// No description provided for @documentEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This file has nothing in it.'**
+  String get documentEmpty;
+
+  /// No description provided for @documentMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is no longer there.'**
+  String get documentMissing;
+
+  /// No description provided for @documentUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'That file could not be read.'**
+  String get documentUnreadable;
+
+  /// No description provided for @documentNoLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'That language is not installed.'**
+  String get documentNoLanguage;
+
+  /// No description provided for @documentNoText.
+  ///
+  /// In en, this message translates to:
+  /// **'No text was found in that picture.'**
+  String get documentNoText;
+
+  /// No description provided for @documentGuess.
+  ///
+  /// In en, this message translates to:
+  /// **'Read from a picture'**
+  String get documentGuess;
+
+  /// No description provided for @documentExact.
+  ///
+  /// In en, this message translates to:
+  /// **'From the file itself'**
+  String get documentExact;
+
+  /// No description provided for @documentPages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page} other{{count} pages}}'**
+  String documentPages(num count);
+
+  /// No description provided for @documentDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get documentDelete;
+
+  /// No description provided for @documentDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this document? The original file stays where it is.'**
+  String get documentDeleteConfirm;
+
+  /// No description provided for @documentRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get documentRename;
+
+  /// No description provided for @documentSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search inside'**
+  String get documentSearch;
+
+  /// No description provided for @documentNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this document matches that.'**
+  String get documentNoMatch;
+
+  /// No description provided for @documentSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get documentSource;
+
+  /// No description provided for @documentConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'How sure'**
+  String get documentConfidence;
 }
 
 class _AppLocalizationsDelegate

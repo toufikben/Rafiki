@@ -1,0 +1,94 @@
+import 'package:isar/isar.dart';
+
+part 'document.g.dart';
+
+/// A file the person imported, after extraction.
+///
+/// Stored as `verbatim` text per page rather than as a summary: the summary is
+/// an interpretation and can be regenerated, the source cannot. Keeping the
+/// original is the only way an answer drawn from this can be checked against
+/// what the document actually said.
+///
+/// **Isar offsets are positional and Isar 3 has no migrations**, so new
+/// properties must sort *last* by database name. Anything added here later
+/// needs a `@Name('z…')` prefix for the same reason `AppSettings` does — a
+/// property that sorts into the middle of the list would shift every stored
+/// row's meaning.
+@collection
+class Document {
+  Id id = Isar.autoIncrement;
+
+  /// File name without its directory, for the list row.
+  ///
+  /// Defaults to empty rather than being `late`. A `late` field here throws
+  /// `LateInitializationError` the moment [displayTitle] is read on a record
+  /// that has not been saved yet — which is exactly how `PetState.species`
+  /// crashed once, and a document shown in a list before its first write is an
+  /// ordinary state, not an error.
+  String title = '';
+
+  /// Where the file came from, for re-import and for showing the person that
+  /// nothing was moved or renamed.
+  String sourcePath = '';
+
+  /// How the text was obtained: `embeddedText`, `optical` or
+  /// `suppliedSidecar`. A string rather than an enum index because an enum
+  /// gained a member would silently renumber every stored row.
+  String kind = 'embeddedText';
+
+  /// Mean confidence over the readable pages, 0..1.
+  double confidence = 1.0;
+
+  /// Page count of the file, including pages with no text.
+  int pageCount = 0;
+
+  late DateTime importedAt;
+
+  /// The pages, as `page number\n text`, joined by a form feed.
+  ///
+  /// A single string rather than a linked collection: a document is read as a
+  /// whole and never queried page by page, and one field means one write.
+  String pagesText = '';
+
+  /// What the person called it, if they renamed it. Empty means [title].
+  String customTitle = '';
+
+  /// The name to show. Never empty, because a list row with no label is a bug
+  /// the person cannot work around.
+  String get displayTitle => customTitle.trim().isNotEmpty
+      ? customTitle
+      : (title.trim().isNotEmpty ? title : 'document');
+
+  /// True when any of this text is a model's reading rather than the file's
+  /// own characters.
+  bool get isGuess => kind == 'optical';
+
+  /// The pages, decoded from [pagesText].
+  ///
+  /// `@ignore` because this is a *view* of [pagesText], not a stored column:
+  /// Isar reads a getter with a non-scalar return type as a property to
+  /// persist and fails the whole generate step. The stored form is the single
+  /// string, and this decodes it on demand.
+  @ignore
+  List<DocumentPage> get pages {
+    if (pagesText.isEmpty) return const [];
+    return pagesText.split('\u000C').where((chunk) {
+      return chunk.trim().isNotEmpty;
+    }).map((chunk) {
+      final cut = chunk.indexOf('\n');
+      if (cut < 0) return DocumentPage(number: 1, text: chunk);
+      return DocumentPage(
+        number: int.tryParse(chunk.substring(0, cut).trim()) ?? 1,
+        text: chunk.substring(cut + 1),
+      );
+    }).toList(growable: false);
+  }
+}
+
+/// One page, decoded for reading. Not a collection: see [Document.pagesText].
+class DocumentPage {
+  const DocumentPage({required this.number, required this.text});
+
+  final int number;
+  final String text;
+}
