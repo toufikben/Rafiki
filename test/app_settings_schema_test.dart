@@ -39,13 +39,36 @@ const _shippedOffsets = <String, int>{
   // they are already on phones that have run that build. Their offsets are now
   // as load-bearing as the eight above: moving one would reinterpret a saved
   // "vibration off" as a saved touch delay.
-  'dimFlashing': 15,
-  'haptics': 16,
-  'reduceMotion': 17,
-  'touchDelayMs': 18,
-  'bodyLoopEnabled': 19,
-  'cuesEnabled': 20,
-  'spontaneousSounds': 21,
+  'zDimFlashing': 15,
+  'zHaptics': 16,
+  'zReduceMotion': 17,
+  'zTouchDelayMs': 18,
+  'zzBodyLoopEnabled': 19,
+  'zzCuesEnabled': 20,
+  'zzSpontaneousSounds': 21,
+  // `AT-03` and `AT-04`, in the same release as the controls that read them.
+  'zzzMotionScale': 22,
+  'zzzzRoomHour': 23,
+};
+
+/// Dart field name to the name Isar stores it under.
+///
+/// `AppSettingsSchema.properties` is keyed by *database* name, which is the
+/// `@Name` when there is one and the field name otherwise. The first fifteen
+/// have no `@Name`, so the two are identical and the table above was correct
+/// for them by accident. The sensory fields do have one — that is the whole
+/// point of the prefix — so a table written with field names silently found
+/// nothing and reported seven properties as missing.
+const _fieldToDbName = <String, String>{
+  'dimFlashing': 'zDimFlashing',
+  'haptics': 'zHaptics',
+  'reduceMotion': 'zReduceMotion',
+  'touchDelayMs': 'zTouchDelayMs',
+  'bodyLoopEnabled': 'zzBodyLoopEnabled',
+  'cuesEnabled': 'zzCuesEnabled',
+  'spontaneousSounds': 'zzSpontaneousSounds',
+  'motionScale': 'zzzMotionScale',
+  'roomHour': 'zzzzRoomHour',
 };
 
 void main() {
@@ -56,19 +79,25 @@ void main() {
 
   group('every shipped property keeps its offset', () {
     for (final entry in _shippedOffsets.entries) {
-      final name = entry.key;
-      test('$name stays at ${entry.value}', () {
-        final property = AppSettingsSchema.properties[name];
+      // The key is the database name; the label is what a reader recognises.
+      final dbName = entry.key;
+      final fieldName = _fieldToDbName.entries
+          .where((e) => e.value == dbName)
+          .map((e) => e.key)
+          .followedBy([dbName])
+          .first;
+      test('$fieldName stays at ${entry.value}', () {
+        final property = AppSettingsSchema.properties[dbName];
         expect(
           property,
           isNotNull,
-          reason: 'the property $name disappeared from the schema; a phone '
+          reason: 'the property $dbName disappeared from the schema; a phone '
               'holding a row written with it would read garbage',
         );
         expect(
           property!.id,
           entry.value,
-          reason: 'the offset of $name changed. Isar has no migrations, so '
+          reason: 'the offset of $dbName changed. Isar has no migrations, so '
               'every stored AppSettings would be reinterpreted. Give the new '
               'property an @Name that sorts after the last one instead of '
               'renaming or reordering this one.',
@@ -108,27 +137,25 @@ void main() {
       expect(settings.haptics, isTrue);
     });
 
-    test('the sensory fields are stored under names that sort last', () {
-      // The check that would have caught the mistake: the four new properties
-      // must all sort after `windowRain`, because that is what keeps them at
-      // the end of the schema rather than in the middle of it.
-      const newNames = <String>[
-        'zDimFlashing',
-        'zHaptics',
-        'zReduceMotion',
-        'zTouchDelayMs',
-      ];
-      for (final name in newNames) {
+    test('every appended field is stored under a name that sorts last', () {
+      // The check that would have caught the mistake: an appended property
+      // must sort after `windowRain` (offset 14, the last one shipped without
+      // an `@Name`), because that is what keeps it at the end of the schema
+      // rather than in the middle of it.
+      //
+      // Read from the mapping rather than a list written here, so a field added
+      // later is covered without anyone remembering to add it twice.
+      for (final dbName in _fieldToDbName.values) {
         expect(
-          AppSettingsSchema.properties.containsKey(name),
+          AppSettingsSchema.properties.containsKey(dbName),
           isTrue,
-          reason: '$name is missing; the @Name on the field was removed and '
+          reason: '$dbName is missing; the @Name on the field was removed and '
               'the offset has moved back into the middle of the schema',
         );
         expect(
-          name.compareTo('windowRain') > 0,
+          dbName.compareTo('windowRain') > 0,
           isTrue,
-          reason: '$name must sort after windowRain',
+          reason: '$dbName must sort after windowRain',
         );
       }
     });

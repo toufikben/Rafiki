@@ -30,13 +30,46 @@ void main() {
   });
 
   group('both random bark sites consult it', () {
+    /// The text of the `if` block that contains [anchor], found by matching
+    /// braces from the anchor's nearest preceding `if`.
+    ///
+    /// A fixed-size window was the first attempt and it failed: the comment
+    /// explaining the gate is longer than the window, so a correctly gated bark
+    /// read as ungated. Matching braces is what the code actually means.
+    String enclosingBlock(String anchor) {
+      final at = source.indexOf(anchor);
+      expect(at, isNot(-1), reason: 'anchor not found: $anchor');
+      // Walk back to the `if` that opens the block.
+      var start = source.lastIndexOf('if (', at);
+      expect(start, isNot(-1), reason: 'no if before $anchor');
+      var depth = 0;
+      var opened = false;
+      for (var i = start; i < source.length; i++) {
+        final ch = source[i];
+        if (ch == '(') depth++;
+        if (ch == ')') depth--;
+        if (ch == '{' && depth == 0) {
+          opened = true;
+          start = i;
+          break;
+        }
+      }
+      expect(opened, isTrue, reason: 'no block after the if for $anchor');
+      depth = 0;
+      for (var i = start; i < source.length; i++) {
+        if (source[i] == '{') depth++;
+        if (source[i] == '}') {
+          depth--;
+          if (depth == 0) return source.substring(start, i + 1);
+        }
+      }
+      fail('unbalanced braces after $anchor');
+    }
+
     test('the cheeky wiggle bark is gated', () {
-      // The exact shape: the random condition, then the gate, then the cue.
-      final cheeky = source.indexOf("personality == 'cheeky'");
-      expect(cheeky, isNot(-1));
-      final window = source.substring(cheeky, cheeky + 420);
+      final block = enclosingBlock("personality == 'cheeky'");
       expect(
-        window.contains('spontaneousSounds'),
+        block.contains('spontaneousSounds'),
         isTrue,
         reason: 'the cheeky bark fires on chance with no gate, so a child with '
             'sound sensitivity gets a noise out of nowhere',
@@ -44,10 +77,12 @@ void main() {
     });
 
     test('the tail-chase bark is gated', () {
-      final chase = source.indexOf('choice == DogAction.chaseTail');
-      expect(chase, isNot(-1));
-      final window = source.substring(chase, chase + 420);
-      expect(window.contains('spontaneousSounds'), isTrue);
+      // Anchored on the bark itself, not on `chaseTail`: that word appears
+      // earlier in a cat-only branch that has no bark in it at all.
+      final block = enclosingBlock('_rng.nextDouble() < 0.2');
+      expect(block.contains('spontaneousSounds'), isTrue);
+      expect(block.contains('DogCue.bark'), isTrue,
+          reason: 'the anchored block is not the one with the bark');
     });
 
     test('every random bark is inside a gated block', () {

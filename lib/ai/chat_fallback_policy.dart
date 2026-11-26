@@ -123,14 +123,17 @@ class ChatFallbackPolicy {
         // `!` after a question mark is a shout inside a question.
         .replaceAll('؟!', '؟')
         .replaceAll('?!', '?')
-        // A run of dots and a bang collapses to one full stop.
-        .replaceAll(RegExp(r'[!]+'), '.')
-        // `…` is a pause and stays; a trailing `.,` does not.
-        .replaceAll(RegExp(r'\.\s*,'), ',')
-        .replaceAll(RegExp(r'\.{2,}(?!\.)'), '.');
-    // A space before a full stop is a typo the replacement can create when the
-    // original was ` !`.
-    out = out.replaceAll(RegExp(r'\s+([.,؟])'), r'$1');
+        // A run of bangs collapses to one full stop.
+        .replaceAll(RegExp(r'!+'), '.');
+    // A space left in front of punctuation is a typo the replacement above can
+    // create when the original was ` !`. Written as a function rather than a
+    // `$1` replacement: Dart's `replaceAll` does not expand `$1` the way a
+    // JavaScript replacement string does, so the raw form inserted the literal
+    // text `$1` into the sentence.
+    out = out.replaceAllMapped(
+      RegExp(r'\s+([.,؟])'),
+      (m) => m.group(1)!,
+    );
     return out.trim();
   }
 
