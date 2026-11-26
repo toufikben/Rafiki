@@ -143,6 +143,24 @@ The innovation catalogue. Each gets a row here when it starts.
 | N-12 | Neighbourhood — QR pet cards, no server | 0 MB | S |
 | N-13 | Show and Tell — camera, in character | 1.6–2.5 GB | M |
 | N-14 | Real Voice — VAD + ASR + Piper TTS | 50–300 MB | L |
+| N-15 | **The first-run cards** — four static cards naming what the app can do, shown once, skippable, re-openable from settings | 0 MB | S |
+
+### N-15 — recorded here, built last
+
+Requested explicitly, and placed last on purpose. The reason is in
+`AUTISM.md` `AT-18`: a card that describes a feature which does not exist is a
+promise the app breaks on the second screen. Every card must name something the
+user can reach in two taps, so the cards are written against the finished
+feature set rather than against the plan.
+
+Constraints, so this does not become the screen it is meant to replace:
+
+- Static cards, one tap forward, one tap to leave. No carousel animation, no
+  parallax, no bouncing arrow.
+- Literal wording, per `AT-14`. No "welcome to your new best friend", no
+  exclamation, no promise of a relationship.
+- Not a sign-up flow, not a permissions wall, not a "personalise your
+  experience" quiz, and never a place to sell premium.
 
 ---
 

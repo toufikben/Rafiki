@@ -2657,4 +2657,30 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get kidsBreatheTogether => 'تنفّس معي';
+
+  @override
+  String get soundSpontaneous => 'بلا أصوات مفاجئة';
+
+  @override
+  String get soundSpontaneousDesc =>
+      'يمنع الحيوان من النباح من تلقاء نفسه. الأصوات التي تطلبها تعمل كما هي.';
+
+  @override
+  String get motionAmount => 'مقدار حركة الحيوان';
+
+  @override
+  String get motionNone => 'ساكن';
+
+  @override
+  String get motionHalf => 'نصف';
+
+  @override
+  String get motionFull => 'كامل';
+
+  @override
+  String get fixedRoomLight => 'ثبّت ضوء الغرفة';
+
+  @override
+  String get fixedRoomLightDesc =>
+      'يمنع ضوء النافذة من الحركة مع تغيّر ساعات النهار.';
 }

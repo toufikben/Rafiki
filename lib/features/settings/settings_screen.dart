@@ -52,12 +52,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   bool _floatingEnabled = false;
   bool _ramadan = false;
   bool _rain = false;
-  bool _reduceMotion = false;
+  double _motionScale = 1.0;
   bool _dimFlashing = false;
   bool _haptics = true;
   int _touchDelayMs = 0;
   bool _cuesEnabled = true;
   bool _bodyLoopEnabled = true;
+  bool _spontaneousSounds = true;
+  int? _roomHour;
 
   @override
   void initState() {
@@ -93,12 +95,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             settings.voiceLanguage.isEmpty ? 'auto' : settings.voiceLanguage;
         _ramadan = settings.ramadanMode;
         _rain = settings.windowRain;
-        _reduceMotion = settings.reduceMotion;
+        // `AT-03`: the slider is the control now, so the row's `motionScale` is
+        // what the UI shows — but a row saved by the previous build has
+        // `motionScale` at its 1.0 default and the old switch at whatever it
+        // was set to. Showing "Full" for someone whose animal is frozen would
+        // be the switch lying about the state, so the smaller of the two wins
+        // here exactly as it does in the home screen.
+        _motionScale =
+            settings.reduceMotion ? 0.0 : settings.motionScale;
         _dimFlashing = settings.dimFlashing;
         _haptics = settings.haptics;
         _touchDelayMs = settings.touchDelayMs;
         _cuesEnabled = settings.cuesEnabled;
         _bodyLoopEnabled = settings.bodyLoopEnabled;
+        _spontaneousSounds = settings.spontaneousSounds;
+        _roomHour = settings.roomHour >= 0 ? settings.roomHour : null;
       });
     } catch (error) {
       debugPrint('Settings load failed: $error');
@@ -574,14 +585,89 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
+          // `AT-03`: three steps instead of two.
+          //
+          // The switch this replaces offered "all of it" or "none of it", and
+          // for a child who can tolerate slow movement but not fast, neither is
+          // a setting they can live with. `reduceMotion` is still written — it
+          // is the field older rows already have, and the value 0 here means
+          // exactly what that switch meant — but the slider is the control.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Row(
+              children: [
+                const Icon(Icons.animation_outlined),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l10n.motionAmount,
+                          style: Theme.of(context).textTheme.bodyLarge),
+                      Text(
+                        switch (_motionScale) {
+                          <= 0.0 => l10n.motionNone,
+                          <= 0.5 => l10n.motionHalf,
+                          _ => l10n.motionFull,
+                        },
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: SegmentedButton<int>(
+              segments: [
+                ButtonSegment(value: 0, label: Text(l10n.motionNone)),
+                ButtonSegment(value: 1, label: Text(l10n.motionHalf)),
+                ButtonSegment(value: 2, label: Text(l10n.motionFull)),
+              ],
+              selected: {
+                _motionScale <= 0.0
+                    ? 0
+                    : _motionScale <= 0.5
+                        ? 1
+                        : 2,
+              },
+              onSelectionChanged: (picked) {
+                final value = switch (picked.first) {
+                  0 => 0.0,
+                  1 => 0.5,
+                  _ => 1.0,
+                };
+                setState(() => _motionScale = value);
+                unawaited(_update((s) {
+                  s.motionScale = value;
+                  // `reduceMotion` is still written: it is the field older rows
+                  // already carry, and 0 here means exactly what the binary
+                  // switch meant. Writing both keeps anything still reading the
+                  // old field from seeing a contradiction.
+                  s.reduceMotion = value <= 0.0;
+                }));
+              },
+            ),
+          ),
+          const SizedBox(height: 8),
+          // `AT-04`: pin the room's light instead of letting the sun move it.
+          //
+          // The window brightening at dusk is a real, unrequested change in the
+          // child's environment — the pool of light travels across the floor,
+          // the wall colour shifts, and nothing the child did caused it. A
+          // switch is the honest control here rather than a slider: the
+          // question is "may the room change while I am in it", and the answer
+          // is yes or no.
           SwitchListTile(
-            secondary: const Icon(Icons.animation_outlined),
-            title: Text(l10n.reduceMotion),
-            subtitle: Text(l10n.reduceMotionDesc),
-            value: _reduceMotion,
+            secondary: const Icon(Icons.wb_twilight_rounded),
+            title: Text(l10n.fixedRoomLight),
+            subtitle: Text(l10n.fixedRoomLightDesc),
+            value: _roomHour != null,
             onChanged: (v) {
-              setState(() => _reduceMotion = v);
-              unawaited(_update((s) => s.reduceMotion = v));
+              setState(() => _roomHour = v ? 10 : null);
+              unawaited(_update((s) => s.roomHour = v ? 10 : -1));
             },
           ),
           SwitchListTile(
@@ -629,6 +715,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                 ? (v) {
                     setState(() => _bodyLoopEnabled = v);
                     unawaited(_update((s) => s.bodyLoopEnabled = v));
+                  }
+                : null,
+          ),
+          // `AT-05`: the question the two switches above cannot ask. Those
+          // decide whether sound is allowed; this decides whether it may
+          // arrive unannounced. A child can want the animal to bark on the
+          // trick button and still be unable to tolerate it barking at random.
+          SwitchListTile(
+            secondary: const Icon(Icons.notifications_off_outlined),
+            title: Text(l10n.soundSpontaneous),
+            subtitle: Text(l10n.soundSpontaneousDesc),
+            value: _spontaneousSounds,
+            onChanged: _soundEnabled
+                ? (v) {
+                    setState(() => _spontaneousSounds = v);
+                    unawaited(_update((s) => s.spontaneousSounds = v));
                   }
                 : null,
           ),

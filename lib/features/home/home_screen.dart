@@ -226,6 +226,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// `WD-06`: rain on the window. A setting, not a sensor reading.
   bool _rain = false;
 
+  /// `AT-04`: the hour the room's light is pinned to, or null to follow the
+  /// clock. Loaded with the other settings rather than read per frame.
+  int? _roomHour;
+
   /// `WD-07`: the room's toy, chosen by species. A cat gets a string, a dog a
   /// ball, a rabbit a box, because those are three different reasons to play.
   ToyBox? _toys;
@@ -277,6 +281,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       setState(() {
         _ramadan = s.ramadanMode;
         _rain = s.windowRain;
+        _roomHour = s.roomHour >= 0 ? s.roomHour : null;
         _listenForName = s.listenForName;
         VoiceService.instance.voiceLanguage =
             s.voiceLanguage.isEmpty ? 'auto' : s.voiceLanguage;
@@ -284,8 +289,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       // The sensory settings are not `setState` state: nothing in the build
       // reads them, the brain does. Applied after the frame so the first paint
       // is not held up by a database read that is already async.
+      //
+      // `AT-03`: the slider is the source of truth now, but a row saved by the
+      // previous build has `motionScale` at its default 1.0 and `reduceMotion`
+      // at whatever the old switch was set to. Taking the smaller of the two
+      // honours both: a person who turned motion fully off before the slider
+      // existed must not be given full motion back on upgrade.
       _brain.stillBody = s.reduceMotion;
+      _brain.motionScale = s.reduceMotion ? 0.0 : s.motionScale;
       _brain.particles.flashing = !s.dimFlashing;
+      // `AT-05`: no sound the child did not ask for. Distinct from the sound
+      // switches, which decide whether sound is allowed at all — this decides
+      // whether it may arrive unannounced.
+      _brain.spontaneousSounds = s.spontaneousSounds;
       if (_listenForName) _startNameLoop();
     }).catchError((_) {});
     unawaited(_dream());
@@ -1947,6 +1963,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   repaint: _trailTick,
                   rain: _rain,
                   clock: () => _clock,
+                  pinnedHour: _roomHour,
                   ramadan: _ramadan &&
                       Localizations.localeOf(context).languageCode == 'ar',
                 ),
@@ -2485,6 +2502,7 @@ class _Floor extends StatelessWidget {
     this.rain = false,
     this.clock,
     this.ramadan = false,
+    this.pinnedHour,
   });
   final bool highlight;
   final GroundTrail? trail;
@@ -2501,13 +2519,25 @@ class _Floor extends StatelessWidget {
 
   final bool ramadan;
 
+  /// `AT-04`: the hour the light is pinned to, or null to follow the clock.
+  ///
+  /// Null is not "midnight": it means the wall clock decides, which is the
+  /// behaviour the app has always had. A pinned hour freezes the room so the
+  /// child's environment stops changing without them.
+  final int? pinnedHour;
+
   @override
   Widget build(BuildContext context) {
+    // The pin is applied here, at the one place the hour is read, rather than
+    // in `RoomLight`: the class is pure arithmetic on whatever hour it is
+    // given, and teaching it to consult a setting would make the geometry
+    // untestable without a database.
+    final hour = pinnedHour ?? DateTime.now().hour;
     return CustomPaint(
       painter: _FloorPainter(
         highlight: highlight,
-        hour: DateTime.now().hour,
-        minute: DateTime.now().minute,
+        hour: hour,
+        minute: pinnedHour == null ? DateTime.now().minute : 0,
         trail: trail,
         rain: rain,
         clock: clock,

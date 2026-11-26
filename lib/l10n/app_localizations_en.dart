@@ -2618,4 +2618,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get kidsBreatheTogether => 'Breathe with me';
+
+  @override
+  String get soundSpontaneous => 'No surprise sounds';
+
+  @override
+  String get soundSpontaneousDesc =>
+      'Stops the animal barking on its own. Sounds you ask for still play.';
+
+  @override
+  String get motionAmount => 'How much the animal moves';
+
+  @override
+  String get motionNone => 'Still';
+
+  @override
+  String get motionHalf => 'Half';
+
+  @override
+  String get motionFull => 'Full';
+
+  @override
+  String get fixedRoomLight => 'Keep the room light still';
+
+  @override
+  String get fixedRoomLightDesc =>
+      'Stops the window\'s light moving as the day passes.';
 }

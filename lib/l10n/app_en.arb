@@ -1717,5 +1717,13 @@
   },
   "playWarningFive": "I'm getting sleepy. Five minutes, then I need a nap.",
   "playWarningOne": "One minute. I'll lie down when it's time.",
-  "kidsBreatheTogether": "Breathe with me"
+  "kidsBreatheTogether": "Breathe with me",
+  "soundSpontaneous": "No surprise sounds",
+  "soundSpontaneousDesc": "Stops the animal barking on its own. Sounds you ask for still play.",
+  "motionAmount": "How much the animal moves",
+  "motionNone": "Still",
+  "motionHalf": "Half",
+  "motionFull": "Full",
+  "fixedRoomLight": "Keep the room light still",
+  "fixedRoomLightDesc": "Stops the window's light moving as the day passes."
 }

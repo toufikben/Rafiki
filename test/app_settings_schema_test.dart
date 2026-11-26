@@ -32,6 +32,20 @@ const _shippedOffsets = <String, int>{
   'speakReplies': 12,
   'voiceLanguage': 13,
   'windowRain': 14,
+
+  // --- The sensory work ---------------------------------------------------
+  //
+  // These were shipped in the same release as the switches that read them, so
+  // they are already on phones that have run that build. Their offsets are now
+  // as load-bearing as the eight above: moving one would reinterpret a saved
+  // "vibration off" as a saved touch delay.
+  'dimFlashing': 15,
+  'haptics': 16,
+  'reduceMotion': 17,
+  'touchDelayMs': 18,
+  'bodyLoopEnabled': 19,
+  'cuesEnabled': 20,
+  'spontaneousSounds': 21,
 };
 
 void main() {

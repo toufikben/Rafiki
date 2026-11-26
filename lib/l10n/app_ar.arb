@@ -783,5 +783,13 @@
   },
   "playWarningFive": "بدأ النعاس. خمس دقائق ثم أحتاج قيلولة.",
   "playWarningOne": "دقيقة واحدة. سأستلقي عندما يحين الوقت.",
-  "kidsBreatheTogether": "تنفّس معي"
+  "kidsBreatheTogether": "تنفّس معي",
+  "soundSpontaneous": "بلا أصوات مفاجئة",
+  "soundSpontaneousDesc": "يمنع الحيوان من النباح من تلقاء نفسه. الأصوات التي تطلبها تعمل كما هي.",
+  "motionAmount": "مقدار حركة الحيوان",
+  "motionNone": "ساكن",
+  "motionHalf": "نصف",
+  "motionFull": "كامل",
+  "fixedRoomLight": "ثبّت ضوء الغرفة",
+  "fixedRoomLightDesc": "يمنع ضوء النافذة من الحركة مع تغيّر ساعات النهار."
 }

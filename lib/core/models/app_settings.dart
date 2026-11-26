@@ -121,4 +121,42 @@ class AppSettings {
   /// Whether the continuous body loop — a purr, breathing — may play.
   @Name('zzBodyLoopEnabled')
   bool bodyLoopEnabled = true;
+
+  /// Whether the animal may make a sound nobody asked for.
+  ///
+  /// `AT-05`. Not the same question as [soundEnabled] or [cuesEnabled]: those
+  /// decide whether sound is *allowed*, and this decides whether it is allowed
+  /// to arrive unannounced. A child with sound sensitivity can want the animal
+  /// to bark when they press the trick button and still be unable to tolerate
+  /// it barking at random.
+  ///
+  /// `zzS` sorts after `zzC` and `zzB`, so this is appended rather than
+  /// inserted and every existing offset is preserved.
+  @Name('zzSpontaneousSounds')
+  bool spontaneousSounds = true;
+
+  /// How much of its own motion the animal is allowed, 0..1.
+  ///
+  /// `AT-03`. Stored as a double rather than an enum so the slider can gain a
+  /// value without a schema change; the UI offers 0, 0.5 and 1.
+  ///
+  /// **`zzz` because `zzM` would sort before `zzS`.** Same rule as above, one
+  /// level deeper: this is appended after every existing name, including the
+  /// two `zz` fields, so no offset moves.
+  @Name('zzzMotionScale')
+  double motionScale = 1.0;
+
+  /// The hour the room's light is pinned to, or -1 to follow the wall clock.
+  ///
+  /// `AT-04`. The window brightening at dusk is a real, unrequested change in
+  /// the child's environment — the light on the floor travels, the wall colour
+  /// shifts, and nothing the child did caused it. For a child who needs the
+  /// room to stay the same, that is a stimulus arriving on a schedule they
+  /// cannot see.
+  ///
+  /// -1 rather than null because Isar stores a plain int and a sentinel keeps
+  /// the field non-nullable for every reader. `zzzz` sorts after `zzz`, so this
+  /// is appended and no offset moves.
+  @Name('zzzzRoomHour')
+  int roomHour = -1;
 }

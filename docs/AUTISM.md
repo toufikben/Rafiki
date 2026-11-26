@@ -171,6 +171,28 @@ would build first if only one thing gets built.
 | **AT-15** | **A plain weekly summary, on-device** | Minutes, which check-in answers, which calm tool was used and when. No advice, no score, no "your child is..." | Parents need data to bring to a clinician. Advice from an app is not wanted and risks being wrong. |
 | **AT-16** | **Sensory profile memory** | The settings the parent settled on (stillness, which sounds off, motion scale) are saved as one named profile and restored in one tap after a reinstall. | The settings *are* the accessibility configuration. Losing them is a real cost. |
 | **AT-17** | **A one-screen "what this app does not claim"** | Plain text: not a therapist, not a diagnosis, no data leaves the phone. | Trust is the whole product here, and the honest statement is short. |
+| **AT-18** | **Explanation cards at first launch** | Four or five cards shown once, before the pet appears, each naming one thing the app can actually do. Skippable, re-openable from settings, never shown again unless asked. **Build this last** — see the note below. | The app has accumulated features that no first-run screen explains: eight OCR languages, a feelings board, a routine strip, an AAC board, a play clock, a breathing screen. A parent who never finds them paid for them and got nothing. |
+
+### Why `AT-18` is deliberately last
+
+A card that describes a feature which does not exist is worse than no card at
+all: it is a promise the app breaks on the second screen. Every card must name
+something the user can reach in two taps from the home screen, and the only way
+to know that is true is to finish the features first and then write the cards
+against what is actually there.
+
+Two further constraints, both from the rest of this document:
+
+- **Not a carousel with animation.** Swipeable pages with parallax and a
+  bouncing "next" arrow are the opposite of what this app is for. Static cards,
+  one tap forward, one tap to leave.
+- **No "welcome to your new best friend".** The wording rules in §6 apply here
+  more than anywhere: literal, no idiom, no exclamation, no promise of a
+  relationship. A card says "الماسح يقرأ العربية والفارسية والأردية" and stops.
+
+**What it must not become:** a sign-up flow, a permissions wall, a "personalise
+your experience" quiz, or a place to sell premium. Those are the four things
+first-run screens are usually for, and all four are wrong here.
 
 ### What I would refuse to build
 
@@ -217,6 +239,38 @@ tested.
 
 ## 9. Status
 
-Nothing in this document is built. `AT-01..AT-17` are a proposal pending a
-decision on scope, and they are deliberately not in `ANIMALS.md`'s 136 or in the
-72-ledger, because those two numbers measure other things.
+This section is a ledger, not a plan. Each line is either built and tested, or
+it is not, and the difference is a commit.
+
+**Built, tested, and green in CI:**
+
+| # | What was actually built | Where |
+|---|---|---|
+| `AT-02` | Three independent audio switches — cues, body loop, master | `audio_service.dart`, `app_settings.dart` |
+| `AT-03` | Motion scale, 0 / 0.5 / 1, applied to gait amount *and* phase | `dog_brain.dart`, `settings_screen.dart` |
+| `AT-04` | The room's light can be pinned to one hour | `home_screen.dart` (`_Floor.pinnedHour`), `app_settings.dart` |
+| `AT-05` | The two random bark sites in `_chooseIdleAction` are gated | `dog_brain.dart` (`spontaneousSounds`) |
+| `AT-06` | The daily limit is a ring around the pet | `play_clock.dart`, `play_clock_widgets.dart` |
+| `AT-07` | Two warnings before the wall, non-modal | `play_clock.dart`, `play_clock_widgets.dart` |
+| `AT-08` | The rest screen offers breathing with the sleeping animal | `kids_rest_screen.dart` |
+| `AT-10` | The fallback joke is chosen from the text, not from chance | `chat_fallback_policy.dart` (`stable`, `_stableIndex`) |
+| `AT-11` | Every emotion has a sentence in the pet's own voice, both languages, gendered Arabic | `emotion_words.dart` |
+| `AT-13` | The child's named feeling changes the animal's posture | `feeling_response.dart`, `pet_settle_provider.dart` |
+
+**Already existed, checked rather than rebuilt:**
+
+- `AT-09` — `Routine.around()` returns exactly three steps and `_Strip` renders
+  them. A second strip would have been a duplicate.
+
+**Still open:** `AT-01`, `AT-12`, `AT-14`, `AT-15`, `AT-16`, `AT-17`, `AT-18`.
+
+**Two things this document got wrong, recorded so they are not repeated:**
+
+1. `AT-10` was marked "already true". It was not: the *fallback* path picked its
+   joke with `_random.nextInt`, so the same question gave different answers.
+2. Three of the sensory switches (`haptics`, `dimFlashing`, `touchDelayMs`) were
+   stored and rendered but read by no code. A switch that saves a preference
+   nobody reads is indistinguishable, to the person using it, from a switch that
+   works. Every item in this document now needs a test that proves the setting
+   reaches the thing it names.
+

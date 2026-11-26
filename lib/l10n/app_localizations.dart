@@ -4423,6 +4423,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Breathe with me'**
   String get kidsBreatheTogether;
+
+  /// No description provided for @soundSpontaneous.
+  ///
+  /// In en, this message translates to:
+  /// **'No surprise sounds'**
+  String get soundSpontaneous;
+
+  /// No description provided for @soundSpontaneousDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops the animal barking on its own. Sounds you ask for still play.'**
+  String get soundSpontaneousDesc;
+
+  /// No description provided for @motionAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'How much the animal moves'**
+  String get motionAmount;
+
+  /// No description provided for @motionNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Still'**
+  String get motionNone;
+
+  /// No description provided for @motionHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'Half'**
+  String get motionHalf;
+
+  /// No description provided for @motionFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get motionFull;
+
+  /// No description provided for @fixedRoomLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the room light still'**
+  String get fixedRoomLight;
+
+  /// No description provided for @fixedRoomLightDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops the window\'s light moving as the day passes.'**
+  String get fixedRoomLightDesc;
 }
 
 class _AppLocalizationsDelegate

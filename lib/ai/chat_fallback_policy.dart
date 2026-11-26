@@ -84,6 +84,62 @@ class ChatFallbackPolicy {
     /// different jokes. Novelty is a feature for an adult and a stressor for
     /// this child — the reply being unpredictable is the whole complaint, and
     /// it came from the fallback rather than from the model.
+    ///
+    /// `AT-14` rides on the same flag, and for the same reason: a literal child
+    /// is the child this mode exists for. The pass is applied to whatever the
+    /// engine produced rather than written into each branch, because a rule
+    /// enforced in twelve places is a rule that will be broken in the
+    /// thirteenth.
+    bool stable = false,
+    DateTime? now,
+  }) {
+    final raw = _respondRaw(
+      pet: pet,
+      text: text,
+      memory: memory,
+      stable: stable,
+      now: now,
+    );
+    return stable ? literal(raw) : raw;
+  }
+
+  /// `AT-14`: the same sentence, said plainly.
+  ///
+  /// Three things are removed, and only three:
+  ///
+  /// - **Exclamation marks.** They carry no information and they raise the
+  ///   volume of a sentence the child is already reading. A full stop says the
+  ///   same thing at a level the child chose.
+  /// - **The repeated-punctuation forms** that a shout turns into, because
+  ///   replacing the `!` alone would leave `؟.` and `..` behind.
+  /// - **Nothing else.** Not the emoji, not the ellipsis, not the length. An
+  ///   ellipsis is a pause, which is literal; an emoji is a picture of a thing,
+  ///   which is the most literal a word can be.
+  ///
+  /// Sarcasm and idiom cannot be removed by a character filter, which is why
+  /// they are removed at the source instead — see `_literalJokes`.
+  static String literal(String text) {
+    var out = text
+        // `!` after a question mark is a shout inside a question.
+        .replaceAll('؟!', '؟')
+        .replaceAll('?!', '?')
+        // A run of dots and a bang collapses to one full stop.
+        .replaceAll(RegExp(r'[!]+'), '.')
+        // `…` is a pause and stays; a trailing `.,` does not.
+        .replaceAll(RegExp(r'\.\s*,'), ',')
+        .replaceAll(RegExp(r'\.{2,}(?!\.)'), '.');
+    // A space before a full stop is a typo the replacement can create when the
+    // original was ` !`.
+    out = out.replaceAll(RegExp(r'\s+([.,؟])'), r'$1');
+    return out.trim();
+  }
+
+  /// The engine proper. Every branch below returns an unrepaired sentence;
+  /// `respond` is what applies the literal pass when it is asked for.
+  static String _respondRaw({
+    required PetState pet,
+    required String text,
+    ChatMemory? memory,
     bool stable = false,
     DateTime? now,
   }) {
@@ -201,17 +257,37 @@ class ChatFallbackPolicy {
     final asksJoke =
         _has(lower, ['joke', 'funny']) || _has(text, ['نكتة', 'نكته', 'ضحك']);
     if (asksJoke) {
+      // `AT-14`: a pun is a joke that depends on two meanings of one word, and
+      // a literal child hears only one of them — so the joke is not unfunny,
+      // it is unintelligible. The kids list is not a cleaned-up version of the
+      // adult one; it is a different kind of joke: a small true thing said in a
+      // funny voice. Nothing in it turns on a word doing double duty.
       const enJokes = [
+        'My tail wags when you come home. It does not know any other trick.',
+        'I have four feet and I still cannot count to four.',
+        'I dug a hole. It is a very good hole. I have forgotten where it is.',
+      ];
+      const arJokes = [
+        'يهتز ذيلي حين تعود إلى البيت. لا يعرف حيلة أخرى.',
+        'عندي أربع أقدام، ومع ذلك لا أستطيع العد إلى أربعة.',
+        'حفرت حفرة. حفرة جيدة جداً. نسيت أين هي.',
+      ];
+      // The adult list keeps its puns: an adult hears both meanings and that
+      // is the joke. Serving the literal list to everyone would be a silent
+      // downgrade for the people the puns were written for.
+      const enPuns = [
         'Why did the puppy sit in the shade? It did not want to be a hot dog!',
         'What do you call a dog magician? A labracadabrador!',
         'Why are cats bad at video games? They have only nine lives!',
       ];
-      const arJokes = [
+      const arPuns = [
         'لماذا جلس الجرو في الظل؟ لأنه لا يريد أن يصبح هوت دوغ! 🌭',
         'قال الكلب للقطة: لماذا تنامين كثيراً؟ قالت: أتدرب على أحلام الأسماك!',
         'سألت العظمة الكلب: هل تحبني؟ قال: من كل قلبي… ومعدتي!',
       ];
-      final list = en ? enJokes : arJokes;
+      final list = stable
+          ? (en ? enJokes : arJokes)
+          : (en ? enPuns : arPuns);
       // Stable mode picks by the text rather than by chance, so asking the
       // same thing twice gets the same joke. `_stableIndex` folds the input
       // rather than using `hashCode`, which is not guaranteed equal across

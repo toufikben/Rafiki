@@ -613,6 +613,12 @@ class DogBrain {
   @visibleForTesting
   double get debugGaitAmount => _gaitAmount.value;
 
+  /// The motion scale after clamping, as the drawing sees it.
+  double get debugMotion => _motion;
+
+  /// Whether the animal's own motion is fully stopped, from either input.
+  bool get debugFrozen => _frozen;
+
   SpeciesGait _gait = SpeciesGait.walk;
   final List<bool> _footDown = [true, true, true, true];
 
@@ -781,6 +787,20 @@ class DogBrain {
   /// No fidgeting on its own (breathing together, calm corner).
   bool quiet = false;
 
+  /// Whether a sound may fire without the child having asked for it.
+  ///
+  /// `AT-05`, and distinct from [quiet]: `quiet` stops the pet *deciding* to
+  /// wander, which is a motion setting. This is about the two bark sites in
+  /// `_chooseIdleAction` that fire on `_rng.nextDouble()` — a noise out of
+  /// nowhere, triggered by chance rather than by anything the child did. To a
+  /// child with sound sensitivity that is the app causing the incident the app
+  /// is meant to prevent, and it is not fixed by any of the sound switches
+  /// because those gate *whether* sound plays, not *when* it fires unrequested.
+  ///
+  /// On by default, because the animal announcing itself is what the app has
+  /// always done and it is not a defect in itself. Kids mode turns it off.
+  bool spontaneousSounds = true;
+
   /// Whether the body may move at all.
   ///
   /// The sensory setting, distinct from [quiet]: `quiet` stops the pet deciding
@@ -793,6 +813,27 @@ class DogBrain {
   /// changes its face. Turning that off too would make the app feel broken
   /// rather than calm.
   bool stillBody = false;
+
+  /// How much of its own motion the animal is allowed, as a multiplier.
+  ///
+  /// `AT-03`, and the reason [stillBody] alone is not enough: stillness is not
+  /// the only alternative to full motion. Some children tolerate slow movement
+  /// and not fast, and a binary switch makes them choose between "too much" and
+  /// "none at all" — neither of which is a setting they can live with. The
+  /// scale is 0, 0.5 or 1; 0 is the same thing [stillBody] does, expressed as
+  /// the bottom of the range rather than as a separate concept.
+  ///
+  /// Applied where the targets are *set*, not where the springs are stepped:
+  /// multiplying a spring's value after the fact would fight the spring, and a
+  /// damper that is being corrected every frame rings.
+  double motionScale = 1.0;
+
+  /// The scale, floored and clamped so a bad value cannot make the animal
+  /// disappear or invert.
+  double get _motion => motionScale.clamp(0.0, 1.0);
+
+  /// True when nothing of the animal's own should move.
+  bool get _frozen => stillBody || _motion <= 0.0;
   /// playful, shy, lazy, curious, cheeky, or empty for none.
   String personality = '';
 
@@ -1752,13 +1793,22 @@ class DogBrain {
     }
     if (personality == 'cheeky' &&
         choice == DogAction.wiggle &&
-        _rng.nextDouble() < 0.5) {
+        _rng.nextDouble() < 0.5 &&
+        // `AT-05`: a bark nobody asked for. Cheeky announcing itself is
+        // charming to an adult and is a sudden noise out of nowhere to a child
+        // with sound sensitivity — the app causing the incident it is meant to
+        // prevent. Gated on `spontaneousSounds` rather than `quiet`, because
+        // `quiet` is set by the breathing and story screens and not by the home
+        // screen, where this actually fires.
+        spontaneousSounds) {
       // Cheek announces itself.
       _cues.add(DogCue.bark);
     }
     if (kind == PetKind.dog &&
         choice == DogAction.chaseTail &&
-        _rng.nextDouble() < 0.2) {
+        _rng.nextDouble() < 0.2 &&
+        // Same gate, same reason.
+        spontaneousSounds) {
       _cues.add(DogCue.bark);
     }
     perform(choice);
@@ -1848,7 +1898,11 @@ class DogBrain {
     // phase rather than the position is deliberate — a pet whose feet stopped
     // while its body slid forward reads as a bug, so the whole gait (phase,
     // dust, skid) goes quiet together.
-    if (stillBody) {
+    //
+    // `_frozen` folds in the motion scale: 0 on the slider is the same thing
+    // the binary switch did, so there is one code path rather than two that
+    // could disagree about what "no motion" means.
+    if (_frozen) {
       _gaitAmount.target = 0;
       _gaitAmount.step(dt);
       _skid = 0;
@@ -1869,13 +1923,17 @@ class DogBrain {
     _skid = math.max(0, _skid - dt * 2.6);
 
     _gait = _profile.gaitFor(ground);
-    _gaitAmount.target = standing ? (ground / 25).clamp(0.0, 1.0) : 0;
+    // `AT-03`: the scale is applied to the gait *amount* and the phase rate,
+    // not to the animal's position. A half-speed gait is a slower walk; a
+    // half-speed position would be a bug that looks like lag. The feet still
+    // move in step with the body because both are scaled by the same number.
+    _gaitAmount.target = standing ? (ground / 25).clamp(0.0, 1.0) * _motion : 0;
     _gaitAmount.step(dt);
     final phaseBefore = _gaitPhase;
     if (standing && ground > 1) {
       // Planted feet: phase rate = speed * duty / stride, so a stance foot
       // moves back exactly as fast as the body moves forward.
-      _gaitPhase += ground * _gait.duty / _gait.stride * dt;
+      _gaitPhase += ground * _gait.duty / _gait.stride * _motion * dt;
     }
 
     // `WD-03`: dust behind a running animal, kicked up once per stride from the
