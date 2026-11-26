@@ -52,6 +52,8 @@ import 'pet_status_hud.dart';
 import '../../services/world_sense.dart';
 import '../../core/kids_mode.dart';
 import '../kids/parent_pin.dart';
+import '../kids/play_clock.dart';
+import '../kids/play_clock_widgets.dart';
 import '../../services/voice_service.dart';
 import '../../services/call_sense.dart';
 import '../../engine/trick_book.dart';
@@ -2037,6 +2039,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     onTap: _goldenTreat,
                   ),
                 ),
+              // Kids mode: the time left, and the warning before the wall.
+              // Both read from the same `PlayClock`, computed here so the ring
+              // and the banner can never disagree about how much is left.
+              if (ref.read(kidsModeProvider).enabled) ...[
+                Builder(
+                  builder: (context) {
+                    final kids = ref.watch(kidsModeProvider);
+                    final clock = PlayClock(
+                      limitMinutes: kids.limitMinutes,
+                      usedMinutes: kids.minutesToday,
+                    );
+                    if (!clock.hasLimit) return const SizedBox.shrink();
+                    return Stack(
+                      children: [
+                        Positioned(
+                          right: 12,
+                          top: 12,
+                          child: PlayClockRing(clock: clock),
+                        ),
+                        if (clock.warning != null)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 96,
+                            child: Center(
+                              child: PlayWarningBanner(
+                                warning: clock.warning!,
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
               for (final toast in _toasts)
                 _FloatingToast(
                   key: toast.key,

@@ -242,7 +242,11 @@ void main() {
       expect(fn, isNotNull);
       // The assignment must come before the early return, not after it.
       final assign = fn!.indexOf('_bodyPan = p;');
-      final earlyReturn = fn.indexOf('if (!_enabled || _bodyLoop == null)');
+      // The gate is the body channel rather than the bare master flag: the pan
+      // belongs to the loop, and `_enabled` alone would keep a stored pan alive
+      // when only the loop was switched off. Either name is accepted here so
+      // this test is about ordering, not spelling.
+      final earlyReturn = fn.indexOf('_bodyLoop == null) return;');
       expect(assign, greaterThanOrEqualTo(0));
       expect(earlyReturn, greaterThanOrEqualTo(0));
       expect(assign, lessThan(earlyReturn));

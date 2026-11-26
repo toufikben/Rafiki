@@ -4399,6 +4399,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Breathing and purring, running underneath. Off stops the drone and keeps the rest.'**
   String get soundBodyLoopDesc;
+
+  /// No description provided for @playTimeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min left'**
+  String playTimeLeft(int minutes);
+
+  /// No description provided for @playWarningFive.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m getting sleepy. Five minutes, then I need a nap.'**
+  String get playWarningFive;
+
+  /// No description provided for @playWarningOne.
+  ///
+  /// In en, this message translates to:
+  /// **'One minute. I\'ll lie down when it\'s time.'**
+  String get playWarningOne;
 }
 
 class _AppLocalizationsDelegate

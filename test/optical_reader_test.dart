@@ -139,6 +139,53 @@ void main() {
       expect(OpticalReader.defaultFor('en'), 'eng');
     });
 
+    test('every language the app speaks maps to its own model', () {
+      // The defect this holds shut: `defaultFor` used to pass the app's
+      // two-letter code straight into a lookup of three-letter model codes, so
+      // `fr` missed, the fallback fired, and a French phone opened Arabic OCR.
+      // Every row here is a language the settings screen can be set to.
+      const expected = {
+        'ar': 'ara',
+        'fa': 'fas',
+        'ur': 'urd',
+        'fr': 'fra',
+        'en': 'eng',
+        'tr': 'tur',
+        'es': 'spa',
+        'de': 'deu',
+      };
+      for (final entry in expected.entries) {
+        expect(
+          OpticalReader.defaultFor(entry.key),
+          entry.value,
+          reason: 'the app in ${entry.key} would read the wrong script',
+        );
+      }
+    });
+
+    test('a model code passed back in comes back unchanged', () {
+      // The scan dialog stores a model code in the settings row and the
+      // settings screen passes it here on the next launch. Both vocabularies
+      // have to survive the same call.
+      for (final language in OpticalReader.shipped) {
+        expect(OpticalReader.defaultFor(language.code), language.code);
+      }
+    });
+
+    test('a regional tag still finds the language', () {
+      // A phone set to `fr-CA` or `de_AT` is not a phone set to Arabic.
+      expect(OpticalReader.defaultFor('fr-CA'), 'fra');
+      expect(OpticalReader.defaultFor('de_AT'), 'deu');
+      expect(OpticalReader.defaultFor('ar_EG'), 'ara');
+    });
+
+    test('case does not change the answer', () {
+      // Locale tags arrive as `en-US` from the platform and as `EN` from
+      // anywhere a person typed one.
+      expect(OpticalReader.defaultFor('FR'), 'fra');
+      expect(OpticalReader.defaultFor('En-us'), 'eng');
+    });
+
     test('an unshipped app language falls back to Arabic, not to nothing', () {
       // The app ships two UI languages, but a device set to, say, Hindi will
       // still open this screen. Falling back to the product's first language is

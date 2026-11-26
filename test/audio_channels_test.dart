@@ -20,12 +20,29 @@ void main() {
   final source = File('lib/services/audio_service.dart').readAsStringSync();
 
   /// The body of one static method, found by its signature.
+  ///
+  /// The opening brace is *not* the first `{` after the signature: a method
+  /// with named parameters opens a brace for them first —
+  /// `_playOneShot(String asset, {double volume = 0.85}) async {` — and brace
+  /// matching from there returns the parameter list, which contains none of the
+  /// gates the test is looking for. That made both "the paths consult different
+  /// flags" tests fail against a file that was correct, which is its own lesson:
+  /// a source-reading test has to parse the shape it claims to parse.
   String bodyOf(String signature) {
     final start = source.indexOf(signature);
     expect(start, isNot(-1), reason: 'the method $signature is gone');
-    // Brace matching from the opening brace: a nested block would end a naive
-    // `indexOf('}')` at the wrong place.
-    final open = source.indexOf('{', start);
+    // The body opens after the parameter list closes, so look for the arrow or
+    // brace that follows a `)` rather than any brace.
+    final asyncBrace = source.indexOf(') async {', start);
+    final plainBrace = source.indexOf(') {', start);
+    final open = switch ((asyncBrace, plainBrace)) {
+      (-1, -1) => -1,
+      (-1, final int plain) => source.indexOf('{', plain),
+      (final int async, -1) => source.indexOf('{', async),
+      (final int async, final int plain) =>
+        source.indexOf('{', async < plain ? async : plain),
+    };
+    expect(open, isNot(-1), reason: '$signature has no body');
     var depth = 0;
     for (var i = open; i < source.length; i++) {
       if (source[i] == '{') depth++;

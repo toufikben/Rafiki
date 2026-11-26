@@ -1706,5 +1706,15 @@
   "soundCues": "Single sounds",
   "soundCuesDesc": "A bark, a whine, a purr when stroked. Off leaves the rest of the sound alone.",
   "soundBodyLoop": "The steady sound",
-  "soundBodyLoopDesc": "Breathing and purring, running underneath. Off stops the drone and keeps the rest."
+  "soundBodyLoopDesc": "Breathing and purring, running underneath. Off stops the drone and keeps the rest.",
+  "playTimeLeft": "{minutes} min left",
+  "@playTimeLeft": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "playWarningFive": "I'm getting sleepy. Five minutes, then I need a nap.",
+  "playWarningOne": "One minute. I'll lie down when it's time."
 }

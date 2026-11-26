@@ -2603,4 +2603,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get soundBodyLoopDesc =>
       'Breathing and purring, running underneath. Off stops the drone and keeps the rest.';
+
+  @override
+  String playTimeLeft(int minutes) {
+    return '$minutes min left';
+  }
+
+  @override
+  String get playWarningFive =>
+      'I\'m getting sleepy. Five minutes, then I need a nap.';
+
+  @override
+  String get playWarningOne => 'One minute. I\'ll lie down when it\'s time.';
 }

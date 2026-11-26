@@ -2643,4 +2643,15 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get soundBodyLoopDesc =>
       'تنفّس وخرخرة يعملان في الخلفية. إطفاؤه يوقف الأزيز ويُبقي الباقي.';
+
+  @override
+  String playTimeLeft(int minutes) {
+    return 'بقي $minutes دقيقة';
+  }
+
+  @override
+  String get playWarningFive => 'بدأ النعاس. خمس دقائق ثم أحتاج قيلولة.';
+
+  @override
+  String get playWarningOne => 'دقيقة واحدة. سأستلقي عندما يحين الوقت.';
 }

@@ -134,13 +134,52 @@ class OpticalReader {
     return null;
   }
 
+  /// ISO 639-1 codes the app speaks, mapped to the Tesseract model that reads
+  /// them.
+  ///
+  /// This table is not decoration. `defaultFor('fr')` used to call
+  /// `languageFor('fr')`, which looks for a model whose code is exactly `fr` —
+  /// and there is none, because Tesseract names French `fra`. The lookup missed,
+  /// the fallback fired, and a French phone opened Arabic OCR by default: the
+  /// exact defect this feature exists to avoid, one layer up from the model
+  /// choice. The app's language codes are two letters, the models' are three,
+  /// so the two vocabularies have to be joined explicitly rather than hoped to
+  /// match.
+  static const Map<String, String> _appCodeToModel = {
+    'ar': 'ara',
+    'fa': 'fas',
+    'ur': 'urd',
+    'fr': 'fra',
+    'en': 'eng',
+    'tr': 'tur',
+    'es': 'spa',
+    'de': 'deu',
+  };
+
   /// The default when nothing better is known: the app's own language.
   ///
   /// Not "the first in the list": a French page read as Arabic is worse than a
   /// French page read as French, and a person who is in the app in Arabic is
   /// most likely reading Arabic. The screen lets them change it.
-  static String defaultFor(String appLanguageCode) =>
-      languageFor(appLanguageCode)?.code ?? 'ara';
+  ///
+  /// Accepts either vocabulary — a two-letter app code or a three-letter model
+  /// code — because the settings screen and the scan dialog each hold one and
+  /// neither should have to know which the other uses. A device set to a
+  /// language this app does not ship still gets Arabic rather than nothing:
+  /// falling back to the product's first language is a guess, falling back to
+  /// "no reader" is a broken feature.
+  static String defaultFor(String appLanguageCode) {
+    final code = appLanguageCode.toLowerCase();
+    // A model code is returned as itself: `fra` in, `fra` out.
+    final direct = languageFor(code);
+    if (direct != null) return direct.code;
+    final mapped = _appCodeToModel[code];
+    if (mapped != null && languageFor(mapped) != null) return mapped;
+    // A regional tag like `fr_CA` or `pt-BR` is still that language.
+    final base = code.split(RegExp(r'[-_]')).first;
+    if (base != code) return defaultFor(base);
+    return 'ara';
+  }
 
   /// Total bytes of every shipped model, for the settings screen to state.
   static int get totalBytes =>
