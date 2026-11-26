@@ -10,6 +10,7 @@ import '../../render/dog/dog_rig.dart';
 import '../../render/dog/dog_look.dart';
 import '../../render/dog/dog_stage.dart';
 import '../../render/dog/pet_look.dart';
+import '../wellbeing/breathing_screen.dart';
 import 'parent_pin.dart';
 
 /// Shown in kids mode once today's play time is used up: the pet is asleep
@@ -75,6 +76,25 @@ class _KidsRestScreenState extends ConsumerState<KidsRestScreen> {
               ),
             ),
             const Spacer(),
+            // `AT-08`: the wall is the worst possible moment to offer nothing.
+            //
+            // The child has just been told the thing they were enjoying is
+            // over. A screen with one parent-gated button leaves them with a
+            // feeling and no action, which is the shape of the incident this
+            // screen exists to end. Breathing with the sleeping animal is
+            // something they can do *now*, alone, without a parent and without
+            // a decision — and it uses the screen that already exists rather
+            // than a second implementation of the same idea.
+            TextButton.icon(
+              icon: const Icon(Icons.air_rounded),
+              label: Text(l10n.kidsBreatheTogether),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const BreathingScreen(),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
             TextButton.icon(
               icon: const Icon(Icons.lock_clock_rounded),
               label: Text(l10n.kidsMoreTime),

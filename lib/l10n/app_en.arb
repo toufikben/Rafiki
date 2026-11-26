@@ -1716,5 +1716,6 @@
     }
   },
   "playWarningFive": "I'm getting sleepy. Five minutes, then I need a nap.",
-  "playWarningOne": "One minute. I'll lie down when it's time."
+  "playWarningOne": "One minute. I'll lie down when it's time.",
+  "kidsBreatheTogether": "Breathe with me"
 }

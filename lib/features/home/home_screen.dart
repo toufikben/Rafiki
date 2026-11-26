@@ -20,6 +20,7 @@ import '../../engine/evolution_system.dart';
 import '../../engine/needs_system.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
+import '../../providers/pet_settle_provider.dart';
 import '../../render/dog/dog_brain.dart';
 import '../../render/dog/dog_stage.dart';
 import '../../render/pet_2d/pet_emotion.dart';
@@ -51,6 +52,7 @@ import 'manual_test_controls.dart';
 import 'pet_status_hud.dart';
 import '../../services/world_sense.dart';
 import '../../core/kids_mode.dart';
+import '../kids/emotion_words.dart';
 import '../kids/parent_pin.dart';
 import '../kids/play_clock.dart';
 import '../kids/play_clock_widgets.dart';
@@ -198,6 +200,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// Whether the last simulation tick was a play tick, so the *start* of play
   /// can be told from the middle of it.
   bool _wasPlaying = false;
+
+  /// The last emotion the pet said out loud, so `AT-11` names a feeling once
+  /// when it arrives rather than every frame it lasts.
+  PetEmotion? _namedEmotion;
 
   /// What the floor remembers: prints behind the animal and the warm patch it
   /// leaves when it sleeps. Owned by the screen because the floor paints it and
@@ -1274,9 +1280,42 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     return true;
   }
 
+  /// `AT-11`: puts a word beside the animal's face when that face changes.
+  ///
+  /// The twelve emotions are already drawn legibly through a nine-channel face.
+  /// A word beside them turns the drawing into a label a child can borrow,
+  /// which is the therapeutic mechanism rather than decoration — but only if
+  /// the word holds still long enough to be read. So:
+  ///
+  /// - it fires on a *change*, not on a schedule;
+  /// - the words come from `EmotionWords`, which has no intensity and no
+  ///   exclamation;
+  /// - a new emotion replaces the old line, because the bubble is transient
+  ///   and the child is looking at the face now, not at the last one.
+  ///
+  /// Breadth of scope is deliberate: this runs in kids mode only. In the adult
+  /// app the animal naming its feelings unprompted would be a strange thing to
+  /// read; for a child learning the vocabulary it is the whole feature.
+  void _maybeNameEmotion(PetState pet) {
+    final emotion = _brain.emotion;
+    if (emotion == _namedEmotion) return;
+    _namedEmotion = emotion;
+    final line = EmotionWords.forEmotion(
+      emotion,
+      arabic: Localizations.localeOf(context).languageCode == 'ar',
+      female: pet.gender == 'f',
+    );
+    // A null means this emotion has no word yet. Saying nothing is the correct
+    // answer: a wrong label on a face teaches the wrong pairing, and looks like
+    // confidence while doing it.
+    if (line == null) return;
+    _speech.say(line, seconds: 3.5);
+  }
+
   void _simulate(double dt) {
     final pet = ref.read(petProvider);
     if (pet == null) return;
+    final kidsMode = ref.read(kidsModeProvider).enabled;
     _clock += dt;
     _brain.personality = pet.personality;
     _dogAudio.setSpecies(pet.species);
@@ -1336,6 +1375,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       _brain.zoomies(energy: pet.energy);
     }
     _wasPlaying = decision.type == BehaviorType.playing;
+    // `AT-11`: the pet names its own face.
+    //
+    // Only in kids mode, and only when the emotion *changes*: a word that
+    // rewrote itself every frame would be unreadable, and the whole point is
+    // that a child has time to pair the word with the face. `_namedEmotion`
+    // holds the last one spoken so the comparison is one enum inequality per
+    // frame rather than string work.
+    if (kidsMode) _maybeNameEmotion(pet);
+    // `AT-13`: the child named a feeling on another screen; the animal answers
+    // here, where it actually lives. Consumed once so a settled posture is an
+    // event rather than a mode.
+    final settle = ref.read(petSettleRequestProvider);
+    if (settle != null) {
+      _brain.settle(settle.posture, seconds: settle.seconds.toDouble());
+      if (settle.emotion != null) _brain.flash(settle.emotion!, seconds: 4);
+      ref.read(petSettleRequestProvider.notifier).consume();
+    }
     ref.read(petProvider.notifier).movePet(decision, delta);
     _stepFetch(dt, pet);
     _stepFloor(dt, pet);

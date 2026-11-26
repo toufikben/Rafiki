@@ -4417,6 +4417,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'One minute. I\'ll lie down when it\'s time.'**
   String get playWarningOne;
+
+  /// No description provided for @kidsBreatheTogether.
+  ///
+  /// In en, this message translates to:
+  /// **'Breathe with me'**
+  String get kidsBreatheTogether;
 }
 
 class _AppLocalizationsDelegate

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../providers/habits_provider.dart';
+import '../../providers/pet_settle_provider.dart';
+import 'feeling_response.dart';
 import 'feeling_vocabulary.dart';
 import '../../services/haptics.dart';
 
@@ -30,6 +32,14 @@ class _FeelingsScreenState extends ConsumerState<FeelingsScreen> {
     // asking the same question twice is how the two answers end up disagreeing.
     final note = FeelingNote(wordKey: word.key, at: DateTime.now());
     await ref.read(habitsProvider).logMood(note.moodValue);
+
+    // `AT-13`: the animal responds to the child's state, not to the choice.
+    // A tense child gets the animal lying down beside them rather than one
+    // asking to play — the difference between co-regulation and a command with
+    // a reward attached. A feeling with no response ("okay") asks for nothing.
+    ref.read(petSettleRequestProvider.notifier).request(
+          responseForWord(word),
+        );
   }
 
   void _reset() {

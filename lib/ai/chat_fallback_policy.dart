@@ -49,10 +49,43 @@ class ChatFallbackPolicy {
         (r) => (r >= 0x0621 && r <= 0x063a) || (r >= 0x0641 && r <= 0x064a),
       );
 
+  /// A stable index into [length] derived from [text].
+  ///
+  /// Deliberately not `text.hashCode`: Dart does not promise the same value
+  /// across runs or across VM/AOT for a string built the same way, and a joke
+  /// that changes because the app was rebuilt is the same unpredictability this
+  /// is here to remove. A plain sum of the code units is stable, cheap, and
+  /// spreads the three jokes well enough that the same question does not always
+  /// land on the first.
+  static int _stableIndex(String text, int length) {
+    if (length <= 0) return 0;
+    var sum = 0;
+    for (final unit in text.codeUnits) {
+      sum = (sum * 31 + unit) & 0x3FFFFFFF;
+    }
+    return sum % length;
+  }
+
+  /// [now] exists so a test can pin the clock. The follow-up branch below asks
+  /// the memory for an event that happened between sixteen hours and four days
+  /// ago, which is state-dependent rather than random — the same words with the
+  /// same memory give the same answer. A test that had to wait sixteen hours to
+  /// prove that would not be a test.
   static String respond({
     required PetState pet,
     required String text,
     ChatMemory? memory,
+    /// Kids mode. Every choice that would otherwise be random is made from the
+    /// input instead, so the same words always get the same answer.
+    ///
+    /// `AUTISM.md` `AT-10` says this is already true because kids mode never
+    /// reaches the model. It is not: this file picked its joke with
+    /// `_random.nextInt`, so a child asking the same question twice got two
+    /// different jokes. Novelty is a feature for an adult and a stressor for
+    /// this child — the reply being unpredictable is the whole complaint, and
+    /// it came from the fallback rather than from the model.
+    bool stable = false,
+    DateTime? now,
   }) {
     final lower = text.trim().toLowerCase();
     final detected = ChatLanguageDetector.detect(text);
@@ -179,7 +212,11 @@ class ChatFallbackPolicy {
         'سألت العظمة الكلب: هل تحبني؟ قال: من كل قلبي… ومعدتي!',
       ];
       final list = en ? enJokes : arJokes;
-      return list[_random.nextInt(list.length)];
+      // Stable mode picks by the text rather than by chance, so asking the
+      // same thing twice gets the same joke. `_stableIndex` folds the input
+      // rather than using `hashCode`, which is not guaranteed equal across
+      // runs for a string built the same way.
+      return list[stable ? _stableIndex(text, list.length) : _random.nextInt(list.length)];
     }
 
     final greets = _has(lower, ['hello', 'hi ', 'hey', 'good morning']) ||
@@ -196,7 +233,7 @@ class ChatFallbackPolicy {
       return en ? 'I love you more! ❤️' : 'وأنا أحبك أكثر! ❤️';
     }
 
-    final follow = memory?.followUpCandidate(DateTime.now());
+    final follow = memory?.followUpCandidate(now ?? DateTime.now());
     if (follow != null) {
       return en
           ? 'By the way… how did ${follow.value} go?'

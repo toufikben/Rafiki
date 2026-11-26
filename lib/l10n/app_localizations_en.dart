@@ -2615,4 +2615,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playWarningOne => 'One minute. I\'ll lie down when it\'s time.';
+
+  @override
+  String get kidsBreatheTogether => 'Breathe with me';
 }

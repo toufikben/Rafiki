@@ -272,7 +272,17 @@ class LocalChatService {
     // Kids mode: the simple built-in brain only, never the model.
     if (!useModel) {
       controller.add(
-        ChatFallbackPolicy.respond(pet: pet, text: text, memory: memory),
+        // `AT-10`: the same words give the same answer. `useModel: false` is
+        // exactly the kids-mode signal — it is set from
+        // `!kidsModeProvider.enabled` at every call site — so the stability
+        // flag is derived here rather than threaded through four signatures
+        // that would each have to remember it.
+        ChatFallbackPolicy.respond(
+          pet: pet,
+          text: text,
+          memory: memory,
+          stable: true,
+        ),
       );
       return;
     }

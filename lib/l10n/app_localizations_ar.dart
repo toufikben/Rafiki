@@ -2654,4 +2654,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get playWarningOne => 'دقيقة واحدة. سأستلقي عندما يحين الوقت.';
+
+  @override
+  String get kidsBreatheTogether => 'تنفّس معي';
 }
