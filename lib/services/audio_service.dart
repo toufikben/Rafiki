@@ -64,6 +64,8 @@ class AudioService {
   static final AudioPlayer _body = _newPlayer('rafiq-body');
   static final AudioPlayer _steps = _newPlayer('rafiq-steps');
   static bool _enabled = true;
+  static bool _cuesEnabled = true;
+  static bool _bodyEnabled = true;
   static bool _initialized = false;
   static String? _bodyLoop;
   static double _bodyVolume = -1;
@@ -86,10 +88,38 @@ class AudioService {
 
   static void setEnabled(bool value) {
     _enabled = value;
+    // The master switch moves both channels with it: a person turning sound
+    // off expects silence, not a purr that survived because it lives in a
+    // different field.
+    _cuesEnabled = value;
+    _bodyEnabled = value;
     if (!value) unawaited(stopAll());
   }
 
   static bool get isEnabled => _enabled;
+
+  /// The one-shots — a bark, a whine, a purr when stroked, the footstep.
+  ///
+  /// A separate switch from [setBodyEnabled] because they are different
+  /// stimuli. A purr is a continuous loop that sits under everything; a bark is
+  /// a single event. A parent turning the loop off to escape the drone should
+  /// not also lose the bark they wanted, and `AUTISM.md` `AT-02` says exactly
+  /// this. Turning the master switch off still silences both.
+  static void setCuesEnabled(bool value) {
+    _cuesEnabled = value;
+    if (!value) unawaited(stopAll());
+  }
+
+  /// The continuous body loop — breathing, purring, the low hum of a sleeping
+  /// animal.
+  static void setBodyEnabled(bool value) {
+    _bodyEnabled = value;
+    if (!value) unawaited(_stopBodyLoop());
+  }
+
+  static bool get cuesEnabled => _enabled && _cuesEnabled;
+
+  static bool get bodyEnabled => _enabled && _bodyEnabled;
 
   static Future<void> _playOneShot(
     String asset, {
@@ -98,7 +128,7 @@ class AudioService {
     double pitchJitter = 0.06,
     double? rate,
   }) async {
-    if (!_enabled || !_initialized) return;
+    if (!cuesEnabled || !_initialized) return;
     final player = _pool[_poolNext];
     _poolNext = (_poolNext + 1) % _pool.length;
     try {
@@ -121,7 +151,7 @@ class AudioService {
     double volume = 0.42,
     double rate = 1.0,
   }) async {
-    if (!_enabled || !_initialized || _bodyLoop == asset) return;
+    if (!bodyEnabled || !_initialized || _bodyLoop == asset) return;
     try {
       await _body.stop();
       await _body.setReleaseMode(ReleaseMode.loop);
@@ -147,7 +177,7 @@ class AudioService {
     final p = pan.clamp(-1.0, 1.0);
     if ((p - _bodyPan).abs() < 0.05) return;
     _bodyPan = p;
-    if (!_enabled || _bodyLoop == null) return;
+    if (!bodyEnabled || _bodyLoop == null) return;
     try {
       await _body.setBalance(p * 0.6);
     } catch (_) {}
@@ -163,7 +193,7 @@ class AudioService {
 
   /// Only crosses the platform channel when the volume really changed.
   static Future<void> setBodyVolume(double volume) async {
-    if (!_enabled || _bodyLoop == null) return;
+    if (!bodyEnabled || _bodyLoop == null) return;
     final v = volume.clamp(0.0, 1.0);
     if ((v - _bodyVolume).abs() < 0.04) return;
     _bodyVolume = v;
@@ -275,7 +305,7 @@ class AudioService {
 
   /// One soft paw contact, triggered by the gait itself.
   static Future<void> _footstep(double pan) async {
-    if (!_enabled || !_initialized) return;
+    if (!cuesEnabled || !_initialized) return;
     if (!_cooldowns.allow('footstep', const Duration(milliseconds: 90))) return;
     try {
       await _steps.stop();
@@ -460,7 +490,7 @@ class AudioService {
     required BehaviorType behavior,
     required double speed,
   }) async {
-    if (!_enabled || !_initialized) return;
+    if (!cuesEnabled || !_initialized) return;
     switch (behavior) {
       case BehaviorType.begging:
       case BehaviorType.hiding:

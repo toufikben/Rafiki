@@ -4315,6 +4315,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No score, no streak. This is only a map of the day.'**
   String get routineNoScore;
+
+  /// No description provided for @helpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help me say it'**
+  String get helpTitle;
+
+  /// No description provided for @documentScanLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Which language is the page in?'**
+  String get documentScanLanguage;
+
+  /// No description provided for @languageArabic.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic'**
+  String get languageArabic;
+
+  /// No description provided for @languageFrench.
+  ///
+  /// In en, this message translates to:
+  /// **'French'**
+  String get languageFrench;
+
+  /// No description provided for @languageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEnglish;
+
+  /// No description provided for @languageTurkish.
+  ///
+  /// In en, this message translates to:
+  /// **'Turkish'**
+  String get languageTurkish;
+
+  /// No description provided for @languageSpanish.
+  ///
+  /// In en, this message translates to:
+  /// **'Spanish'**
+  String get languageSpanish;
+
+  /// No description provided for @languageGerman.
+  ///
+  /// In en, this message translates to:
+  /// **'German'**
+  String get languageGerman;
+
+  /// No description provided for @languagePersian.
+  ///
+  /// In en, this message translates to:
+  /// **'Persian'**
+  String get languagePersian;
+
+  /// No description provided for @languageUrdu.
+  ///
+  /// In en, this message translates to:
+  /// **'Urdu'**
+  String get languageUrdu;
+
+  /// No description provided for @soundCues.
+  ///
+  /// In en, this message translates to:
+  /// **'Single sounds'**
+  String get soundCues;
+
+  /// No description provided for @soundCuesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A bark, a whine, a purr when stroked. Off leaves the rest of the sound alone.'**
+  String get soundCuesDesc;
+
+  /// No description provided for @soundBodyLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'The steady sound'**
+  String get soundBodyLoop;
+
+  /// No description provided for @soundBodyLoopDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Breathing and purring, running underneath. Off stops the drone and keeps the rest.'**
+  String get soundBodyLoopDesc;
 }
 
 class _AppLocalizationsDelegate

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ai/chat_context.dart';
@@ -29,6 +28,7 @@ import '../../wellbeing/crisis_guard.dart';
 import '../settings/settings_screen.dart';
 import '../wellbeing/breathing_screen.dart';
 import '../wellbeing/support_screen.dart';
+import '../../services/haptics.dart';
 
 /// A real conversation with the pet: history that survives restarts, the
 /// reply appearing as it is written, voice in and out, and a view of what the
@@ -352,7 +352,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final text = (preset ?? _input.text).trim();
     final pet = ref.read(petProvider);
     if (text.isEmpty || _busy || pet == null) return;
-    HapticFeedback.lightImpact();
+    Sense.lightImpact();
     _input.clear();
     await _voice.stopSpeaking();
     unawaited(ref.read(diaryProvider).count('chat'));

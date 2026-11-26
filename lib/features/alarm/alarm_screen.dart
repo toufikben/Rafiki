@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/behavior_type.dart';
@@ -16,6 +15,7 @@ import '../../render/dog/dog_stage.dart';
 import '../../render/dog/pet_look.dart';
 import '../../services/audio_service.dart';
 import '../../services/notification_service.dart';
+import '../../services/haptics.dart';
 
 /// The pet wakes you up: it jumps and barks until you pat it five times.
 /// Then it says good morning, tells you what is on today, and a joke.
@@ -46,7 +46,7 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
     _bark = Timer.periodic(const Duration(milliseconds: 2400), (_) {
       _brain.perform(DogAction.jump);
       unawaited(AudioService.playCue(DogCue.bark));
-      HapticFeedback.heavyImpact();
+      Sense.heavyImpact();
     });
     _clock = Timer.periodic(const Duration(seconds: 15), (_) {
       if (mounted) setState(() {});
@@ -66,7 +66,7 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
       _brain.react('pet');
       return;
     }
-    HapticFeedback.selectionClick();
+    Sense.selectionClick();
     _brain.react('pet');
     setState(() => _pats++);
     if (_pats >= AlarmScreen.patsToStop) unawaited(_wakeUp());

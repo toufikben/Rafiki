@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
 import 'breathing_screen.dart';
+import '../../services/haptics.dart';
 
 /// The 5-4-3-2-1 grounding exercise, walked through with the pet: name five
 /// things you see, four you can touch, three you hear, two you smell and one
@@ -44,14 +44,14 @@ class _GroundingScreenState extends ConsumerState<GroundingScreen> {
 
   void _tap(int index) {
     if (_done || index != _tapped) return;
-    HapticFeedback.selectionClick();
+    Sense.selectionClick();
     setState(() => _tapped++);
     if (_tapped < _counts[_step]) return;
     Timer(const Duration(milliseconds: 550), () {
       if (!mounted) return;
       if (_step == _counts.length - 1) {
         setState(() => _done = true);
-        HapticFeedback.mediumImpact();
+        Sense.mediumImpact();
         ref.read(petProvider.notifier).shareHabit(
               'pet',
               xp: 4,

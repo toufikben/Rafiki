@@ -1,4 +1,10 @@
 [
   "ara.traineddata",
-  "eng.traineddata"
+  "fas.traineddata",
+  "urd.traineddata",
+  "fra.traineddata",
+  "eng.traineddata",
+  "tur.traineddata",
+  "spa.traineddata",
+  "deu.traineddata"
 ]

@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -41,11 +40,8 @@ import '../../wellbeing/steps_service.dart';
 
 import '../../services/notification_service.dart';
 import '../../services/remark_ticker.dart';
+import '../../services/sensory_service.dart';
 import '../chat/chat_screen.dart';
-import '../aac/aac_screen.dart';
-import '../documents/documents_screen.dart';
-import '../feelings/feelings_screen.dart';
-import '../kids/routine_screen.dart';
 import '../settings/settings_screen.dart';
 import '../wellbeing/wellbeing_screen.dart';
 import 'care_reminders.dart';
@@ -62,6 +58,7 @@ import '../../engine/trick_book.dart';
 import '../../engine/voice_commands.dart';
 import '../wardrobe/wardrobe_screen.dart';
 import '../../render/dog/pet_look.dart';
+import '../../services/haptics.dart';
 
 /// The handful of pet facts the home screen's own chrome draws.
 ///
@@ -280,6 +277,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       // reads them, the brain does. Applied after the frame so the first paint
       // is not held up by a database read that is already async.
       _brain.stillBody = s.reduceMotion;
+      _brain.particles.flashing = !s.dimFlashing;
       if (_listenForName) _startNameLoop();
     }).catchError((_) {});
     unawaited(_dream());
@@ -660,7 +658,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _engine.force(BehaviorType.idle, const Duration(seconds: 5));
     _brain.lookAt(const Offset(0, -170), hold: 6);
     _brain.flash(PetEmotion.surprise, seconds: 0.8);
-    HapticFeedback.selectionClick();
+    Sense.selectionClick();
   }
 
   /// Words for the language [heard] was said in.
@@ -1143,7 +1141,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         if (asleep) ref.read(petProvider.notifier).wake();
         _brain.makeDizzy();
         _engine.force(BehaviorType.idle, const Duration(seconds: 4));
-        HapticFeedback.mediumImpact();
+        Sense.mediumImpact();
         // A shake is the loudest, least explicable thing a phone can do. The
         // animal cants its head all the way: it has no idea what just happened.
         _brain.wonderAboutSomething();
@@ -1256,6 +1254,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   // --- Simulation ----------------------------------------------------------------
 
   /// One step of behaviour and movement, on the stage's frame clock.
+  /// The last moment a tap was allowed through, for the `touchDelayMs` filter.
+  DateTime _lastAllowedTap = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Whether a tap should reach the pet right now.
+  ///
+  /// `touchDelayMs` is a filter, not a latency: a tap inside the window is
+  /// dropped, not deferred. The setting exists because an instant reaction to
+  /// every accidental brush is noise, and a queue of deferred reactions is
+  /// more noise, not less.
+  bool _tapAllowed() {
+    if (!SensoryService.delaysTaps) return true;
+    final now = DateTime.now();
+    final elapsed = now.difference(_lastAllowedTap).inMilliseconds;
+    if (elapsed < SensoryService.touchDelayMs) return false;
+    _lastAllowedTap = now;
+    return true;
+  }
+
   void _simulate(double dt) {
     final pet = ref.read(petProvider);
     if (pet == null) return;
@@ -1538,7 +1554,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final pet = ref.read(petProvider);
     if (pet == null || !mounted) return;
     final l10n = AppLocalizations.of(context)!;
-    HapticFeedback.heavyImpact();
+    Sense.heavyImpact();
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -1682,7 +1698,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final notifier = ref.read(petProvider.notifier);
     final pet = ref.read(petProvider);
     if (pet == null) return;
-    HapticFeedback.lightImpact();
+    Sense.lightImpact();
 
     switch (id) {
       case 'feed':
@@ -1775,34 +1791,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             tooltip: l10n.dailyTitle,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const WellbeingScreen()),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.article_outlined),
-            tooltip: l10n.documents,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const DocumentsScreen()),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.grid_view_rounded),
-            tooltip: l10n.aacTitle,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const AacScreen()),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.self_improvement_rounded),
-            tooltip: l10n.feelingsTitle,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const FeelingsScreen()),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.view_day_rounded),
-            tooltip: l10n.routineTitle,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const RoutineScreen()),
             ),
           ),
           IconButton(
@@ -1925,7 +1913,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 onTick: _simulate,
                 onCue: _dogAudio.cue,
                 onTapPet: () {
-                  HapticFeedback.selectionClick();
+                  // The `touchDelayMs` filter: an accidental brush should not
+                  // make the animal react. A tap that lands inside the window
+                  // of the previous one is swallowed rather than queued —
+                  // queueing would make a restless finger produce a burst of
+                  // reactions afterwards, which is the opposite of calm.
+                  if (!_tapAllowed()) return;
+                  Sense.selectionClick();
                   final p = ref.read(petProvider);
                   if (p != null && p.asleep) {
                     ref.read(petProvider.notifier).wake();

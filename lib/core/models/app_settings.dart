@@ -100,4 +100,25 @@ class AppSettings {
   /// anything else on the screen.
   @Name('zReduceMotion')
   bool reduceMotion = false;
+
+  /// Whether the one-shot sounds — a bark, a whine, a footstep — may play.
+  ///
+  /// Split from [bodyLoopEnabled] because they are different stimuli, and a
+  /// person escaping a continuous drone should not lose the single bark they
+  /// wanted. The master [soundEnabled] still silences both.
+  ///
+  /// **The `zz` prefix is load-bearing, and `z` is not enough.** Isar 3 has no
+  /// migrations: a property's offset is its position in the schema, and the
+  /// schema is sorted by *database name*. `zCuesEnabled` sorts before
+  /// `zTouchDelayMs`, which would push all four existing sensory fields down
+  /// one offset and make every row already on disk read back as a different
+  /// setting — vibration becoming touch delay, and so on. `zz` sorts after
+  /// every `z` name, so these two are appended and every existing offset is
+  /// preserved. `test/app_settings_schema_test.dart` fails if this drifts.
+  @Name('zzCuesEnabled')
+  bool cuesEnabled = true;
+
+  /// Whether the continuous body loop — a purr, breathing — may play.
+  @Name('zzBodyLoopEnabled')
+  bool bodyLoopEnabled = true;
 }

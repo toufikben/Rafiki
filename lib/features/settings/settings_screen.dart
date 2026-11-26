@@ -19,6 +19,7 @@ import '../../services/audio_service.dart';
 import '../../services/floating_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/purchase_service.dart';
+import '../../services/sensory_service.dart';
 import '../../services/voice_service.dart';
 import '../../providers/habits_provider.dart';
 import '../brain/brain_screen.dart';
@@ -55,6 +56,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   bool _dimFlashing = false;
   bool _haptics = true;
   int _touchDelayMs = 0;
+  bool _cuesEnabled = true;
+  bool _bodyLoopEnabled = true;
 
   @override
   void initState() {
@@ -94,6 +97,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         _dimFlashing = settings.dimFlashing;
         _haptics = settings.haptics;
         _touchDelayMs = settings.touchDelayMs;
+        _cuesEnabled = settings.cuesEnabled;
+        _bodyLoopEnabled = settings.bodyLoopEnabled;
       });
     } catch (error) {
       debugPrint('Settings load failed: $error');
@@ -105,6 +110,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       final settings = await Database.getSettings();
       change(settings);
       await Database.saveSettings(settings);
+      // Applied here rather than left to the next launch: a switch that only
+      // takes effect after a restart is a switch the person will toggle four
+      // times trying to make it work. `main.dart` applies the same values at
+      // startup, so the two paths cannot disagree.
+      SensoryService.apply(
+        haptics: settings.haptics,
+        dimFlashing: settings.dimFlashing,
+        touchDelayMs: settings.touchDelayMs,
+      );
+      // The master switch was already applied above by the caller; these two
+      // are the channels it no longer separates. Applied after it so the
+      // specific choice wins over the blanket one.
+      AudioService.setCuesEnabled(settings.cuesEnabled);
+      AudioService.setBodyEnabled(settings.bodyLoopEnabled);
     } catch (error) {
       debugPrint('Settings save failed: $error');
     }
@@ -584,6 +603,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
               setState(() => _haptics = v);
               unawaited(_update((s) => s.haptics = v));
             },
+          ),
+          // The two halves of sound, split. A purr is a continuous loop that
+          // sits under everything; a bark is a single event. A parent turning
+          // the drone off to escape it should not also lose the bark they
+          // wanted, and the master switch above still silences both.
+          SwitchListTile(
+            secondary: const Icon(Icons.record_voice_over_outlined),
+            title: Text(l10n.soundCues),
+            subtitle: Text(l10n.soundCuesDesc),
+            value: _cuesEnabled,
+            onChanged: _soundEnabled
+                ? (v) {
+                    setState(() => _cuesEnabled = v);
+                    unawaited(_update((s) => s.cuesEnabled = v));
+                  }
+                : null,
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.graphic_eq_rounded),
+            title: Text(l10n.soundBodyLoop),
+            subtitle: Text(l10n.soundBodyLoopDesc),
+            value: _bodyLoopEnabled,
+            onChanged: _soundEnabled
+                ? (v) {
+                    setState(() => _bodyLoopEnabled = v);
+                    unawaited(_update((s) => s.bodyLoopEnabled = v));
+                  }
+                : null,
           ),
           ListTile(
             leading: const Icon(Icons.touch_app_outlined),

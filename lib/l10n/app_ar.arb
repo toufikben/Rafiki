@@ -758,5 +758,19 @@
   "routineThen": "بعدها: {step}",
   "routineInMinutes": "بعد {minutes} دقيقة: {step}",
   "routineMinutesLeft": "بقي {minutes} دقيقة",
-  "routineNoScore": "لا نقاط ولا سلسلة. هذه خريطة اليوم فقط."
+  "routineNoScore": "لا نقاط ولا سلسلة. هذه خريطة اليوم فقط.",
+  "helpTitle": "ساعدني أن أقولها",
+  "documentScanLanguage": "بأي لغة الصفحة؟",
+  "languageArabic": "العربية",
+  "languageFrench": "الفرنسية",
+  "languageEnglish": "الإنجليزية",
+  "languageTurkish": "التركية",
+  "languageSpanish": "الإسبانية",
+  "languageGerman": "الألمانية",
+  "languagePersian": "الفارسية",
+  "languageUrdu": "الأوردو",
+  "soundCues": "الأصوات المنفردة",
+  "soundCuesDesc": "نباح، أنين، خرخرة عند اللمس. إطفاؤه يترك بقية الصوت كما هي.",
+  "soundBodyLoop": "الصوت المستمر",
+  "soundBodyLoopDesc": "تنفّس وخرخرة يعملان في الخلفية. إطفاؤه يوقف الأزيز ويُبقي الباقي."
 }

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../providers/habits_provider.dart';
 import 'feeling_vocabulary.dart';
+import '../../services/haptics.dart';
 
 /// Naming a feeling, then optionally doing one small thing about it.
 ///
@@ -23,7 +23,7 @@ class _FeelingsScreenState extends ConsumerState<FeelingsScreen> {
   FeelingWord? _chosen;
 
   Future<void> _choose(FeelingWord word) async {
-    HapticFeedback.selectionClick();
+    Sense.selectionClick();
     setState(() => _chosen = word);
 
     // The diary's own number, recorded here rather than on a second screen:
@@ -33,7 +33,7 @@ class _FeelingsScreenState extends ConsumerState<FeelingsScreen> {
   }
 
   void _reset() {
-    HapticFeedback.selectionClick();
+    Sense.selectionClick();
     setState(() => _chosen = null);
   }
 

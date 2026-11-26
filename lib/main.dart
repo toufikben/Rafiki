@@ -13,6 +13,7 @@ import 'features/floating/overlay_pet_app.dart';
 import 'services/ad_service.dart';
 import 'services/audio_service.dart';
 import 'services/purchase_service.dart';
+import 'services/sensory_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,6 +41,20 @@ Future<void> main() async {
     try {
       final settings = await Database.getSettings();
       AudioService.setEnabled(settings.soundEnabled);
+      // The two channels the master switch no longer separates. Applied from
+      // the same row: a person who turned the purr off and kept the bark must
+      // not be given the purr back on every launch.
+      AudioService.setCuesEnabled(settings.cuesEnabled);
+      AudioService.setBodyEnabled(settings.bodyLoopEnabled);
+      // The sensory preferences are applied from the same read as the sound
+      // one: three more fields off a row that is already in memory, rather
+      // than a second query for the same thing. Until this runs the defaults
+      // are all-on, which is what the app did before these settings existed.
+      SensoryService.apply(
+        haptics: settings.haptics,
+        dimFlashing: settings.dimFlashing,
+        touchDelayMs: settings.touchDelayMs,
+      );
     } catch (error) {
       debugPrint('Settings load failed: $error');
     }

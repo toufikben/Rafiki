@@ -84,38 +84,82 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     }
   }
 
-  /// Offers to read a scan, and says what that means before doing it.
+  /// Offers to read a scan, asks which language, and says what that means.
   ///
   /// The confirmation is not ceremony: the result is a guess, it takes seconds
   /// per page on a phone, and a person is entitled to both facts before they
   /// spend the time rather than after.
+  ///
+  /// The language is asked rather than guessed. A French page read as Arabic
+  /// produces plausible-looking garbage, and the person would not know why —
+  /// worse than not reading it at all. The default is the app's own language,
+  /// which is right most of the time and is one tap away from wrong.
   Future<void> _offerOptical(File file) async {
     final l10n = AppLocalizations.of(context)!;
+    final appLanguage = Localizations.localeOf(context).languageCode;
+    var selected = OpticalReader.defaultFor(appLanguage);
+
     final agreed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.documentGuess),
-        content: Text(l10n.documentReadingScan),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l10n.documentScanCancel),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(l10n.documentGuess),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.documentReadingScan),
+              const SizedBox(height: 16),
+              Text(
+                l10n.documentScanLanguage,
+                style: Theme.of(ctx).textTheme.labelLarge,
+              ),
+              const SizedBox(height: 6),
+              // A dropdown rather than radio tiles: six languages, and only one
+              // is ever chosen. The cost of each is stated in the same place,
+              // because 59 MB of models in the APK is not a detail.
+              DropdownButtonFormField<String>(
+                initialValue: selected,
+                isExpanded: true,
+                items: [
+                  for (final language in OpticalReader.shipped)
+                    DropdownMenuItem(
+                      value: language.code,
+                      child: Text(
+                        '${_languageName(l10n, language.code)} '
+                        '(${(language.trainedDataBytes / 1048576).toStringAsFixed(1)} MB)',
+                      ),
+                    ),
+                ],
+                onChanged: (value) {
+                  if (value == null) return;
+                  setLocal(() => selected = value);
+                },
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l10n.documentScanConfirm),
-          ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.documentScanCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.documentScanConfirm),
+            ),
+          ],
+        ),
       ),
     );
     if (agreed != true || !mounted) return;
 
-    final tessData = await _tessDataParent();
+    final tessData = await _tessDataParent(selected);
     if (!mounted) return;
 
     final result = await const OpticalReader().read(
       file,
       tessDataPath: tessData,
+      language: selected,
     );
     if (!mounted) return;
 
@@ -137,24 +181,72 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   /// The directory that *contains* `tessdata`, which is what Android wants.
   ///
   /// The traineddata files ship as Flutter assets, which live inside the APK
-  /// rather than on the filesystem, so they are copied out once on first use.
-  /// Copying 5.5 MB on every scan would be worse than the scan.
-  Future<String> _tessDataParent() async {
+  /// rather than on the filesystem, so they are copied out on first use.
+  ///
+  /// **One language at a time, not the whole set.** The eight shipped models
+  /// are 70 MB together. Writing all of them the first time a person scans a
+  /// page means 70 MB of disk and several seconds of blocking work before the
+  /// first word appears, on a phone that may have less free space than that.
+  /// The scan knows its language before it starts, so only that model is
+  /// written; the others follow if and when they are asked for.
+  ///
+  /// The marker records which models are on disk *and* which build wrote them.
+  /// A bare "done" flag would be wrong in exactly the case that matters:
+  /// swapping `tessdata_fast` for `tessdata_best` leaves eight files with the
+  /// right names and the wrong contents, and Tesseract would read Arabic with
+  /// a model this build no longer ships.
+  Future<String> _tessDataParent(String language) async {
     final support = await getApplicationSupportDirectory();
     final tessdata = Directory('${support.path}/tessdata');
     final marker = File('${tessdata.path}/.extracted');
-    if (await marker.exists()) return support.path;
+    final want = _tessDataSignature(language);
+
+    if (await marker.exists()) {
+      final written = (await marker.readAsString()).trim().split('\n').toSet();
+      if (written.contains(want)) return support.path;
+    }
 
     await tessdata.create(recursive: true);
-    for (final language in OpticalReader.languages) {
-      final bytes =
-          await rootBundle.load('assets/tessdata/$language.traineddata');
-      await File('${tessdata.path}/$language.traineddata')
-          .writeAsBytes(bytes.buffer.asUint8List(), flush: true);
+    final bytes = await rootBundle.load('assets/tessdata/$language.traineddata');
+    final path = '${tessdata.path}/$language.traineddata';
+    final size = (await File(path).exists()) ? await File(path).length() : -1;
+    if (size != bytes.lengthInBytes) {
+      await File(path).writeAsBytes(bytes.buffer.asUint8List(), flush: true);
     }
-    await marker.writeAsString('1', flush: true);
+
+    // Appended, not overwritten: the set of models on disk grows as languages
+    // are used, and each line is one model plus the build that wrote it.
+    final existing = (await marker.exists())
+        ? (await marker.readAsString()).trim()
+        : '';
+    final lines = existing.isEmpty ? <String>[] : existing.split('\n');
+    if (!lines.contains(want)) lines.add(want);
+    await marker.writeAsString(lines.join('\n'), flush: true);
     return support.path;
   }
+
+  /// A stable fingerprint of one model: code and byte length.
+  ///
+  /// Not a hash of the bytes. The only way a model changes here is by being
+  /// replaced wholesale, and the lengths differ between `fast` and `best` for
+  /// every single language, so length is a sufficient signal and costs nothing.
+  String _tessDataSignature(String language) {
+    final model = OpticalReader.languageFor(language);
+    return '${model?.code ?? language}:${model?.trainedDataBytes ?? 0}';
+  }
+
+  /// A language's name, in the app's language.
+  String _languageName(AppLocalizations l10n, String code) => switch (code) {
+        'ara' => l10n.languageArabic,
+        'fas' => l10n.languagePersian,
+        'urd' => l10n.languageUrdu,
+        'fra' => l10n.languageFrench,
+        'eng' => l10n.languageEnglish,
+        'tur' => l10n.languageTurkish,
+        'spa' => l10n.languageSpanish,
+        'deu' => l10n.languageGerman,
+        _ => code,
+      };
 
   String? _problemText(AppLocalizations l10n, String? problem) =>
       switch (problem) {

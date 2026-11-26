@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/behavior_type.dart';
@@ -17,6 +16,7 @@ import '../../render/pet_2d/pet_emotion.dart';
 import '../../services/voice_service.dart';
 import 'learn_game.dart';
 import 'word_bank.dart';
+import '../../services/haptics.dart';
 
 final learnGameProvider = Provider<LearnGame>((ref) {
   final game = LearnGame();
@@ -91,7 +91,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
     final right = await _game.answer(q, w);
     if (!mounted) return;
     if (right) {
-      HapticFeedback.lightImpact();
+      Sense.lightImpact();
       _brain.perform(DogAction.jump);
       _brain.particles.sparkles(_brain.skeleton.headCenter, count: 10);
       if (_game.stars % 10 == 0) {
@@ -102,7 +102,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
       _say(q.word);
       Timer(const Duration(milliseconds: 1400), _next);
     } else {
-      HapticFeedback.mediumImpact();
+      Sense.mediumImpact();
       _brain.perform(DogAction.headTilt);
       _brain.flash(PetEmotion.surprise, seconds: 1.2);
       _say(q.word);

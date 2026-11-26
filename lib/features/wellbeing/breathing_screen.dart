@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/pet_species.dart';
@@ -17,6 +16,7 @@ import '../../render/dog/dog_look.dart';
 import '../../render/dog/dog_stage.dart';
 import '../../render/dog/pet_look.dart';
 import '../../render/pet_2d/pet_emotion.dart';
+import '../../services/haptics.dart';
 
 enum BreathPhase { inhale, holdIn, exhale, holdOut }
 
@@ -111,7 +111,7 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
     final now = _pattern.at(t);
     if (now.phase != _lastPhase) {
       _lastPhase = now.phase;
-      HapticFeedback.selectionClick();
+      Sense.selectionClick();
     }
     if (t >= _targetCycles * _pattern.cycle) unawaited(_finish());
   }
@@ -139,7 +139,7 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
       _running = false;
       _done = true;
     });
-    HapticFeedback.mediumImpact();
+    Sense.mediumImpact();
     _brain.react('pet');
     // Everything from `ref` before the await: the user may leave meanwhile.
     final habits = ref.read(habitsProvider);

@@ -2559,4 +2559,48 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get routineNoScore =>
       'No score, no streak. This is only a map of the day.';
+
+  @override
+  String get helpTitle => 'Help me say it';
+
+  @override
+  String get documentScanLanguage => 'Which language is the page in?';
+
+  @override
+  String get languageArabic => 'Arabic';
+
+  @override
+  String get languageFrench => 'French';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageTurkish => 'Turkish';
+
+  @override
+  String get languageSpanish => 'Spanish';
+
+  @override
+  String get languageGerman => 'German';
+
+  @override
+  String get languagePersian => 'Persian';
+
+  @override
+  String get languageUrdu => 'Urdu';
+
+  @override
+  String get soundCues => 'Single sounds';
+
+  @override
+  String get soundCuesDesc =>
+      'A bark, a whine, a purr when stroked. Off leaves the rest of the sound alone.';
+
+  @override
+  String get soundBodyLoop => 'The steady sound';
+
+  @override
+  String get soundBodyLoopDesc =>
+      'Breathing and purring, running underneath. Off stops the drone and keeps the rest.';
 }

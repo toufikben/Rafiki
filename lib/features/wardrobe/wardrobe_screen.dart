@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/behavior_type.dart';
@@ -14,6 +13,7 @@ import '../../render/dog/dog_stage.dart';
 import '../../render/dog/pet_look.dart';
 import '../../services/purchase_service.dart';
 import '../home/home_screen.dart' show stageName;
+import '../../services/haptics.dart';
 
 /// A bed drawn small and alive for the wardrobe; premium ones twinkle.
 class _BedPreview extends StatefulWidget {
@@ -162,14 +162,14 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
   }
 
   void _setOutfit(DogOutfit outfit) {
-    HapticFeedback.selectionClick();
+    Sense.selectionClick();
     ref.read(petProvider.notifier).setLook(outfitJson: outfit.toJson());
     _brain.perform(DogAction.wiggle);
   }
 
   /// Choosing a bed: the pet tries it out with a short nap.
   void _setBed(DogOutfit outfit, DogBed bed) {
-    HapticFeedback.selectionClick();
+    Sense.selectionClick();
     ref.read(petProvider.notifier).setLook(outfitJson: outfit.copyWith(bed: bed).toJson());
     if (bed != DogBed.none) _brain.settle(DogPosture.sleep, seconds: 4);
   }
@@ -266,7 +266,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
   }
 
   void _setLook(DogLook look) {
-    HapticFeedback.selectionClick();
+    Sense.selectionClick();
     ref.read(petProvider.notifier).setLook(lookJson: look.toJson());
     _brain.perform(DogAction.shake);
   }

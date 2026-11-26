@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../assistant/planner_store.dart';
@@ -16,7 +15,11 @@ import '../../wellbeing/habits_store.dart';
 import '../../wellbeing/steps_service.dart';
 import '../alarm/alarm_screen.dart';
 import '../alarm/story_screen.dart';
+import '../aac/aac_screen.dart';
 import '../diary/diary_screen.dart';
+import '../documents/documents_screen.dart';
+import '../feelings/feelings_screen.dart';
+import '../kids/routine_screen.dart';
 import '../learn/learn_screen.dart';
 import '../social/play_date_screens.dart';
 import 'breathing_screen.dart';
@@ -24,6 +27,7 @@ import 'focus_screen.dart';
 import 'grounding_screen.dart';
 import 'support_screen.dart';
 import 'wait_screen.dart';
+import '../../services/haptics.dart';
 
 /// "My day": the small real-life habits the user shares with the pet.
 class WellbeingScreen extends ConsumerStatefulWidget {
@@ -100,7 +104,7 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
     final text = _gratitudeInput.text.trim();
     if (text.isEmpty) return;
     final pet = ref.read(petProvider);
-    HapticFeedback.lightImpact();
+    Sense.lightImpact();
     _gratitudeInput.clear();
     FocusScope.of(context).unfocus();
     final first = _habits.gratitudeToday == 0;
@@ -118,7 +122,7 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
     final pet = ref.read(petProvider);
     final entry = _habits.digUp(DateTime.now().millisecondsSinceEpoch);
     if (entry == null || pet == null) return;
-    HapticFeedback.selectionClick();
+    Sense.selectionClick();
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -141,7 +145,7 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
   Future<void> _addTask() async {
     final text = _taskInput.text.trim();
     if (text.isEmpty) return;
-    HapticFeedback.lightImpact();
+    Sense.lightImpact();
     _taskInput.clear();
     await _planner.addTask(text);
   }
@@ -150,7 +154,7 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
     final l10n = AppLocalizations.of(context)!;
     final pet = ref.read(petProvider);
     if (!await _planner.completeTask(task.id)) return;
-    HapticFeedback.mediumImpact();
+    Sense.mediumImpact();
     ref.read(petProvider.notifier).shareHabit(
           'play',
           xp: 5,
@@ -211,6 +215,59 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
                 _open(const SupportScreen());
               },
             ),
+            const SizedBox(height: 12),
+            // Talking and reading live here rather than in the app bar: the bar
+            // already carries the sun, the wardrobe, chat and settings, and a
+            // fifth icon on a phone narrows the title to nothing. These four are
+            // also the tools a person reaches for deliberately, not constantly.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              child: Text(
+                l10n.helpTitle,
+                style: Theme.of(ctx).textTheme.labelLarge?.copyWith(
+                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.grid_view_rounded,
+                  color: Color(0xFF8FB8FF)),
+              title: Text(l10n.aacTitle),
+              subtitle: Text(l10n.aacSentenceHint),
+              onTap: () {
+                Navigator.pop(ctx);
+                _open(const AacScreen());
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.self_improvement_rounded,
+                  color: Color(0xFF9BE15D)),
+              title: Text(l10n.feelingsTitle),
+              subtitle: Text(l10n.feelingsPrompt),
+              onTap: () {
+                Navigator.pop(ctx);
+                _open(const FeelingsScreen());
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.view_day_rounded,
+                  color: Color(0xFFFFC46B)),
+              title: Text(l10n.routineTitle),
+              subtitle: Text(l10n.routineNoScore),
+              onTap: () {
+                Navigator.pop(ctx);
+                _open(const RoutineScreen());
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.article_outlined,
+                  color: Color(0xFFB39DDB)),
+              title: Text(l10n.documents),
+              onTap: () {
+                Navigator.pop(ctx);
+                _open(const DocumentsScreen());
+              },
+            ),
             const SizedBox(height: 8),
           ],
         ),
@@ -229,7 +286,7 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
   Future<void> _drinkWater() async {
     final l10n = AppLocalizations.of(context)!;
     final pet = ref.read(petProvider);
-    HapticFeedback.lightImpact();
+    Sense.lightImpact();
     await _habits.drinkWater();
     ref.read(petProvider.notifier).shareHabit(
           'drink',
@@ -242,7 +299,7 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
   Future<void> _logMood(int mood) async {
     final l10n = AppLocalizations.of(context)!;
     final pet = ref.read(petProvider);
-    HapticFeedback.selectionClick();
+    Sense.selectionClick();
     await _habits.logMood(mood);
     // Sharing how you feel is company for the pet too.
     ref.read(petProvider.notifier).shareHabit(

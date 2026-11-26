@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../services/voice_service.dart';
 import 'aac_vocabulary.dart';
+import '../../services/haptics.dart';
 
 /// A board of pictures that speaks.
 ///
@@ -43,12 +43,12 @@ class _AacScreenState extends ConsumerState<AacScreen> {
     // Speaking is the one action with a consequence outside the app; the
     // sentence stays on screen afterwards so it can be repeated or corrected
     // without retyping.
-    HapticFeedback.mediumImpact();
+    Sense.mediumImpact();
     await VoiceService.instance.speak(line, arabic: _arabic);
   }
 
   void _tapTile(AacTile tile) {
-    HapticFeedback.selectionClick();
+    Sense.selectionClick();
     switch (tile.kind) {
       case AacTileKind.word:
         setState(() => _sentence.add(tile.spoken));

@@ -5,12 +5,24 @@
 /// surfaces: the confidence is capped below 1.0, the pages it returns are not
 /// `verbatim`, and nothing here is called automatically by the text-layer path.
 ///
-/// Arabic is the reason Tesseract was chosen over every alternative measured:
+/// ## Why Tesseract
+///
+/// Measured against every alternative before choosing:
 /// `google_mlkit_text_recognition` documents Chinese, Devanagari, Japanese,
-/// Korean and Latin and does not list Arabic at all, and Baidu's Unlimited-OCR
+/// Korean and Latin and does not list Arabic at all; Baidu's Unlimited-OCR
 /// supports English and Chinese in this version with multilingual support only
-/// promised for a later release. Tesseract's `ara.traineddata` is 1.4 MB and
-/// was trained on Arabic script specifically.
+/// promised for a later release. Tesseract ships a real Arabic model, and its
+/// `tessdata_best` variant is the LSTM network with no pruning — two to eight
+/// times the size of `tessdata_fast` and visibly better on photographed pages,
+/// which is the material this app actually reads.
+///
+/// ## Why one language per run, never `ara+eng`
+///
+/// Tesseract accepts a `+` combination and will run both models. On a page that
+/// is entirely Arabic the English model contributes nothing but doubt: at every
+/// word the engine picks between two alphabets, and the Arabic output picks up
+/// Latin fragments that are not on the page. The caller states the language
+/// once; all six models ship in the APK so the choice is instant and offline.
 library;
 
 import 'dart:io';
@@ -21,16 +33,118 @@ import 'package:tesseract_ocr/tesseract_ocr.dart';
 
 import '../models/extracted_document.dart';
 
+/// One language this app can read.
+///
+/// A record rather than a bare string because the screen has to *offer* the
+/// languages by name, and a code alone is not something a person chooses
+/// between.
+class OcrLanguage {
+  const OcrLanguage({
+    required this.code,
+    required this.trainedDataBytes,
+    required this.rightToLeft,
+  });
+
+  /// The Tesseract code, and the file name without `.traineddata`.
+  final String code;
+
+  /// The size of the shipped model, stated so the cost of a language is not a
+  /// mystery. Asserted by test against the file on disk, so it cannot drift.
+  final int trainedDataBytes;
+
+  /// True for Arabic script. Used to order the result, not to reverse it:
+  /// Tesseract already emits logical order, and reversing its output is a
+  /// classic way to corrupt Arabic text.
+  final bool rightToLeft;
+}
+
 /// Reads the pixels of an image or a scanned page.
 class OpticalReader {
   const OpticalReader();
 
-  /// Languages this app ships traineddata for.
+  /// The languages this app ships, in the order a person is likely to need
+  /// them.
   ///
   /// A closed set on purpose: asking Tesseract for a language whose file is not
   /// in the APK fails at init on the device, after the user has already waited
-  /// for the camera to open.
-  static const List<String> languages = ['ara', 'eng'];
+  /// for the camera to open. [languages] below is derived from this list so the
+  /// two cannot disagree.
+  static const List<OcrLanguage> shipped = [
+    OcrLanguage(
+      code: 'ara',
+      trainedDataBytes: 12603724,
+      rightToLeft: true,
+    ),
+    // Persian and Urdu are separate models, not "Arabic will do".
+    //
+    // This is the point worth being exact about. `ara.traineddata` contains the
+    // Arabic letter set: 28 letters plus the hamza forms. Persian adds four
+    // letters that Arabic does not have — پ چ ژ گ — and Urdu adds those plus
+    // ٹ ڈ ڑ ں ے and the aspirated digraphs. A page in Persian read by the
+    // Arabic model does not degrade gracefully: those letters come back as the
+    // nearest Arabic letter, so گ becomes ك or ل and the word is not misspelled,
+    // it is a different word. That is worse than refusing, because it looks
+    // like it worked.
+    OcrLanguage(
+      code: 'fas',
+      trainedDataBytes: 3325955,
+      rightToLeft: true,
+    ),
+    OcrLanguage(
+      code: 'urd',
+      trainedDataBytes: 7994323,
+      rightToLeft: true,
+    ),
+    OcrLanguage(
+      code: 'fra',
+      trainedDataBytes: 3972885,
+      rightToLeft: false,
+    ),
+    OcrLanguage(
+      code: 'eng',
+      trainedDataBytes: 15400601,
+      rightToLeft: false,
+    ),
+    OcrLanguage(
+      code: 'tur',
+      trainedDataBytes: 7456265,
+      rightToLeft: false,
+    ),
+    OcrLanguage(
+      code: 'spa',
+      trainedDataBytes: 13570187,
+      rightToLeft: false,
+    ),
+    OcrLanguage(
+      code: 'deu',
+      trainedDataBytes: 8628461,
+      rightToLeft: false,
+    ),
+  ];
+
+  /// The codes, derived rather than written twice.
+  static List<String> get languages =>
+      shipped.map((language) => language.code).toList();
+
+  /// The language for [code], or null when this build does not ship it.
+  static OcrLanguage? languageFor(String code) {
+    for (final language in shipped) {
+      if (language.code == code) return language;
+    }
+    return null;
+  }
+
+  /// The default when nothing better is known: the app's own language.
+  ///
+  /// Not "the first in the list": a French page read as Arabic is worse than a
+  /// French page read as French, and a person who is in the app in Arabic is
+  /// most likely reading Arabic. The screen lets them change it.
+  static String defaultFor(String appLanguageCode) =>
+      languageFor(appLanguageCode)?.code ?? 'ara';
+
+  /// Total bytes of every shipped model, for the settings screen to state.
+  static int get totalBytes =>
+      shipped.fold(0, (sum, language) => sum + language.trainedDataBytes);
 
   /// Confidence assigned to an optical page.
   ///
@@ -42,31 +156,34 @@ class OpticalReader {
   /// glance", which is true.
   static const double pageConfidence = 0.75;
 
-  /// Read [file] as Arabic and English.
+  /// Read [file] in [language], one language only.
   ///
   /// [tessDataPath] must be the directory that *contains* the `tessdata`
-  /// folder on Android — the plugin resolves `<path>/tessdata/<lang>.traineddata`
-  /// there, and any other layout fails with `tessdata-path-invalid` rather
-  /// than an init error.
+  /// folder on Android — the plugin resolves
+  /// `<path>/tessdata/<lang>.traineddata` there, and any other layout fails
+  /// with `tessdata-path-invalid` rather than an init error.
   Future<ExtractionResult> read(
     File file, {
     required String tessDataPath,
-    List<String> languages = languages,
+    String? language,
   }) async {
     if (!await file.exists()) {
       return const ExtractionResult.failed('missing');
     }
-    final asked = languages.where(OpticalReader.languages.contains).toList();
-    if (asked.isEmpty) {
+
+    final code = language ?? 'ara';
+    final chosen = languageFor(code);
+    if (chosen == null) {
+      // Named rather than silently defaulted: a French document read as Arabic
+      // produces plausible-looking garbage, and a person would not know why.
       return const ExtractionResult.failed('noLanguage');
     }
+
     try {
       final text = await TesseractOcr.extractText(
         file.path,
         config: OCRConfig(
-          // `trainedData` is the concatenation Tesseract expects for a
-          // multi-language run.
-          language: asked.join('+'),
+          language: chosen.code,
           tessDataPath: tessDataPath,
           options: {
             'preserve_interword_spaces': '1',

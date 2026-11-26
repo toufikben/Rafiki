@@ -66,5 +66,20 @@ flutter:
     - assets/sounds/dog/
     - assets/models/
     - assets/tessdata_config.json
+    # Every model the app ships. Declared one by one rather than by folder so a
+    # model that is added to `assets/tessdata/` and forgotten here fails loudly
+    # in `optical_reader_test.dart` instead of arriving in a build that cannot
+    # read the language it claims to.
+    #
+    # `tessdata_best`, not `tessdata_fast`: the same LSTM network with more
+    # training and no pruning. Two to eight times larger and visibly better on
+    # photographed pages, which is the material this app reads. 70 MB together,
+    # which is the cost of a page that is actually read correctly.
     - assets/tessdata/ara.traineddata
+    - assets/tessdata/fas.traineddata
+    - assets/tessdata/urd.traineddata
+    - assets/tessdata/fra.traineddata
     - assets/tessdata/eng.traineddata
+    - assets/tessdata/tur.traineddata
+    - assets/tessdata/spa.traineddata
+    - assets/tessdata/deu.traineddata

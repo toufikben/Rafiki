@@ -16,6 +16,7 @@ import '../../render/dog/pet_look.dart';
 import '../../services/system_service.dart';
 import '../../social/friend_card.dart';
 import '../../social/qr_view.dart';
+import '../../services/haptics.dart';
 
 final friendsProvider = Provider<FriendsStore>((ref) {
   final store = FriendsStore();
@@ -264,7 +265,7 @@ class _PlayDateSceneState extends ConsumerState<PlayDateScene> {
     });
     _mine.particles.hearts(_mine.skeleton.headCenter, count: 6);
     _theirs.particles.hearts(_theirs.skeleton.headCenter, count: 6);
-    HapticFeedback.mediumImpact();
+    Sense.mediumImpact();
     setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(friend.visits == 1

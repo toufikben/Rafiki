@@ -48,6 +48,16 @@ class DogParticles {
 
   static const int maxParticles = 48;
 
+  /// Whether the bright bursts may be born at all.
+  ///
+  /// The `dimFlashing` setting, applied here rather than at every call site:
+  /// there is exactly one kind of particle that is a *flash* — the sparkle
+  /// burst — and gating it in one place means a future burst added elsewhere
+  /// has to come through here to be born. Hearts, crumbs and z's are not
+  /// flashes: they are slow, they are the animal's body, and turning them off
+  /// would leave a pet that shows nothing.
+  bool flashing = true;
+
   List<DogParticle> get items => _items;
 
   double _r(double a, double b) => a + _rng.nextDouble() * (b - a);
@@ -72,6 +82,10 @@ class DogParticles {
   }
 
   void sparkles(Offset at, {int count = 6}) {
+    // The one particle that is a flash: bright, fast, many at once. Off when
+    // the person asked for no flashing, and *only* this one — a heart is the
+    // animal's affection and a crumb is its dinner.
+    if (!flashing) return;
     for (var i = 0; i < count; i++) {
       final a = _r(0, math.pi * 2);
       final s = _r(30, 80);

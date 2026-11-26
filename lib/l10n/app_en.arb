@@ -1692,5 +1692,19 @@
       }
     }
   },
-  "routineNoScore": "No score, no streak. This is only a map of the day."
+  "routineNoScore": "No score, no streak. This is only a map of the day.",
+  "helpTitle": "Help me say it",
+  "documentScanLanguage": "Which language is the page in?",
+  "languageArabic": "Arabic",
+  "languageFrench": "French",
+  "languageEnglish": "English",
+  "languageTurkish": "Turkish",
+  "languageSpanish": "Spanish",
+  "languageGerman": "German",
+  "languagePersian": "Persian",
+  "languageUrdu": "Urdu",
+  "soundCues": "Single sounds",
+  "soundCuesDesc": "A bark, a whine, a purr when stroked. Off leaves the rest of the sound alone.",
+  "soundBodyLoop": "The steady sound",
+  "soundBodyLoopDesc": "Breathing and purring, running underneath. Off stops the drone and keeps the rest."
 }

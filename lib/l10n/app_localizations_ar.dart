@@ -2599,4 +2599,48 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get routineNoScore => 'لا نقاط ولا سلسلة. هذه خريطة اليوم فقط.';
+
+  @override
+  String get helpTitle => 'ساعدني أن أقولها';
+
+  @override
+  String get documentScanLanguage => 'بأي لغة الصفحة؟';
+
+  @override
+  String get languageArabic => 'العربية';
+
+  @override
+  String get languageFrench => 'الفرنسية';
+
+  @override
+  String get languageEnglish => 'الإنجليزية';
+
+  @override
+  String get languageTurkish => 'التركية';
+
+  @override
+  String get languageSpanish => 'الإسبانية';
+
+  @override
+  String get languageGerman => 'الألمانية';
+
+  @override
+  String get languagePersian => 'الفارسية';
+
+  @override
+  String get languageUrdu => 'الأوردو';
+
+  @override
+  String get soundCues => 'الأصوات المنفردة';
+
+  @override
+  String get soundCuesDesc =>
+      'نباح، أنين، خرخرة عند اللمس. إطفاؤه يترك بقية الصوت كما هي.';
+
+  @override
+  String get soundBodyLoop => 'الصوت المستمر';
+
+  @override
+  String get soundBodyLoopDesc =>
+      'تنفّس وخرخرة يعملان في الخلفية. إطفاؤه يوقف الأزيز ويُبقي الباقي.';
 }
