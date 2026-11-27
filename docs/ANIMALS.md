@@ -12,21 +12,40 @@
 | ما | العدد | الملف |
 |---|---|---|
 | أنواع | **3** — كلب، قط، أرنب | `core/constants/pet_species.dart` |
-| أوضاع الجسم (postures) | **8** — stand, sit, lie, sleep, bow, beg, crouch, dangle | `dog_brain.dart:11` |
-| حركات قصيرة (actions) | **15** حقيقية + `none` = 16 قيمة — sniff, scratch, yawn, stretch, shake, lookAround, headTilt, chaseTail, eat, drink, jump, wiggle, bellyKick, startle, lick | `dog_brain.dart:14` |
-| أصوات (cues) | **17** | `dog_brain.dart:35` |
-| مشيات (gaits) | **8** — كلب ٣، قط ٣، أرنب ٢ | `dog_brain.dart:69` |
-| انفعالات | **7** — calm, joy, anger, sadness, fear, surprise, boredom | `pet_2d/pet_emotion.dart:8` |
+| أوضاع الجسم (postures) | **11** — stand, sit, lie, sleep, bow, beg, crouch, dangle, loaf, sphinx, flopped | `dog_brain.dart:15` |
+| حركات قصيرة (actions) | **34** قيمة = `none` + **33** حركة | `dog_brain.dart:30` |
+| أصوات (cues) | **19** | `dog_brain.dart:127` |
+| مشيات (gaits) | **8** — كلب ٣، قط ٣، أرنب ٢ | `species_profile.dart:17-31` |
+| انفعالات | **12** — calm, joy, anger, sadness, fear, surprise, boredom, sleepy, content, annoyed, curious, proud | `pet_2d/pet_emotion.dart:10` |
 | سلوكيات | **10** — idle, walking, running, sleeping, eating, playing, followingCursor, hiding, begging, celebrating | `core/models/behavior_type.dart` |
 | شخصيات | **5** — playful, shy, lazy, curious, cheeky | `pet_provider.dart:495` |
-| مراحل تطور | **4** — Baby 0.50, Child 0.75, Teen 1.00, Adult 1.15 | `engine/evolution_system.dart:27` |
-| أنماط فراء | كلب **6**، قط **6**، أرنب **6** | `dog_look.dart:131,199` |
-| علامات | **8** — none, eyePatch, backSpots, blaze, stripes, points, patches, dutch | `dog_look.dart:13` |
-| ملابس | قبعات **6**، رقبة **4**، نظارات **3**، أسرّة | `dog_look.dart` |
-| جزيئات | **5** — hearts, sparkles, droplets, crumbs, zzz | `dog_particles.dart` |
-| محرك الحركة | 1263 سطراً، IK بعظمتين، نوابض | `dog_brain.dart`, `pet_2d/springs.dart` |
-| الرسام | 955 سطراً | `dog_painter.dart` |
-| اختبارات الحيوان | 4 ملفات (~20 اختباراً) | `species_rig_test`, `dog_brain_test`, `dog_render_preview_test`, `pet_bed_test` |
+| مراحل تطور | **4** — Baby 0.50, Child 0.75, Teen 1.00, Adult 1.15 | `engine/evolution_system.dart` |
+| أنماط فراء | كلب **6**، قط **8**، أرنب **8** — 22 إجمالاً | `dog_look.dart` (`coats`, `catCoats`, `bunnyCoats`) |
+| علامات | **12** قيمة في العداد؛ **8** معروضة لكل نوع عبر `marksFor` | `dog_look.dart:19`, `marksFor` |
+| ملابس | قبعات **6**، رقبة **4**، نظارات **3**، أسرّة **9** | `dog_look.dart`, `pet_bed.dart:6` |
+| جزيئات | **7** — heart, sparkle, droplet, crumb, zzz, dust, drool | `dog_particles.dart:4` |
+| محرك الحركة | `dog_brain.dart` **2778** سطراً، `species_profile.dart` **1506**، `dog_rig.dart` **426** | — |
+| الرسام | `dog_painter.dart` **1501** سطراً، `dog_look.dart` **500** | — |
+| إجمالي `lib/render` | **11219** سطراً في كل ملفات الرسم | — |
+| اختبارات الحيوان | **22** ملفاً، **267** حالة اختبار | `dog_*`, `pet_*`, `species_rig_test`, `posture_wave6_test`, `fur_wave5_test` … |
+
+> **هذا الجدول كان خاطئاً في تسعة أسطر من ستة عشر.** قرأته من الكود بعد أن بُنيت الموجات 5 و6، فوجدت:
+>
+> | البند | ما كان مكتوباً | الحقيقة |
+> |---|---|---|
+> | الأوضاع | 8 | **11** — `loaf`, `sphinx`, `flopped` بُنيت في الموجة 6 |
+> | الحركات | 15 + `none` | **33** + `none` |
+> | الأصوات | 17 | **19** — `purrOn`, `purrOff` |
+> | الانفعالات | 7 | **12** |
+> | الفراء | 6 لكل نوع | **6 / 8 / 8** |
+> | الجزيئات | 5 | **7** — `dust`, `drool` |
+> | المحرك | 1263 سطراً | **2778** |
+> | الرسام | 955 سطراً | **1501** |
+> | الاختبارات | 4 ملفات، ~20 اختباراً | **22** ملفاً، **267** حالة |
+>
+> والأخطر أن الفقرة نفسها تعلن «كل رقم هنا مقروء من الملفات المذكورة». كان صحيحاً يوم كُتب، ثم نُسيت الموجات 5 و6 اللتان أضافتا بالضبط هذه الأشياء. الجدول الذي لا يُحدَّث بعد موجة يصبح ادعاءً، لا مرجعاً.
+>
+> **النتيجة العملية:** كل بند في «الجزء الأول» كان يطلب «8 → 11 وضعية» أو «7 → 12 انفعالاً» **بُني بالفعل**، والجدول هو ما تأخّر. الأرقام الآن مطابقة للكود، فأي بند تالٍ يُقاس عليها لا على الذاكرة.
 
 ### العيوب الحقيقية التي وجدتها بالقراءة
 
