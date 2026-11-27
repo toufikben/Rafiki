@@ -4831,6 +4831,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'It waits for you: nothing happens unless you do something. It still answers every tap.'**
   String get companionModeWorkDesc;
+
+  /// No description provided for @storiesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What happens next'**
+  String get storiesTitle;
+
+  /// No description provided for @storiesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A short story about something that is going to happen. The same words every time you read it.'**
+  String get storiesIntro;
+
+  /// No description provided for @storyTapToTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the picture to turn the page'**
+  String get storyTapToTurn;
+
+  /// No description provided for @storyEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'That is the end of the story.'**
+  String get storyEnd;
+
+  /// No description provided for @storyClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get storyClose;
+
+  /// No description provided for @storyBloodTest.
+  ///
+  /// In en, this message translates to:
+  /// **'A blood test'**
+  String get storyBloodTest;
+
+  /// No description provided for @storyBloodTest1.
+  ///
+  /// In en, this message translates to:
+  /// **'I go into a room with a grown-up.'**
+  String get storyBloodTest1;
+
+  /// No description provided for @storyBloodTest2.
+  ///
+  /// In en, this message translates to:
+  /// **'I sit in a chair and put my arm out.'**
+  String get storyBloodTest2;
+
+  /// No description provided for @storyBloodTest3.
+  ///
+  /// In en, this message translates to:
+  /// **'There is a small sharp feeling. It lasts a short time.'**
+  String get storyBloodTest3;
+
+  /// No description provided for @storyBloodTest4.
+  ///
+  /// In en, this message translates to:
+  /// **'Then it is done and I have a plaster. I can go.'**
+  String get storyBloodTest4;
+
+  /// No description provided for @storyPlanChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'When the plan changes'**
+  String get storyPlanChanged;
+
+  /// No description provided for @storyPlanChanged1.
+  ///
+  /// In en, this message translates to:
+  /// **'I know what we are going to do today.'**
+  String get storyPlanChanged1;
+
+  /// No description provided for @storyPlanChanged2.
+  ///
+  /// In en, this message translates to:
+  /// **'Sometimes the plan changes. Nobody did anything wrong.'**
+  String get storyPlanChanged2;
+
+  /// No description provided for @storyPlanChanged3.
+  ///
+  /// In en, this message translates to:
+  /// **'I might feel upset. That feeling is allowed.'**
+  String get storyPlanChanged3;
+
+  /// No description provided for @storyPlanChanged4.
+  ///
+  /// In en, this message translates to:
+  /// **'A grown-up tells me what happens instead.'**
+  String get storyPlanChanged4;
+
+  /// No description provided for @storyPlanChanged5.
+  ///
+  /// In en, this message translates to:
+  /// **'Then we do the new thing, and I am still okay.'**
+  String get storyPlanChanged5;
+
+  /// No description provided for @storyNewPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Going somewhere new'**
+  String get storyNewPlace;
+
+  /// No description provided for @storyNewPlace1.
+  ///
+  /// In en, this message translates to:
+  /// **'We go somewhere I have not been before.'**
+  String get storyNewPlace1;
+
+  /// No description provided for @storyNewPlace2.
+  ///
+  /// In en, this message translates to:
+  /// **'It looks different. Different is not dangerous.'**
+  String get storyNewPlace2;
+
+  /// No description provided for @storyNewPlace3.
+  ///
+  /// In en, this message translates to:
+  /// **'A person there says hello to me.'**
+  String get storyNewPlace3;
+
+  /// No description provided for @storyNewPlace4.
+  ///
+  /// In en, this message translates to:
+  /// **'I wait. Waiting is boring, and it ends.'**
+  String get storyNewPlace4;
+
+  /// No description provided for @storyNewPlace5.
+  ///
+  /// In en, this message translates to:
+  /// **'Then I can look around. I bring something I like.'**
+  String get storyNewPlace5;
+
+  /// No description provided for @storyMyTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for my turn'**
+  String get storyMyTurn;
+
+  /// No description provided for @storyMyTurn1.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone else is having a turn.'**
+  String get storyMyTurn1;
+
+  /// No description provided for @storyMyTurn2.
+  ///
+  /// In en, this message translates to:
+  /// **'I want it to be my turn now. I can say that.'**
+  String get storyMyTurn2;
+
+  /// No description provided for @storyMyTurn3.
+  ///
+  /// In en, this message translates to:
+  /// **'I watch, and I wait.'**
+  String get storyMyTurn3;
+
+  /// No description provided for @storyMyTurn4.
+  ///
+  /// In en, this message translates to:
+  /// **'Then it is my turn.'**
+  String get storyMyTurn4;
+
+  /// No description provided for @storyCardCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} cards'**
+  String storyCardCount(int count);
 }
 
 class _AppLocalizationsDelegate

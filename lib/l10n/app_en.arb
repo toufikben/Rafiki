@@ -1857,5 +1857,40 @@
   "companionModeCompanion": "Companion",
   "companionModeWork": "Work",
   "companionModeCompanionDesc": "It comes to you: it asks to play, greets you when you come back, and makes its own small noises.",
-  "companionModeWorkDesc": "It waits for you: nothing happens unless you do something. It still answers every tap."
+  "companionModeWorkDesc": "It waits for you: nothing happens unless you do something. It still answers every tap.",
+  "storiesTitle": "What happens next",
+  "storiesIntro": "A short story about something that is going to happen. The same words every time you read it.",
+  "storyTapToTurn": "Tap the picture to turn the page",
+  "storyEnd": "That is the end of the story.",
+  "storyClose": "Close",
+  "storyBloodTest": "A blood test",
+  "storyBloodTest1": "I go into a room with a grown-up.",
+  "storyBloodTest2": "I sit in a chair and put my arm out.",
+  "storyBloodTest3": "There is a small sharp feeling. It lasts a short time.",
+  "storyBloodTest4": "Then it is done and I have a plaster. I can go.",
+  "storyPlanChanged": "When the plan changes",
+  "storyPlanChanged1": "I know what we are going to do today.",
+  "storyPlanChanged2": "Sometimes the plan changes. Nobody did anything wrong.",
+  "storyPlanChanged3": "I might feel upset. That feeling is allowed.",
+  "storyPlanChanged4": "A grown-up tells me what happens instead.",
+  "storyPlanChanged5": "Then we do the new thing, and I am still okay.",
+  "storyNewPlace": "Going somewhere new",
+  "storyNewPlace1": "We go somewhere I have not been before.",
+  "storyNewPlace2": "It looks different. Different is not dangerous.",
+  "storyNewPlace3": "A person there says hello to me.",
+  "storyNewPlace4": "I wait. Waiting is boring, and it ends.",
+  "storyNewPlace5": "Then I can look around. I bring something I like.",
+  "storyMyTurn": "Waiting for my turn",
+  "storyMyTurn1": "Someone else is having a turn.",
+  "storyMyTurn2": "I want it to be my turn now. I can say that.",
+  "storyMyTurn3": "I watch, and I wait.",
+  "storyMyTurn4": "Then it is my turn.",
+  "storyCardCount": "{count} cards",
+  "@storyCardCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

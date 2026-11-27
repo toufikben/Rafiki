@@ -21,6 +21,7 @@ import '../documents/documents_screen.dart';
 import '../feelings/feelings_screen.dart';
 import '../kids/emotion_quiz_screen.dart';
 import '../kids/routine_screen.dart';
+import '../kids/social_stories_screen.dart';
 import '../learn/learn_screen.dart';
 import '../social/play_date_screens.dart';
 import 'breathing_screen.dart';
@@ -272,6 +273,19 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
               onTap: () {
                 Navigator.pop(ctx);
                 _open(const RoutineScreen());
+              },
+            ),
+            // Social stories: beside the routine strip because it is the same
+            // question from the other side. The routine says what today holds;
+            // a story says what a thing that has not happened yet will be like.
+            ListTile(
+              leading: const Icon(Icons.auto_stories_rounded,
+                  color: Color(0xFFFFC46B)),
+              title: Text(l10n.storiesTitle),
+              subtitle: Text(l10n.storiesIntro),
+              onTap: () {
+                Navigator.pop(ctx);
+                _open(const SocialStoriesScreen());
               },
             ),
             ListTile(

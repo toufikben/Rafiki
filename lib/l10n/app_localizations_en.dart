@@ -2870,4 +2870,98 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get companionModeWorkDesc =>
       'It waits for you: nothing happens unless you do something. It still answers every tap.';
+
+  @override
+  String get storiesTitle => 'What happens next';
+
+  @override
+  String get storiesIntro =>
+      'A short story about something that is going to happen. The same words every time you read it.';
+
+  @override
+  String get storyTapToTurn => 'Tap the picture to turn the page';
+
+  @override
+  String get storyEnd => 'That is the end of the story.';
+
+  @override
+  String get storyClose => 'Close';
+
+  @override
+  String get storyBloodTest => 'A blood test';
+
+  @override
+  String get storyBloodTest1 => 'I go into a room with a grown-up.';
+
+  @override
+  String get storyBloodTest2 => 'I sit in a chair and put my arm out.';
+
+  @override
+  String get storyBloodTest3 =>
+      'There is a small sharp feeling. It lasts a short time.';
+
+  @override
+  String get storyBloodTest4 =>
+      'Then it is done and I have a plaster. I can go.';
+
+  @override
+  String get storyPlanChanged => 'When the plan changes';
+
+  @override
+  String get storyPlanChanged1 => 'I know what we are going to do today.';
+
+  @override
+  String get storyPlanChanged2 =>
+      'Sometimes the plan changes. Nobody did anything wrong.';
+
+  @override
+  String get storyPlanChanged3 =>
+      'I might feel upset. That feeling is allowed.';
+
+  @override
+  String get storyPlanChanged4 => 'A grown-up tells me what happens instead.';
+
+  @override
+  String get storyPlanChanged5 =>
+      'Then we do the new thing, and I am still okay.';
+
+  @override
+  String get storyNewPlace => 'Going somewhere new';
+
+  @override
+  String get storyNewPlace1 => 'We go somewhere I have not been before.';
+
+  @override
+  String get storyNewPlace2 =>
+      'It looks different. Different is not dangerous.';
+
+  @override
+  String get storyNewPlace3 => 'A person there says hello to me.';
+
+  @override
+  String get storyNewPlace4 => 'I wait. Waiting is boring, and it ends.';
+
+  @override
+  String get storyNewPlace5 =>
+      'Then I can look around. I bring something I like.';
+
+  @override
+  String get storyMyTurn => 'Waiting for my turn';
+
+  @override
+  String get storyMyTurn1 => 'Someone else is having a turn.';
+
+  @override
+  String get storyMyTurn2 => 'I want it to be my turn now. I can say that.';
+
+  @override
+  String get storyMyTurn3 => 'I watch, and I wait.';
+
+  @override
+  String get storyMyTurn4 => 'Then it is my turn.';
+
+  @override
+  String storyCardCount(int count) {
+    return '$count cards';
+  }
 }

@@ -2906,4 +2906,92 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get companionModeWorkDesc =>
       'ينتظرك: لا يحدث شيء إلا إذا فعلت شيئًا. ويظل يجيب كل لمسة.';
+
+  @override
+  String get storiesTitle => 'ماذا سيحدث بعد قليل';
+
+  @override
+  String get storiesIntro =>
+      'قصة قصيرة عمّا سيحدث. نفس الكلمات في كل مرة تقرأها.';
+
+  @override
+  String get storyTapToTurn => 'المس الصورة لتقلب الصفحة';
+
+  @override
+  String get storyEnd => 'هذه نهاية القصة.';
+
+  @override
+  String get storyClose => 'إغلاق';
+
+  @override
+  String get storyBloodTest => 'تحليل دم';
+
+  @override
+  String get storyBloodTest1 => 'أدخل غرفة مع شخص كبير.';
+
+  @override
+  String get storyBloodTest2 => 'أجلس على كرسي وأمدّ ذراعي.';
+
+  @override
+  String get storyBloodTest3 => 'أشعر بوخزة صغيرة. تستمر وقتاً قصيراً.';
+
+  @override
+  String get storyBloodTest4 => 'ثم ينتهي الأمر وأضع لاصقاً. أستطيع أن أذهب.';
+
+  @override
+  String get storyPlanChanged => 'حين تتغيّر الخطة';
+
+  @override
+  String get storyPlanChanged1 => 'أعرف ما سنفعله اليوم.';
+
+  @override
+  String get storyPlanChanged2 =>
+      'أحياناً تتغيّر الخطة. لم يفعل أحد شيئاً خطأً.';
+
+  @override
+  String get storyPlanChanged3 => 'قد أزعل. هذا الشعور مسموح.';
+
+  @override
+  String get storyPlanChanged4 => 'يخبرني شخص كبير بما سيحدث بدلاً من ذلك.';
+
+  @override
+  String get storyPlanChanged5 => 'ثم نفعل الشيء الجديد، وأنا بخير.';
+
+  @override
+  String get storyNewPlace => 'الذهاب إلى مكان جديد';
+
+  @override
+  String get storyNewPlace1 => 'نذهب إلى مكان لم أكن فيه من قبل.';
+
+  @override
+  String get storyNewPlace2 => 'يبدو مختلفاً. الاختلاف ليس خطراً.';
+
+  @override
+  String get storyNewPlace3 => 'شخص هناك يسلّم عليّ.';
+
+  @override
+  String get storyNewPlace4 => 'أنتظر. الانتظار ممل، وينتهي.';
+
+  @override
+  String get storyNewPlace5 => 'ثم أستطيع أن أنظر حولي. آخذ معي شيئاً أحبه.';
+
+  @override
+  String get storyMyTurn => 'انتظار دوري';
+
+  @override
+  String get storyMyTurn1 => 'شخص آخر يأخذ دوره الآن.';
+
+  @override
+  String get storyMyTurn2 => 'أريد أن يكون دوري الآن. أستطيع أن أقول ذلك.';
+
+  @override
+  String get storyMyTurn3 => 'أنظر، وأنتظر.';
+
+  @override
+  String get storyMyTurn4 => 'ثم يأتي دوري.';
+
+  @override
+  String storyCardCount(int count) {
+    return '$count بطاقات';
+  }
 }
