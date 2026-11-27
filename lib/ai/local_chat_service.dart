@@ -486,7 +486,6 @@ class LocalChatService {
     int maxChars = 180,
     ModelRecommendation? preferModel,
   }) async {
-    if (!hasActiveModel || _generating) return null;
     // A long-form task (a diary page, a bedtime story) asks for the model the
     // router thinks it deserves. If that model is not the one currently
     // loaded, the request is declined rather than silently answered by a
@@ -499,6 +498,66 @@ class LocalChatService {
       );
       return null;
     }
+    final raw = await _throwaway(
+      instruction: instruction,
+      preferGpu: preferGpu,
+      maxOutputTokens: maxOutputTokens,
+      stopAfterChars: maxChars * 2,
+    );
+    if (raw == null) return null;
+    return ReplyGuard.finish(raw, language, maxChars: maxChars);
+  }
+
+  /// A completion with no tone and no content filter, for text the person
+  /// supplied themselves.
+  ///
+  /// [oneShot] exists to stop the pet saying something a child must not hear,
+  /// and it does that with a word list plus a language check. Both are wrong
+  /// here, for the same reason: the material is the person's own document.
+  ///
+  /// - The word list would return null for a contract that mentions "sexual
+  ///   harassment policy", and a parent summarising their own employment
+  ///   contract must not be told the app cannot read it.
+  /// - The language check would return null for a translation that keeps a
+  ///   company name, a citation, or a legal term in the source language — and
+  ///   the page markers this caller depends on are Latin text by design.
+  ///
+  /// What is still applied is the cleaning step (`<think>` blocks, role
+  /// prefixes, markdown emphasis), because those are the model's own noise
+  /// rather than anyone's content. The length cap stays for the same reason
+  /// it exists in [oneShot]: a runaway generation must not grow without end.
+  Future<String?> readOut({
+    required String instruction,
+    bool preferGpu = false,
+    int maxOutputTokens = 512,
+    int maxChars = 1600,
+    int contextTokens = 2048,
+  }) async {
+    final raw = await _throwaway(
+      instruction: instruction,
+      preferGpu: preferGpu,
+      maxOutputTokens: maxOutputTokens,
+      stopAfterChars: maxChars * 2,
+      contextTokens: contextTokens,
+    );
+    if (raw == null) return null;
+    final text = ReplyGuard.trimToSentence(
+      ReplyGuard.clean(raw),
+      maxChars: maxChars,
+    );
+    return text.isEmpty ? null : text;
+  }
+
+  /// One prompt, one answer, no history — and the lock, because the app must
+  /// never run two generations at once over one engine.
+  Future<String?> _throwaway({
+    required String instruction,
+    required bool preferGpu,
+    required int maxOutputTokens,
+    required int stopAfterChars,
+    int contextTokens = 768,
+  }) async {
+    if (!hasActiveModel || _generating) return null;
     final previous = _lock;
     final done = Completer<void>();
     _lock = done.future;
@@ -509,7 +568,7 @@ class LocalChatService {
       session = await _engine.open(ChatOpenRequest(
         systemInstruction: '',
         preferGpu: preferGpu,
-        maxTokens: 768,
+        maxTokens: contextTokens,
         maxOutputTokens: maxOutputTokens,
         temperature: 1.0,
       ));
@@ -517,11 +576,11 @@ class LocalChatService {
       final buffer = StringBuffer();
       await for (final reply in session.reply()) {
         if (reply is EngineText) buffer.write(reply.token);
-        if (buffer.length > maxChars * 2) break;
+        if (buffer.length > stopAfterChars) break;
       }
-      return ReplyGuard.finish(buffer.toString(), language, maxChars: maxChars);
+      return buffer.toString();
     } catch (error) {
-      DiagLog.event('one-shot failed (${_short(error)})');
+      DiagLog.event('throwaway completion failed (${_short(error)})');
       return null;
     } finally {
       try {

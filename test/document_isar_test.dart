@@ -110,6 +110,47 @@ void main() {
     expect(read.confidence, 0.75);
   });
 
+  test('tags survive a write and a read', () async {
+    final record = Document()
+      ..title = 'contract'
+      ..importedAt = DateTime(2026, 1, 1);
+    await isar.writeTxn(() => isar.documents.put(record));
+
+    await isar.writeTxn(() async {
+      final read = await isar.documents.get(record.id);
+      read!.tags = 'work,2026';
+      await isar.documents.put(read);
+    });
+
+    final read = await isar.documents.get(record.id);
+    expect(read!.tagList, ['work', '2026']);
+  });
+
+  test('a document stored before tags existed reads with no tags', () async {
+    // Isar has no migrations: the column simply does not exist on old rows,
+    // and reading it must give the field's default rather than throw. This is
+    // the whole reason `tags` was appended with a `z` prefix.
+    final record = Document()
+      ..title = 'old'
+      ..importedAt = DateTime(2026, 1, 1);
+    await isar.writeTxn(() => isar.documents.put(record));
+
+    final read = await isar.documents.where().findFirst();
+    expect(read!.tags, isEmpty);
+    expect(read.tagList, isEmpty);
+    expect(read.displayTitle, 'old', reason: 'the other fields still read');
+  });
+
+  test('a tag with surrounding spaces and an empty entry is cleaned', () async {
+    // The store is not under test here, only the model's own decoder — the
+    // point is that a comma-joined string cannot produce a blank tag.
+    final record = Document()
+      ..title = 'x'
+      ..importedAt = DateTime(2026, 1, 1)
+      ..tags = ' work , , invoices ';
+    expect(record.tagList, ['work', 'invoices']);
+  });
+
   test('the three collections coexist', () async {
     // Adding a collection must not disturb the two that were there before: a
     // settings row written before this build still has to read correctly.

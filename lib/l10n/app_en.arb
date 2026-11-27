@@ -1771,5 +1771,86 @@
   "weeklyBreathing": "Breathing",
   "brainSwapModels": "Load a better model for long writing",
   "brainSwapModelsDesc": "When you ask for a story or a diary page, the app may switch to the largest model you have installed. Turn this off to keep the model you chose.",
-  "brainSwapModelsOff": "Off: every task uses the model you chose."
+  "brainSwapModelsOff": "Off: every task uses the model you chose.",
+  "documentMore": "More",
+  "documentAsk": "Ask about this document",
+  "documentAskHint": "What do you want to know?",
+  "documentAskScope": "The answer is written from a few pages of this document, and each sentence names the page it came from.",
+  "documentNothingFound": "{count, plural, =1{Nothing in this page matches that.} other{Nothing in these {count} pages matches that.}}",
+  "@documentNothingFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "documentNoModel": "No model is installed, so this needs a moment. Download one from the model screen first.",
+  "documentToolFailed": "That did not finish. The document is unchanged.",
+  "documentAnswerUnsourced": "This answer does not name a page it read, so treat it as a guess rather than a quotation.",
+  "documentAnswerPartial": "{count, plural, =1{One matching page did not fit, so the answer may be incomplete.} other{{count} matching pages did not fit, so the answer may be incomplete.}}",
+  "@documentAnswerPartial": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "documentAnswerPages": "Pages the answer cites",
+  "documentPageNumber": "Page {number}",
+  "@documentPageNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "documentPagesRead": "Read from pages: {pages}",
+  "@documentPagesRead": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      }
+    }
+  },
+  "documentSummarize": "Summarise",
+  "documentTranslate": "Translate",
+  "documentCompare": "Compare with another",
+  "documentComparePick": "Compare with which file?",
+  "documentCompareNeedTwo": "Import a second version of this file to compare them.",
+  "documentCompareIdentical": "The two documents are the same, line for line.",
+  "documentCompareSummary": "{added} added, {removed} removed",
+  "@documentCompareSummary": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "removed": {
+        "type": "int"
+      }
+    }
+  },
+  "documentPartialRun": "Finished {done} of {total} parts. The rest did not come back.",
+  "@documentPartialRun": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "documentPageRange": "Pages {span}",
+  "@documentPageRange": {
+    "placeholders": {
+      "span": {
+        "type": "String"
+      }
+    }
+  },
+  "documentTags": "Tags",
+  "documentTagsHint": "work, invoices, school",
+  "documentTagsHelp": "Separate tags with a comma. They are for you to find things by; nothing else reads them.",
+  "documentFilterAll": "All",
+  "documentNoTagMatch": "No document has that tag."
 }

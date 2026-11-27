@@ -78,6 +78,50 @@ class DocumentStore {
     });
   }
 
+  /// Replaces a document's tags with [tags], normalised.
+  ///
+  /// The list is cleaned here rather than at the call site so the stored string
+  /// has one shape: no empty tags, no duplicates that differ only in spacing,
+  /// and no leading or trailing commas. Otherwise "work, ,work " and "work"
+  /// would be two different tags that filter as one and display as two.
+  Future<void> setTags(int id, List<String> tags) async {
+    final cleaned = <String>[];
+    final seen = <String>{};
+    for (final tag in tags) {
+      final trimmed = tag.trim();
+      if (trimmed.isEmpty) continue;
+      final key = trimmed.toLowerCase();
+      if (!seen.add(key)) continue;
+      cleaned.add(trimmed);
+    }
+
+    final isar = await _isar();
+    await isar.writeTxn(() async {
+      final record = await isar.documents.get(id);
+      if (record == null) return;
+      record.tags = cleaned.join(',');
+      await isar.documents.put(record);
+    });
+  }
+
+  /// Every tag in use, alphabetically, for the filter row.
+  ///
+  /// Read from the documents rather than from a separate table: a tag exists
+  /// exactly as long as something carries it, and a table would need its own
+  /// delete path to stop offering tags that no longer match anything.
+  Future<List<String>> allTags() async {
+    final documents = await all();
+    final seen = <String, String>{};
+    for (final document in documents) {
+      for (final tag in document.tagList) {
+        seen.putIfAbsent(tag.toLowerCase(), () => tag);
+      }
+    }
+    final tags = seen.values.toList();
+    tags.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return List.unmodifiable(tags);
+  }
+
   Future<Isar> _isar() async {
     // `init` is idempotent and shares its opening future, so calling it here
     // is free when startup already did. Reading `Database.isar` before that

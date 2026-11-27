@@ -53,6 +53,26 @@ class Document {
   /// What the person called it, if they renamed it. Empty means [title].
   String customTitle = '';
 
+  /// Free-form labels the person gave it, separated by commas. Empty when
+  /// untagged.
+  ///
+  /// A string rather than a `List<String>` for the same reason as
+  /// [pagesText]: one column means one write, and a document is filtered by
+  /// hand rather than queried by tag. The `@Name` prefix is not decoration —
+  /// see the class comment. Isar orders properties by database name, and
+  /// `zTags` sorts after every property above it, so this lands at the end
+  /// and every stored row keeps its meaning.
+  @Name('zTags')
+  String tags = '';
+
+  /// The tags, trimmed and without empties.
+  @ignore
+  List<String> get tagList => tags
+      .split(',')
+      .map((t) => t.trim())
+      .where((t) => t.isNotEmpty)
+      .toList(growable: false);
+
   /// The name to show. Never empty, because a list row with no label is a bug
   /// the person cannot work around.
   String get displayTitle => customTitle.trim().isNotEmpty

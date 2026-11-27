@@ -2741,4 +2741,116 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get brainSwapModelsOff => 'Off: every task uses the model you chose.';
+
+  @override
+  String get documentMore => 'More';
+
+  @override
+  String get documentAsk => 'Ask about this document';
+
+  @override
+  String get documentAskHint => 'What do you want to know?';
+
+  @override
+  String get documentAskScope =>
+      'The answer is written from a few pages of this document, and each sentence names the page it came from.';
+
+  @override
+  String documentNothingFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Nothing in these $count pages matches that.',
+      one: 'Nothing in this page matches that.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get documentNoModel =>
+      'No model is installed, so this needs a moment. Download one from the model screen first.';
+
+  @override
+  String get documentToolFailed =>
+      'That did not finish. The document is unchanged.';
+
+  @override
+  String get documentAnswerUnsourced =>
+      'This answer does not name a page it read, so treat it as a guess rather than a quotation.';
+
+  @override
+  String documentAnswerPartial(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count matching pages did not fit, so the answer may be incomplete.',
+      one: 'One matching page did not fit, so the answer may be incomplete.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get documentAnswerPages => 'Pages the answer cites';
+
+  @override
+  String documentPageNumber(int number) {
+    return 'Page $number';
+  }
+
+  @override
+  String documentPagesRead(String pages) {
+    return 'Read from pages: $pages';
+  }
+
+  @override
+  String get documentSummarize => 'Summarise';
+
+  @override
+  String get documentTranslate => 'Translate';
+
+  @override
+  String get documentCompare => 'Compare with another';
+
+  @override
+  String get documentComparePick => 'Compare with which file?';
+
+  @override
+  String get documentCompareNeedTwo =>
+      'Import a second version of this file to compare them.';
+
+  @override
+  String get documentCompareIdentical =>
+      'The two documents are the same, line for line.';
+
+  @override
+  String documentCompareSummary(int added, int removed) {
+    return '$added added, $removed removed';
+  }
+
+  @override
+  String documentPartialRun(int done, int total) {
+    return 'Finished $done of $total parts. The rest did not come back.';
+  }
+
+  @override
+  String documentPageRange(String span) {
+    return 'Pages $span';
+  }
+
+  @override
+  String get documentTags => 'Tags';
+
+  @override
+  String get documentTagsHint => 'work, invoices, school';
+
+  @override
+  String get documentTagsHelp =>
+      'Separate tags with a comma. They are for you to find things by; nothing else reads them.';
+
+  @override
+  String get documentFilterAll => 'All';
+
+  @override
+  String get documentNoTagMatch => 'No document has that tag.';
 }

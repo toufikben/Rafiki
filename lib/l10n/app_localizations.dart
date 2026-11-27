@@ -4645,6 +4645,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off: every task uses the model you chose.'**
   String get brainSwapModelsOff;
+
+  /// No description provided for @documentMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get documentMore;
+
+  /// No description provided for @documentAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about this document'**
+  String get documentAsk;
+
+  /// No description provided for @documentAskHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you want to know?'**
+  String get documentAskHint;
+
+  /// No description provided for @documentAskScope.
+  ///
+  /// In en, this message translates to:
+  /// **'The answer is written from a few pages of this document, and each sentence names the page it came from.'**
+  String get documentAskScope;
+
+  /// No description provided for @documentNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Nothing in this page matches that.} other{Nothing in these {count} pages matches that.}}'**
+  String documentNothingFound(int count);
+
+  /// No description provided for @documentNoModel.
+  ///
+  /// In en, this message translates to:
+  /// **'No model is installed, so this needs a moment. Download one from the model screen first.'**
+  String get documentNoModel;
+
+  /// No description provided for @documentToolFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not finish. The document is unchanged.'**
+  String get documentToolFailed;
+
+  /// No description provided for @documentAnswerUnsourced.
+  ///
+  /// In en, this message translates to:
+  /// **'This answer does not name a page it read, so treat it as a guess rather than a quotation.'**
+  String get documentAnswerUnsourced;
+
+  /// No description provided for @documentAnswerPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One matching page did not fit, so the answer may be incomplete.} other{{count} matching pages did not fit, so the answer may be incomplete.}}'**
+  String documentAnswerPartial(int count);
+
+  /// No description provided for @documentAnswerPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages the answer cites'**
+  String get documentAnswerPages;
+
+  /// No description provided for @documentPageNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {number}'**
+  String documentPageNumber(int number);
+
+  /// No description provided for @documentPagesRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read from pages: {pages}'**
+  String documentPagesRead(String pages);
+
+  /// No description provided for @documentSummarize.
+  ///
+  /// In en, this message translates to:
+  /// **'Summarise'**
+  String get documentSummarize;
+
+  /// No description provided for @documentTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate'**
+  String get documentTranslate;
+
+  /// No description provided for @documentCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare with another'**
+  String get documentCompare;
+
+  /// No description provided for @documentComparePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare with which file?'**
+  String get documentComparePick;
+
+  /// No description provided for @documentCompareNeedTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a second version of this file to compare them.'**
+  String get documentCompareNeedTwo;
+
+  /// No description provided for @documentCompareIdentical.
+  ///
+  /// In en, this message translates to:
+  /// **'The two documents are the same, line for line.'**
+  String get documentCompareIdentical;
+
+  /// No description provided for @documentCompareSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{added} added, {removed} removed'**
+  String documentCompareSummary(int added, int removed);
+
+  /// No description provided for @documentPartialRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished {done} of {total} parts. The rest did not come back.'**
+  String documentPartialRun(int done, int total);
+
+  /// No description provided for @documentPageRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages {span}'**
+  String documentPageRange(String span);
+
+  /// No description provided for @documentTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get documentTags;
+
+  /// No description provided for @documentTagsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'work, invoices, school'**
+  String get documentTagsHint;
+
+  /// No description provided for @documentTagsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate tags with a comma. They are for you to find things by; nothing else reads them.'**
+  String get documentTagsHelp;
+
+  /// No description provided for @documentFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get documentFilterAll;
+
+  /// No description provided for @documentNoTagMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No document has that tag.'**
+  String get documentNoTagMatch;
 }
 
 class _AppLocalizationsDelegate

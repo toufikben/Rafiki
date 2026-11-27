@@ -2780,4 +2780,113 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get brainSwapModelsOff => 'مطفأ: كل مهمة تستخدم النموذج الذي اخترته.';
+
+  @override
+  String get documentMore => 'المزيد';
+
+  @override
+  String get documentAsk => 'اسأل عن هذا المستند';
+
+  @override
+  String get documentAskHint => 'ماذا تريد أن تعرف؟';
+
+  @override
+  String get documentAskScope =>
+      'الجواب مكتوب من بضع صفحات من هذا المستند، وكل جملة تذكر الصفحة التي جاءت منها.';
+
+  @override
+  String documentNothingFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'لا شيء في هذه الصفحات ($count) يطابق سؤالك.',
+      one: 'لا شيء في هذه الصفحة يطابق سؤالك.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get documentNoModel =>
+      'لا يوجد نموذج مثبَّت، فهذا يحتاج لحظة. نزّل واحدًا من شاشة النموذج أولًا.';
+
+  @override
+  String get documentToolFailed => 'لم يكتمل ذلك. المستند لم يتغير.';
+
+  @override
+  String get documentAnswerUnsourced =>
+      'هذا الجواب لا يذكر صفحة قرأها، فاعتبره تخمينًا لا اقتباسًا.';
+
+  @override
+  String documentAnswerPartial(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count صفحات مطابقة لم تتسع لها المساحة، فقد يكون الجواب ناقصًا.',
+      one: 'صفحة مطابقة واحدة لم تتسع لها المساحة، فقد يكون الجواب ناقصًا.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get documentAnswerPages => 'الصفحات التي يستشهد بها الجواب';
+
+  @override
+  String documentPageNumber(int number) {
+    return 'صفحة $number';
+  }
+
+  @override
+  String documentPagesRead(String pages) {
+    return 'قُرئ من الصفحات: $pages';
+  }
+
+  @override
+  String get documentSummarize => 'لخّص';
+
+  @override
+  String get documentTranslate => 'ترجم';
+
+  @override
+  String get documentCompare => 'قارن بملف آخر';
+
+  @override
+  String get documentComparePick => 'تقارن بأي ملف؟';
+
+  @override
+  String get documentCompareNeedTwo =>
+      'استورد نسخة ثانية من هذا الملف لتقارنهما.';
+
+  @override
+  String get documentCompareIdentical => 'المستندان متطابقان سطرًا بسطر.';
+
+  @override
+  String documentCompareSummary(int added, int removed) {
+    return '$added مضاف، $removed محذوف';
+  }
+
+  @override
+  String documentPartialRun(int done, int total) {
+    return 'اكتمل $done من $total أجزاء. الباقي لم يرجع.';
+  }
+
+  @override
+  String documentPageRange(String span) {
+    return 'الصفحات $span';
+  }
+
+  @override
+  String get documentTags => 'الوسوم';
+
+  @override
+  String get documentTagsHint => 'عمل، فواتير، مدرسة';
+
+  @override
+  String get documentTagsHelp =>
+      'افصل الوسوم بفاصلة. هي لك لِتجد بها ما تريد، ولا شيء آخر يقرأها.';
+
+  @override
+  String get documentFilterAll => 'الكل';
+
+  @override
+  String get documentNoTagMatch => 'لا يوجد مستند بهذا الوسم.';
 }

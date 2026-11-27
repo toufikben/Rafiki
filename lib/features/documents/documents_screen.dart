@@ -10,6 +10,7 @@ import '../../core/models/document.dart';
 import '../../core/services/optical_reader.dart';
 import '../../l10n/app_localizations.dart';
 import 'document_store.dart';
+import 'document_tools_screen.dart';
 
 /// The list of imported documents.
 ///
@@ -25,6 +26,8 @@ class DocumentsScreen extends StatefulWidget {
 class _DocumentsScreenState extends State<DocumentsScreen> {
   final DocumentStore _store = const DocumentStore();
   List<Document> _documents = const [];
+  List<String> _tags = const [];
+  String? _activeTag;
   bool _loading = true;
   bool _busy = false;
 
@@ -36,9 +39,15 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
 
   Future<void> _load() async {
     final documents = await _store.all();
+    final tags = await _store.allTags();
     if (!mounted) return;
     setState(() {
       _documents = documents;
+      _tags = tags;
+      // A filter that no longer matches anything is cleared rather than left
+      // showing an empty list: the tag was deleted with the last document that
+      // carried it, and an empty screen with no explanation reads as data loss.
+      if (_activeTag != null && !tags.contains(_activeTag)) _activeTag = null;
       _loading = false;
     });
   }
@@ -310,12 +319,47 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
           ? const Center(child: CircularProgressIndicator())
           : _documents.isEmpty
               ? _EmptyState(hint: l10n.documentsEmptyHint)
-              : ListView.separated(
+              : Column(
+                  children: [
+                    if (_tags.isNotEmpty)
+                      SizedBox(
+                        height: 48,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: FilterChip(
+                                label: Text(l10n.documentFilterAll),
+                                selected: _activeTag == null,
+                                onSelected: (_) =>
+                                    setState(() => _activeTag = null),
+                              ),
+                            ),
+                            for (final tag in _tags)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: FilterChip(
+                                  label: Text(tag),
+                                  selected: _activeTag == tag,
+                                  onSelected: (on) => setState(
+                                    () => _activeTag = on ? tag : null,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    Expanded(
+                      child: _visibleDocuments.isEmpty
+                          ? Center(child: Text(l10n.documentNoTagMatch))
+                          : ListView.separated(
                   padding: const EdgeInsets.only(bottom: 96),
-                  itemCount: _documents.length,
+                  itemCount: _visibleDocuments.length,
                   separatorBuilder: (_, __) => const Divider(height: 1),
                   itemBuilder: (ctx, i) {
-                    final doc = _documents[i];
+                    final doc = _visibleDocuments[i];
                     return ListTile(
                       leading: Icon(
                         doc.isGuess
@@ -335,15 +379,35 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                         tooltip: l10n.documentDelete,
                         onPressed: () => _confirmDelete(doc),
                       ),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => DocumentReaderScreen(document: doc),
-                        ),
-                      ),
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => DocumentReaderScreen(document: doc),
+                          ),
+                        );
+                        // A rename or a tag change made on the reader must
+                        // show on the list behind it when the person comes
+                        // back, which is the only moment it can be seen.
+                        if (mounted) await _load();
+                      },
                     );
                   },
+                            ),
+                    ),
+                  ],
                 ),
     );
+  }
+
+  /// The documents the active tag allows, newest first.
+  List<Document> get _visibleDocuments {
+    final tag = _activeTag;
+    if (tag == null) return _documents;
+    return _documents
+        .where((doc) => doc.tagList.any(
+              (t) => t.toLowerCase() == tag.toLowerCase(),
+            ))
+        .toList(growable: false);
   }
 }
 
@@ -390,7 +454,9 @@ class DocumentReaderScreen extends StatefulWidget {
 
 class _DocumentReaderScreenState extends State<DocumentReaderScreen> {
   final TextEditingController _query = TextEditingController();
+  final DocumentStore _store = const DocumentStore();
   String _needle = '';
+  late Document _document = widget.document;
 
   @override
   void dispose() {
@@ -398,10 +464,110 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen> {
     super.dispose();
   }
 
+  /// Reloads after a change made from a menu action.
+  ///
+  /// The row is re-read rather than patched in place: `customTitle` and `tags`
+  /// are written through the store, and a screen holding its own copy is how a
+  /// rename appears on the list and not on the page behind it.
+  Future<void> _reload() async {
+    final all = await _store.all();
+    Document? fresh;
+    for (final doc in all) {
+      if (doc.id == _document.id) {
+        fresh = doc;
+        break;
+      }
+    }
+    if (!mounted || fresh == null) return;
+    setState(() => _document = fresh!);
+  }
+
+  Future<void> _rename() async {
+    final l10n = AppLocalizations.of(context)!;
+    final controller = TextEditingController(text: _document.displayTitle);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.documentRename),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(labelText: l10n.documentRename),
+          onSubmitted: (value) => Navigator.of(ctx).pop(value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(l10n.documentScanCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text),
+            child: Text(l10n.documentRename),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.trim().isEmpty) return;
+    await _store.rename(_document.id, name.trim());
+    await _reload();
+  }
+
+  Future<void> _editTags() async {
+    final l10n = AppLocalizations.of(context)!;
+    final controller = TextEditingController(text: _document.tagList.join('، '));
+    final raw = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.documentTags),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: InputDecoration(hintText: l10n.documentTagsHint),
+              onSubmitted: (value) => Navigator.of(ctx).pop(value),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.documentTagsHelp,
+              style: Theme.of(ctx).textTheme.bodySmall,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(l10n.documentScanCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text),
+            child: Text(l10n.documentTags),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (raw == null) return;
+    // Both the Arabic and the Latin comma, because the keyboard a person has
+    // decides which one they can type and both are ordinary separators here.
+    final tags = raw.replaceAll('،', ',').split(',').toList();
+    await _store.setTags(_document.id, tags);
+    await _reload();
+  }
+
+  void _open(Widget screen) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => screen),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final pages = widget.document.pages;
+    final pages = _document.pages;
     final needle = _needle.trim().toLowerCase();
     final matches = needle.isEmpty
         ? pages
@@ -411,7 +577,85 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.document.displayTitle),
+        title: Text(_document.displayTitle),
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: l10n.documentMore,
+            onSelected: (value) {
+              switch (value) {
+                case 'ask':
+                  _open(DocumentAskScreen(document: _document));
+                case 'summarise':
+                  _open(DocumentRunScreen(
+                    document: _document,
+                    translate: false,
+                  ));
+                case 'translate':
+                  _open(DocumentRunScreen(
+                    document: _document,
+                    translate: true,
+                  ));
+                case 'compare':
+                  _open(DocumentComparePickerScreen(current: _document));
+                case 'rename':
+                  unawaited(_rename());
+                case 'tags':
+                  unawaited(_editTags());
+              }
+            },
+            itemBuilder: (ctx) => [
+              PopupMenuItem(
+                value: 'ask',
+                child: ListTile(
+                  leading: const Icon(Icons.help_outline_rounded),
+                  title: Text(l10n.documentAsk),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
+                value: 'summarise',
+                child: ListTile(
+                  leading: const Icon(Icons.short_text_rounded),
+                  title: Text(l10n.documentSummarize),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
+                value: 'translate',
+                child: ListTile(
+                  leading: const Icon(Icons.translate_rounded),
+                  title: Text(l10n.documentTranslate),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
+                value: 'compare',
+                child: ListTile(
+                  leading: const Icon(Icons.compare_arrows_rounded),
+                  title: Text(l10n.documentCompare),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              const PopupMenuDivider(),
+              PopupMenuItem(
+                value: 'rename',
+                child: ListTile(
+                  leading: const Icon(Icons.drive_file_rename_outline_rounded),
+                  title: Text(l10n.documentRename),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
+                value: 'tags',
+                child: ListTile(
+                  leading: const Icon(Icons.label_outline_rounded),
+                  title: Text(l10n.documentTags),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ],
+          ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(52),
           child: Padding(
@@ -431,7 +675,7 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen> {
       ),
       body: Column(
         children: [
-          if (widget.document.isGuess)
+          if (_document.isGuess)
             // The one thing that must never scroll away: text read from a
             // picture can be wrong, and a person checking a quotation needs to
             // see that while reading, not remember it.
@@ -451,6 +695,21 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen> {
                     ),
                   ],
                 ),
+              ),
+            ),
+          if (_document.tagList.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final tag in _document.tagList)
+                    Chip(
+                      label: Text(tag),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                ],
               ),
             ),
           Expanded(
