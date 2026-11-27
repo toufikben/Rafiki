@@ -41,6 +41,21 @@ class GratitudeEntry {
 String _dayKey(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
+/// Reads a list of ISO strings, dropping anything unreadable.
+///
+/// A single corrupt entry must not take the whole history with it: a parent
+/// looking at a weekly summary is better served by the days that survived than
+/// by an empty screen and an error.
+List<DateTime> _dates(Object? raw) {
+  if (raw is! List) return const <DateTime>[];
+  final out = <DateTime>[];
+  for (final item in raw) {
+    final parsed = item is String ? DateTime.tryParse(item) : null;
+    if (parsed != null) out.add(parsed);
+  }
+  return out;
+}
+
 /// The habits the user shares with the pet: water, mood, focus, bedtime and
 /// the optional Ramadan reminders. One small local JSON file, wiped with
 /// "Delete all data".
@@ -82,6 +97,17 @@ class HabitsStore extends ChangeNotifier {
   final List<GratitudeEntry> _gratitude = <GratitudeEntry>[];
   int focusSessions = 0;
   int breathingSessions = 0;
+
+  /// When each calm session happened, newest last.
+  ///
+  /// `AT-15`. The counters above answer "how many ever", which is not a
+  /// question a parent brings to a clinician. "Which tool, and on which day" is
+  /// — and it cannot be recovered from a count.
+  final List<DateTime> _focusDays = <DateTime>[];
+  final List<DateTime> _breathingDays = <DateTime>[];
+
+  List<DateTime> get focusDays => List.unmodifiable(_focusDays);
+  List<DateTime> get breathingDays => List.unmodifiable(_breathingDays);
 
   /// Minutes after midnight, or null when off.
   int? bedtimeMinutes;
@@ -132,6 +158,13 @@ class HabitsStore extends ChangeNotifier {
   Future<void> completeBreathing() async {
     await load();
     breathingSessions++;
+    // `AT-15`: the counter answers "how many ever", and the weekly summary
+    // needs "when". A separate list rather than a replacement, so a file
+    // written by the previous build still loads and its count is not lost.
+    _breathingDays.add(_clock());
+    if (_breathingDays.length > 400) {
+      _breathingDays.removeRange(0, _breathingDays.length - 400);
+    }
     await _save();
   }
 
@@ -203,6 +236,12 @@ class HabitsStore extends ChangeNotifier {
           _waterDay = '${j['waterDay'] ?? ''}';
           _waterCount = (j['waterCount'] as num?)?.toInt() ?? 0;
           focusSessions = (j['focus'] as num?)?.toInt() ?? 0;
+          _focusDays
+            ..clear()
+            ..addAll(_dates(j['focusDays']));
+          _breathingDays
+            ..clear()
+            ..addAll(_dates(j['breathingDays']));
           bedtimeMinutes = (j['bedtime'] as num?)?.toInt();
           alarmMinutes = (j['alarm'] as num?)?.toInt();
           suhoorMinutes = (j['suhoor'] as num?)?.toInt();
@@ -255,6 +294,9 @@ class HabitsStore extends ChangeNotifier {
         'moods': _moods.map((m) => m.toJson()).toList(),
         'gratitude': _gratitude.map((g) => g.toJson()).toList(),
         'breathing': breathingSessions,
+        'focusDays': _focusDays.map((d) => d.toIso8601String()).toList(),
+        'breathingDays':
+            _breathingDays.map((d) => d.toIso8601String()).toList(),
       }));
     } catch (error) {
       debugPrint('Habits save failed: $error');
@@ -287,6 +329,12 @@ class HabitsStore extends ChangeNotifier {
   Future<void> completeFocus() async {
     await load();
     focusSessions++;
+    // Same as `completeBreathing`: the count for history, the date for the
+    // week.
+    _focusDays.add(_clock());
+    if (_focusDays.length > 400) {
+      _focusDays.removeRange(0, _focusDays.length - 400);
+    }
     await _save();
   }
 

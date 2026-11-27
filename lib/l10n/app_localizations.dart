@@ -4549,6 +4549,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Motion, sounds, haptics, the room\'s light, and touch timing. It does not contain your child\'s pet, chat history, PIN or the time used today.'**
   String get profileContents;
+
+  /// No description provided for @weeklyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get weeklyTitle;
+
+  /// No description provided for @weeklyRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String weeklyRange(Object from, Object to);
+
+  /// No description provided for @weeklyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing recorded this week.'**
+  String get weeklyEmpty;
+
+  /// No description provided for @weeklyDaysRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Days with an entry'**
+  String get weeklyDaysRecorded;
+
+  /// No description provided for @weeklyMoodsRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Days with a mood'**
+  String get weeklyMoodsRecorded;
+
+  /// No description provided for @weeklyAverageMood.
+  ///
+  /// In en, this message translates to:
+  /// **'Average mood'**
+  String get weeklyAverageMood;
+
+  /// No description provided for @weeklyMoodValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} ({word})'**
+  String weeklyMoodValue(Object value, Object word);
+
+  /// No description provided for @weeklyCalmTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm tools used'**
+  String get weeklyCalmTools;
+
+  /// No description provided for @weeklyGoodThings.
+  ///
+  /// In en, this message translates to:
+  /// **'Good things written down'**
+  String get weeklyGoodThings;
+
+  /// No description provided for @weeklyDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Day by day'**
+  String get weeklyDays;
+
+  /// No description provided for @weeklyGoodThingsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} good things'**
+  String weeklyGoodThingsCount(Object count);
+
+  /// No description provided for @weeklyNoAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'These are the numbers you recorded, nothing more. This app does not interpret them, score them, or advise you. Bring them to someone qualified if they would help.'**
+  String get weeklyNoAdvice;
+
+  /// No description provided for @weeklyBreathing.
+  ///
+  /// In en, this message translates to:
+  /// **'Breathing'**
+  String get weeklyBreathing;
 }
 
 class _AppLocalizationsDelegate

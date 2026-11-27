@@ -275,7 +275,16 @@ it is not, and the difference is a commit.
   is not being honest, it is being confident. Reachable from both settings and
   the onboarding screen. Nothing to build.
 
-**Still open:** `AT-15`, `AT-18`.
+**Still open:** `AT-18` alone.
+
+`AT-15` is built: `weekly_summary.dart` (the arithmetic, as a value) and
+`weekly_summary_screen.dart` (reachable from settings, not from the calm
+corner — this is the parent's report, not the child's tool). `HabitsStore` gained
+dated lists beside its two cumulative counters, because a count answers "how
+many ever" and the week needs "when". The summary has no advice, no score and no
+diagnosis vocabulary, and tests assert all three on the code with comments
+stripped; a missing entry reads as null rather than as the lowest mood, and the
+average divides by the days that have an entry rather than by seven.
 
 `AT-16` is built: `sensory_profile.dart` (the format, the allow-list, the named
 failures) and `sensory_profile_screen.dart` (save and restore, reachable from

@@ -1738,5 +1738,35 @@
   "profileExportFailed": "Could not save the file.",
   "profileImportFailed": "Could not restore from that file.",
   "profileWhatIsIncluded": "What the file contains",
-  "profileContents": "Motion, sounds, haptics, the room's light, and touch timing. It does not contain your child's pet, chat history, PIN or the time used today."
+  "profileContents": "Motion, sounds, haptics, the room's light, and touch timing. It does not contain your child's pet, chat history, PIN or the time used today.",
+  "weeklyTitle": "This week",
+  "weeklyRange": "{from} to {to}",
+  "@weeklyRange": {
+    "placeholders": {
+      "from": {},
+      "to": {}
+    }
+  },
+  "weeklyEmpty": "Nothing recorded this week.",
+  "weeklyDaysRecorded": "Days with an entry",
+  "weeklyMoodsRecorded": "Days with a mood",
+  "weeklyAverageMood": "Average mood",
+  "weeklyMoodValue": "{value} ({word})",
+  "@weeklyMoodValue": {
+    "placeholders": {
+      "value": {},
+      "word": {}
+    }
+  },
+  "weeklyCalmTools": "Calm tools used",
+  "weeklyGoodThings": "Good things written down",
+  "weeklyDays": "Day by day",
+  "weeklyGoodThingsCount": "{count} good things",
+  "@weeklyGoodThingsCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "weeklyNoAdvice": "These are the numbers you recorded, nothing more. This app does not interpret them, score them, or advise you. Bring them to someone qualified if they would help.",
+  "weeklyBreathing": "Breathing"
 }

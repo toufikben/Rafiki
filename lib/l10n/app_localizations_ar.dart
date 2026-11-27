@@ -2724,4 +2724,50 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get profileContents =>
       'الحركة، والأصوات، والاهتزاز، وضوء الغرفة، وتوقيت اللمس. لا يحتوي حيوان طفلك، ولا سجلّ المحادثة، ولا رمز القفل، ولا الوقت المستخدم اليوم.';
+
+  @override
+  String get weeklyTitle => 'هذا الأسبوع';
+
+  @override
+  String weeklyRange(Object from, Object to) {
+    return 'من $from إلى $to';
+  }
+
+  @override
+  String get weeklyEmpty => 'لا شيء مسجَّل هذا الأسبوع.';
+
+  @override
+  String get weeklyDaysRecorded => 'أيام فيها تسجيل';
+
+  @override
+  String get weeklyMoodsRecorded => 'أيام فيها مزاج';
+
+  @override
+  String get weeklyAverageMood => 'متوسط المزاج';
+
+  @override
+  String weeklyMoodValue(Object value, Object word) {
+    return '$value ($word)';
+  }
+
+  @override
+  String get weeklyCalmTools => 'أدوات الهدوء المستخدمة';
+
+  @override
+  String get weeklyGoodThings => 'أشياء جيدة كُتبت';
+
+  @override
+  String get weeklyDays => 'يوماً بيوم';
+
+  @override
+  String weeklyGoodThingsCount(Object count) {
+    return '$count أشياء جيدة';
+  }
+
+  @override
+  String get weeklyNoAdvice =>
+      'هذه هي الأرقام التي سجّلتها، لا أكثر. هذا التطبيق لا يفسّرها ولا يقيّمها ولا ينصحك. اعرضها على مختص إن كانت ستفيد.';
+
+  @override
+  String get weeklyBreathing => 'التنفس';
 }

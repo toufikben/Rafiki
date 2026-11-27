@@ -804,5 +804,35 @@
   "profileExportFailed": "لم يُحفظ الملف.",
   "profileImportFailed": "لم تُستعد الإعدادات من ذلك الملف.",
   "profileWhatIsIncluded": "ما يحتويه الملف",
-  "profileContents": "الحركة، والأصوات، والاهتزاز، وضوء الغرفة، وتوقيت اللمس. لا يحتوي حيوان طفلك، ولا سجلّ المحادثة، ولا رمز القفل، ولا الوقت المستخدم اليوم."
+  "profileContents": "الحركة، والأصوات، والاهتزاز، وضوء الغرفة، وتوقيت اللمس. لا يحتوي حيوان طفلك، ولا سجلّ المحادثة، ولا رمز القفل، ولا الوقت المستخدم اليوم.",
+  "weeklyTitle": "هذا الأسبوع",
+  "weeklyRange": "من {from} إلى {to}",
+  "@weeklyRange": {
+    "placeholders": {
+      "from": {},
+      "to": {}
+    }
+  },
+  "weeklyEmpty": "لا شيء مسجَّل هذا الأسبوع.",
+  "weeklyDaysRecorded": "أيام فيها تسجيل",
+  "weeklyMoodsRecorded": "أيام فيها مزاج",
+  "weeklyAverageMood": "متوسط المزاج",
+  "weeklyMoodValue": "{value} ({word})",
+  "@weeklyMoodValue": {
+    "placeholders": {
+      "value": {},
+      "word": {}
+    }
+  },
+  "weeklyCalmTools": "أدوات الهدوء المستخدمة",
+  "weeklyGoodThings": "أشياء جيدة كُتبت",
+  "weeklyDays": "يوماً بيوم",
+  "weeklyGoodThingsCount": "{count} أشياء جيدة",
+  "@weeklyGoodThingsCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "weeklyNoAdvice": "هذه هي الأرقام التي سجّلتها، لا أكثر. هذا التطبيق لا يفسّرها ولا يقيّمها ولا ينصحك. اعرضها على مختص إن كانت ستفيد.",
+  "weeklyBreathing": "التنفس"
 }

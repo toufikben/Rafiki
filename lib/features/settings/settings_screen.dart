@@ -27,6 +27,7 @@ import '../diagnostics/diagnostics_screen.dart';
 import '../premium/premium_screen.dart';
 import 'legal_information_screen.dart';
 import 'sensory_profile_screen.dart';
+import '../wellbeing/weekly_summary_screen.dart';
 
 /// CI build identifier shown in Settings > Version.
 const _buildTag =
@@ -779,6 +780,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => const SensoryProfileScreen(),
+              ),
+            ),
+          ),
+          // `AT-15`: the week, as numbers, for the parent. Deliberately in
+          // settings and not in the calm corner: this is not a tool for the
+          // child, and putting it where the child goes would be handing a
+          // parent's report to the person it is about.
+          ListTile(
+            leading: const Icon(Icons.insights_rounded),
+            title: Text(l10n.weeklyTitle),
+            subtitle: Text(l10n.weeklyDaysRecorded),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const WeeklySummaryScreen(),
               ),
             ),
           ),

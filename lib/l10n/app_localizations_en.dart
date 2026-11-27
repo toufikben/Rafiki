@@ -2685,4 +2685,50 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get profileContents =>
       'Motion, sounds, haptics, the room\'s light, and touch timing. It does not contain your child\'s pet, chat history, PIN or the time used today.';
+
+  @override
+  String get weeklyTitle => 'This week';
+
+  @override
+  String weeklyRange(Object from, Object to) {
+    return '$from to $to';
+  }
+
+  @override
+  String get weeklyEmpty => 'Nothing recorded this week.';
+
+  @override
+  String get weeklyDaysRecorded => 'Days with an entry';
+
+  @override
+  String get weeklyMoodsRecorded => 'Days with a mood';
+
+  @override
+  String get weeklyAverageMood => 'Average mood';
+
+  @override
+  String weeklyMoodValue(Object value, Object word) {
+    return '$value ($word)';
+  }
+
+  @override
+  String get weeklyCalmTools => 'Calm tools used';
+
+  @override
+  String get weeklyGoodThings => 'Good things written down';
+
+  @override
+  String get weeklyDays => 'Day by day';
+
+  @override
+  String weeklyGoodThingsCount(Object count) {
+    return '$count good things';
+  }
+
+  @override
+  String get weeklyNoAdvice =>
+      'These are the numbers you recorded, nothing more. This app does not interpret them, score them, or advise you. Bring them to someone qualified if they would help.';
+
+  @override
+  String get weeklyBreathing => 'Breathing';
 }
