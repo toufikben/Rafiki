@@ -30,37 +30,44 @@ void main() {
   });
 
   group('both random bark sites consult it', () {
-    /// The text of the `if` block that contains [anchor], found by matching
-    /// braces from the anchor's nearest preceding `if`.
+    /// The whole `if` statement that contains [anchor] — condition *and* body.
     ///
-    /// A fixed-size window was the first attempt and it failed: the comment
-    /// explaining the gate is longer than the window, so a correctly gated bark
-    /// read as ungated. Matching braces is what the code actually means.
+    /// Two earlier attempts were wrong in instructive ways:
+    ///
+    /// 1. A fixed 420-character window. The comment explaining the gate is
+    ///    longer than the window, so a correctly gated bark read as ungated.
+    /// 2. Matching braces from the `{`. That returns the *body*, and the gate
+    ///    lives in the *condition*, which sits before the `{`. The assertion
+    ///    then searched a region the gate was never going to be in.
+    ///
+    /// So the span runs from the `if` keyword to the closing brace of its body.
     String enclosingBlock(String anchor) {
       final at = source.indexOf(anchor);
       expect(at, isNot(-1), reason: 'anchor not found: $anchor');
-      // Walk back to the `if` that opens the block.
-      var start = source.lastIndexOf('if (', at);
-      expect(start, isNot(-1), reason: 'no if before $anchor');
+      final ifStart = source.lastIndexOf('if (', at);
+      expect(ifStart, isNot(-1), reason: 'no if before $anchor');
+
+      // Walk the condition to find its opening brace at paren depth zero.
       var depth = 0;
-      var opened = false;
-      for (var i = start; i < source.length; i++) {
+      var braceAt = -1;
+      for (var i = ifStart; i < source.length; i++) {
         final ch = source[i];
         if (ch == '(') depth++;
         if (ch == ')') depth--;
         if (ch == '{' && depth == 0) {
-          opened = true;
-          start = i;
+          braceAt = i;
           break;
         }
       }
-      expect(opened, isTrue, reason: 'no block after the if for $anchor');
+      expect(braceAt, isNot(-1), reason: 'no block after the if for $anchor');
+
+      // Then match that brace to its close.
       depth = 0;
-      for (var i = start; i < source.length; i++) {
+      for (var i = braceAt; i < source.length; i++) {
         if (source[i] == '{') depth++;
         if (source[i] == '}') {
           depth--;
-          if (depth == 0) return source.substring(start, i + 1);
+          if (depth == 0) return source.substring(ifStart, i + 1);
         }
       }
       fail('unbalanced braces after $anchor');
