@@ -256,13 +256,16 @@ it is not, and the difference is a commit.
 | `AT-10` | The fallback joke is chosen from the text, not from chance | `chat_fallback_policy.dart` (`stable`, `_stableIndex`) |
 | `AT-11` | Every emotion has a sentence in the pet's own voice, both languages, gendered Arabic | `emotion_words.dart` |
 | `AT-13` | The child's named feeling changes the animal's posture | `feeling_response.dart`, `pet_settle_provider.dart` |
+| `AT-14` | Literal language: no exclamation marks, and a kids joke list without puns | `chat_fallback_policy.dart` (`literal`) |
+| `AT-01` | Stillness stops the gait, the fidgeting, and slows the breath and blink | `dog_brain.dart` (`stillBody`, `_frozen`), `springs.dart` (`slowFactor`) |
+| `AT-12` | One question a day: which word fits the face, with no score and no correction | `emotion_quiz.dart`, `emotion_quiz_screen.dart`, `app_settings.dart` (`emotionQuizDay`) |
 
 **Already existed, checked rather than rebuilt:**
 
 - `AT-09` — `Routine.around()` returns exactly three steps and `_Strip` renders
   them. A second strip would have been a duplicate.
 
-**Still open:** `AT-01`, `AT-12`, `AT-14`, `AT-15`, `AT-16`, `AT-17`, `AT-18`.
+**Still open:** `AT-15`, `AT-16`, `AT-17`, `AT-18`.
 
 **Two things this document got wrong, recorded so they are not repeated:**
 
@@ -273,4 +276,12 @@ it is not, and the difference is a commit.
    nobody reads is indistinguishable, to the person using it, from a switch that
    works. Every item in this document now needs a test that proves the setting
    reaches the thing it names.
+3. `stillBody` was the same defect once more, and it was marked done. It froze
+   the gait and nothing else: the pet kept sniffing, licking and wriggling on
+   its own timer, which is precisely the "it never stops moving" complaint the
+   setting exists to answer. `AT-01` was recorded as satisfied by a flag that
+   was read in exactly one place. It now also stops the idle repertoire, holds
+   the breath at the sleeping rate, and stretches the blink — and there are
+   tests for each, including the control case that a *moving* brain does fidget,
+   without which the first test would pass on a brain that never fidgets at all.
 

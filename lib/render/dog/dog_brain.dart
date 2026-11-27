@@ -156,7 +156,8 @@ enum DogCue {
 /// through springs, so it lags, overshoots and settles like flesh.
 class DogBrain {
   DogBrain({int seed = 7, this.kind = PetKind.dog, double growth = 1.0})
-      : _prop = SpeciesProportions.of(kind).at(growth),
+      : _seed = seed,
+        _prop = SpeciesProportions.of(kind).at(growth),
         _growth = growth.clamp(0.0, 1.0),
         _rng = math.Random(seed),
         // A blink is decorative: it must never draw from `_rng`, because that
@@ -177,6 +178,7 @@ class DogBrain {
   }
 
   /// Dog, cat or bunny: one engine, each species' own body and habits.
+  final int _seed;
   final PetKind kind;
   final SpeciesProportions _prop;
   Map<DogPosture, PostureTargets> get _table => _postures;
@@ -226,7 +228,7 @@ class DogBrain {
   final math.Random _rng;
   final math.Random _blinkRng;
   final ValueNoise _drift;
-  final BlinkSchedule _blink;
+  BlinkSchedule _blink;
   final DogParticles particles = DogParticles();
   final List<DogCue> _cues = <DogCue>[];
 
@@ -812,7 +814,34 @@ class DogBrain {
   /// Movement the person caused still happens: a tapped pet turns its head and
   /// changes its face. Turning that off too would make the app feel broken
   /// rather than calm.
-  bool stillBody = false;
+  ///
+  /// `AT-01`: stillness is not only the gait. A stilled animal also stops
+  /// fidgeting on its own, breathes at its sleeping rate, and blinks more
+  /// slowly — but it does not stop breathing or stop blinking, because an
+  /// animal that does neither is a picture, and the premise is that the child
+  /// is with something alive.
+  bool get stillBody => _stillBody;
+  bool _stillBody = false;
+  set stillBody(bool value) {
+    if (_stillBody == value) return;
+    _stillBody = value;
+    _rebuildBlink();
+  }
+
+  /// Rebuilds the blink table when [stillBody] changes.
+  ///
+  /// A new schedule rather than a mutated one: [BlinkSchedule] generates its
+  /// onsets lazily and caches them, so changing the factor underneath it would
+  /// leave already-generated blinks at the old spacing and the change would
+  /// only take effect minutes later.
+  void _rebuildBlink() {
+    _blink = BlinkSchedule(
+      period: 3.6 + (_seed % 5) * 0.31,
+      duration: 0.12,
+      seed: _seed,
+      slowFactor: _stillBody ? 2.5 : 1.0,
+    );
+  }
 
   /// How much of its own motion the animal is allowed, as a multiplier.
   ///
@@ -834,6 +863,24 @@ class DogBrain {
 
   /// True when nothing of the animal's own should move.
   bool get _frozen => stillBody || _motion <= 0.0;
+
+  /// The breath rate in Hz used on the last frame, for tests only.
+  ///
+  /// `AT-01` asserts that a stilled animal keeps breathing; without reading
+  /// this there is no way to tell a setting that slows the breath from one that
+  /// stops it.
+  @visibleForTesting
+  double get debugBreathHz => _breathHz;
+  double _breathHz = 0.45;
+
+  /// The mean seconds between blinks, for tests only.
+  @visibleForTesting
+  double get debugBlinkPeriod => _blink.period * _blink.slowFactor;
+
+  /// How open the lids were on the last frame, for tests only.
+  @visibleForTesting
+  double get debugEyeOpenness => _lastEyeOpen;
+  double _lastEyeOpen = 1;
   /// playful, shy, lazy, curious, cheeky, or empty for none.
   String personality = '';
 
@@ -1643,7 +1690,12 @@ class DogBrain {
       return;
     }
     // Only an idle dog fidgets on its own.
-    final idle = _behavior == BehaviorType.idle && !_pickedUp && !quiet;
+    //
+    // `AT-01`: a stilled animal does not fidget either. Freezing only the gait
+    // left the pet sniffing, licking and wriggling on its own timer — which is
+    // exactly the "it never stops moving" complaint this setting exists to
+    // answer, and it would have shipped as a switch that appeared to work.
+    final idle = _behavior == BehaviorType.idle && !_pickedUp && !quiet && !_frozen;
     if (!idle) {
       _nextIdleAction = math.max(_nextIdleAction, 2.5);
       return;
@@ -2038,11 +2090,19 @@ class DogBrain {
     // at 0.75, because a body that has been running keeps working after it
     // stops. Panting still overrides both - an open mouth is a different
     // mechanism, not a faster nose.
-    final breathHz = _posture == DogPosture.sleep
+    //
+    // `AT-01`: a stilled animal breathes at the same 0.25 Hz it breathes at in
+    // its sleep, because that is the one motion stillness must not remove. An
+    // animal with no breath at all is a picture, and the whole premise is that
+    // the child is with something alive.
+    final breathHz = _frozen
         ? 0.25
-        : _panting
-            ? 2.6
-            : 0.45 + (1 - _energy) * 0.30;
+        : _posture == DogPosture.sleep
+            ? 0.25
+            : _panting
+                ? 2.6
+                : 0.45 + (1 - _energy) * 0.30;
+    _breathHz = breathHz;
     final breath = math.sin(_time * math.pi * 2 * breathHz);
 
     // Jump/lift and landing squash.
@@ -2583,6 +2643,8 @@ class DogBrain {
       DogAction.carry => DogProp.toy,
       _ => DogProp.none,
     };
+
+    _lastEyeOpen = eyeOpen.clamp(0.0, 1.0);
 
     return DogSkeleton(
       hip: hip,

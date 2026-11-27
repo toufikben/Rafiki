@@ -117,6 +117,7 @@ class BlinkSchedule {
     required this.period,
     required this.duration,
     this.seed = 0,
+    this.slowFactor = 1.0,
   }) : _rng = math.Random(seed);
 
   /// Mean seconds between blinks; individual gaps land between 0.62 and 1.4
@@ -125,6 +126,15 @@ class BlinkSchedule {
 
   /// How long the lids stay shut.
   final double duration;
+
+  /// Multiplier applied to [period] and [duration] together.
+  ///
+  /// `AT-01`: a stilled animal blinks *slower*, not never. Lids that stop
+  /// moving entirely read as a picture, and the setting exists to calm a child
+  /// rather than to convince them the pet died. Scaling both together keeps
+  /// the ratio between the interval and the blink itself, so it is a slower
+  /// blink and not a lazy one.
+  final double slowFactor;
 
   final int seed;
   final math.Random _rng;
@@ -143,6 +153,8 @@ class BlinkSchedule {
   int _sincePair = 0;
 
   void _generateUpTo(double t) {
+    final period = this.period * slowFactor;
+    if (period <= 0) return;
     while (_generatedTo <= t) {
       if (_pairPending) {
         _pairPending = false;
@@ -161,6 +173,9 @@ class BlinkSchedule {
   double opennessAt(double t) {
     if (period <= 0) return 1;
     _generateUpTo(t);
+
+    final duration = this.duration * slowFactor;
+    if (duration <= 0) return 1;
 
     for (final onset in _onsets.reversed) {
       if (onset > t) continue;
