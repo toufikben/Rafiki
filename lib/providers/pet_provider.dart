@@ -11,6 +11,8 @@ import '../engine/behavior_engine.dart';
 import '../engine/needs_system.dart';
 import '../engine/evolution_system.dart';
 import '../ai/ai_service.dart';
+import '../ai/model_router.dart';
+import '../ai/model_swap.dart';
 import '../ai/pet_action.dart';
 import '../data/database.dart';
 import '../l10n/app_localizations.dart';
@@ -92,6 +94,31 @@ class PetNotifier extends StateNotifier<PetState?> {
 
   AIService get ai => _ai;
 
+  /// Wires the router into the chat's session lifecycle.
+  ///
+  /// `PLAN_SCREENSHOTS_AR.md` phase 2 asked for `worthSwapping` to be bound to
+  /// the session lifecycle. It cannot go inside `LocalChatService`: that class
+  /// documents, correctly, that swapping a model under a live session discards
+  /// the conversation. So the callback is invoked from the one place a session
+  /// is already being rebuilt for another reason, and nowhere else.
+  void _wireRouting() {
+    _ai.localChat.promoteForLongForm = () async {
+      try {
+        // Read the preference every time: a person who pins a model in
+        // settings should not have to restart the app for it to stop.
+        final settings = await Database.getSettings();
+        final decision = await ModelSwapService().prepareFor(
+          TaskKind.longForm,
+          allowSwap: settings.swapModels,
+        );
+        return decision.didSwap;
+      } catch (error) {
+        debugPrint('model promote failed: $error');
+        return false;
+      }
+    };
+  }
+
   Future<void> _init() async {
     _premiumSub = _premiumChanges.listen(_applyEntitlement);
     try {
@@ -106,6 +133,7 @@ class PetNotifier extends StateNotifier<PetState?> {
     }
     try {
       if (!Database.isReady) await Database.init();
+      _wireRouting();
       final loaded = await Database.getPet();
       // A pet created while loading (onboarding racing initialization) wins
       // over the stale snapshot read from disk.

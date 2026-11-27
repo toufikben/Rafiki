@@ -1768,5 +1768,8 @@
     }
   },
   "weeklyNoAdvice": "These are the numbers you recorded, nothing more. This app does not interpret them, score them, or advise you. Bring them to someone qualified if they would help.",
-  "weeklyBreathing": "Breathing"
+  "weeklyBreathing": "Breathing",
+  "brainSwapModels": "Load a better model for long writing",
+  "brainSwapModelsDesc": "When you ask for a story or a diary page, the app may switch to the largest model you have installed. Turn this off to keep the model you chose.",
+  "brainSwapModelsOff": "Off: every task uses the model you chose."
 }

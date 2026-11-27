@@ -46,9 +46,38 @@ class LocalChatService {
     this.maxTokens = 2048,
     this.contextBudgetChars = 4200,
     this.failedInitCooldown = const Duration(seconds: 20),
+    this.promoteForLongForm,
   }) : _engine = engine ?? const FlutterGemmaChatEngine();
 
   final ChatEngine _engine;
+
+  /// Asks for a model better suited to long-form prose, returning true when the
+  /// active model actually changed.
+  ///
+  /// ## Why an injected callback and not a [ModelSwapService] field
+  ///
+  /// The service owns a conversation: a lock, a context budget, a live session.
+  /// Swapping underneath that session would discard it, so the swap must never
+  /// happen mid-conversation — and this class must not be able to do it by
+  /// accident. A callback is called at exactly one point (see
+  /// [_promoteForLongForm]) and nowhere else, which is a narrower guarantee
+  /// than a service field would give.
+  ///
+  /// It is also why the install/registry machinery stays out of this file: its
+  /// tests are milliseconds-fast because nothing here touches a model file.
+  ///
+  /// Set once at startup by [PetNotifier], because the answer depends on a
+  /// stored preference and on the model registry, and neither belongs in a
+  /// class that must be constructible in a widget test.
+  Future<bool> Function()? promoteForLongForm;
+
+  /// When the last promotion was attempted, so a conversation that rebuilds its
+  /// session on every turn does not stat the model registry each time.
+  DateTime? _lastPromoteAttempt;
+
+  /// How long to wait between two attempts. A rebuild is cheap and frequent; a
+  /// registry read is disk I/O.
+  static const Duration promoteCooldown = Duration(seconds: 60);
 
   final int maxTokens;
 
@@ -131,8 +160,9 @@ class LocalChatService {
     required bool preferGpu,
     required String systemInstruction,
     required ChatLanguage language,
+    required TaskKind kind,
   }) async {
-    final activeName = _engine.activeModelId;
+    var activeName = _engine.activeModelId;
     // A session is reusable when it is built for the same model, the same
     // backend, the same language and the same output budget, and it has room
     // left. The output budget is part of the key because a bedtime story needs
@@ -146,7 +176,15 @@ class LocalChatService {
         _sessionLanguage == language &&
         _sessionChars < contextBudgetChars;
     if (reusable) return true;
+    // The session is being rebuilt anyway, so this is the one moment a swap
+    // costs no history: there is no live session to discard. Doing it anywhere
+    // else in this class would throw away turns the person is reading.
     await _closeSession();
+    if (kind == TaskKind.longForm && await _promoteForLongForm()) {
+      // The registry's active model changed, so the name to open and the name
+      // recorded on the session must both be re-read.
+      activeName = _engine.activeModelId;
+    }
     if (activeName == null) return false;
     final failed = _lastFailedInit;
     if (failed != null &&
@@ -185,6 +223,34 @@ class LocalChatService {
   bool _sessionGpu = false;
 
   bool _sessionIsSameBackend(bool preferGpu) => _sessionGpu == preferGpu;
+
+  /// Runs the promotion callback, at most once per [promoteCooldown].
+  ///
+  /// Every failure is swallowed. A phone whose registry is unreadable, or whose
+  /// chosen model will not activate, must still be able to write a diary page
+  /// with the model it already had: routing is an optimisation, and an
+  /// optimisation that can stop the app from working is not one.
+  Future<bool> _promoteForLongForm() async {
+    final promote = promoteForLongForm;
+    if (promote == null) return false;
+    final now = DateTime.now();
+    final last = _lastPromoteAttempt;
+    if (last != null && now.difference(last) < promoteCooldown) return false;
+    _lastPromoteAttempt = now;
+    try {
+      final changed = await promote();
+      if (changed) {
+        DiagLog.event('chat: promoted model for long-form');
+        // The next session must be built on the new model, and any cached
+        // failure belonged to the old one.
+        _lastFailedInit = null;
+      }
+      return changed;
+    } catch (error) {
+      DiagLog.event('chat: promote failed (${_short(error)})');
+      return false;
+    }
+  }
 
   /// Streams the pet's reply. Each event is the whole reply so far (not a
   /// delta), already cleaned, so the UI can simply show the latest value.
@@ -298,6 +364,7 @@ class LocalChatService {
       preferGpu: preferGpu,
       systemInstruction: systemInstruction(pet, memory, language),
       language: language,
+      kind: kind,
     );
     final session = _session;
     if (!ready || session == null) {

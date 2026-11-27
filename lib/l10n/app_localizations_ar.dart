@@ -2770,4 +2770,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get weeklyBreathing => 'التنفس';
+
+  @override
+  String get brainSwapModels => 'تحميل نموذج أفضل للكتابة الطويلة';
+
+  @override
+  String get brainSwapModelsDesc =>
+      'حين تطلب قصة أو صفحة يوميات، قد ينتقل التطبيق إلى أكبر نموذج مثبَّت عندك. أطفئ هذا لإبقاء النموذج الذي اخترته.';
+
+  @override
+  String get brainSwapModelsOff => 'مطفأ: كل مهمة تستخدم النموذج الذي اخترته.';
 }

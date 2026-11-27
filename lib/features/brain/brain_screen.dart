@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../ai/local_model_manager.dart';
 import '../../ai/recommended_models.dart';
 import '../../core/utils/diag_log.dart';
+import '../../data/database.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
 import '../../services/model_vault_service.dart';
@@ -30,6 +31,7 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
   String? _busyId;
   int _progress = 0;
   bool _verifying = false;
+  bool _swapModels = true;
   String? _error;
 
   @override
@@ -44,8 +46,21 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
     super.dispose();
   }
 
+  Future<void> _setSwapModels(bool value) async {
+    try {
+      final settings = await Database.getSettings();
+      settings.swapModels = value;
+      await Database.saveSettings(settings);
+    } catch (error) {
+      debugPrint('swap preference save failed: $error');
+    }
+  }
+
   Future<void> _refresh() async {
     try {
+      final settings = await Database.getSettings();
+      if (mounted) setState(() => _swapModels = settings.swapModels);
+
       // Prune before listing: an entry whose bytes are gone (the plugin's
       // registry outlives the file when a picker install's cache is cleared)
       // would otherwise show "Installed" forever, and `listInstalled` alone
@@ -289,6 +304,20 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
             title: Text(l10n.brainAdvanced),
             childrenPadding: const EdgeInsets.symmetric(horizontal: 8),
             children: [
+              // Phase 2 of the plan: the router may load the model a long-form
+              // task deserves. Off pins whichever model the person picked,
+              // because a reload before a diary page costs several seconds of
+              // blank screen, and refusing that is a fair thing to do.
+              SwitchListTile(
+                secondary: const Icon(Icons.swap_horiz_rounded),
+                title: Text(l10n.brainSwapModels),
+                subtitle: Text(l10n.brainSwapModelsDesc),
+                value: _swapModels,
+                onChanged: (v) {
+                  setState(() => _swapModels = v);
+                  unawaited(_setSwapModels(v));
+                },
+              ),
               ListTile(
                 leading: const Icon(Icons.folder_open),
                 title: Text(l10n.chooseLocalModel),

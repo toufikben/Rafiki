@@ -51,6 +51,9 @@ const _shippedOffsets = <String, int>{
   'zzzzRoomHour': 23,
   // `AT-12`, in the same release as the screen that reads it.
   'zzzzzEmotionQuizDay': 24,
+  // Phase 2 of `PLAN_SCREENSHOTS_AR.md`: the switch that lets the router load
+  // a better model for long-form work.
+  'zzzzzzSwapModels': 25,
 };
 
 /// Dart field name to the name Isar stores it under.
@@ -72,6 +75,7 @@ const _fieldToDbName = <String, String>{
   'motionScale': 'zzzMotionScale',
   'roomHour': 'zzzzRoomHour',
   'emotionQuizDay': 'zzzzzEmotionQuizDay',
+  'swapModels': 'zzzzzzSwapModels',
 };
 
 void main() {

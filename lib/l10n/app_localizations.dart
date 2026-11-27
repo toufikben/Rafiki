@@ -4627,6 +4627,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Breathing'**
   String get weeklyBreathing;
+
+  /// No description provided for @brainSwapModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Load a better model for long writing'**
+  String get brainSwapModels;
+
+  /// No description provided for @brainSwapModelsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'When you ask for a story or a diary page, the app may switch to the largest model you have installed. Turn this off to keep the model you chose.'**
+  String get brainSwapModelsDesc;
+
+  /// No description provided for @brainSwapModelsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: every task uses the model you chose.'**
+  String get brainSwapModelsOff;
 }
 
 class _AppLocalizationsDelegate

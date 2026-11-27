@@ -751,6 +751,116 @@ void main() {
       expect(instruction, contains('Sami'));
     });
   });
+
+  group('routing a long-form turn to a bigger model', () {
+    test('a long-form turn promotes before the session opens', () async {
+      // The plan asked for `worthSwapping` to be bound to the session
+      // lifecycle. It cannot run inside a live session - that discards the
+      // conversation - so it runs when the session is already being rebuilt.
+      final engine = _FakeEngine(modelId: 'LFM2.5-230M_int4');
+      var promoted = 0;
+      final service = LocalChatService(engine: engine)
+        ..promoteForLongForm = () async {
+          promoted++;
+          // The registry now reports the bigger model.
+          engine.modelId = 'LFM2.5-1.2B-Instruct_int4';
+          return true;
+        };
+      engine.scripts = const [
+        [EngineText('a diary page')],
+      ];
+
+      final reply = await service.send(
+        pet: PetState()..name = 'Rex',
+        text: 'write me a diary page',
+      );
+
+      expect(reply, 'a diary page');
+      expect(promoted, 1);
+      // The session must be recorded against the model it was actually opened
+      // on, or the next turn would reuse a session whose model is gone.
+      expect(engine.openCount, 1);
+    });
+
+    test('a short turn never promotes', () async {
+      // Routing every message through the registry would pay disk I/O on every
+      // greeting. Only long-form work is worth a reload.
+      final engine = _FakeEngine(modelId: 'LFM2.5-230M_int4');
+      var promoted = 0;
+      final service = LocalChatService(engine: engine)
+        ..promoteForLongForm = () async {
+          promoted++;
+          return false;
+        };
+      engine.scripts = const [
+        [EngineText('hi')],
+      ];
+
+      await service.send(pet: PetState()..name = 'Rex', text: 'hi');
+
+      expect(promoted, 0);
+    });
+
+    test('a promotion that throws does not stop the reply', () async {
+      // A phone whose registry is unreadable must still write the diary page on
+      // the model it already had. Routing is an optimisation; an optimisation
+      // that can stop the app working is not one.
+      final engine = _FakeEngine(modelId: 'LFM2.5-230M_int4');
+      final service = LocalChatService(engine: engine)
+        ..promoteForLongForm = () async => throw StateError('registry gone');
+      engine.scripts = const [
+        [EngineText('a diary page')],
+      ];
+
+      final reply = await service.send(
+        pet: PetState()..name = 'Rex',
+        text: 'write a story',
+      );
+
+      expect(reply, 'a diary page');
+      expect(engine.openCount, 1);
+    });
+
+    test('the cooldown stops a rebuild loop from hammering the registry',
+        () async {
+      // A conversation rebuilds its session every time the context budget runs
+      // out. Each rebuild is long-form by definition, so without a cooldown
+      // every rebuild would stat the model files again.
+      final engine = _FakeEngine(modelId: 'LFM2.5-230M_int4');
+      var promoted = 0;
+      final service = LocalChatService(engine: engine)
+        ..promoteForLongForm = () async {
+          promoted++;
+          return false;
+        };
+      engine.scripts = const [
+        [EngineText('one')],
+      ];
+
+      await service.send(pet: PetState()..name = 'Rex', text: 'write a poem');
+      // Force a rebuild by changing the language, which is part of the reuse
+      // key, then ask for another long-form turn.
+      await service.send(
+        pet: PetState()..name = 'Rex',
+        text: 'write a poem',
+        userLanguage: 'ar',
+      );
+
+      expect(promoted, 1, reason: 'the cooldown should have suppressed the second');
+    });
+
+    test('a promotion that reports no change keeps the same model', () async {
+      final engine = _FakeEngine(modelId: 'LFM2.5-230M_int4');
+      final service = LocalChatService(engine: engine)
+        ..promoteForLongForm = () async => false;
+      engine.scripts = const [
+        [EngineText('a diary page')],
+      ];
+
+      await service.send(pet: PetState()..name = 'Rex', text: 'write a diary');
+      expect(engine.modelId, 'LFM2.5-230M_int4');
+    });
+  });
 }
 
 /// Small readability helper so the test does not pull in every guard detail.
@@ -768,4 +878,7 @@ class ReplyGuardTestHook {
     }
     return arabic > latin;
   }
+
+
+
 }

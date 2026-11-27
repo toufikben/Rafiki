@@ -2731,4 +2731,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weeklyBreathing => 'Breathing';
+
+  @override
+  String get brainSwapModels => 'Load a better model for long writing';
+
+  @override
+  String get brainSwapModelsDesc =>
+      'When you ask for a story or a diary page, the app may switch to the largest model you have installed. Turn this off to keep the model you chose.';
+
+  @override
+  String get brainSwapModelsOff => 'Off: every task uses the model you chose.';
 }

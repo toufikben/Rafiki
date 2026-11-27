@@ -173,4 +173,21 @@ class AppSettings {
   /// `zzzzz` sorts after `zzzz`, so this is appended and no offset moves.
   @Name('zzzzzEmotionQuizDay')
   String emotionQuizDay = '';
+
+  /// Whether the app may load a different installed model for a task that
+  /// deserves one.
+  ///
+  /// The router could always answer "a bigger model would write this better",
+  /// and until now nothing asked it: the chat picked an output budget from the
+  /// task and loaded whichever model happened to be active. Turning this off
+  /// pins the model the person chose. A phone that reloads a 1.2B before
+  /// writing a diary page spends seconds on a blank screen, and someone who
+  /// picked the small model on purpose should not be overruled by an
+  /// optimisation they never asked for.
+  ///
+  /// **One `z` more than the field above it.** Isar orders the schema by
+  /// database name, so appending is the only way to add a field without
+  /// moving an existing offset. `zzzzzzS` sorts after `zzzzzE`.
+  @Name('zzzzzzSwapModels')
+  bool swapModels = true;
 }
