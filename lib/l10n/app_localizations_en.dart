@@ -2653,4 +2653,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get emotionQuizDone => 'That is today\'s question.';
+
+  @override
+  String get profileTitle => 'Sensory settings file';
+
+  @override
+  String get profileExplain =>
+      'The settings you settled on are saved to a file you can keep. If you reinstall the app, or move to a new phone, restore the file and the app comes back the way your child knows it.';
+
+  @override
+  String get profileSave => 'Save settings to a file';
+
+  @override
+  String get profileRestore => 'Restore from a file';
+
+  @override
+  String get profileSaved => 'Saved. The file is here:';
+
+  @override
+  String get profileRestored => 'Settings restored.';
+
+  @override
+  String get profileExportFailed => 'Could not save the file.';
+
+  @override
+  String get profileImportFailed => 'Could not restore from that file.';
+
+  @override
+  String get profileWhatIsIncluded => 'What the file contains';
+
+  @override
+  String get profileContents =>
+      'Motion, sounds, haptics, the room\'s light, and touch timing. It does not contain your child\'s pet, chat history, PIN or the time used today.';
 }

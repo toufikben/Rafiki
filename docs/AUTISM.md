@@ -275,7 +275,15 @@ it is not, and the difference is a commit.
   is not being honest, it is being confident. Reachable from both settings and
   the onboarding screen. Nothing to build.
 
-**Still open:** `AT-15`, `AT-16`, `AT-18`.
+**Still open:** `AT-15`, `AT-18`.
+
+`AT-16` is built: `sensory_profile.dart` (the format, the allow-list, the named
+failures) and `sensory_profile_screen.dart` (save and restore, reachable from
+settings). The file is JSON a parent can read and diff, and the export is an
+explicit allow-list rather than a `toJson` over the settings row — the row holds
+`parentPinHash` and `kidsMinutes`, and a profile file is something a parent puts
+in cloud storage or pastes into a support email. A test asserts the PIN hash and
+the minutes are absent, and that importing a profile does not clear either.
 
 **Two things this document got wrong, recorded so they are not repeated:**
 

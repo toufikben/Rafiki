@@ -2692,4 +2692,36 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get emotionQuizDone => 'هذا سؤال اليوم.';
+
+  @override
+  String get profileTitle => 'ملف الإعدادات الحسّية';
+
+  @override
+  String get profileExplain =>
+      'الإعدادات التي استقررت عليها تُحفظ في ملف يمكنك الاحتفاظ به. إن أعدت تثبيت التطبيق، أو انتقلت إلى هاتف جديد، استعد الملف ليعود التطبيق كما يعرفه طفلك.';
+
+  @override
+  String get profileSave => 'حفظ الإعدادات في ملف';
+
+  @override
+  String get profileRestore => 'الاستعادة من ملف';
+
+  @override
+  String get profileSaved => 'حُفظ. الملف هنا:';
+
+  @override
+  String get profileRestored => 'أُعيدت الإعدادات.';
+
+  @override
+  String get profileExportFailed => 'لم يُحفظ الملف.';
+
+  @override
+  String get profileImportFailed => 'لم تُستعد الإعدادات من ذلك الملف.';
+
+  @override
+  String get profileWhatIsIncluded => 'ما يحتويه الملف';
+
+  @override
+  String get profileContents =>
+      'الحركة، والأصوات، والاهتزاز، وضوء الغرفة، وتوقيت اللمس. لا يحتوي حيوان طفلك، ولا سجلّ المحادثة، ولا رمز القفل، ولا الوقت المستخدم اليوم.';
 }

@@ -1728,5 +1728,15 @@
   "fixedRoomLightDesc": "Stops the window's light moving as the day passes.",
   "emotionQuizTitle": "What is the animal feeling",
   "emotionQuizAsk": "Look at the face. Which word fits",
-  "emotionQuizDone": "That is today's question."
+  "emotionQuizDone": "That is today's question.",
+  "profileTitle": "Sensory settings file",
+  "profileExplain": "The settings you settled on are saved to a file you can keep. If you reinstall the app, or move to a new phone, restore the file and the app comes back the way your child knows it.",
+  "profileSave": "Save settings to a file",
+  "profileRestore": "Restore from a file",
+  "profileSaved": "Saved. The file is here:",
+  "profileRestored": "Settings restored.",
+  "profileExportFailed": "Could not save the file.",
+  "profileImportFailed": "Could not restore from that file.",
+  "profileWhatIsIncluded": "What the file contains",
+  "profileContents": "Motion, sounds, haptics, the room's light, and touch timing. It does not contain your child's pet, chat history, PIN or the time used today."
 }

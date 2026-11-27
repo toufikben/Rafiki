@@ -26,6 +26,7 @@ import '../brain/brain_screen.dart';
 import '../diagnostics/diagnostics_screen.dart';
 import '../premium/premium_screen.dart';
 import 'legal_information_screen.dart';
+import 'sensory_profile_screen.dart';
 
 /// CI build identifier shown in Settings > Version.
 const _buildTag =
@@ -766,6 +767,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             leading: const Icon(Icons.shield_outlined),
             title: Text(l10n.privacyChoices),
             onTap: _privacyChoices,
+          ),
+          // `AT-16`: the sensory settings are the accessibility configuration,
+          // so they are worth a file the parent can keep. Placed beside the
+          // privacy row because it is the same promise from the other side:
+          // this app's settings leave only if you carry them out yourself.
+          ListTile(
+            leading: const Icon(Icons.tune_rounded),
+            title: Text(l10n.profileTitle),
+            subtitle: Text(l10n.profileExplain, maxLines: 2),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const SensoryProfileScreen(),
+              ),
+            ),
           ),
           ListTile(
             leading: const Icon(Icons.delete_forever, color: Colors.red),

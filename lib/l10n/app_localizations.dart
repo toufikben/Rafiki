@@ -4489,6 +4489,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That is today\'s question.'**
   String get emotionQuizDone;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensory settings file'**
+  String get profileTitle;
+
+  /// No description provided for @profileExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings you settled on are saved to a file you can keep. If you reinstall the app, or move to a new phone, restore the file and the app comes back the way your child knows it.'**
+  String get profileExplain;
+
+  /// No description provided for @profileSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save settings to a file'**
+  String get profileSave;
+
+  /// No description provided for @profileRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from a file'**
+  String get profileRestore;
+
+  /// No description provided for @profileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. The file is here:'**
+  String get profileSaved;
+
+  /// No description provided for @profileRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings restored.'**
+  String get profileRestored;
+
+  /// No description provided for @profileExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the file.'**
+  String get profileExportFailed;
+
+  /// No description provided for @profileImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore from that file.'**
+  String get profileImportFailed;
+
+  /// No description provided for @profileWhatIsIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'What the file contains'**
+  String get profileWhatIsIncluded;
+
+  /// No description provided for @profileContents.
+  ///
+  /// In en, this message translates to:
+  /// **'Motion, sounds, haptics, the room\'s light, and touch timing. It does not contain your child\'s pet, chat history, PIN or the time used today.'**
+  String get profileContents;
 }
 
 class _AppLocalizationsDelegate
