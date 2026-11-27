@@ -264,8 +264,18 @@ it is not, and the difference is a commit.
 
 - `AT-09` — `Routine.around()` returns exactly three steps and `_Strip` renders
   them. A second strip would have been a duplicate.
+- `AT-17` — `legal_information_screen.dart` already does this and does it
+  better than the row asked for. The row wanted one screen saying "not a
+  therapist, not a diagnosis, no data leaves the phone". What exists says the
+  same thing and then goes further: it names the ads SDK, it says out loud that
+  speech recognition *may* send audio to its provider depending on the phone,
+  and it says a model download goes to Hugging Face. Those three admissions are
+  the difference between a reassuring sentence and a true one — an app that
+  says "no data leaves the phone" while shipping AdMob and speech recognition
+  is not being honest, it is being confident. Reachable from both settings and
+  the onboarding screen. Nothing to build.
 
-**Still open:** `AT-15`, `AT-16`, `AT-17`, `AT-18`.
+**Still open:** `AT-15`, `AT-16`, `AT-18`.
 
 **Two things this document got wrong, recorded so they are not repeated:**
 

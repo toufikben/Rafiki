@@ -61,6 +61,10 @@ void main() {
       // stilled animal keeps breathing at all: an animal with no breath is a
       // picture, and a child watching a picture learns nothing about a body.
       final brain = DogBrain(seed: 3)..stillBody = true;
+      // The rate is computed inside the pose build, so one step is needed
+      // before it has a value. Reading the field straight after the constructor
+      // returns the default, which is not a stilled breath.
+      brain.step(1 / 60, behavior: BehaviorType.idle);
       expect(brain.debugBreathHz, closeTo(0.25, 0.001));
     });
 
