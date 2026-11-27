@@ -277,6 +277,15 @@ it is not, and the difference is a commit.
 
 **Still open:** `AT-18` alone.
 
+**Built but not verified in CI, and why:** the GitHub Actions runs for
+`f16d096`, `14ead9c` and `3481a8e` all failed in 2–3 seconds with "The job was
+not started because recent account payments have failed or your spending limit
+needs to be increased". That is a billing state on the account, not a defect in
+these commits — the last run that actually executed (`45952261485`, 23m39s) was
+green. Until the account is settled, verification is `flutter analyze lib test`
+plus the full local suite, and the ledger marks the affected items accordingly
+rather than calling them green.
+
 `AT-15` is built: `weekly_summary.dart` (the arithmetic, as a value) and
 `weekly_summary_screen.dart` (reachable from settings, not from the calm
 corner — this is the parent's report, not the child's tool). `HabitsStore` gained
@@ -311,4 +320,17 @@ the minutes are absent, and that importing a profile does not clear either.
    the breath at the sleeping rate, and stretches the blink — and there are
    tests for each, including the control case that a *moving* brain does fidget,
    without which the first test would pass on a brain that never fidgets at all.
+4. `AT-05` was recorded as gating "the two random bark sites in
+   `_chooseIdleAction`". There is no `_chooseIdleAction`: the idle draw is
+   inline in `step`, and the file holds **six** `_cues.add(DogCue.bark)` sites,
+   of which exactly two are chance — the other four are `bark()` on command,
+   `runToGreet`, `alarmBark` and `react('play')`, all of which the person asked
+   for. A test written against "the two sites" without locating them inside the
+   idle draw would have failed on correct code, which is how this was found.
+5. `AppSettings.animalInitiates` was written as a plain getter and Isar
+   **persisted it**, sorting it before every field on the class. That shifted
+   the whole schema by one and moved `swapModels` from offset 25 to 26 — every
+   stored row would have been read under the wrong name. A getter with a scalar
+   return type needs `@ignore`; the generated file showed it in the same
+   `build_runner` run, and `app_settings_schema_test` now pins both offsets.
 
