@@ -2964,4 +2964,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String storyCardCount(int count) {
     return '$count cards';
   }
+
+  @override
+  String get diaryTemplateReason =>
+      'This page is written from a template. None of the models installed on this phone can write long text — install a larger one from the brain screen.';
 }

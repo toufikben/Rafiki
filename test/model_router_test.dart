@@ -21,9 +21,19 @@ void main() {
       final router = ModelRouter(installedModelIds: installed);
       for (final kind in TaskKind.values) {
         final model = router.modelFor(kind);
-        expect(model, isNotNull, reason: 'kind $kind');
-        expect(installed, contains(model!.id), reason: 'kind $kind');
+        // Null is allowed now, and for `longForm` with these two it is the
+        // correct answer: both are conversation-only models. The old version
+        // of this test demanded a non-null model for every kind, which is what
+        // forced the router to hand a diary page to a 230M.
+        if (model != null) {
+          expect(installed, contains(model.id), reason: 'kind $kind');
+        }
       }
+      // The kinds that need only conversation still resolve.
+      expect(router.modelFor(TaskKind.quick), isNotNull);
+      expect(router.modelFor(TaskKind.conversation), isNotNull);
+      // And the one that needs prose does not.
+      expect(router.modelFor(TaskKind.longForm), isNull);
     });
 
     test('accepts the file names the registry really returns', () {
@@ -38,11 +48,16 @@ void main() {
       expect(router.modelFor(TaskKind.longForm)!.id, 'lfm2.5-1.2b');
     });
 
-    test('ignores a catalog entry that is not installed', () {
-      // Only the tiny model is present; long-form must not reach for Gemma.
+    test('a conversation-only model is never proposed for long-form work', () {
+      // This is the defect the capability gate exists for. The old assertion
+      // here was `expect(model!.id, 'lfm2.5-230m')` — it encoded "the only
+      // model present gets every task", which is how a 230M ended up writing
+      // diary pages. Null is the honest answer; the caller falls back to its
+      // own template, which reads better than four rambling sentences.
       final router = ModelRouter(installedModelIds: const {'lfm2.5-230m'});
-      final model = router.modelFor(TaskKind.longForm);
-      expect(model!.id, 'lfm2.5-230m');
+      expect(router.modelFor(TaskKind.longForm), isNull);
+      // Short work still runs on it: the model is not useless, it is limited.
+      expect(router.modelFor(TaskKind.quick)?.id, 'lfm2.5-230m');
     });
   });
 
@@ -170,6 +185,76 @@ void main() {
         ModelRouter.languageFor('...', userLanguage: 'en'),
         ChatLanguage.english,
       );
+    });
+  });
+
+  group('capability, not size', () {
+    test('every TaskKind declares a capability', () {
+      // The mapping is an extension with a switch, so a new kind would fail to
+      // compile — but only where the switch is exhaustive. This asserts the
+      // property directly, so the enum growing without a decision is caught
+      // here rather than in whichever screen happens to use the new kind.
+      for (final kind in TaskKind.values) {
+        expect(ModelCapability.values, contains(kind.requires),
+            reason: 'kind $kind');
+      }
+    });
+
+    test('every catalog model declares at least conversation', () {
+      // A model with no capabilities could never be chosen for anything, which
+      // would make it installable and permanently unused.
+      for (final model in recommendedModels) {
+        expect(model.can(ModelCapability.conversation), isTrue,
+            reason: model.id);
+      }
+    });
+
+    test('the recommended default can write prose', () {
+      // If the model the app tells everyone to install could not write a diary
+      // page, the routing feature would be pointless on a default install.
+      expect(defaultRecommendedModel.can(ModelCapability.longForm), isTrue);
+    });
+
+    test('long-form work is never routed to a conversation-only model', () {
+      // The exhaustive version: every subset of the catalog, and for each, if
+      // the router answers at all, the answer must be capable.
+      final ids = recommendedModels.map((m) => m.id).toList();
+      for (var mask = 1; mask < (1 << ids.length); mask++) {
+        final installed = <String>{};
+        for (var i = 0; i < ids.length; i++) {
+          if (mask & (1 << i) != 0) installed.add(ids[i]);
+        }
+        final router = ModelRouter(installedModelIds: installed);
+        final chosen = router.modelFor(TaskKind.longForm);
+        if (chosen != null) {
+          expect(chosen.can(ModelCapability.longForm), isTrue,
+              reason: 'installed: $installed -> ${chosen.id}');
+        }
+      }
+    });
+
+    test('a phone with only small models gets null for long-form', () {
+      final router = ModelRouter(
+        installedModelIds: const {'lfm2.5-230m', 'qwen3-0.6b'},
+      );
+      expect(router.modelFor(TaskKind.longForm), isNull);
+      expect(router.modelFor(TaskKind.conversation), isNotNull);
+    });
+
+    test('a phone with a capable model routes long-form to the largest one', () {
+      final router = ModelRouter(
+        installedModelIds: const {'lfm2.5-230m', 'lfm2.5-1.2b', 'gemma4-e2b'},
+      );
+      expect(router.modelFor(TaskKind.longForm)?.id, 'gemma4-e2b');
+    });
+
+    test('adding a capable small model does not change short-task routing', () {
+      // The gate must not become a size floor for everything: a one-liner still
+      // goes to the smallest model that can hold a sentence.
+      final router = ModelRouter(
+        installedModelIds: const {'lfm2.5-230m', 'lfm2.5-1.2b'},
+      );
+      expect(router.modelFor(TaskKind.quick)?.id, 'lfm2.5-230m');
     });
   });
 

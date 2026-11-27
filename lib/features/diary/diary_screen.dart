@@ -12,6 +12,7 @@ import '../../core/models/behavior_type.dart';
 import '../../diary/diary_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/habits_provider.dart';
+import '../../core/utils/diag_log.dart';
 import '../../providers/pet_provider.dart';
 import '../../render/dog/dog_brain.dart';
 import '../../render/dog/dog_look.dart';
@@ -32,6 +33,7 @@ class DiaryScreen extends ConsumerStatefulWidget {
 class _DiaryScreenState extends ConsumerState<DiaryScreen> {
   late final DiaryStore _diary = ref.read(diaryProvider);
   bool _writing = false;
+
 
   @override
   void initState() {
@@ -113,16 +115,39 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
       // returned "no better model" on every phone and fell back to the
       // template below even with a 1.2B installed.
       final swap = await ModelSwapService().prepareFor(TaskKind.longForm);
-      text = await ai.localChat.oneShot(
-        instruction: instruction,
-        language: arabic ? ChatLanguage.arabic : ChatLanguage.english,
-        maxOutputTokens: 220,
-        maxChars: 600,
-        // Handing the model in makes oneShot refuse when the swap did not
-        // happen: a 230M asked to write a diary page rambles, and the template
-        // reads better than that.
-        preferModel: swap.didSwap ? swap.to : null,
-      );
+      // `mayUseActiveModel`, not `didSwap`. The old condition was false for
+      // `alreadyRight` — the right model already active — so it passed null and
+      // `oneShot` ran on whatever was loaded. With a 1.2B active that was
+      // harmless; with a 230M active and nothing larger installed it meant the
+      // diary page was written by the 230M, which is the exact thing this
+      // comment claimed to prevent.
+      if (swap.mayUseActiveModel) {
+        text = await ai.localChat.oneShot(
+          instruction: instruction,
+          language: arabic ? ChatLanguage.arabic : ChatLanguage.english,
+          maxOutputTokens: 220,
+          maxChars: 600,
+          preferModel: swap.preferredModel,
+        );
+      } else {
+        // Nothing installed can write this, so the template below is used. That
+        // is a legitimate outcome, not a failure — but a person who installed a
+        // model and still got a template deserves to know why, once.
+        //
+        // Only `noCapableModel` is worth saying out loud. The other refusals
+        // (`notWorthIt`, `pinned`) mean the model the person chose is being
+        // respected, and a message there would be the app arguing with a
+        // decision the person already made.
+        DiagLog.event('diary: ${swap.describe()}');
+        if (swap.outcome == SwapOutcome.noCapableModel && mounted) {
+          // Said once, after the page appears, and not as a dialog: nothing
+          // failed, and a modal over a page the person just asked for would
+          // read as one.
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(AppLocalizations.of(context)!.diaryTemplateReason)),
+          );
+        }
+      }
     }
     text ??= facts.template(english: !arabic);
     await _diary.addPage(DiaryPage(day: dayKey(now), text: text, mood: facts.mood));

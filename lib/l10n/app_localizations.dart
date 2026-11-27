@@ -4999,6 +4999,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} cards'**
   String storyCardCount(int count);
+
+  /// No description provided for @diaryTemplateReason.
+  ///
+  /// In en, this message translates to:
+  /// **'This page is written from a template. None of the models installed on this phone can write long text — install a larger one from the brain screen.'**
+  String get diaryTemplateReason;
 }
 
 class _AppLocalizationsDelegate

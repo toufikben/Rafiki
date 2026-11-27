@@ -3,6 +3,32 @@ import 'package:flutter_gemma/flutter_gemma.dart';
 /// How demanding a model is, shown as a simple tier in the "brain" screen.
 enum ModelTier { light, smart, genius }
 
+/// What a model can actually do, as opposed to how big it is.
+///
+/// The router used to choose by size alone: "the smallest for a one-liner, the
+/// largest for a diary page". That answers "which is cheaper" and not "which is
+/// capable", and the two are not the same question. With only a 230M installed,
+/// "the largest available" *is* the 230M, so a diary page was routed to it and
+/// the model dutifully produced four rambling sentences — worse than the
+/// hand-written template the app already had.
+///
+/// Kept deliberately short. A capability that no model in the catalog declares
+/// and no code checks is a schema entry that lies about being meaningful, so
+/// `vision` and `ocr` are **not** here: OCR runs on Tesseract, which is a native
+/// library rather than a model, and vision is not built. When a model that can
+/// see is added, it declares [vision] and the router starts refusing tasks that
+/// need it — that is the moment the value earns its place, not before.
+enum ModelCapability {
+  /// Holds a conversation: short replies, classification, one-line reactions.
+  /// Every model in the catalog has this, which is what makes it the floor.
+  conversation,
+
+  /// Multi-sentence prose that has to stay coherent: a diary page, a bedtime
+  /// story. Needs enough capacity that the sentences still refer to each other
+  /// by the last one.
+  longForm,
+}
+
 /// Curated on-device model catalog.
 ///
 /// No model binary is bundled or downloaded by this file. Every entry is a
@@ -27,6 +53,7 @@ class ModelRecommendation {
     required this.modelType,
     required this.tier,
     required this.minRamGB,
+    required this.capabilities,
     this.installUrl,
   });
 
@@ -50,6 +77,17 @@ class ModelRecommendation {
 
   /// Recommended device RAM, so the UI can warn before a doomed install.
   final int minRamGB;
+
+  /// What this model can be asked to do. See [ModelCapability].
+  ///
+  /// Declared per model rather than derived from [sizeBytes]: a size threshold
+  /// would be a guess dressed as a fact, and the point of the field is that
+  /// someone looked at each model and decided. Deriving it would also make the
+  /// router's tests tautologies.
+  final Set<ModelCapability> capabilities;
+
+  /// True when this model can be given [capability].
+  bool can(ModelCapability capability) => capabilities.contains(capability);
   final String? installUrl;
 
   String get fileName => Uri.parse(installUrl ?? '').pathSegments.last;
@@ -76,6 +114,13 @@ const recommendedModels = <ModelRecommendation>[
     modelType: ModelType.general,
     tier: ModelTier.smart,
     minRamGB: 4,
+    // 1.2B is the smallest thing here that keeps a diary page coherent to its
+    // last sentence. Judged, not measured: the 230M was tried on the same
+    // prompt and produced four sentences that stopped referring to each other.
+    capabilities: {
+      ModelCapability.conversation,
+      ModelCapability.longForm,
+    },
     installUrl:
         '$_hf/LFM2.5-1.2B-Instruct/resolve/main/LFM2.5-1.2B-Instruct_int4.litertlm',
   ),
@@ -92,6 +137,10 @@ const recommendedModels = <ModelRecommendation>[
     modelType: ModelType.general,
     tier: ModelTier.light,
     minRamGB: 2,
+    // Conversation only, and deliberately: this is the model for an old phone,
+    // and a phone that cannot run anything bigger is better served by the
+    // hand-written diary template than by a rambling 230M.
+    capabilities: {ModelCapability.conversation},
     installUrl: '$_hf/LFM2.5-230M/resolve/main/LFM2.5-230M_int4.litertlm',
   ),
   ModelRecommendation(
@@ -107,6 +156,10 @@ const recommendedModels = <ModelRecommendation>[
     modelType: ModelType.gemma4,
     tier: ModelTier.genius,
     minRamGB: 6,
+    capabilities: {
+      ModelCapability.conversation,
+      ModelCapability.longForm,
+    },
     installUrl:
         '$_hf/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm',
   ),
@@ -123,6 +176,11 @@ const recommendedModels = <ModelRecommendation>[
     modelType: ModelType.qwen3,
     tier: ModelTier.light,
     minRamGB: 3,
+    // 0.6B sits between the two, and is placed with the small ones on the side
+    // that matters: it is a fast chat model, not a prose writer. The tier field
+    // says "light" already; this is the same judgement in the vocabulary the
+    // router reads.
+    capabilities: {ModelCapability.conversation},
     installUrl: '$_hf/Qwen3-0.6B/resolve/main/qwen3_0_6b_mixed_int4.litertlm',
   ),
 ];

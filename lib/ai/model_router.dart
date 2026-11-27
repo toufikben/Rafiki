@@ -21,6 +21,21 @@ enum TaskKind {
   classify,
 }
 
+/// What a [TaskKind] demands from a model.
+///
+/// Every kind maps to exactly one capability, and the mapping lives here rather
+/// than in a switch inside [ModelRouter.modelFor] so a new kind cannot be added
+/// without deciding what it needs — the enum and the mapping are checked against
+/// each other by a test.
+extension TaskKindCapability on TaskKind {
+  ModelCapability get requires => switch (this) {
+        TaskKind.quick => ModelCapability.conversation,
+        TaskKind.conversation => ModelCapability.conversation,
+        TaskKind.classify => ModelCapability.conversation,
+        TaskKind.longForm => ModelCapability.longForm,
+      };
+}
+
 /// Chooses which capability a task should run on, without holding two models
 /// in memory at once.
 ///
@@ -76,19 +91,32 @@ class ModelRouter {
     }
     if (available.isEmpty) return null;
 
+    // The capability gate, before any choice of size.
+    //
+    // Without it, `longForm` on a phone holding only the 230M returned the
+    // 230M — "the largest available" was the only model there was — and the
+    // diary page was written by a model that cannot write one. Returning null
+    // is the honest answer: the caller falls back to its own template, which
+    // reads better than four sentences that stop agreeing with each other.
+    final capable = available.where((m) => m.can(kind.requires)).toList();
+    if (capable.isEmpty) return null;
+
     switch (kind) {
       case TaskKind.quick:
       case TaskKind.classify:
         // The smallest thing that can hold a sentence. Classification is
         // short and structured, so it needs no vocabulary depth.
-        return _smallest(available);
+        return _smallest(capable);
       case TaskKind.longForm:
-        // The largest available: a diary page is where quality shows.
-        return _largest(available);
+        // The largest capable model: a diary page is where quality shows.
+        return _largest(capable);
       case TaskKind.conversation:
-        // The catalog's default when it is installed, else the largest.
-        final preferred = available.where((m) => m.id == defaultRecommendedModelId);
-        return preferred.isNotEmpty ? preferred.first : _largest(available);
+        // The catalog's default when it is installed and capable, else the
+        // largest capable one.
+        final preferred = capable
+            .where((m) => m.id == defaultRecommendedModelId)
+            .toList();
+        return preferred.isNotEmpty ? preferred.first : _largest(capable);
     }
   }
 

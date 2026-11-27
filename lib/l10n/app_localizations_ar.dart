@@ -2994,4 +2994,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String storyCardCount(int count) {
     return '$count بطاقات';
   }
+
+  @override
+  String get diaryTemplateReason =>
+      'هذه الصفحة مكتوبة من قالب. لا يوجد على هذا الهاتف نموذج قادر على كتابة نص طويل — نزّل نموذجاً أكبر من شاشة الدماغ.';
 }

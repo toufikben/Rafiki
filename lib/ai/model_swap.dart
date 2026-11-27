@@ -11,6 +11,16 @@ enum SwapOutcome {
   /// The router found nothing better installed, so the active model stays.
   noBetterModel,
 
+  /// Nothing installed can do this at all — not "a bigger one would be nicer",
+  /// but "none of these can be asked". A 230M cannot write a diary page, and
+  /// the answer is not to use it anyway.
+  ///
+  /// Distinct from [noBetterModel] because the two need different words: one
+  /// says "this is as good as it gets here", the other says "you are missing
+  /// something", and telling a person the first when the second is true is how
+  /// an app teaches them not to read its messages.
+  noCapableModel,
+
   /// A better model is installed, but the reload costs more than it buys.
   notWorthIt,
 
@@ -39,10 +49,42 @@ class SwapDecision {
 
   bool get didSwap => outcome == SwapOutcome.swapped;
 
+  /// True when the active model may be asked to do the task.
+  ///
+  /// This, not [didSwap], is what a caller must consult before handing
+  /// [to] to a completion. The two differ in exactly the case that was broken:
+  ///
+  /// - `swapped` — the model was changed; [to] is active. Allowed.
+  /// - `alreadyRight` — the right model was *already* active. Allowed, and
+  ///   `didSwap` is **false** here. Callers that wrote
+  ///   `preferModel: swap.didSwap ? swap.to : null` therefore passed null and
+  ///   let `oneShot` run on whatever was loaded. With a 1.2B already active
+  ///   that was harmless by luck; with a 230M active and no larger model
+  ///   installed it was the whole defect — `alreadyRight` against the only
+  ///   model present, then a diary page written by it.
+  /// - `noCapableModel` — nothing installed can do this. The caller must fall
+  ///   back rather than ask. Not allowed.
+  /// - `noBetterModel`, `notWorthIt`, `pinned` — the active model is not the
+  ///   right one, and no usable alternative was reached. Not allowed: asking
+  ///   anyway is the rambling-diary-page case.
+  bool get mayUseActiveModel =>
+      outcome == SwapOutcome.swapped || outcome == SwapOutcome.alreadyRight;
+
+  /// The model a caller should hand to a completion, or null when the active
+  /// model must not be asked.
+  ///
+  /// Null carries the instruction: `oneShot` treats a null `preferModel` as
+  /// "no opinion" and runs on whatever is loaded, so a caller with no capable
+  /// model must not call it at all — it must take its own fallback path.
+  ModelRecommendation? get preferredModel =>
+      mayUseActiveModel ? to : null;
+
   /// One line for the diagnostics screen. Never shown in the pet's voice.
   String describe() => switch (outcome) {
         SwapOutcome.alreadyRight => 'already on the right model',
         SwapOutcome.noBetterModel => 'no better model installed',
+        SwapOutcome.noCapableModel =>
+          'no installed model can do this task',
         SwapOutcome.notWorthIt => 'a better model exists, reload not worth it',
         SwapOutcome.pinned => 'user pinned a model, no swap',
         SwapOutcome.swapped =>
@@ -123,7 +165,18 @@ class ModelSwapService {
     );
     final target = router.modelFor(kind);
     if (target == null) {
-      return SwapDecision(SwapOutcome.noBetterModel, from: active);
+      // Two different reasons, and the caller needs to tell them apart: either
+      // nothing is installed that could be swapped to, or nothing installed can
+      // do this task at all. The second is the case a person must be told
+      // about, so it is detected rather than folded into the first.
+      final anyCapable = installed.any((name) {
+        final model = catalogModelFor(name);
+        return model != null && model.can(kind.requires);
+      });
+      return SwapDecision(
+        anyCapable ? SwapOutcome.noBetterModel : SwapOutcome.noCapableModel,
+        from: active,
+      );
     }
     // Already on it? `worthSwapping` answers that in the catalog's space, so a
     // stem on one side and a catalog id on the other still match.

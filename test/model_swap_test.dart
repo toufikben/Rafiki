@@ -104,6 +104,80 @@ void main() {
     });
   });
 
+
+  group('the caller is told whether it may use the active model', () {
+    ModelSwapService build({
+      required List<String> installed,
+      String? active,
+    }) =>
+        ModelSwapService(
+          installedFn: () async => installed,
+          activateFn: (name) async {},
+          activeFn: () => active,
+        );
+
+    test('alreadyRight allows the active model — this was the bug', () async {
+      // The whole defect in one assertion. `alreadyRight` means "the right
+      // model is already loaded", so the caller must use it. Every call site
+      // wrote `swap.didSwap ? swap.to : null`, which is false here, passed
+      // null, and let the completion run on whatever was loaded.
+      //
+      // With a 1.2B active that was harmless by luck. With a 230M active and
+      // no larger model installed, `alreadyRight` used to be returned *for the
+      // 230M* and the diary page was written by it.
+      final service = build(installed: [_registryName], active: _activeStem);
+      final decision = await service.prepareFor(TaskKind.longForm);
+      expect(decision.outcome, SwapOutcome.alreadyRight);
+      expect(decision.didSwap, isFalse);
+      expect(decision.mayUseActiveModel, isTrue);
+      expect(decision.preferredModel?.id, 'lfm2.5-1.2b');
+    });
+
+    test('a performed swap allows the new model', () async {
+      final service = build(
+        installed: [_registryTiny, _registryName],
+        active: 'LFM2.5-230M_int4',
+      );
+      final decision = await service.prepareFor(TaskKind.longForm);
+      expect(decision.outcome, SwapOutcome.swapped);
+      expect(decision.mayUseActiveModel, isTrue);
+      expect(decision.preferredModel?.id, 'lfm2.5-1.2b');
+    });
+
+    test('no capable model forbids the active one', () async {
+      final service = build(installed: [_registryTiny], active: _registryTiny);
+      final decision = await service.prepareFor(TaskKind.longForm);
+      expect(decision.mayUseActiveModel, isFalse);
+      expect(decision.preferredModel, isNull);
+    });
+
+    test('a pinned model forbids the active one when it is not capable',
+        () async {
+      // Pinned means "do not change the model", not "do not check it". If the
+      // pinned model cannot do the task, the caller must fall back rather than
+      // ask it — otherwise the pin turns into a promise the app cannot keep.
+      final service = build(installed: [_registryTiny], active: _registryTiny);
+      final decision =
+          await service.prepareFor(TaskKind.longForm, allowSwap: false);
+      expect(decision.outcome, SwapOutcome.pinned);
+      expect(decision.mayUseActiveModel, isFalse);
+    });
+
+    test('only swapped and alreadyRight ever allow the active model', () async {
+      // Exhaustive over the enum: a future outcome must decide this
+      // deliberately instead of inheriting a permissive default.
+      for (final outcome in SwapOutcome.values) {
+        final decision = SwapDecision(outcome);
+        expect(
+          decision.mayUseActiveModel,
+          outcome == SwapOutcome.swapped ||
+              outcome == SwapOutcome.alreadyRight,
+          reason: '$outcome',
+        );
+      }
+    });
+  });
+
   group('ModelSwapService decides without a phone', () {
     ModelSwapService build({
       required List<String> installed,
@@ -167,10 +241,17 @@ void main() {
       expect(activated, isEmpty);
     });
 
-    test('reports no better model when nothing better is installed', () async {
+    test('says nothing installed can do the task, not "already right"', () async {
+      // The old assertion was `SwapOutcome.alreadyRight`, and it was wrong in a
+      // way that mattered: "already right" meant `didSwap == false`, which every
+      // caller read as "use the active model". So the diary page was written by
+      // a 230M and the app reported that this was the right model for it.
       final service = build(installed: [_registryTiny], active: _registryTiny);
       final decision = await service.prepareFor(TaskKind.longForm);
-      expect(decision.outcome, SwapOutcome.alreadyRight);
+      expect(decision.outcome, SwapOutcome.noCapableModel);
+      expect(decision.didSwap, isFalse);
+      expect(decision.mayUseActiveModel, isFalse);
+      expect(decision.preferredModel, isNull);
     });
 
     test('an unreadable registry does not stop the caller', () async {

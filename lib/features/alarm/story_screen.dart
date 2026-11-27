@@ -73,6 +73,7 @@ class _StoryScreenState extends ConsumerState<StoryScreen> {
       // spaces differ (catalog id, registry file name, active stem) and
       // comparing them directly answered "nothing better" on every phone.
       final swap = await ModelSwapService().prepareFor(TaskKind.longForm);
+      if (swap.mayUseActiveModel) {
       story = await ai.localChat.oneShot(
         instruction: arabic
             ? 'اكتب قصة قصيرة جداً وهادئة قبل النوم (5 إلى 7 جمل) عن جرو لطيف اسمه $name، '
@@ -84,9 +85,13 @@ class _StoryScreenState extends ConsumerState<StoryScreen> {
         maxOutputTokens: 320,
         maxChars: 900,
         // A bedtime story is long-form prose; a model too small for it produces
-        // something worse than the hand-written bank below.
-        preferModel: swap.didSwap ? swap.to : null,
+        // something worse than the hand-written bank below. `preferredModel`
+        // rather than `didSwap ? to : null`: the old condition was false when
+        // the right model was *already* active, so it passed null and the story
+        // ran on whatever was loaded — including a 230M.
+        preferModel: swap.preferredModel,
       );
+      }
     }
     final bank = arabic ? storiesArabic : storiesEnglish;
     story ??= bank[Random().nextInt(bank.length)].replaceAll('{name}', name);

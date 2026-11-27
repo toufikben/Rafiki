@@ -333,4 +333,21 @@ the minutes are absent, and that importing a profile does not clear either.
    stored row would have been read under the wrong name. A getter with a scalar
    return type needs `@ignore`; the generated file showed it in the same
    `build_runner` run, and `app_settings_schema_test` now pins both offsets.
+6. The model router chose by **size** and called it capability. `longForm`
+   returned `_largest(available)`, so a phone holding only the 230M routed diary
+   pages to the 230M — "the largest available" was the only model there was.
+   A capability gate (`ModelCapability`) now runs before any size comparison and
+   returns null when nothing installed can do the task, which lets the caller
+   fall back to its hand-written template. Two capabilities only, deliberately:
+   `vision` and `ocr` are not declared, because OCR runs on Tesseract (a native
+   library, not a model) and vision is not built. A capability no model declares
+   and no code checks is a schema entry that lies about being meaningful.
+7. `preferModel: swap.didSwap ? swap.to : null` was false in the one case that
+   mattered. `didSwap` is false for `alreadyRight` — "the right model is already
+   loaded" — so the call sites passed null, `oneShot` read null as "no opinion",
+   and the completion ran on whatever was loaded. The comment above those lines
+   claimed this was what stopped a small model writing the diary page; the code
+   did the opposite. Fixed with `SwapDecision.mayUseActiveModel` and
+   `preferredModel`, and the three tests that had encoded the old behaviour were
+   rewritten rather than deleted — they were the reason nobody noticed.
 
