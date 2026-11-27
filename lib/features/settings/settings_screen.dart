@@ -61,6 +61,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   bool _cuesEnabled = true;
   bool _bodyLoopEnabled = true;
   bool _spontaneousSounds = true;
+  String _companionMode = 'companion';
   int? _roomHour;
 
   @override
@@ -111,6 +112,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         _cuesEnabled = settings.cuesEnabled;
         _bodyLoopEnabled = settings.bodyLoopEnabled;
         _spontaneousSounds = settings.spontaneousSounds;
+        _companionMode = settings.companionMode;
         _roomHour = settings.roomHour >= 0 ? settings.roomHour : null;
       });
     } catch (error) {
@@ -568,6 +570,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
               setState(() => _rain = v);
               unawaited(_update((s) => s.windowRain = v));
             },
+          ),
+          const Divider(),
+          // `PLAN_SCREENSHOTS_AR.md` §2.4. Above the sensory block on purpose:
+          // this is a choice about how the animal behaves, not a comfort
+          // setting, and putting it among the accessibility switches would
+          // suggest the person needs an accommodation to want quiet.
+          ListTile(
+            leading: const Icon(Icons.work_outline_rounded),
+            title: Text(l10n.companionMode),
+            subtitle: Text(_companionMode == 'work'
+                ? l10n.companionModeWorkDesc
+                : l10n.companionModeCompanionDesc),
+            trailing: SegmentedButton<String>(
+              segments: [
+                ButtonSegment(
+                  value: 'companion',
+                  label: Text(l10n.companionModeCompanion),
+                ),
+                ButtonSegment(
+                  value: 'work',
+                  label: Text(l10n.companionModeWork),
+                ),
+              ],
+              selected: {_companionMode == 'work' ? 'work' : 'companion'},
+              showSelectedIcon: false,
+              onSelectionChanged: (choice) {
+                final value = choice.first;
+                setState(() => _companionMode = value);
+                unawaited(_update((s) => s.companionMode = value));
+              },
+            ),
           ),
           const Divider(),
           // The sensory block, in one place and phrased as comfort rather than

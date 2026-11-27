@@ -302,6 +302,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       // switches, which decide whether sound is allowed at all — this decides
       // whether it may arrive unannounced.
       _brain.spontaneousSounds = s.spontaneousSounds;
+      // `PLAN_SCREENSHOTS_AR.md` §2.4: work mode. Read on every settings
+      // change rather than at startup, so switching it takes effect on the
+      // animal that is already on screen instead of on the next launch.
+      _brain.initiates = s.animalInitiates;
       if (_listenForName) _startNameLoop();
     }).catchError((_) {});
     unawaited(_dream());

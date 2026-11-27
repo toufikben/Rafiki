@@ -4801,6 +4801,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No document has that tag.'**
   String get documentNoTagMatch;
+
+  /// No description provided for @companionMode.
+  ///
+  /// In en, this message translates to:
+  /// **'How the animal behaves'**
+  String get companionMode;
+
+  /// No description provided for @companionModeCompanion.
+  ///
+  /// In en, this message translates to:
+  /// **'Companion'**
+  String get companionModeCompanion;
+
+  /// No description provided for @companionModeWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get companionModeWork;
+
+  /// No description provided for @companionModeCompanionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'It comes to you: it asks to play, greets you when you come back, and makes its own small noises.'**
+  String get companionModeCompanionDesc;
+
+  /// No description provided for @companionModeWorkDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'It waits for you: nothing happens unless you do something. It still answers every tap.'**
+  String get companionModeWorkDesc;
 }
 
 class _AppLocalizationsDelegate

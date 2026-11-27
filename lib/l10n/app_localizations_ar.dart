@@ -2889,4 +2889,21 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get documentNoTagMatch => 'لا يوجد مستند بهذا الوسم.';
+
+  @override
+  String get companionMode => 'كيف يتصرف الحيوان';
+
+  @override
+  String get companionModeCompanion => 'رفيق';
+
+  @override
+  String get companionModeWork => 'عمل';
+
+  @override
+  String get companionModeCompanionDesc =>
+      'يأتي إليك: يطلب اللعب، ويرحّب بك حين تعود، ويصدر أصواته الصغيرة من نفسه.';
+
+  @override
+  String get companionModeWorkDesc =>
+      'ينتظرك: لا يحدث شيء إلا إذا فعلت شيئًا. ويظل يجيب كل لمسة.';
 }

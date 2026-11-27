@@ -2853,4 +2853,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get documentNoTagMatch => 'No document has that tag.';
+
+  @override
+  String get companionMode => 'How the animal behaves';
+
+  @override
+  String get companionModeCompanion => 'Companion';
+
+  @override
+  String get companionModeWork => 'Work';
+
+  @override
+  String get companionModeCompanionDesc =>
+      'It comes to you: it asks to play, greets you when you come back, and makes its own small noises.';
+
+  @override
+  String get companionModeWorkDesc =>
+      'It waits for you: nothing happens unless you do something. It still answers every tap.';
 }

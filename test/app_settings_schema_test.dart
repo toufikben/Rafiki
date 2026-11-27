@@ -54,8 +54,10 @@ const _shippedOffsets = <String, int>{
   // Phase 2 of `PLAN_SCREENSHOTS_AR.md`: the switch that lets the router load
   // a better model for long-form work.
   'zzzzzzSwapModels': 25,
+  // `PLAN_SCREENSHOTS_AR.md` §2.4: the Work/Companion mode, in the release
+  // that lets the animal act on it.
+  'zzzzzzzCompanionMode': 26,
 };
-
 /// Dart field name to the name Isar stores it under.
 ///
 /// `AppSettingsSchema.properties` is keyed by *database* name, which is the
@@ -76,6 +78,7 @@ const _fieldToDbName = <String, String>{
   'roomHour': 'zzzzRoomHour',
   'emotionQuizDay': 'zzzzzEmotionQuizDay',
   'swapModels': 'zzzzzzSwapModels',
+  'companionMode': 'zzzzzzzCompanionMode',
 };
 
 void main() {

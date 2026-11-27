@@ -1852,5 +1852,10 @@
   "documentTagsHint": "work, invoices, school",
   "documentTagsHelp": "Separate tags with a comma. They are for you to find things by; nothing else reads them.",
   "documentFilterAll": "All",
-  "documentNoTagMatch": "No document has that tag."
+  "documentNoTagMatch": "No document has that tag.",
+  "companionMode": "How the animal behaves",
+  "companionModeCompanion": "Companion",
+  "companionModeWork": "Work",
+  "companionModeCompanionDesc": "It comes to you: it asks to play, greets you when you come back, and makes its own small noises.",
+  "companionModeWorkDesc": "It waits for you: nothing happens unless you do something. It still answers every tap."
 }

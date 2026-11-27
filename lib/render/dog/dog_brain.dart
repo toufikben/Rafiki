@@ -803,6 +803,28 @@ class DogBrain {
   /// always done and it is not a defect in itself. Kids mode turns it off.
   bool spontaneousSounds = true;
 
+  /// Whether the animal may start things by itself.
+  ///
+  /// The `Work`/`Companion` mode from `PLAN_SCREENSHOTS_AR.md` §2.4, and
+  /// deliberately *not* a second [quiet]. The sites it gates are the ones that
+  /// begin an interaction the person did not:
+  ///
+  /// - asking to play (`BH-43`, a pet that brings you something and waits),
+  /// - the two chance barks in the idle action draw.
+  ///
+  /// Everything the person causes still happens, unchanged: a tap, a stroke, a
+  /// thrown ball, a spoken word, coming back to the app. A work mode that
+  /// stopped the animal answering would be indistinguishable from a broken
+  /// app, and the point is a companion that is *quiet*, not one that is *off*.
+  /// The greeting on return is deliberately kept: the person did something, and
+  /// a pet that ignores you walking in reads as dead rather than as calm.
+  ///
+  /// Fidgeting is throttled rather than stopped — see [_nextIdleAction] in the
+  /// idle tick — because an animal that never moves at all in the corner of a
+  /// screen stops reading as alive, and the reason to keep it on screen during
+  /// work is that it *is* alive.
+  bool initiates = true;
+
   /// Whether the body may move at all.
   ///
   /// The sensory setting, distinct from [quiet]: `quiet` stops the pet deciding
@@ -1715,7 +1737,13 @@ class DogBrain {
     // which actions exist at all; the personality decides how much it reaches
     // for each - so a lazy cat grooms and yawns while a cheeky cat prowls.
     final plan = _profile.idlePlan(personality);
-    _nextIdleAction = (4 + _rng.nextDouble() * 7) * plan.pace;
+    // Work mode stretches the gap between fidgets to three times its usual
+    // length rather than stopping them. Stopping them makes the animal read as
+    // a picture, and the reason to keep it on screen while working is that it
+    // is alive; three times the gap is the difference between "it keeps moving"
+    // and "it is here".
+    _nextIdleAction =
+        (4 + _rng.nextDouble() * 7) * plan.pace * (initiates ? 1.0 : 3.0);
 
     final mood = emotion;
     // Coming back to a pet is an event, not a coincidence. Each species says
@@ -1778,6 +1806,7 @@ class DogBrain {
     // and unmistakable - a dog brings something, a cat winds around your legs,
     // a rabbit binkies in your direction.
     if (_profile.asksToPlay &&
+        initiates &&
         !_askedToPlay &&
         _action == DogAction.none &&
         _idlePosture == null &&
@@ -1851,8 +1880,11 @@ class DogBrain {
         // with sound sensitivity — the app causing the incident it is meant to
         // prevent. Gated on `spontaneousSounds` rather than `quiet`, because
         // `quiet` is set by the breathing and story screens and not by the home
-        // screen, where this actually fires.
-        spontaneousSounds) {
+        // screen, where this actually fires. Also gated on `initiates`: a work
+        // mode that still barked at random would be the same interruption with
+        // a different name.
+        spontaneousSounds &&
+        initiates) {
       // Cheek announces itself.
       _cues.add(DogCue.bark);
     }
@@ -1860,7 +1892,8 @@ class DogBrain {
         choice == DogAction.chaseTail &&
         _rng.nextDouble() < 0.2 &&
         // Same gate, same reason.
-        spontaneousSounds) {
+        spontaneousSounds &&
+        initiates) {
       _cues.add(DogCue.bark);
     }
     perform(choice);

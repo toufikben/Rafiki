@@ -190,4 +190,55 @@ class AppSettings {
   /// moving an existing offset. `zzzzzzS` sorts after `zzzzzE`.
   @Name('zzzzzzSwapModels')
   bool swapModels = true;
+
+  /// Which of the two ways of being with the animal the app is in.
+  ///
+  /// `companion` is the app's whole history: the animal notices you, asks to
+  /// play, announces itself, fidgets on its own timer. `work` is the animal
+  /// present but not initiating — it answers every tap exactly as before, and
+  /// stops doing anything unasked.
+  ///
+  /// ## Why a mode and not the four functional animals
+  ///
+  /// `PLAN_SCREENSHOTS_AR.md` §2.4 rejected adding four "role" animals on top
+  /// of three "species" — a twelve-cell behaviour matrix — and proposed these
+  /// two modes instead. That was right, and then nobody built it. The mistake
+  /// the modes avoid is real: a "work beaver" would need its own body, its own
+  /// idle repertoire and its own sounds, which is a second product. A mode
+  /// reuses the animal that is already there and changes only what it does
+  /// without being asked.
+  ///
+  /// ## Why this is not [quiet]
+  ///
+  /// [quiet] is set by the breathing, story and quiz screens for the duration
+  /// of one screen and stops the animal wandering while it is on. It is a
+  /// per-screen silence. This is a lasting choice about the animal's
+  /// temperament, and it must survive a restart, which a field on the brain
+  /// does not.
+  ///
+  /// ## What it does not do
+  ///
+  /// It does not make the animal still. A work mode that freezes the pet is
+  /// the stillness setting, and someone who wants a picture already has it.
+  /// This is the difference between "do not distract me" and "do not move".
+  ///
+  /// **One `z` more than the field above it**, for the reason given on
+  /// [swapModels].
+  @Name('zzzzzzzCompanionMode')
+  String companionMode = 'companion';
+
+  /// True when the animal may start things by itself.
+  ///
+  /// A getter rather than comparing the string at each call site: the stored
+  /// value is free text, so an unrecognised value must read as the default
+  /// rather than as work mode. A corrupt row should not silently mute the pet.
+  ///
+  /// **`@ignore` is not optional.** Isar generates a property for a getter
+  /// with a scalar return type, and this one sorts as `animalInitiates` —
+  /// *before* every field on this class. Without the annotation the whole
+  /// schema shifts by one and every stored row is read under the wrong name:
+  /// `parentPinHash` would come back as `languageMode`. The generated
+  /// `app_settings.g.dart` showed exactly that before this line was added.
+  @ignore
+  bool get animalInitiates => companionMode != 'work';
 }

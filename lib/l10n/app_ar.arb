@@ -863,5 +863,10 @@
   "documentTagsHint": "عمل، فواتير، مدرسة",
   "documentTagsHelp": "افصل الوسوم بفاصلة. هي لك لِتجد بها ما تريد، ولا شيء آخر يقرأها.",
   "documentFilterAll": "الكل",
-  "documentNoTagMatch": "لا يوجد مستند بهذا الوسم."
+  "documentNoTagMatch": "لا يوجد مستند بهذا الوسم.",
+  "companionMode": "كيف يتصرف الحيوان",
+  "companionModeCompanion": "رفيق",
+  "companionModeWork": "عمل",
+  "companionModeCompanionDesc": "يأتي إليك: يطلب اللعب، ويرحّب بك حين تعود، ويصدر أصواته الصغيرة من نفسه.",
+  "companionModeWorkDesc": "ينتظرك: لا يحدث شيء إلا إذا فعلت شيئًا. ويظل يجيب كل لمسة."
 }
