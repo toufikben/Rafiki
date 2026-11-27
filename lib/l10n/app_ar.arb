@@ -791,5 +791,8 @@
   "motionHalf": "نصف",
   "motionFull": "كامل",
   "fixedRoomLight": "ثبّت ضوء الغرفة",
-  "fixedRoomLightDesc": "يمنع ضوء النافذة من الحركة مع تغيّر ساعات النهار."
+  "fixedRoomLightDesc": "يمنع ضوء النافذة من الحركة مع تغيّر ساعات النهار.",
+  "emotionQuizTitle": "بماذا يشعر الحيوان",
+  "emotionQuizAsk": "انظر إلى الوجه. أيّ كلمة تناسبه",
+  "emotionQuizDone": "هذا سؤال اليوم."
 }

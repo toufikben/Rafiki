@@ -19,6 +19,7 @@ import '../aac/aac_screen.dart';
 import '../diary/diary_screen.dart';
 import '../documents/documents_screen.dart';
 import '../feelings/feelings_screen.dart';
+import '../kids/emotion_quiz_screen.dart';
 import '../kids/routine_screen.dart';
 import '../learn/learn_screen.dart';
 import '../social/play_date_screens.dart';
@@ -247,6 +248,20 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
               onTap: () {
                 Navigator.pop(ctx);
                 _open(const FeelingsScreen());
+              },
+            ),
+            // `AT-12`: one question a day, on the animal the child already
+            // knows. Placed beside the feelings board because it is the same
+            // skill from the other side — there the child names their own
+            // state, here they read someone else's.
+            ListTile(
+              leading: const Icon(Icons.psychology_alt_rounded,
+                  color: Color(0xFF9BE15D)),
+              title: Text(l10n.emotionQuizTitle),
+              subtitle: Text(l10n.emotionQuizAsk),
+              onTap: () {
+                Navigator.pop(ctx);
+                _open(const EmotionQuizScreen());
               },
             ),
             ListTile(

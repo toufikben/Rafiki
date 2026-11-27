@@ -4471,6 +4471,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stops the window\'s light moving as the day passes.'**
   String get fixedRoomLightDesc;
+
+  /// No description provided for @emotionQuizTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is the animal feeling'**
+  String get emotionQuizTitle;
+
+  /// No description provided for @emotionQuizAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the face. Which word fits'**
+  String get emotionQuizAsk;
+
+  /// No description provided for @emotionQuizDone.
+  ///
+  /// In en, this message translates to:
+  /// **'That is today\'s question.'**
+  String get emotionQuizDone;
 }
 
 class _AppLocalizationsDelegate

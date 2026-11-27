@@ -2683,4 +2683,13 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get fixedRoomLightDesc =>
       'يمنع ضوء النافذة من الحركة مع تغيّر ساعات النهار.';
+
+  @override
+  String get emotionQuizTitle => 'بماذا يشعر الحيوان';
+
+  @override
+  String get emotionQuizAsk => 'انظر إلى الوجه. أيّ كلمة تناسبه';
+
+  @override
+  String get emotionQuizDone => 'هذا سؤال اليوم.';
 }

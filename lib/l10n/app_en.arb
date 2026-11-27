@@ -1725,5 +1725,8 @@
   "motionHalf": "Half",
   "motionFull": "Full",
   "fixedRoomLight": "Keep the room light still",
-  "fixedRoomLightDesc": "Stops the window's light moving as the day passes."
+  "fixedRoomLightDesc": "Stops the window's light moving as the day passes.",
+  "emotionQuizTitle": "What is the animal feeling",
+  "emotionQuizAsk": "Look at the face. Which word fits",
+  "emotionQuizDone": "That is today's question."
 }

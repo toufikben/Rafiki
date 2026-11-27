@@ -86,7 +86,12 @@ void main() {
     test('the tail-chase bark is gated', () {
       // Anchored on the bark itself, not on `chaseTail`: that word appears
       // earlier in a cat-only branch that has no bark in it at all.
-      final block = enclosingBlock('_rng.nextDouble() < 0.2');
+      //
+      // The `&&` matters. `_rng.nextDouble() < 0.2` is a *prefix* of the
+      // `0.22` in the asks-to-play branch forty lines above, so a bare anchor
+      // matched that one first and the assertion searched a block that has no
+      // bark in it.
+      final block = enclosingBlock('_rng.nextDouble() < 0.2 &&');
       expect(block.contains('spontaneousSounds'), isTrue);
       expect(block.contains('DogCue.bark'), isTrue,
           reason: 'the anchored block is not the one with the bark');

@@ -2644,4 +2644,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fixedRoomLightDesc =>
       'Stops the window\'s light moving as the day passes.';
+
+  @override
+  String get emotionQuizTitle => 'What is the animal feeling';
+
+  @override
+  String get emotionQuizAsk => 'Look at the face. Which word fits';
+
+  @override
+  String get emotionQuizDone => 'That is today\'s question.';
 }

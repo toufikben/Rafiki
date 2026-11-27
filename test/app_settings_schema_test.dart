@@ -49,6 +49,8 @@ const _shippedOffsets = <String, int>{
   // `AT-03` and `AT-04`, in the same release as the controls that read them.
   'zzzMotionScale': 22,
   'zzzzRoomHour': 23,
+  // `AT-12`, in the same release as the screen that reads it.
+  'zzzzzEmotionQuizDay': 24,
 };
 
 /// Dart field name to the name Isar stores it under.
@@ -69,6 +71,7 @@ const _fieldToDbName = <String, String>{
   'spontaneousSounds': 'zzSpontaneousSounds',
   'motionScale': 'zzzMotionScale',
   'roomHour': 'zzzzRoomHour',
+  'emotionQuizDay': 'zzzzzEmotionQuizDay',
 };
 
 void main() {

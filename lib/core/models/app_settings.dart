@@ -159,4 +159,18 @@ class AppSettings {
   /// is appended and no offset moves.
   @Name('zzzzRoomHour')
   int roomHour = -1;
+
+  /// The day the emotion question was last asked, `yyyy-mm-dd`, or empty.
+  ///
+  /// `AT-12`. Without this the screen asks a fresh question every time it is
+  /// opened, which makes a "daily" question into a quiz the child can farm —
+  /// and the one thing a discrimination exercise must not be is repeatable
+  /// until the answer is memorised. The date rather than a counter so a child
+  /// who reopens the app in the evening gets *nothing* rather than a second
+  /// question about a different face, which would read as the animal changing
+  /// its mood to spite them.
+  ///
+  /// `zzzzz` sorts after `zzzz`, so this is appended and no offset moves.
+  @Name('zzzzzEmotionQuizDay')
+  String emotionQuizDay = '';
 }
