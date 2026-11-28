@@ -148,8 +148,9 @@ class FriendsStore extends ChangeNotifier {
       final file = await _file();
       if (await file.exists()) {
         final j = jsonDecode(await file.readAsString());
-        if (j is List)
+        if (j is List) {
           _friends.addAll(j.map(Friend.fromJson).whereType<Friend>());
+        }
       }
     } catch (error) {
       debugPrint('Friends load failed: $error');

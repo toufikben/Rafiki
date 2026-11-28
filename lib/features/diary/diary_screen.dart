@@ -82,7 +82,9 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
     if (!mounted) return;
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
     if (_diary.pageFor(yesterday) != null ||
-        _diary.logFor(yesterday).total == 0) return;
+        _diary.logFor(yesterday).total == 0) {
+      return;
+    }
     final facts = _facts(yesterday);
     await _diary.addPage(DiaryPage(
       day: dayKey(yesterday),

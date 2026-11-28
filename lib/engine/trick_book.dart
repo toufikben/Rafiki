@@ -231,8 +231,9 @@ class TrickBook extends ChangeNotifier {
         final n = JokeBook.normalize(w);
         if (n.length < 4 || n.contains(' ')) continue;
         for (final t in tokens) {
-          if ((t.length - n.length).abs() <= 1 && _oneEdit(t, n))
+          if ((t.length - n.length).abs() <= 1 && _oneEdit(t, n)) {
             return entry.key;
+          }
         }
       }
     }

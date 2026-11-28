@@ -12,7 +12,7 @@ import '../../render/dog/pet_bed.dart';
 import '../../render/dog/dog_stage.dart';
 import '../../render/dog/pet_look.dart';
 import '../../services/purchase_service.dart';
-import '../home/home_screen.dart' show stageName;
+import '../home/pet_vitals_header.dart' show stageName;
 import '../../services/haptics.dart';
 
 /// A bed drawn small and alive for the wardrobe; premium ones twinkle.

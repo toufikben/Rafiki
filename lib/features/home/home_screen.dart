@@ -58,6 +58,9 @@ import '../../engine/trick_book.dart';
 import '../../engine/voice_commands.dart';
 import '../../render/dog/pet_look.dart';
 import '../../services/haptics.dart';
+import 'floating_toast.dart';
+import 'care_bar.dart';
+import 'pet_vitals_header.dart';
 
 /// The handful of pet facts the home screen's own chrome draws.
 ///
@@ -141,23 +144,6 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-/// One care action shown in the bottom bar.
-class _CareAction {
-  const _CareAction(this.id, this.icon, this.color);
-  final String id;
-  final IconData icon;
-  final Color color;
-}
-
-const _actions = <_CareAction>[
-  _CareAction('feed', Icons.restaurant_rounded, Color(0xFFFFB25B)),
-  _CareAction('drink', Icons.water_drop_rounded, Color(0xFF6EC6FF)),
-  _CareAction('play', Icons.sports_baseball_rounded, Color(0xFF9BE15D)),
-  _CareAction('pet', Icons.favorite_rounded, Color(0xFFFF7EB3)),
-  _CareAction('clean', Icons.bubble_chart_rounded, Color(0xFFB39DFF)),
-  _CareAction('sleep', Icons.bedtime_rounded, Color(0xFF8C9EFF)),
-];
-
 class _HomeScreenState extends ConsumerState<HomeScreen>
     with SingleTickerProviderStateMixin, PauseInBackground {
   final BehaviorEngine _engine = BehaviorEngine();
@@ -185,7 +171,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   );
 
   /// Floating "+5 XP" labels.
-  final List<_Toast> _toasts = <_Toast>[];
+  final List<Toast> _toasts = <Toast>[];
   StreamSubscription<PetEvent>? _events;
   StreamSubscription<Uri?>? _widgetClicks;
   StreamSubscription<Object?>? _steps;
@@ -1637,7 +1623,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void _showToast(String text) {
     final region = _petHitRegion.value;
     setState(() {
-      _toasts.add(_Toast(
+      _toasts.add(Toast(
         text: text,
         at: region == Rect.zero
             ? Offset(_viewport.width / 2, _viewport.height / 2)
@@ -1875,7 +1861,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 12,
-        title: _TitleWithLevel(pet: pet, l10n: l10n),
+        title: PetTitleWithLevel(pet: pet, l10n: l10n),
         actions: [
           // The sun, the wardrobe, chat and settings moved out of this bar:
           // four icons plus a title on a 360 dp phone left the pet's name
@@ -1892,9 +1878,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       body: SafeArea(
         child: Column(
           children: [
-            _StatsRow(pet: pet, l10n: l10n),
+            PetStatsRow(pet: pet, l10n: l10n),
             Expanded(child: _buildViewport(pet, stage.scaleFactor)),
-            _ActionBar(onAction: _perform, l10n: l10n),
+            CareBar(onAction: _perform, l10n: l10n),
           ],
         ),
       ),
@@ -2085,7 +2071,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 Positioned(
                   right: 12,
                   bottom: 12,
-                  child: _GoldenTreatButton(
+                  child: GoldenTreatButton(
                     premiumAvailable: PurchaseService.isPremium &&
                         !ref.read(habitsProvider).treatUsedToday,
                     onTap: _goldenTreat,
@@ -2127,7 +2113,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 ),
               ],
               for (final toast in _toasts)
-                _FloatingToast(
+                FloatingToast(
                   key: toast.key,
                   toast: toast,
                   onDone: () => setState(() => _toasts.remove(toast)),
@@ -2172,279 +2158,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           },
         ),
       ),
-    );
-  }
-}
-
-String stageName(AppLocalizations l10n, int stage) => switch (stage) {
-      0 => l10n.stageBaby,
-      1 => l10n.stageChild,
-      2 => l10n.stageTeen,
-      _ => l10n.stageAdult,
-    };
-
-class _TitleWithLevel extends StatelessWidget {
-  const _TitleWithLevel({required this.pet, required this.l10n});
-  final PetState pet;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    final stages = EvolutionSystem.stages;
-    final stage = pet.evolutionStage.clamp(0, stages.length - 1);
-    final current = stages[stage].requiredXP;
-    final isMax = stage == stages.length - 1;
-    final next = isMax ? current : stages[stage + 1].requiredXP;
-    // The XP is there but the pet is still too young to grow.
-    final waitDays = !isMax && pet.experiencePoints >= next
-        ? EvolutionSystem.daysUntil(pet, stage + 1)
-        : 0;
-    final progress = isMax
-        ? 1.0
-        : ((pet.experiencePoints - current) / (next - current)).clamp(0.0, 1.0);
-    final name = stageName(l10n, stage);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          pet.name,
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
-          overflow: TextOverflow.ellipsis,
-        ),
-        // Level on its own line so it is never cut off by the actions.
-        Text(
-          isMax
-              ? l10n.levelMax(name)
-              : waitDays > 0
-                  ? l10n.levelGrowsIn(name, waitDays)
-                  : l10n.levelProgress(name, pet.experiencePoints, next),
-          style: const TextStyle(fontSize: 10.5, color: Colors.white70),
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.fade,
-        ),
-        const SizedBox(height: 3),
-        SizedBox(
-          width: 120,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 4,
-              backgroundColor: Colors.white12,
-              color: const Color(0xFFFFC94A),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _StatsRow extends StatelessWidget {
-  const _StatsRow({required this.pet, required this.l10n});
-  final PetState pet;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    final stats = <(String, double, IconData, Color)>[
-      (
-        l10n.statFood,
-        pet.hunger,
-        Icons.restaurant_rounded,
-        const Color(0xFFFFB25B)
-      ),
-      (
-        l10n.statWater,
-        pet.hydration,
-        Icons.water_drop_rounded,
-        const Color(0xFF6EC6FF)
-      ),
-      (
-        l10n.statEnergy,
-        pet.energy,
-        Icons.bolt_rounded,
-        const Color(0xFFFFE066)
-      ),
-      (
-        l10n.statHappy,
-        pet.happiness,
-        Icons.mood_rounded,
-        const Color(0xFF9BE15D)
-      ),
-      (
-        l10n.statClean,
-        pet.cleanliness,
-        Icons.bubble_chart_rounded,
-        const Color(0xFFB39DFF)
-      ),
-      (
-        l10n.statLove,
-        pet.affection,
-        Icons.favorite_rounded,
-        const Color(0xFFFF7EB3)
-      ),
-    ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          for (final (label, value, icon, color) in stats)
-            _StatRing(
-                label: label,
-                value: value,
-                icon: icon,
-                color: color,
-                l10n: l10n),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatRing extends StatelessWidget {
-  const _StatRing({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-    required this.l10n,
-  });
-  final String label;
-  final double value;
-  final IconData icon;
-  final Color color;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    final percent = (value.clamp(0.0, 1.0) * 100).round();
-    final low = value < 0.25;
-    final ringColor = low ? const Color(0xFFFF6B6B) : color;
-    return Semantics(
-      label: l10n.statSemantics(label, percent),
-      excludeSemantics: true,
-      child: SizedBox(
-        width: 52,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 40,
-              height: 40,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  CircularProgressIndicator(
-                    value: value.clamp(0.0, 1.0),
-                    strokeWidth: 4,
-                    backgroundColor: Colors.white12,
-                    color: ringColor,
-                  ),
-                  Icon(icon, size: 18, color: ringColor),
-                ],
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: const TextStyle(fontSize: 10, color: Colors.white70),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ActionBar extends StatelessWidget {
-  const _ActionBar({required this.onAction, required this.l10n});
-  final ValueChanged<String> onAction;
-  final AppLocalizations l10n;
-
-  String _label(String id) => switch (id) {
-        'feed' => l10n.feed,
-        'drink' => l10n.drink,
-        'play' => l10n.play,
-        'pet' => l10n.pet,
-        'clean' => l10n.clean,
-        _ => l10n.sleep,
-      };
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(6, 8, 6, 10),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
-        border: const Border(top: BorderSide(color: Colors.white10)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          for (final action in _actions)
-            _ActionButton(
-              action: action,
-              label: _label(action.id),
-              onTap: () => onAction(action.id),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({
-    required this.action,
-    required this.label,
-    required this.onTap,
-  });
-  final _CareAction action;
-  final String label;
-  final VoidCallback onTap;
-
-  Widget _bubble({double scale = 1}) => Container(
-        width: 46 * scale,
-        height: 46 * scale,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: action.color.withValues(alpha: 0.22),
-          border: Border.all(color: action.color.withValues(alpha: 0.6)),
-        ),
-        child: Icon(action.icon, color: action.color, size: 24 * scale),
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    // Food and water can be dragged onto the pet as well as tapped.
-    final draggable = action.id == 'feed' || action.id == 'drink';
-    final button = Semantics(
-      button: true,
-      label: label,
-      child: InkResponse(
-        onTap: onTap,
-        radius: 30,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _bubble(),
-            const SizedBox(height: 4),
-            Text(label, style: const TextStyle(fontSize: 11)),
-          ],
-        ),
-      ),
-    );
-    if (!draggable) return button;
-    return Draggable<String>(
-      data: action.id,
-      feedback: Material(color: Colors.transparent, child: _bubble(scale: 1.3)),
-      childWhenDragging: Opacity(opacity: 0.4, child: button),
-      child: button,
     );
   }
 }
@@ -2708,107 +2421,6 @@ class _FloorPainter extends CustomPainter {
       old.rain != rain ||
       (rain && old.clock?.call() != clock?.call()) ||
       old.ramadan != ramadan;
-}
-
-class _Toast {
-  _Toast({required this.text, required this.at, required this.key});
-  final String text;
-  final Offset at;
-  final Key key;
-}
-
-class _FloatingToast extends StatefulWidget {
-  const _FloatingToast({super.key, required this.toast, required this.onDone});
-  final _Toast toast;
-  final VoidCallback onDone;
-
-  @override
-  State<_FloatingToast> createState() => _FloatingToastState();
-}
-
-class _FloatingToastState extends State<_FloatingToast>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1300),
-  )
-    ..forward()
-    ..addStatusListener((s) {
-      if (s == AnimationStatus.completed) widget.onDone();
-    });
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (context, _) {
-        final t = Curves.easeOut.transform(_c.value);
-        return Positioned(
-          left: widget.toast.at.dx - 40,
-          top: widget.toast.at.dy - 20 - t * 50,
-          width: 80,
-          child: IgnorePointer(
-            child: Opacity(
-              opacity: (1 - _c.value).clamp(0.0, 1.0),
-              child: Text(
-                widget.toast.text,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Color(0xFFFFD45E),
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
-                  shadows: [Shadow(blurRadius: 4, color: Colors.black54)],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// A small golden bone: appears only when a treat can actually be given.
-class _GoldenTreatButton extends StatelessWidget {
-  const _GoldenTreatButton(
-      {required this.premiumAvailable, required this.onTap});
-
-  final bool premiumAvailable;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: AdService.rewardReady,
-      builder: (context, adReady, _) {
-        if (!premiumAvailable && !adReady) return const SizedBox.shrink();
-        return Semantics(
-          button: true,
-          label: AppLocalizations.of(context)!.rewardTreat,
-          child: Material(
-            color: const Color(0x33FFC94A),
-            shape: const CircleBorder(
-              side: BorderSide(color: Color(0xAAFFC94A)),
-            ),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onTap,
-              child: const Padding(
-                padding: EdgeInsets.all(10),
-                child: Icon(Icons.auto_awesome, color: Color(0xFFFFC94A)),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
 }
 
 /// Exposed so the reward flow can reuse the same feel.

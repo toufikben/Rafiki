@@ -186,8 +186,9 @@ class AssistantParser {
             hour += 12;
           }
           at = _clockTime(now, hour, minute, tomorrow: tomorrow);
-          if (clock != null)
+          if (clock != null) {
             body = body.replaceRange(clock.start, clock.end, ' ');
+          }
           body = body.replaceAll(_tomorrowEn, ' ').replaceAll(_tonightEn, ' ');
         }
       }
@@ -238,11 +239,13 @@ class AssistantParser {
           };
           if (part != null && evening.contains(part) && hour < 12) hour += 12;
           if (part == 'الظهر' && hour < 6) hour += 12;
-          if (part == null && clock != null && hour < 8 && !tomorrow)
+          if (part == null && clock != null && hour < 8 && !tomorrow) {
             hour += 12;
+          }
           at = _clockTime(now, hour, minute, tomorrow: tomorrow);
-          if (clock != null)
+          if (clock != null) {
             body = body.replaceRange(clock.start, clock.end, ' ');
+          }
           body = body.replaceAll(_tomorrowAr, ' ');
         }
       }

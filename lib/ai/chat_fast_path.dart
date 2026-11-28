@@ -273,15 +273,19 @@ class ChatFastPath {
     for (final marker in _contentMarkers) {
       if (s.contains(marker)) return null;
     }
-    if (_goodNights.contains(s))
+    if (_goodNights.contains(s)) {
       return const FastPathVerdict(FastPathKind.goodNight);
-    if (_greetings.contains(s))
+    }
+    if (_greetings.contains(s)) {
       return const FastPathVerdict(FastPathKind.greeting);
+    }
     if (_thanks.contains(s)) return const FastPathVerdict(FastPathKind.thanks);
-    if (_farewells.contains(s))
+    if (_farewells.contains(s)) {
       return const FastPathVerdict(FastPathKind.farewell);
-    if (_howAreYou.contains(s))
+    }
+    if (_howAreYou.contains(s)) {
       return const FastPathVerdict(FastPathKind.howAreYou);
+    }
     return null;
   }
 
