@@ -75,5 +75,57 @@ void main() {
       expect(find.byType(TextField), findsNothing);
       expect(find.byType(Switch), findsNothing);
     });
+
+    testWidgets('Arabic, right to left, on a narrow phone, does not overflow',
+        (tester) async {
+      // The real device is 720x1600 at dpr 2.25, so 320 dp wide. Arabic rows
+      // are longer than the English ones and every row carries a subtitle.
+      tester.view.physicalSize = const Size(320, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.dark(),
+        locale: const Locale('ar'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: const [Locale('en'), Locale('ar')],
+        home: const CalmScreen(),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(Directionality.of(tester.element(find.byType(CalmScreen))),
+          TextDirection.rtl);
+    });
+
+    testWidgets('a larger system font does not clip a row', (tester) async {
+      tester.view.physicalSize = const Size(320, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(1.6)),
+          child: _app(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      // The row grows with the text instead of clipping it: a fixed 68 dp
+      // minimum, not a fixed height.
+      final row = find.ancestor(
+        of: find.text('Breathe'),
+        matching: find.byType(InkWell),
+      );
+      expect(tester.getSize(row.first).height, greaterThan(68));
+    });
   });
 }
