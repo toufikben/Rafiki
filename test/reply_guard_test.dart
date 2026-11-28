@@ -170,6 +170,89 @@ void main() {
       );
     });
 
+    test('rejects a reply that is a leaked tool call', () {
+      // Seen on a device in stored history, verbatim: a chat bubble whose whole
+      // content was `{minutes:from now:12, what: 'Good evening!'}</toolcode>`
+      // followed by `addtask: Add something`. The pet said nothing; the
+      // machinery said everything. Rejected rather than cleaned, because a
+      // half-JSON reply has no half that was meant for the reader.
+      expect(
+        ReplyGuard.finish(
+          "{minutes:from now:12, what: 'Good evening!'}</toolcode>\n"
+          'addtask: Add something',
+          ChatLanguage.english,
+        ),
+        isNull,
+      );
+    });
+
+    test('rejects a bare JSON object even without the tag', () {
+      expect(
+        ReplyGuard.finish(
+          "{minutes:from now:5, what: 'tea'}",
+          ChatLanguage.english,
+        ),
+        isNull,
+      );
+    });
+
+    test('rejects a bare action line', () {
+      expect(
+        ReplyGuard.finish('addtask: call grandma', ChatLanguage.english),
+        isNull,
+      );
+    });
+
+    test('rejects the exact message a device actually showed', () {
+      // Verbatim from a chat bubble on the device, newlines included. This is
+      // the string the whole feature exists for, and it is asserted character
+      // for character rather than paraphrased.
+      //
+      // Note `<toolcode` with no `>` after it. The first version of the tag
+      // regex required the `>` and would have missed this.
+      expect(
+        ReplyGuard.finish(
+          '<toolcode\n'
+          'addreminder: Set a reminder that rings later. Parameters:\n'
+          '{"minutesfromnow":2,"what":"Good evening!"}</toolcode\n'
+          'addtask: Add something to the person\'s task list. Parameters:\n'
+          '{"type":"object","required":["what"]}</toolcode\n'
+          'logmood: Record how the person says they feel.',
+          ChatLanguage.english,
+        ),
+        isNull,
+      );
+    });
+
+    test('the tag rule alone is enough when nothing else fires', () {
+      // Guards must not all depend on the same accident of shape.
+      expect(
+        ReplyGuard.finish('<toolcode', ChatLanguage.english),
+        isNull,
+      );
+      expect(
+        ReplyGuard.finish('happy </toolcode', ChatLanguage.english),
+        isNull,
+      );
+    });
+
+    test('keeps ordinary prose that happens to contain a colon', () {
+      // The guard must not eat sentences. These are the near-misses that a
+      // looser rule would have destroyed.
+      expect(
+        ReplyGuard.finish('Remind me: you are doing fine.', ChatLanguage.english),
+        isNotNull,
+      );
+      expect(
+        ReplyGuard.finish('I have one rule: be kind.', ChatLanguage.english),
+        isNotNull,
+      );
+      expect(
+        ReplyGuard.finish('My name is {Max}', ChatLanguage.english),
+        isNotNull,
+      );
+    });
+
     test('honours the maxChars budget', () {
       final out = ReplyGuard.finish(
         'جملة طويلة هنا. ' * 40,

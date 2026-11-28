@@ -95,10 +95,70 @@ class ReplyGuard {
     RegExp(r'\bkill\s+yourself\b', caseSensitive: false),
   ];
 
+  /// Tags a model wraps a tool call in when it writes the call as prose
+  /// instead of using the engine's tool mechanism.
+  // `<toolcode` followed by *anything* that ends a token, not only `>`.
+  //
+  // The first version of this regex was `</?toolcode>`, taken from the shape of
+  // the text I assumed. The device showed `<toolcode` followed by a newline, so
+  // it would not have matched and the guard would not have fired on the exact
+  // string it was written for. The other two rules below still caught that
+  // message, which is the only reason it would have been caught at all.
+  static final RegExp _toolTag = RegExp(r'</?toolcode\b', caseSensitive: false);
+
+  /// A JSON-ish object with at least one `key: value` pair, which is what a
+  /// leaked tool call looks like: `{minutes:from now:12, what: 'Hi'}`.
+  ///
+  /// Requires the colon so ordinary prose in braces is not eaten, and forbids
+  /// nesting so the match cannot run away across a long reply.
+  static final RegExp _toolObject = RegExp(r'\{[^{}]{0,400}:[^{}]{0,400}\}');
+
+  /// A line that is a bare action name and its argument, e.g. `addtask: Buy
+  /// milk`. Anchored to the line start so "remind me: I forgot" in ordinary
+  /// prose is not caught.
+  static final RegExp _actionLine = RegExp(
+    r'^\s*(?:addtask|addreminder|setreminder|setalarm|remind|schedule)\s*:',
+    caseSensitive: false,
+    multiLine: true,
+  );
+
+  /// True when a reply contains the machinery of a tool call rather than words
+  /// meant for a person.
+  ///
+  /// The three rules cover the whole observed message rather than the tag
+  /// alone, because that message was:
+  ///
+  /// ```text
+  /// <toolcode
+  /// addreminder: Set a reminder that rings later. Parameters:
+  /// {"minutesfromnow":2,"what":"Good evening!"}</toolcode
+  /// addtask: Add something to the person's task list. Parameters:
+  /// {"type":"object","required":["what"]}</toolcode
+  /// logmood: Record how the person says they feel.
+  /// ```
+  ///
+  /// Any one of the three is enough, and all three are needed: a message could
+  /// carry the object without the tag, or the action line without either.
+  ///
+  /// This is checked in [finish] and the reply is **rejected**, not cleaned.
+  /// Salvaging a corrupted reply means guessing which half was meant for the
+  /// reader; the offline fallback is a sentence the app wrote itself and can
+  /// stand behind. Seen on a device in stored history: a chat bubble reading
+  /// `{minutes:from now:12, what: 'Good evening!'}</toolcode>` with the pet's
+  /// words nowhere in it.
+  static bool looksLikeToolCall(String text) =>
+      _toolTag.hasMatch(text) ||
+      _toolObject.hasMatch(text) ||
+      _actionLine.hasMatch(text);
+
   /// Removes reasoning blocks, role prefixes and markdown; safe to call on a
   /// partial stream.
   static String clean(String raw) {
     var text = raw.replaceAll(_think, '');
+    // Stripped even though such a reply is rejected below: `clean` also runs on
+    // every streamed token, and a tag flashing on screen for a frame before the
+    // fallback replaces it is still the machinery being shown.
+    text = text.replaceAll(_toolTag, '');
     final openThink = text.toLowerCase().lastIndexOf('<think');
     if (openThink >= 0) text = text.substring(0, openThink);
     text = text.replaceAll('</think>', '');
@@ -134,7 +194,17 @@ class ReplyGuard {
     ChatLanguage language, {
     int maxChars = defaultMaxChars,
   }) {
-    final text = trimToSentence(clean(raw), maxChars: maxChars);
+    final cleaned = clean(raw);
+    // Rejected before trimming: a reply that is a tool call has no sentence to
+    // keep, and trimming it first would leave a fragment of JSON.
+    //
+    // Checked on the raw text as well as the cleaned one. `clean` strips the
+    // `toolcode` tags so they never flash on screen, which means a tag-only
+    // leak (`"happy </toolcode"`) has already been removed by the time the
+    // check runs and would have passed as ordinary prose. The first version of
+    // this checked `cleaned` alone and a test caught it.
+    if (looksLikeToolCall(raw) || looksLikeToolCall(cleaned)) return null;
+    final text = trimToSentence(cleaned, maxChars: maxChars);
     if (text.isEmpty || isUnsafe(text)) return null;
     if (language == ChatLanguage.arabic && !mostlyArabic(text)) return null;
     return text;

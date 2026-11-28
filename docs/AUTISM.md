@@ -351,3 +351,28 @@ the minutes are absent, and that importing a profile does not clear either.
    `preferredModel`, and the three tests that had encoded the old behaviour were
    rewritten rather than deleted — they were the reason nobody noticed.
 
+8. The calm sheet reached ten rows and stopped. `_calmSheet` is a `Column` with
+   `mainAxisSize: min` inside `SafeArea`, and a modal sheet does not scroll and
+   does not report overflow - the rows past the fold are simply cut off. On the
+   test device the sheet ended mid-row with the system gesture bar sitting on
+   top of the last one, and **five screens were unreachable**: feelings, the
+   emotion quiz, the routine, social stories and documents. Added while building
+   the stories row, so it was mine, and it was found by looking at the device
+   rather than by a test. A `SingleChildScrollView` now wraps the column. The
+   general lesson: a row added to a list without re-checking the list's height
+   is a row nobody can reach, and nothing anywhere says so.
+9. A tool call leaked into the conversation as the pet's words. A chat bubble
+   whose entire content was the tool menu - `<toolcode`, then
+   `addreminder: Set a reminder...`, then two JSON parameter objects, then
+   `logmood: Record how the person says they feel` - with the pet saying
+   nothing at all. `ReplyGuard.finish` cleaned think-blocks, role tags and
+   markdown but never rejected machinery, so any corrupted reply was shown
+   verbatim. Now rejected rather than salvaged: a half-JSON reply has no half
+   that was meant for the reader, and the offline fallback is a sentence the
+   app wrote itself and can stand behind. Two mistakes inside the fix, both
+   caught by tests rather than shipped: the tag regex required `>` and the
+   observed text had a newline instead; and the check ran on the *cleaned*
+   text, which `clean` had already stripped the tag from, so a tag-only leak
+   would have passed as ordinary prose. The first test written asserts the
+   device's string character for character.
+

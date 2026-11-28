@@ -176,10 +176,16 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      // Scrollable, and not by choice: this sheet now holds ten rows and is
+      // taller than a phone screen. A `Column` with `mainAxisSize: min` inside a
+      // modal sheet does not scroll and does not warn — the rows past the fold
+      // are simply cut off, which is how the social stories row became
+      // unreachable on the first device pass. Found on the device, not by a test.
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
             ListTile(
               leading: const Icon(Icons.air_rounded, color: Color(0xFF6EC6FF)),
               title: Text(l10n.breathTitle(name)),
@@ -297,8 +303,9 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
                 _open(const DocumentsScreen());
               },
             ),
-            const SizedBox(height: 8),
-          ],
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
