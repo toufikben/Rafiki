@@ -47,7 +47,8 @@ void main() {
 
   void score(EvalStage stage, bool ok) {
     final previous = scores[stage] ?? (pass: 0, total: 0);
-    scores[stage] = (pass: previous.pass + (ok ? 1 : 0), total: previous.total + 1);
+    scores[stage] =
+        (pass: previous.pass + (ok ? 1 : 0), total: previous.total + 1);
   }
 
   group('golden set', () {

@@ -35,7 +35,8 @@ class SenseEvent {
 /// Turns raw readings into the moments the pet reacts to. Pure logic, fed by
 /// [WorldSense] on the phone and directly in tests.
 class SenseInterpreter {
-  SenseInterpreter({DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  SenseInterpreter({DateTime Function()? clock})
+      : _clock = clock ?? DateTime.now;
 
   final DateTime Function() _clock;
 
@@ -73,7 +74,8 @@ class SenseInterpreter {
         if ((g - 9.81).abs() > shakeThreshold) {
           _peaks.add(now);
           _peaks.removeWhere((t) => now.difference(t) > shakeWindow);
-          final cooled = _lastShake == null || now.difference(_lastShake!) > shakeCooldown;
+          final cooled =
+              _lastShake == null || now.difference(_lastShake!) > shakeCooldown;
           if (_peaks.length >= 3 && cooled) {
             _lastShake = now;
             _peaks.clear();
@@ -116,7 +118,8 @@ class SenseInterpreter {
         final charging = e['charging'] == true;
         final level = (e['level'] as num?)?.toInt() ?? -1;
         if (_charging != null && charging != _charging) {
-          out.add(SenseEvent(charging ? SenseKind.charging : SenseKind.unplugged));
+          out.add(
+              SenseEvent(charging ? SenseKind.charging : SenseKind.unplugged));
         }
         _charging = charging;
         if (!charging && level >= 0 && level <= lowBattery && !_lowSaid) {

@@ -42,7 +42,9 @@ void main() {
     tearDown(() async => dir.delete(recursive: true));
 
     test('three distinct options including the answer, from one category', () {
-      final g = LearnGame(fileProvider: () async => File('${dir.path}/l.json'), random: Random(1));
+      final g = LearnGame(
+          fileProvider: () async => File('${dir.path}/l.json'),
+          random: Random(1));
       for (var i = 0; i < 30; i++) {
         final q = g.next('fruits');
         expect(q.options, contains(q.word));
@@ -51,8 +53,11 @@ void main() {
       }
     });
 
-    test('a word is known after three right answers; mistakes come back', () async {
-      final g = LearnGame(fileProvider: () async => File('${dir.path}/l.json'), random: Random(2));
+    test('a word is known after three right answers; mistakes come back',
+        () async {
+      final g = LearnGame(
+          fileProvider: () async => File('${dir.path}/l.json'),
+          random: Random(2));
       final apple = learnWords.firstWhere((w) => w.en == 'apple');
       final q = LearnQuestion(apple, [apple]);
       await g.answer(q, apple);
@@ -65,7 +70,8 @@ void main() {
       await g.answer(LearnQuestion(banana, [banana, apple]), apple);
       expect(g.knows(banana), isFalse);
 
-      final again = LearnGame(fileProvider: () async => File('${dir.path}/l.json'));
+      final again =
+          LearnGame(fileProvider: () async => File('${dir.path}/l.json'));
       await again.load();
       expect(again.knows(apple), isTrue);
       expect(again.stars, 3);
@@ -73,7 +79,8 @@ void main() {
 
     test('every category has enough words for three options', () {
       for (final c in learnCategories) {
-        expect(learnWords.where((w) => w.category == c).length, greaterThanOrEqualTo(3));
+        expect(learnWords.where((w) => w.category == c).length,
+            greaterThanOrEqualTo(3));
       }
     });
   });

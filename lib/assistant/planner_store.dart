@@ -5,14 +5,19 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 class PlannerTask {
-  PlannerTask({required this.id, required this.text, this.done = false, this.doneAt});
+  PlannerTask(
+      {required this.id, required this.text, this.done = false, this.doneAt});
   final int id;
   final String text;
   bool done;
   DateTime? doneAt;
 
-  Map<String, dynamic> toJson() =>
-      {'id': id, 't': text, 'd': done, if (doneAt != null) 'at': doneAt!.toIso8601String()};
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        't': text,
+        'd': done,
+        if (doneAt != null) 'at': doneAt!.toIso8601String()
+      };
 
   static PlannerTask? fromJson(Object? raw) {
     if (raw is! Map || raw['id'] is! int || raw['t'] is! String) return null;
@@ -26,7 +31,8 @@ class PlannerTask {
 }
 
 class PlannerReminder {
-  const PlannerReminder({required this.id, required this.at, required this.text});
+  const PlannerReminder(
+      {required this.id, required this.at, required this.text});
   final int id;
   final DateTime at;
   final String text;
@@ -34,13 +40,15 @@ class PlannerReminder {
   /// Notification id; clear of the care (0-19) and daily (30-32) ids.
   int get notificationId => 1000 + id % 100000;
 
-  Map<String, dynamic> toJson() => {'id': id, 'at': at.toIso8601String(), 't': text};
+  Map<String, dynamic> toJson() =>
+      {'id': id, 'at': at.toIso8601String(), 't': text};
 
   static PlannerReminder? fromJson(Object? raw) {
     if (raw is! Map || raw['id'] is! int || raw['t'] is! String) return null;
     final at = DateTime.tryParse('${raw['at']}');
     if (at == null) return null;
-    return PlannerReminder(id: raw['id'] as int, at: at, text: raw['t'] as String);
+    return PlannerReminder(
+        id: raw['id'] as int, at: at, text: raw['t'] as String);
   }
 }
 

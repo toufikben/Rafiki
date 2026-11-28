@@ -903,6 +903,7 @@ class DogBrain {
   @visibleForTesting
   double get debugEyeOpenness => _lastEyeOpen;
   double _lastEyeOpen = 1;
+
   /// playful, shy, lazy, curious, cheeky, or empty for none.
   String personality = '';
 
@@ -1717,7 +1718,8 @@ class DogBrain {
     // left the pet sniffing, licking and wriggling on its own timer — which is
     // exactly the "it never stops moving" complaint this setting exists to
     // answer, and it would have shipped as a switch that appeared to work.
-    final idle = _behavior == BehaviorType.idle && !_pickedUp && !quiet && !_frozen;
+    final idle =
+        _behavior == BehaviorType.idle && !_pickedUp && !quiet && !_frozen;
     if (!idle) {
       _nextIdleAction = math.max(_nextIdleAction, 2.5);
       return;

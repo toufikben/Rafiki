@@ -71,19 +71,20 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
     final name = ref.read(petProvider)?.name ?? '';
     await ref.read(habitsProvider).completeFocus();
     ref.read(petProvider.notifier).shareHabit(
-          'play',
-          xp: 10 + widget.minutes ~/ 5,
-          change: (p) {
-            p.happiness = math.min(1.0, p.happiness + 0.15);
-            p.affection = math.min(1.0, p.affection + 0.1);
-          },
-        );
+      'play',
+      xp: 10 + widget.minutes ~/ 5,
+      change: (p) {
+        p.happiness = math.min(1.0, p.happiness + 0.15);
+        p.affection = math.min(1.0, p.affection + 0.1);
+      },
+    );
     _brain.react('evolved');
     if (!mounted) return;
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.emoji_events_rounded, color: Colors.amber, size: 48),
+        icon: const Icon(Icons.emoji_events_rounded,
+            color: Colors.amber, size: 48),
         content: Text(l10n.focusDone(name), textAlign: TextAlign.center),
         actions: [
           FilledButton(
@@ -145,7 +146,8 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                       ),
                     ),
                     Text('$mm:$ss',
-                        style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w300)),
+                        style: const TextStyle(
+                            fontSize: 44, fontWeight: FontWeight.w300)),
                   ],
                 ),
               ),
@@ -156,7 +158,9 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                     look: ref.read(petProvider)?.look ?? DogLook.classic,
                     world: () => const Offset(0.5, 0.2),
                     velocity: () => Offset.zero,
-                    behavior: () => _finished ? BehaviorType.celebrating : BehaviorType.sleeping,
+                    behavior: () => _finished
+                        ? BehaviorType.celebrating
+                        : BehaviorType.sleeping,
                     hitRegion: _hit,
                     scale: 0.5,
                   ),

@@ -64,8 +64,8 @@ class _WeeklySummaryScreenState extends ConsumerState<WeeklySummaryScreen> {
                 padding: const EdgeInsets.all(16),
                 children: [
                   Text(
-                    l10n.weeklyRange(_shortDate(summary.from),
-                        _shortDate(summary.to)),
+                    l10n.weeklyRange(
+                        _shortDate(summary.from), _shortDate(summary.to)),
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 16),

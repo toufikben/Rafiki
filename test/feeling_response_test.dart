@@ -25,7 +25,8 @@ void main() {
       expect(response, isNotNull);
       expect(response!.posture, DogPosture.lie);
       expect(response.emotion, PetEmotion.sleepy,
-          reason: 'a tired child needs an animal that looks tired, not content');
+          reason:
+              'a tired child needs an animal that looks tired, not content');
     });
 
     test('tense gets company that is not flat', () {

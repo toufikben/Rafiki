@@ -51,7 +51,8 @@ class FetchGame {
 
   /// Advances the game. [petMouth] is the pet's position (world units).
   /// Returns where the dog should head now, or null when it is free to roam.
-  Offset? step(double dt, Offset petMouth, {void Function(FetchPhase)? onPhase}) {
+  Offset? step(double dt, Offset petMouth,
+      {void Function(FetchPhase)? onPhase}) {
     switch (phase) {
       case FetchPhase.idle:
         return null;
@@ -94,7 +95,8 @@ class FetchGame {
 
 /// Draws the ball at its world position (and its shadow on the floor).
 class FetchBallPainter extends CustomPainter {
-  FetchBallPainter({required this.game, required this.facingLeft, super.repaint});
+  FetchBallPainter(
+      {required this.game, required this.facingLeft, super.repaint});
 
   final FetchGame game;
 
@@ -119,10 +121,12 @@ class FetchBallPainter extends CustomPainter {
     if (game.phase == FetchPhase.carried) {
       // In the mouth: up at head height, in front of the face.
       final scale = 1 - depth * 0.34;
-      center = Offset(x + (facingLeft() ? -34 : 34) * scale, groundY - 40 * scale);
+      center =
+          Offset(x + (facingLeft() ? -34 : 34) * scale, groundY - 40 * scale);
     } else {
       canvas.drawOval(
-        Rect.fromCenter(center: Offset(x, groundY), width: r * 2.4, height: r * 0.8),
+        Rect.fromCenter(
+            center: Offset(x, groundY), width: r * 2.4, height: r * 0.8),
         _shadow,
       );
     }

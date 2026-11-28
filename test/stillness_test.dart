@@ -117,8 +117,8 @@ void main() {
         slowFactor: 2.5,
       );
       expect(slow.period * slow.slowFactor, closeTo(fast.period * 2.5, 0.001));
-      expect(slow.duration * slow.slowFactor,
-          closeTo(fast.duration * 2.5, 0.001));
+      expect(
+          slow.duration * slow.slowFactor, closeTo(fast.duration * 2.5, 0.001));
     });
 
     test('a zero factor is treated as no blink rather than as a divide', () {

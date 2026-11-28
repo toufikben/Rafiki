@@ -76,15 +76,13 @@ class SwapDecision {
   /// Null carries the instruction: `oneShot` treats a null `preferModel` as
   /// "no opinion" and runs on whatever is loaded, so a caller with no capable
   /// model must not call it at all — it must take its own fallback path.
-  ModelRecommendation? get preferredModel =>
-      mayUseActiveModel ? to : null;
+  ModelRecommendation? get preferredModel => mayUseActiveModel ? to : null;
 
   /// One line for the diagnostics screen. Never shown in the pet's voice.
   String describe() => switch (outcome) {
         SwapOutcome.alreadyRight => 'already on the right model',
         SwapOutcome.noBetterModel => 'no better model installed',
-        SwapOutcome.noCapableModel =>
-          'no installed model can do this task',
+        SwapOutcome.noCapableModel => 'no installed model can do this task',
         SwapOutcome.notWorthIt => 'a better model exists, reload not worth it',
         SwapOutcome.pinned => 'user pinned a model, no swap',
         SwapOutcome.swapped =>
@@ -118,10 +116,9 @@ class ModelSwapService {
     Future<List<String>> Function()? installedFn,
     Future<void> Function(String fileName)? activateFn,
     String? Function()? activeFn,
-  })  : _installedFn = installedFn ??
-            (manager ?? LocalModelManager()).listInstalled,
-        _activateFn = activateFn ??
-            (manager ?? LocalModelManager()).activate,
+  })  : _installedFn =
+            installedFn ?? (manager ?? LocalModelManager()).listInstalled,
+        _activateFn = activateFn ?? (manager ?? LocalModelManager()).activate,
         _activeFn = activeFn ??
             (() => (manager ?? LocalModelManager()).activeModelFileName);
 

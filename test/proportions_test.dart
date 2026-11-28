@@ -115,7 +115,8 @@ void main() {
       final adult = DogBrain(seed: 3, growth: 1);
       baby.step(1 / 60, behavior: BehaviorType.idle);
       adult.step(1 / 60, behavior: BehaviorType.idle);
-      expect(baby.skeleton.bounds.height, lessThan(adult.skeleton.bounds.height));
+      expect(
+          baby.skeleton.bounds.height, lessThan(adult.skeleton.bounds.height));
     });
 
     test('the torso does not lengthen with age the way the legs do', () {
@@ -126,7 +127,8 @@ void main() {
       baby.step(1 / 60, behavior: BehaviorType.idle);
       adult.step(1 / 60, behavior: BehaviorType.idle);
       final babyLength = (baby.skeleton.shoulder - baby.skeleton.hip).distance;
-      final adultLength = (adult.skeleton.shoulder - adult.skeleton.hip).distance;
+      final adultLength =
+          (adult.skeleton.shoulder - adult.skeleton.hip).distance;
       final ratio = babyLength / adultLength;
       expect(ratio, greaterThan(0.6),
           reason: 'a newborn body is most of an adult body in length');
@@ -139,7 +141,8 @@ void main() {
   });
 
   group('GR-03 species proportions differ', () {
-    test('a cat has longer legs and a longer tail than a dog, per unit head', () {
+    test('a cat has longer legs and a longer tail than a dog, per unit head',
+        () {
       final dog = SpeciesProportions.of(PetKind.dog);
       final cat = SpeciesProportions.of(PetKind.cat);
       expect(cat.tailSegments, greaterThan(dog.tailSegments),
@@ -183,7 +186,8 @@ void main() {
       final cat = PostureTargets.tableFor(PetKind.cat);
       final bunny = PostureTargets.tableFor(PetKind.bunny);
       expect(dog[DogPosture.lie]!.hipH, isNot(cat[DogPosture.lie]!.hipH));
-      expect(bunny[DogPosture.lie]!.arch, greaterThan(dog[DogPosture.lie]!.arch),
+      expect(
+          bunny[DogPosture.lie]!.arch, greaterThan(dog[DogPosture.lie]!.arch),
           reason: 'a rabbit is rounder lying down than a dog');
     });
   });

@@ -87,19 +87,22 @@ class _GroundingScreenState extends ConsumerState<GroundingScreen> {
               ),
               const SizedBox(height: 28),
               if (_done) ...[
-                const Icon(Icons.favorite_rounded, size: 72, color: Color(0xFFFF8FA3)),
+                const Icon(Icons.favorite_rounded,
+                    size: 72, color: Color(0xFFFF8FA3)),
                 const SizedBox(height: 16),
                 Text(
                   l10n.groundDone(name),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                      fontSize: 20, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 24),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.air_rounded),
                   label: Text(l10n.breathTitle(name)),
                   onPressed: () => Navigator.of(context).pushReplacement(
-                    MaterialPageRoute<void>(builder: (_) => const BreathingScreen()),
+                    MaterialPageRoute<void>(
+                        builder: (_) => const BreathingScreen()),
                   ),
                 ),
               ] else ...[
@@ -108,7 +111,8 @@ class _GroundingScreenState extends ConsumerState<GroundingScreen> {
                 Text(
                   _prompt(l10n, _step),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                      fontSize: 22, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -133,14 +137,19 @@ class _GroundingScreenState extends ConsumerState<GroundingScreen> {
                             shape: BoxShape.circle,
                             color: i < _tapped
                                 ? const Color(0xFF9BE15D)
-                                : Colors.white.withValues(alpha: i == _tapped ? 0.16 : 0.06),
+                                : Colors.white.withValues(
+                                    alpha: i == _tapped ? 0.16 : 0.06),
                             border: Border.all(
-                              color: i == _tapped ? const Color(0xFF9BE15D) : Colors.white24,
+                              color: i == _tapped
+                                  ? const Color(0xFF9BE15D)
+                                  : Colors.white24,
                               width: 2,
                             ),
                           ),
                           child: Center(
-                            child: Text('🐾', style: TextStyle(fontSize: i < _tapped ? 30 : 24)),
+                            child: Text('🐾',
+                                style:
+                                    TextStyle(fontSize: i < _tapped ? 30 : 24)),
                           ),
                         ),
                       ),

@@ -70,8 +70,10 @@ void main() {
     });
 
     test('the getters combine the master and the channel', () {
-      expect(source.contains('cuesEnabled => _enabled && _cuesEnabled'), isTrue);
-      expect(source.contains('bodyEnabled => _enabled && _bodyEnabled'), isTrue);
+      expect(
+          source.contains('cuesEnabled => _enabled && _cuesEnabled'), isTrue);
+      expect(
+          source.contains('bodyEnabled => _enabled && _bodyEnabled'), isTrue);
     });
   });
 

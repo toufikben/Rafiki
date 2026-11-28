@@ -140,9 +140,8 @@ class Dream {
     final day = raw['d'];
     final subjectName = raw['s'];
     if (day is! String || subjectName is! String) return null;
-    final subject = DreamSubject.values
-        .where((s) => s.name == subjectName)
-        .firstOrNull;
+    final subject =
+        DreamSubject.values.where((s) => s.name == subjectName).firstOrNull;
     if (subject == null) return null;
     return Dream(
       subject: subject,
@@ -254,7 +253,8 @@ class DreamEngine {
   /// Written as a fact sheet plus one refusal, because a small model asked to
   /// "write a dream" writes a poem. It is told whose dream it is, what
   /// happened, and the one thing it must not do.
-  static String instructionFor(Dream dream, DayFacts facts, {required String petName}) {
+  static String instructionFor(Dream dream, DayFacts facts,
+      {required String petName}) {
     final what = facts.forModel(english: dream.english);
     if (dream.english) {
       return 'You are $petName, a small pet. During the night you dreamt while '

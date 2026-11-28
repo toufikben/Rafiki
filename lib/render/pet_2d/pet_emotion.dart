@@ -302,8 +302,8 @@ extension PetEmotionCarriage on PetEmotion {
   PetCarriage get carriage => switch (this) {
         PetEmotion.calm =>
           const PetCarriage(tail: 0, ear: 0, drop: 0, lean: 0, wag: 0),
-        PetEmotion.joy =>
-          const PetCarriage(tail: 0.5, ear: -0.25, drop: 0, lean: 0.03, wag: 2.2),
+        PetEmotion.joy => const PetCarriage(
+            tail: 0.5, ear: -0.25, drop: 0, lean: 0.03, wag: 2.2),
         PetEmotion.anger => const PetCarriage(
             tail: -0.55,
             ear: 0.5,
@@ -856,4 +856,3 @@ PetEmotion emotionFor({
   }
   return base;
 }
-

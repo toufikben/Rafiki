@@ -90,7 +90,8 @@ DocumentDiff diffDocuments(
   // trimming those leaves a table small enough to build without thinking about
   // it.
   var start = 0;
-  while (start < a.length && start < b.length && a[start].text == b[start].text) {
+  while (
+      start < a.length && start < b.length && a[start].text == b[start].text) {
     start++;
   }
   var endA = a.length;

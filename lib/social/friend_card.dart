@@ -74,7 +74,8 @@ class FriendCard {
       outfitJson: raw['o'] is String ? raw['o'] as String : '',
       gender: raw['g'] == 'f' ? 'f' : 'm',
       personality: raw['p'] is String ? raw['p'] as String : '',
-      species: raw['k'] == 'cat' || raw['k'] == 'bunny' ? raw['k'] as String : 'dog',
+      species:
+          raw['k'] == 'cat' || raw['k'] == 'bunny' ? raw['k'] as String : 'dog',
     );
   }
 
@@ -88,7 +89,8 @@ class FriendCard {
   /// Reads a card from a link, a bare code, or text that contains either
   /// (as pasted from a chat message).
   static FriendCard? parse(String text) {
-    final match = RegExp(r'(?:animai://visit/)?([A-Za-z0-9_-]{16,})').allMatches(text.trim());
+    final match = RegExp(r'(?:animai://visit/)?([A-Za-z0-9_-]{16,})')
+        .allMatches(text.trim());
     for (final m in match) {
       var code = m.group(1)!;
       code += '=' * ((4 - code.length % 4) % 4);
@@ -146,7 +148,8 @@ class FriendsStore extends ChangeNotifier {
       final file = await _file();
       if (await file.exists()) {
         final j = jsonDecode(await file.readAsString());
-        if (j is List) _friends.addAll(j.map(Friend.fromJson).whereType<Friend>());
+        if (j is List)
+          _friends.addAll(j.map(Friend.fromJson).whereType<Friend>());
       }
     } catch (error) {
       debugPrint('Friends load failed: $error');
@@ -157,7 +160,10 @@ class FriendsStore extends ChangeNotifier {
   /// Records a visit; returns the friend (new or updated).
   Future<Friend> visit(FriendCard card) async {
     await load();
-    final existing = _friends.where((f) => f.card.name == card.name && f.card.lookSeed == card.lookSeed).firstOrNull;
+    final existing = _friends
+        .where(
+            (f) => f.card.name == card.name && f.card.lookSeed == card.lookSeed)
+        .firstOrNull;
     final now = DateTime.now();
     final friend = existing ?? Friend(card: card, visits: 0, last: now);
     friend
@@ -167,7 +173,8 @@ class FriendsStore extends ChangeNotifier {
     notifyListeners();
     try {
       final file = await _file();
-      await file.writeAsString(jsonEncode(_friends.map((f) => f.toJson()).toList()));
+      await file
+          .writeAsString(jsonEncode(_friends.map((f) => f.toJson()).toList()));
     } catch (error) {
       debugPrint('Friends save failed: $error');
     }

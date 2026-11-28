@@ -109,7 +109,8 @@ class DreamService {
     if (useModel && chat != null && chat.hasActiveModel) {
       try {
         written = await chat.oneShot(
-          instruction: DreamEngine.instructionFor(dream, facts, petName: petName),
+          instruction:
+              DreamEngine.instructionFor(dream, facts, petName: petName),
           language: english ? ChatLanguage.english : ChatLanguage.arabic,
           maxOutputTokens: 70,
           maxChars: 200,
@@ -120,7 +121,9 @@ class DreamService {
       }
     }
 
-    final told = (written != null && written.trim().isNotEmpty) ? written.trim() : dream.line;
+    final told = (written != null && written.trim().isNotEmpty)
+        ? written.trim()
+        : dream.line;
     final stored = Dream(
       subject: dream.subject,
       day: dream.day,
@@ -164,8 +167,7 @@ class DreamService {
 
   /// The subject of the dream being shown, for a diagnostic line or an icon.
   DreamSubject? morningSubject() {
-    final parsed =
-        diary.dreams.map(Dream.fromJson).whereType<Dream>().toList();
+    final parsed = diary.dreams.map(Dream.fromJson).whereType<Dream>().toList();
     final dream = DreamEngine.forMorning(parsed, _clock());
     return dream?.subject;
   }

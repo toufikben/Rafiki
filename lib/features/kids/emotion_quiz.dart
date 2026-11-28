@@ -151,8 +151,7 @@ List<String> wordsFor(
   required String? Function(PetEmotion) word,
 }) {
   return [
-    for (final choice in question.choices)
-      word(choice) ?? '',
+    for (final choice in question.choices) word(choice) ?? '',
   ];
 }
 

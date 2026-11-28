@@ -142,7 +142,9 @@ class _DocumentAskScreenState extends ConsumerState<DocumentAskScreen> {
             ),
           if (answer != null && answer.modelAnswered) ...[
             _AnswerCard(answer: answer),
-          ] else if (answer != null && !answer.modelAnswered && _problem == null)
+          ] else if (answer != null &&
+              !answer.modelAnswered &&
+              _problem == null)
             _Notice(
               icon: Icons.search_off_rounded,
               text: l10n.documentNothingFound(answer.considered),
@@ -333,7 +335,8 @@ class _DocumentRunScreenState extends ConsumerState<DocumentRunScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.translate ? l10n.documentTranslate : l10n.documentSummarize),
+        title: Text(
+            widget.translate ? l10n.documentTranslate : l10n.documentSummarize),
       ),
       body: _running
           ? const Center(child: CircularProgressIndicator())
@@ -426,7 +429,8 @@ class DocumentCompareScreen extends StatelessWidget {
                     child: Text(
                       diff.identical
                           ? l10n.documentCompareIdentical
-                          : l10n.documentCompareSummary(diff.added, diff.removed),
+                          : l10n.documentCompareSummary(
+                              diff.added, diff.removed),
                       style: theme.textTheme.bodyMedium,
                     ),
                   ),
@@ -442,7 +446,8 @@ class DocumentCompareScreen extends StatelessWidget {
                 final line = diff.lines[i];
                 if (line.kind == DiffKind.same) {
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                     child: Text(
                       line.text,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -454,9 +459,11 @@ class DocumentCompareScreen extends StatelessWidget {
                 final added = line.kind == DiffKind.added;
                 return Container(
                   color: added
-                      ? theme.colorScheme.primaryContainer.withValues(alpha: 0.5)
+                      ? theme.colorScheme.primaryContainer
+                          .withValues(alpha: 0.5)
                       : theme.colorScheme.errorContainer.withValues(alpha: 0.5),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

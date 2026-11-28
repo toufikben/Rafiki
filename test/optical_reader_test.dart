@@ -100,8 +100,8 @@ void main() {
         // Not asserting a specific magic: the format has changed across
         // versions. Asserting that it is not text is what catches a 404 body.
         final printable = first.every((b) => b >= 32 && b < 127);
-        expect(printable && String.fromCharCodes(first).contains('html'),
-            isFalse,
+        expect(
+            printable && String.fromCharCodes(first).contains('html'), isFalse,
             reason: '${language.code} looks like an HTML error page');
       }
     });

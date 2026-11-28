@@ -37,7 +37,8 @@ class KidsMode extends ChangeNotifier {
   bool get loaded => _loaded;
 
   /// The daily play time is used up.
-  bool get resting => _enabled && _limitMinutes > 0 && minutesToday >= _limitMinutes;
+  bool get resting =>
+      _enabled && _limitMinutes > 0 && minutesToday >= _limitMinutes;
 
   static String hashPin(String pin) =>
       sha256.convert(utf8.encode('rafiq-kids:$pin')).toString();

@@ -51,11 +51,14 @@ void main() {
 
   test('charger, low battery once, music', () {
     expect(feed({'type': 'battery', 'level': 50, 'charging': false}), isEmpty);
-    expect(feed({'type': 'battery', 'level': 50, 'charging': true}), [SenseKind.charging]);
+    expect(feed({'type': 'battery', 'level': 50, 'charging': true}),
+        [SenseKind.charging]);
     expect(feed({'type': 'battery', 'level': 12, 'charging': false}),
         [SenseKind.unplugged, SenseKind.batteryLow]);
     expect(feed({'type': 'battery', 'level': 11, 'charging': false}), isEmpty);
-    expect(feed({'type': 'headphones', 'on': true, 'music': true}), [SenseKind.music]);
-    expect(feed({'type': 'headphones', 'on': false, 'music': false}), [SenseKind.musicStopped]);
+    expect(feed({'type': 'headphones', 'on': true, 'music': true}),
+        [SenseKind.music]);
+    expect(feed({'type': 'headphones', 'on': false, 'music': false}),
+        [SenseKind.musicStopped]);
   });
 }

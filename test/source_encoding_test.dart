@@ -91,8 +91,8 @@ void main() {
           for (final entity in dir.listSync(recursive: true)) {
             if (entity is! File) continue;
             final path = entity.path.replaceAll(r'\', '/');
-            if (skippedDirectories.any(
-                (skip) => path.split('/').contains(skip))) {
+            if (skippedDirectories
+                .any((skip) => path.split('/').contains(skip))) {
               continue;
             }
             final dot = path.lastIndexOf('.');
@@ -139,8 +139,7 @@ void main() {
       expect(hasWorkflow, isTrue, reason: 'CI workflows are not being scanned');
     });
 
-    test('every source file is valid UTF-8 with no replacement characters',
-        () {
+    test('every source file is valid UTF-8 with no replacement characters', () {
       final broken = <String>[];
       for (final file in sources()) {
         final bytes = file.readAsBytesSync();
@@ -227,7 +226,8 @@ void main() {
         }
       }
       expect(damaged, isEmpty,
-          reason: 'Arabic presentation forms in source:\n${damaged.join('\n')}');
+          reason:
+              'Arabic presentation forms in source:\n${damaged.join('\n')}');
     });
 
     test('no source file mixes an Arabic letter with a Latin surrogate', () {
@@ -282,9 +282,8 @@ void main() {
     });
 
     test('no Arabic string is empty', () {
-      final arb =
-          jsonDecode(File('lib/l10n/app_ar.arb').readAsStringSync())
-              as Map<String, dynamic>;
+      final arb = jsonDecode(File('lib/l10n/app_ar.arb').readAsStringSync())
+          as Map<String, dynamic>;
       final empty = <String>[];
       arb.forEach((key, value) {
         if (key.startsWith('@')) return;

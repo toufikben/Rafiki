@@ -24,7 +24,14 @@ void main() {
     });
 
     test('thanks, in the forms people actually type', () {
-      for (final text in const ['thanks', 'Thank you!', 'thx', 'شكرا', 'شكراً', 'مشكور']) {
+      for (final text in const [
+        'thanks',
+        'Thank you!',
+        'thx',
+        'شكرا',
+        'شكراً',
+        'مشكور'
+      ]) {
         expect(ChatFastPath.decide(text)?.kind, FastPathKind.thanks,
             reason: '"$text" is thanks');
       }
@@ -159,7 +166,8 @@ void main() {
       }
     });
 
-    test('the person is named when the name is known, and not when it is not', () {
+    test('the person is named when the name is known, and not when it is not',
+        () {
       final withName = ChatFastPath.lineFor(
         FastPathKind.goodNight,
         english: true,

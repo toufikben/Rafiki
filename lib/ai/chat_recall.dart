@@ -1,6 +1,7 @@
 import 'chat_memory.dart';
 import 'recall_scorer.dart';
-export 'recall_scorer.dart' show RecallHit, Scorer, LexicalScorer, EmbeddingScorer, bestScorer;
+export 'recall_scorer.dart'
+    show RecallHit, Scorer, LexicalScorer, EmbeddingScorer, bestScorer;
 
 /// Finds the older lines of a conversation that relate to what was just said.
 ///

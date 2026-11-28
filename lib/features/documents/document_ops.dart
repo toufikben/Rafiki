@@ -102,7 +102,8 @@ class ChunkOutcome {
 
   final bool ok;
 
-  String get span => firstPage == lastPage ? '$firstPage' : '$firstPage-$lastPage';
+  String get span =>
+      firstPage == lastPage ? '$firstPage' : '$firstPage-$lastPage';
 }
 
 /// A multi-chunk run.
@@ -162,7 +163,8 @@ class DocumentOps {
         .join('\n\n');
 
     final prompt = DocPrompt(
-      instruction: '${documentAnswerInstruction(arabic: arabic, pageNumbers: numbers)}\n\n'
+      instruction:
+          '${documentAnswerInstruction(arabic: arabic, pageNumbers: numbers)}\n\n'
           '$body\n\n'
           '${arabic ? 'السؤال: ' : 'Question: '}${question.trim()}',
       maxOutputTokens: 512,

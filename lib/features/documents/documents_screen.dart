@@ -216,7 +216,8 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     }
 
     await tessdata.create(recursive: true);
-    final bytes = await rootBundle.load('assets/tessdata/$language.traineddata');
+    final bytes =
+        await rootBundle.load('assets/tessdata/$language.traineddata');
     final path = '${tessdata.path}/$language.traineddata';
     final size = (await File(path).exists()) ? await File(path).length() : -1;
     if (size != bytes.lengthInBytes) {
@@ -225,9 +226,8 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
 
     // Appended, not overwritten: the set of models on disk grows as languages
     // are used, and each line is one model plus the build that wrote it.
-    final existing = (await marker.exists())
-        ? (await marker.readAsString()).trim()
-        : '';
+    final existing =
+        (await marker.exists()) ? (await marker.readAsString()).trim() : '';
     final lines = existing.isEmpty ? <String>[] : existing.split('\n');
     if (!lines.contains(want)) lines.add(want);
     await marker.writeAsString(lines.join('\n'), flush: true);
@@ -355,43 +355,46 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                       child: _visibleDocuments.isEmpty
                           ? Center(child: Text(l10n.documentNoTagMatch))
                           : ListView.separated(
-                  padding: const EdgeInsets.only(bottom: 96),
-                  itemCount: _visibleDocuments.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
-                  itemBuilder: (ctx, i) {
-                    final doc = _visibleDocuments[i];
-                    return ListTile(
-                      leading: Icon(
-                        doc.isGuess
-                            ? Icons.image_outlined
-                            : Icons.description_outlined,
-                      ),
-                      title: Text(doc.displayTitle),
-                      subtitle: Text(
-                        // The provenance is on the row, not hidden in a detail
-                        // screen: "where did this come from" is the first
-                        // question a person asks about text they did not type.
-                        '${l10n.documentPages(doc.pageCount)} · '
-                        '${doc.isGuess ? l10n.documentGuess : l10n.documentExact}',
-                      ),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.delete_outline_rounded),
-                        tooltip: l10n.documentDelete,
-                        onPressed: () => _confirmDelete(doc),
-                      ),
-                      onTap: () async {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => DocumentReaderScreen(document: doc),
-                          ),
-                        );
-                        // A rename or a tag change made on the reader must
-                        // show on the list behind it when the person comes
-                        // back, which is the only moment it can be seen.
-                        if (mounted) await _load();
-                      },
-                    );
-                  },
+                              padding: const EdgeInsets.only(bottom: 96),
+                              itemCount: _visibleDocuments.length,
+                              separatorBuilder: (_, __) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (ctx, i) {
+                                final doc = _visibleDocuments[i];
+                                return ListTile(
+                                  leading: Icon(
+                                    doc.isGuess
+                                        ? Icons.image_outlined
+                                        : Icons.description_outlined,
+                                  ),
+                                  title: Text(doc.displayTitle),
+                                  subtitle: Text(
+                                    // The provenance is on the row, not hidden in a detail
+                                    // screen: "where did this come from" is the first
+                                    // question a person asks about text they did not type.
+                                    '${l10n.documentPages(doc.pageCount)} · '
+                                    '${doc.isGuess ? l10n.documentGuess : l10n.documentExact}',
+                                  ),
+                                  trailing: IconButton(
+                                    icon: const Icon(
+                                        Icons.delete_outline_rounded),
+                                    tooltip: l10n.documentDelete,
+                                    onPressed: () => _confirmDelete(doc),
+                                  ),
+                                  onTap: () async {
+                                    await Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            DocumentReaderScreen(document: doc),
+                                      ),
+                                    );
+                                    // A rename or a tag change made on the reader must
+                                    // show on the list behind it when the person comes
+                                    // back, which is the only moment it can be seen.
+                                    if (mounted) await _load();
+                                  },
+                                );
+                              },
                             ),
                     ),
                   ],
@@ -515,7 +518,8 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen> {
 
   Future<void> _editTags() async {
     final l10n = AppLocalizations.of(context)!;
-    final controller = TextEditingController(text: _document.tagList.join('، '));
+    final controller =
+        TextEditingController(text: _document.tagList.join('، '));
     final raw = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(

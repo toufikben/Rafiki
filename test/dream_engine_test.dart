@@ -71,8 +71,8 @@ void main() {
 
     test('a walking day dreams of walking', () {
       final log = logWith({'walk': 2, 'feed': 1});
-      final dream = DreamEngine.dreamt(facts(log: log, steps: 4200), log,
-          english: true);
+      final dream =
+          DreamEngine.dreamt(facts(log: log, steps: 4200), log, english: true);
       expect(dream!.subject, DreamSubject.walking);
       expect(dream.detail, '4200');
     });
@@ -81,8 +81,8 @@ void main() {
       // A person who walked 4,000 steps but never tapped "walk" still had a
       // day of walking. The pedometer knows what the button does not.
       final log = logWith({'feed': 1});
-      final dream = DreamEngine.dreamt(facts(log: log, steps: 4000), log,
-          english: true);
+      final dream =
+          DreamEngine.dreamt(facts(log: log, steps: 4000), log, english: true);
       expect(dream!.subject, DreamSubject.walking);
     });
 
@@ -121,7 +121,8 @@ void main() {
             english: english,
           );
           expect(dream.line.trim(), isNotEmpty,
-              reason: '$subject must speak in ${english ? 'English' : 'Arabic'}');
+              reason:
+                  '$subject must speak in ${english ? 'English' : 'Arabic'}');
         }
       }
     });
@@ -132,9 +133,8 @@ void main() {
       for (final subject in DreamSubject.values) {
         final dream =
             Dream(subject: subject, day: '2026-11-17', english: false);
-        final arabic = dream.line.runes
-            .where((r) => r >= 0x0600 && r <= 0x06FF)
-            .length;
+        final arabic =
+            dream.line.runes.where((r) => r >= 0x0600 && r <= 0x06FF).length;
         expect(arabic, greaterThan(20),
             reason: '$subject Arabic line looks damaged: ${dream.line}');
       }
@@ -142,8 +142,7 @@ void main() {
 
     test('the English line has no Arabic in it', () {
       for (final subject in DreamSubject.values) {
-        final dream =
-            Dream(subject: subject, day: '2026-11-17', english: true);
+        final dream = Dream(subject: subject, day: '2026-11-17', english: true);
         expect(dream.line.runes.any((r) => r >= 0x0600 && r <= 0x06FF), isFalse,
             reason: '$subject English line contains Arabic: ${dream.line}');
       }
@@ -187,8 +186,10 @@ void main() {
   group('which dream is shown in the morning', () {
     test('yesterday\'s dream is the one shown', () {
       final dreams = [
-        const Dream(subject: DreamSubject.quiet, day: '2026-11-15', english: true),
-        const Dream(subject: DreamSubject.playing, day: '2026-11-17', english: true),
+        const Dream(
+            subject: DreamSubject.quiet, day: '2026-11-15', english: true),
+        const Dream(
+            subject: DreamSubject.playing, day: '2026-11-17', english: true),
       ];
       final shown = DreamEngine.forMorning(dreams, DateTime(2026, 11, 18, 8));
       expect(shown!.subject, DreamSubject.playing);
@@ -197,7 +198,8 @@ void main() {
     test('a week-old dream is not shown as this morning\'s', () {
       // Showing it would make the pet look broken rather than thoughtful.
       final dreams = [
-        const Dream(subject: DreamSubject.playing, day: '2026-11-10', english: true),
+        const Dream(
+            subject: DreamSubject.playing, day: '2026-11-10', english: true),
       ];
       expect(DreamEngine.forMorning(dreams, DateTime(2026, 11, 18, 8)), isNull);
     });

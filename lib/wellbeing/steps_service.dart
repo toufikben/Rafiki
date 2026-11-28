@@ -20,7 +20,8 @@ class StepsService {
 
   /// Listens to the counter (steps since the phone booted). Null when the
   /// phone has no step sensor.
-  static StreamSubscription<StepCount>? listen(void Function(int counter) onCounter) {
+  static StreamSubscription<StepCount>? listen(
+      void Function(int counter) onCounter) {
     try {
       return Pedometer.stepCountStream.listen(
         (event) => onCounter(event.steps),

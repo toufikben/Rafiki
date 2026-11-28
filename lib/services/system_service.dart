@@ -29,7 +29,8 @@ class SystemService {
     try {
       final dir = Directory('${(await getTemporaryDirectory()).path}/share');
       await dir.create(recursive: true);
-      final file = File('${dir.path}/rafiq_${DateTime.now().millisecondsSinceEpoch}.png');
+      final file = File(
+          '${dir.path}/rafiq_${DateTime.now().millisecondsSinceEpoch}.png');
       await file.writeAsBytes(png);
       return await _channel.invokeMethod<bool>(
             'shareImage',
@@ -62,7 +63,8 @@ class SystemService {
 
   static Future<bool> shareText(String text) async {
     try {
-      return await _channel.invokeMethod<bool>('shareText', {'text': text}) ?? false;
+      return await _channel.invokeMethod<bool>('shareText', {'text': text}) ??
+          false;
     } catch (_) {
       return false;
     }
@@ -86,7 +88,8 @@ class SystemService {
 
   static Future<bool> openUrl(String url) async {
     try {
-      return await _channel.invokeMethod<bool>('openUrl', {'url': url}) ?? false;
+      return await _channel.invokeMethod<bool>('openUrl', {'url': url}) ??
+          false;
     } catch (_) {
       return false;
     }

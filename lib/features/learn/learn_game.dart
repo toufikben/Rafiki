@@ -101,7 +101,8 @@ class LearnGame extends ChangeNotifier {
       }
     }
     _last = pick;
-    final others = pool.where((w) => w != pick && w.en != pick.en).toList()..shuffle(_random);
+    final others = pool.where((w) => w != pick && w.en != pick.en).toList()
+      ..shuffle(_random);
     final options = [pick, ...others.take(2)]..shuffle(_random);
     return LearnQuestion(pick, options);
   }

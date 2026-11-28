@@ -19,8 +19,10 @@ class PetPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final drawX = pet.posX.clamp(0.0, max(0.0, size.width - 100)).toDouble() + 50;
-    final drawY = pet.posY.clamp(0.0, max(0.0, size.height - 100)).toDouble() + 50;
+    final drawX =
+        pet.posX.clamp(0.0, max(0.0, size.width - 100)).toDouble() + 50;
+    final drawY =
+        pet.posY.clamp(0.0, max(0.0, size.height - 100)).toDouble() + 50;
 
     _drawShadow(canvas, Offset(drawX, drawY + 35), scale);
 
@@ -93,7 +95,8 @@ class PetPainter extends CustomPainter {
     canvas.translate(0, -22);
     canvas.rotate(_headTilt());
 
-    _drawTriangleEar(canvas, const Offset(-12, -14), -0.3, bodyColor, darkColor);
+    _drawTriangleEar(
+        canvas, const Offset(-12, -14), -0.3, bodyColor, darkColor);
     _drawTriangleEar(canvas, const Offset(12, -14), 0.3, bodyColor, darkColor);
 
     canvas.drawOval(
@@ -217,10 +220,10 @@ class PetPainter extends CustomPainter {
     final breathingSpeed = behavior == BehaviorType.sleeping ? 2.0 : 3.2;
     final breathe = sin(animationTime * breathingSpeed) *
         (behavior == BehaviorType.sleeping ? 1.5 : 0.7);
-    final walkBob = (behavior == BehaviorType.walking ||
-            behavior == BehaviorType.running)
-        ? sin(animationTime * 8) * intensity
-        : 0.0;
+    final walkBob =
+        (behavior == BehaviorType.walking || behavior == BehaviorType.running)
+            ? sin(animationTime * 8) * intensity
+            : 0.0;
     final crouch = behavior == BehaviorType.running ? 1.5 : 0.0;
     canvas.translate(0, walkBob + breathe + crouch);
     if (behavior == BehaviorType.sleeping) {
@@ -248,8 +251,8 @@ class PetPainter extends CustomPainter {
   }
 
   void _drawLeg(Canvas canvas, Offset pos, Color color, double w, double h) {
-    final moving = behavior == BehaviorType.walking ||
-        behavior == BehaviorType.running;
+    final moving =
+        behavior == BehaviorType.walking || behavior == BehaviorType.running;
     final stride = moving
         ? sin(animationTime * 8 + pos.dx * 0.18) *
             (behavior == BehaviorType.running ? 4.5 : 2.5)
@@ -302,8 +305,7 @@ class PetPainter extends CustomPainter {
       Paint()..color = body,
     );
     canvas.drawOval(
-      Rect.fromCenter(
-          center: Offset(pos.dx, pos.dy + 2), width: 8, height: 14),
+      Rect.fromCenter(center: Offset(pos.dx, pos.dy + 2), width: 8, height: 14),
       Paint()..color = dark,
     );
   }
@@ -338,22 +340,25 @@ class PetPainter extends CustomPainter {
         ..strokeWidth = 2.0
         ..strokeCap = StrokeCap.round;
       canvas.drawArc(
-        Rect.fromCenter(
-            center: const Offset(-8, 2), width: 8, height: 4),
-        pi, pi, false, paint,
+        Rect.fromCenter(center: const Offset(-8, 2), width: 8, height: 4),
+        pi,
+        pi,
+        false,
+        paint,
       );
       canvas.drawArc(
-        Rect.fromCenter(
-            center: const Offset(8, 2), width: 8, height: 4),
-        pi, pi, false, paint,
+        Rect.fromCenter(center: const Offset(8, 2), width: 8, height: 4),
+        pi,
+        pi,
+        false,
+        paint,
       );
       return;
     }
 
     final eyeSize = pet.mood == 'excited' ? 5.0 : 4.0;
     for (final dx in [-8.0, 8.0]) {
-      canvas.drawCircle(
-          Offset(dx, 0), eyeSize, Paint()..color = Colors.white);
+      canvas.drawCircle(Offset(dx, 0), eyeSize, Paint()..color = Colors.white);
       canvas.drawCircle(
         Offset(dx, 0),
         eyeSize * 0.55,
@@ -384,13 +389,14 @@ class PetPainter extends CustomPainter {
 
     if (pet.mood == 'happy' || pet.mood == 'excited') {
       canvas.drawArc(
-        Rect.fromCenter(
-            center: const Offset(0, 9), width: 10, height: 6),
-        0, pi, false, paint,
+        Rect.fromCenter(center: const Offset(0, 9), width: 10, height: 6),
+        0,
+        pi,
+        false,
+        paint,
       );
     } else {
-      canvas.drawLine(
-          const Offset(-3, 10), const Offset(3, 10), paint);
+      canvas.drawLine(const Offset(-3, 10), const Offset(3, 10), paint);
     }
   }
 
@@ -400,10 +406,8 @@ class PetPainter extends CustomPainter {
       ..strokeWidth = 1.0
       ..strokeCap = StrokeCap.round;
     for (final dy in [-2.0, 2.0, 6.0]) {
-      canvas.drawLine(
-          Offset(-10, -18 + dy), Offset(-25, -22 + dy), paint);
-      canvas.drawLine(
-          Offset(10, -18 + dy), Offset(25, -22 + dy), paint);
+      canvas.drawLine(Offset(-10, -18 + dy), Offset(-25, -22 + dy), paint);
+      canvas.drawLine(Offset(10, -18 + dy), Offset(25, -22 + dy), paint);
     }
   }
 

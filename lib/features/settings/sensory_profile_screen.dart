@@ -51,9 +51,7 @@ class _SensoryProfileScreenState extends State<SensoryProfileScreen> {
       final settings = await Database.getSettings();
       final profile = SensoryProfile.fromSettings(settings);
       final dir = await getApplicationDocumentsDirectory();
-      final stamp = DateTime.now()
-          .toIso8601String()
-          .substring(0, 10);
+      final stamp = DateTime.now().toIso8601String().substring(0, 10);
       final file = File('${dir.path}/rafiq-sensory-$stamp.json');
       await file.writeAsString(profile.encode(), flush: true);
       if (!mounted) return;

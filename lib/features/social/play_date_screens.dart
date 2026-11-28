@@ -66,7 +66,8 @@ class _PlayDateHubState extends ConsumerState<PlayDateHub> {
     final l10n = AppLocalizations.of(context)!;
     final card = FriendCard.parse(_code.text);
     if (card == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.playCodeInvalid)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.playCodeInvalid)));
       return;
     }
     _code.clear();
@@ -82,7 +83,8 @@ class _PlayDateHubState extends ConsumerState<PlayDateHub> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.playTitle)),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, 24 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(
+            16, 16, 16, 24 + MediaQuery.paddingOf(context).bottom),
         children: [
           Text(l10n.playIntro(pet.name), style: const TextStyle(height: 1.4)),
           const SizedBox(height: 16),
@@ -93,7 +95,9 @@ class _PlayDateHubState extends ConsumerState<PlayDateHub> {
             ),
           ),
           const SizedBox(height: 8),
-          Text(l10n.playScanHint, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+          Text(l10n.playScanHint,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white70)),
           const SizedBox(height: 8),
           Wrap(
             alignment: WrapAlignment.center,
@@ -102,7 +106,8 @@ class _PlayDateHubState extends ConsumerState<PlayDateHub> {
               OutlinedButton.icon(
                 icon: const Icon(Icons.share_rounded),
                 label: Text(l10n.playShareCode),
-                onPressed: () => SystemService.shareText(l10n.playShareText(pet.name, card.link)),
+                onPressed: () => SystemService.shareText(
+                    l10n.playShareText(pet.name, card.link)),
               ),
               OutlinedButton.icon(
                 icon: const Icon(Icons.copy_rounded),
@@ -116,7 +121,9 @@ class _PlayDateHubState extends ConsumerState<PlayDateHub> {
             ],
           ),
           const Divider(height: 32),
-          Text(l10n.playVisitTitle, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          Text(l10n.playVisitTitle,
+              style:
+                  const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -135,11 +142,15 @@ class _PlayDateHubState extends ConsumerState<PlayDateHub> {
           ),
           if (_friends.friends.isNotEmpty) ...[
             const Divider(height: 32),
-            Text(l10n.playFriends, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            Text(l10n.playFriends,
+                style:
+                    const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             for (final f in _friends.friends.reversed)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: CircleAvatar(backgroundColor: f.card.look.coat.fur, child: const Text('🐶')),
+                leading: CircleAvatar(
+                    backgroundColor: f.card.look.coat.fur,
+                    child: const Text('🐶')),
                 title: Text(f.card.name),
                 subtitle: Text(l10n.playVisits(f.visits)),
                 trailing: TextButton(
@@ -208,7 +219,8 @@ class _PlayDateSceneState extends ConsumerState<PlayDateScene> {
     } else if (_t < 12) {
       final a = (_t - 4) * 0.9;
       targetTheirs = Offset(0.5 + math.cos(a) * 0.32, 0.3 + math.sin(a) * 0.25);
-      targetMine = Offset(0.5 + math.cos(a - 0.7) * 0.32, 0.3 + math.sin(a - 0.7) * 0.25);
+      targetMine = Offset(
+          0.5 + math.cos(a - 0.7) * 0.32, 0.3 + math.sin(a - 0.7) * 0.25);
     } else if (_t < 18) {
       targetMine = const Offset(0.3, 0.2);
       targetTheirs = const Offset(0.7, 0.2);
@@ -259,7 +271,9 @@ class _PlayDateSceneState extends ConsumerState<PlayDateScene> {
     final l10n = AppLocalizations.of(context)!;
     final friend = await ref.read(friendsProvider).visit(widget.friend);
     if (!mounted) return;
-    ref.read(petProvider.notifier).shareHabit('play', xp: friend.visits == 1 ? 15 : 5, change: (p) {
+    ref
+        .read(petProvider.notifier)
+        .shareHabit('play', xp: friend.visits == 1 ? 15 : 5, change: (p) {
       p.happiness = math.min(1.0, p.happiness + 0.15);
       p.affection = math.min(1.0, p.affection + 0.05);
     });
@@ -288,7 +302,9 @@ class _PlayDateSceneState extends ConsumerState<PlayDateScene> {
     final pet = ref.watch(petProvider);
     final look = pet?.look ?? DogLook.classic;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.playSceneTitle(pet?.name ?? '', widget.friend.name))),
+      appBar: AppBar(
+          title:
+              Text(l10n.playSceneTitle(pet?.name ?? '', widget.friend.name))),
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(

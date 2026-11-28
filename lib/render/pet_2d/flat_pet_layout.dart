@@ -67,11 +67,12 @@ class FlatPetLayout {
   /// the scene and shrinks the body with it, which is what makes the same ground
   /// read as depth instead of a vertical offset.
   Offset get feet {
-    final groundY = viewport.height *
-        (_frontGround + (_backGround - _frontGround) * depth);
+    final groundY =
+        viewport.height * (_frontGround + (_backGround - _frontGround) * depth);
     final half = bodyWidth / 2;
     return Offset(
-      (world.dx * viewport.width).clamp(half, math.max(half, viewport.width - half)),
+      (world.dx * viewport.width)
+          .clamp(half, math.max(half, viewport.width - half)),
       groundY,
     );
   }

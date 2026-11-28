@@ -64,7 +64,8 @@ class NeedsSystem {
   ///
   /// Species-neutral: the dog's core window. Kept for callers that only want a
   /// coarse "is it night" answer; the real decision is [SleepCycle].
-  static bool isNight(DateTime time) => SleepCycle.dog.inCore(SleepCycle.hourOf(time));
+  static bool isNight(DateTime time) =>
+      SleepCycle.dog.inCore(SleepCycle.hourOf(time));
 
   /// The sleep cycle of the pet's species.
   static SleepCycle cycleFor(PetState pet) => SleepCycle.of(pet.species);
@@ -97,8 +98,7 @@ class NeedsSystem {
     pet.hunger = _clamp(pet.hunger - hungerDecayPerHour * metabolism * hours);
     pet.hydration =
         _clamp(pet.hydration - hydrationDecayPerHour * metabolism * hours);
-    pet.cleanliness =
-        _clamp(pet.cleanliness - cleanlinessDecayPerHour * hours);
+    pet.cleanliness = _clamp(pet.cleanliness - cleanlinessDecayPerHour * hours);
 
     if (asleep) {
       // Hunger and thirst make sleep less restful, never impossible.
@@ -118,8 +118,7 @@ class NeedsSystem {
             energyDecayPerHour * hours -
             biologicalLoad * 0.012 * hours,
       );
-      pet.sleepDebt =
-          _clamp(pet.sleepDebt + cycle.debtGainPerHour * hours);
+      pet.sleepDebt = _clamp(pet.sleepDebt + cycle.debtGainPerHour * hours);
 
       final discomfort = ((1.0 - pet.hunger) * 0.30) +
           ((1.0 - pet.hydration) * 0.24) +
@@ -159,14 +158,13 @@ class NeedsSystem {
       if (core) return;
       // Out of it, a nap ends as soon as it is no longer tired.
       final rested = pet.energy >= 0.95 && pet.sleepDebt <= 0.08;
-      final okForTheDay =
-          pet.energy >= 0.9 && pet.sleepDebt <= cycle.wakeDebt;
+      final okForTheDay = pet.energy >= 0.9 && pet.sleepDebt <= cycle.wakeDebt;
       if (rested || okForTheDay) pet.asleep = false;
       return;
     }
     final exhausted = pet.energy < 0.15 || pet.sleepDebt > 0.85;
-    final bedtime =
-        core && (pet.energy < cycle.bedtimeEnergy || pet.sleepDebt > cycle.bedtimeDebt);
+    final bedtime = core &&
+        (pet.energy < cycle.bedtimeEnergy || pet.sleepDebt > cycle.bedtimeDebt);
     final nap = cycle.inNap(hour) &&
         pet.energy < cycle.napEnergy &&
         pet.sleepDebt > cycle.napDebt;

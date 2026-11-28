@@ -115,8 +115,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         // was set to. Showing "Full" for someone whose animal is frozen would
         // be the switch lying about the state, so the smaller of the two wins
         // here exactly as it does in the home screen.
-        _motionScale =
-            settings.reduceMotion ? 0.0 : settings.motionScale;
+        _motionScale = settings.reduceMotion ? 0.0 : settings.motionScale;
         _dimFlashing = settings.dimFlashing;
         _haptics = settings.haptics;
         _touchDelayMs = settings.touchDelayMs;
@@ -391,8 +390,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       } catch (error) {
         if (!mounted) return;
         setState(() => _voiceBusy = false);
-        messenger.showSnackBar(
-            SnackBar(content: Text(l10n.naturalVoiceFailed)));
+        messenger
+            .showSnackBar(SnackBar(content: Text(l10n.naturalVoiceFailed)));
       }
       return;
     }
@@ -570,8 +569,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             onTap: _chooseVoiceLanguage,
           ),
           ListTile(
-            leading: const Icon(Icons.graphic_eq_rounded,
-                color: Color(0xFFB39DDB)),
+            leading:
+                const Icon(Icons.graphic_eq_rounded, color: Color(0xFFB39DDB)),
             title: Text(l10n.naturalVoiceTitle),
             subtitle: Text(_voiceBusy
                 ? l10n.naturalVoiceInstalling

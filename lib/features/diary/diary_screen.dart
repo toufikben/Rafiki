@@ -34,7 +34,6 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
   late final DiaryStore _diary = ref.read(diaryProvider);
   bool _writing = false;
 
-
   @override
   void initState() {
     super.initState();
@@ -82,7 +81,8 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
   Future<void> _catchUp() async {
     if (!mounted) return;
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
-    if (_diary.pageFor(yesterday) != null || _diary.logFor(yesterday).total == 0) return;
+    if (_diary.pageFor(yesterday) != null ||
+        _diary.logFor(yesterday).total == 0) return;
     final facts = _facts(yesterday);
     await _diary.addPage(DiaryPage(
       day: dayKey(yesterday),
@@ -144,13 +144,16 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
           // failed, and a modal over a page the person just asked for would
           // read as one.
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AppLocalizations.of(context)!.diaryTemplateReason)),
+            SnackBar(
+                content:
+                    Text(AppLocalizations.of(context)!.diaryTemplateReason)),
           );
         }
       }
     }
     text ??= facts.template(english: !arabic);
-    await _diary.addPage(DiaryPage(day: dayKey(now), text: text, mood: facts.mood));
+    await _diary
+        .addPage(DiaryPage(day: dayKey(now), text: text, mood: facts.mood));
     if (mounted) setState(() => _writing = false);
   }
 
@@ -165,18 +168,25 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
         contentPadding: const EdgeInsets.all(12),
         content: RepaintBoundary(
           key: key,
-          child: _DiaryCard(page: page, petName: pet.name, look: pet.look, appLine: l10n.diaryShareLine),
+          child: _DiaryCard(
+              page: page,
+              petName: pet.name,
+              look: pet.look,
+              appLine: l10n.diaryShareLine),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.cancel)),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: Text(l10n.cancel)),
           FilledButton.icon(
             icon: const Icon(Icons.share_rounded),
             label: Text(l10n.diaryShare),
             onPressed: () async {
-              final boundary = key.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+              final boundary = key.currentContext?.findRenderObject()
+                  as RenderRepaintBoundary?;
               if (boundary == null) return;
               final image = await boundary.toImage(pixelRatio: 3);
-              final data = await image.toByteData(format: ui.ImageByteFormat.png);
+              final data =
+                  await image.toByteData(format: ui.ImageByteFormat.png);
               if (ctx.mounted) Navigator.pop(ctx, data?.buffer.asUint8List());
             },
           ),
@@ -212,7 +222,10 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _writing ? null : _writeToday,
         icon: _writing
-            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2))
             : const Icon(Icons.edit_note_rounded),
         label: Text(hasToday ? l10n.diaryRewrite : l10n.diaryWrite),
       ),
@@ -224,7 +237,8 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
               ),
             )
           : ListView.builder(
-              padding: EdgeInsets.fromLTRB(16, 12, 16, 96 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(
+                  16, 12, 16, 96 + MediaQuery.paddingOf(context).bottom),
               itemCount: pages.length,
               itemBuilder: (context, i) {
                 final page = pages[i];
@@ -232,7 +246,8 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                 return Card(
                   margin: const EdgeInsets.only(bottom: 12),
                   color: const Color(0xFFFFF6E5),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18)),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
                     child: Column(
@@ -244,7 +259,8 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                               child: Text(
                                 date == null
                                     ? page.day
-                                    : MaterialLocalizations.of(context).formatFullDate(date),
+                                    : MaterialLocalizations.of(context)
+                                        .formatFullDate(date),
                                 style: const TextStyle(
                                   color: Color(0xFF8A5A2B),
                                   fontWeight: FontWeight.w700,
@@ -252,17 +268,22 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                               ),
                             ),
                             if (page.mood != null)
-                              Text(_faces[page.mood!.clamp(0, 4)], style: const TextStyle(fontSize: 20)),
+                              Text(_faces[page.mood!.clamp(0, 4)],
+                                  style: const TextStyle(fontSize: 20)),
                             IconButton(
                               tooltip: l10n.diaryShare,
-                              icon: const Icon(Icons.share_rounded, color: Color(0xFF8A5A2B)),
+                              icon: const Icon(Icons.share_rounded,
+                                  color: Color(0xFF8A5A2B)),
                               onPressed: () => _share(page),
                             ),
                           ],
                         ),
                         Text(
                           page.text,
-                          style: const TextStyle(color: Color(0xFF3A2A1E), fontSize: 15, height: 1.5),
+                          style: const TextStyle(
+                              color: Color(0xFF3A2A1E),
+                              fontSize: 15,
+                              height: 1.5),
                         ),
                         // The night that followed this day. Shown after the
                         // page because that is the order it happened in: the
@@ -382,7 +403,8 @@ class _DiaryCardState extends State<_DiaryCard> {
           const SizedBox(height: 8),
           Text(
             widget.page.text,
-            style: const TextStyle(color: Color(0xFF3A2A1E), fontSize: 15, height: 1.5),
+            style: const TextStyle(
+                color: Color(0xFF3A2A1E), fontSize: 15, height: 1.5),
           ),
           const SizedBox(height: 12),
           Text(

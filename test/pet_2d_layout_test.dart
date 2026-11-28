@@ -12,7 +12,8 @@ void main() {
     double worldY, {
     double scale = FlatPetLayout.defaultScale,
   }) =>
-      FlatPetLayout(viewport: viewport, world: Offset(worldX, worldY), scale: scale);
+      FlatPetLayout(
+          viewport: viewport, world: Offset(worldX, worldY), scale: scale);
 
   group('scale', () {
     test('the body is a small fraction of the viewport, not the viewport', () {
@@ -65,7 +66,8 @@ void main() {
     test('a world point at the right edge still keeps the body on screen', () {
       final layout = layoutAt(1.0, 0.5);
 
-      expect(layout.feet.dx + layout.bodyWidth / 2, lessThanOrEqualTo(viewport.width));
+      expect(layout.feet.dx + layout.bodyWidth / 2,
+          lessThanOrEqualTo(viewport.width));
       expect(layout.feet.dx - layout.bodyWidth / 2, greaterThanOrEqualTo(0));
     });
 
@@ -137,7 +139,8 @@ void main() {
   group('hit testing', () {
     test('a point on the body is a hit', () {
       final layout = layoutAt(0.5, 0.5);
-      final onBody = Offset(layout.feet.dx, layout.feet.dy - layout.bodyHeight * 0.5);
+      final onBody =
+          Offset(layout.feet.dx, layout.feet.dy - layout.bodyHeight * 0.5);
 
       expect(layout.hitTest(onBody), isTrue);
     });

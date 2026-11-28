@@ -60,8 +60,7 @@ void main() {
   testWidgets('tapping a word puts it in the sentence', (tester) async {
     await _pump(tester);
 
-    final l10n =
-        AppLocalizations.of(tester.element(find.byType(AacScreen)))!;
+    final l10n = AppLocalizations.of(tester.element(find.byType(AacScreen)))!;
     final home = AacVocabulary.boardById(AacVocabulary.home)!;
 
     // A word tile, not a folder: the first tile is "I".
@@ -80,8 +79,7 @@ void main() {
       (tester) async {
     await _pump(tester);
 
-    final l10n =
-        AppLocalizations.of(tester.element(find.byType(AacScreen)))!;
+    final l10n = AppLocalizations.of(tester.element(find.byType(AacScreen)))!;
     await tester.tap(_tiles().at(0));
     await tester.pump();
     await tester.tap(_tiles().at(1));
@@ -145,8 +143,7 @@ void main() {
   testWidgets('backspace after a tap restores the hint', (tester) async {
     await _pump(tester);
 
-    final l10n =
-        AppLocalizations.of(tester.element(find.byType(AacScreen)))!;
+    final l10n = AppLocalizations.of(tester.element(find.byType(AacScreen)))!;
     await tester.tap(_tiles().first);
     await tester.pumpAndSettle();
     expect(find.text(l10n.aacSentenceHint), findsNothing);
@@ -191,8 +188,7 @@ void main() {
     expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
   });
 
-  testWidgets('a word typed on a board survives the trip back',
-      (tester) async {
+  testWidgets('a word typed on a board survives the trip back', (tester) async {
     // The sentence is the screen's state, not the board's: navigating is not
     // the same as starting over.
     await _pump(tester);
@@ -208,8 +204,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.arrow_back_rounded));
     await tester.pumpAndSettle();
 
-    final l10n =
-        AppLocalizations.of(tester.element(find.byType(AacScreen)))!;
+    final l10n = AppLocalizations.of(tester.element(find.byType(AacScreen)))!;
     expect(find.text(l10n.aacSentenceHint), findsNothing);
   });
 

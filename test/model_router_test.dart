@@ -7,7 +7,6 @@ import 'package:rafiq/ai/recommended_models.dart';
 /// that is not installed, not spend a reload for no gain, and not classify a
 /// one-line joke as a request for an essay.
 void main() {
-
   group('modelFor never proposes an uninstalled model', () {
     test('returns null when nothing is installed', () {
       final router = ModelRouter(installedModelIds: const {});
@@ -81,7 +80,8 @@ void main() {
       final router = ModelRouter(
         installedModelIds: const {'lfm2.5-230m', 'lfm2.5-1.2b', 'gemma4-e2b'},
       );
-      expect(router.modelFor(TaskKind.conversation)!.id, defaultRecommendedModelId);
+      expect(router.modelFor(TaskKind.conversation)!.id,
+          defaultRecommendedModelId);
     });
 
     test('conversation falls back to the largest when the default is absent',
@@ -138,7 +138,8 @@ void main() {
 
     test('a long-form marker wins over length', () {
       expect(ModelRouter.classifyMessage('اكتب لي قصة'), TaskKind.longForm);
-      expect(ModelRouter.classifyMessage('write me a story'), TaskKind.longForm);
+      expect(
+          ModelRouter.classifyMessage('write me a story'), TaskKind.longForm);
       expect(ModelRouter.classifyMessage('لخص يومي'), TaskKind.longForm);
     });
 
@@ -241,7 +242,8 @@ void main() {
       expect(router.modelFor(TaskKind.conversation), isNotNull);
     });
 
-    test('a phone with a capable model routes long-form to the largest one', () {
+    test('a phone with a capable model routes long-form to the largest one',
+        () {
       final router = ModelRouter(
         installedModelIds: const {'lfm2.5-230m', 'lfm2.5-1.2b', 'gemma4-e2b'},
       );

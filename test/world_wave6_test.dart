@@ -48,7 +48,8 @@ void main() {
       b.lateNightYawn(23);
       b.step(1 / 60, behavior: BehaviorType.idle);
       expect(b.posture, DogPosture.sphinx,
-          reason: 'the yawn has to actually change the posture, or it is a face');
+          reason:
+              'the yawn has to actually change the posture, or it is a face');
     });
 
     test('three in the afternoon does not', () {
@@ -100,8 +101,7 @@ void main() {
       expect(b.dancing, isFalse);
     });
 
-    test('each species shows off in its own way, and sometimes not at all',
-        () {
+    test('each species shows off in its own way, and sometimes not at all', () {
       // Half the time it just bounces. A pet that performs on every song is a
       // music visualiser, so the check is that the action is *one of* the
       // species' own, never that it always fires.
@@ -213,7 +213,8 @@ void main() {
 
     test('a rabbit never asks', () {
       // A prey animal does not solicit attention from something it cannot read.
-      final b = DogBrain(seed: 9, kind: PetKind.bunny)..feel(PetEmotion.content);
+      final b = DogBrain(seed: 9, kind: PetKind.bunny)
+        ..feel(PetEmotion.content);
       for (var i = 0; i < 60 * 600; i++) {
         b.step(1 / 60, behavior: BehaviorType.idle);
       }

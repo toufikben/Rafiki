@@ -74,23 +74,23 @@ class _StoryScreenState extends ConsumerState<StoryScreen> {
       // comparing them directly answered "nothing better" on every phone.
       final swap = await ModelSwapService().prepareFor(TaskKind.longForm);
       if (swap.mayUseActiveModel) {
-      story = await ai.localChat.oneShot(
-        instruction: arabic
-            ? 'اكتب قصة قصيرة جداً وهادئة قبل النوم (5 إلى 7 جمل) عن جرو لطيف اسمه $name، '
-                'فيها مغامرة صغيرة ونهاية دافئة ينام فيها الجميع. بالعربية الفصحى البسيطة.'
-            : 'Write a very short, calm bedtime story (5 to 7 sentences) about a cute '
-                'puppy called $name, with a small adventure and a warm ending where '
-                'everyone falls asleep.',
-        language: arabic ? ChatLanguage.arabic : ChatLanguage.english,
-        maxOutputTokens: 320,
-        maxChars: 900,
-        // A bedtime story is long-form prose; a model too small for it produces
-        // something worse than the hand-written bank below. `preferredModel`
-        // rather than `didSwap ? to : null`: the old condition was false when
-        // the right model was *already* active, so it passed null and the story
-        // ran on whatever was loaded — including a 230M.
-        preferModel: swap.preferredModel,
-      );
+        story = await ai.localChat.oneShot(
+          instruction: arabic
+              ? 'اكتب قصة قصيرة جداً وهادئة قبل النوم (5 إلى 7 جمل) عن جرو لطيف اسمه $name، '
+                  'فيها مغامرة صغيرة ونهاية دافئة ينام فيها الجميع. بالعربية الفصحى البسيطة.'
+              : 'Write a very short, calm bedtime story (5 to 7 sentences) about a cute '
+                  'puppy called $name, with a small adventure and a warm ending where '
+                  'everyone falls asleep.',
+          language: arabic ? ChatLanguage.arabic : ChatLanguage.english,
+          maxOutputTokens: 320,
+          maxChars: 900,
+          // A bedtime story is long-form prose; a model too small for it produces
+          // something worse than the hand-written bank below. `preferredModel`
+          // rather than `didSwap ? to : null`: the old condition was false when
+          // the right model was *already* active, so it passed null and the story
+          // ran on whatever was loaded — including a 230M.
+          preferModel: swap.preferredModel,
+        );
       }
     }
     final bank = arabic ? storiesArabic : storiesEnglish;
@@ -119,7 +119,8 @@ class _StoryScreenState extends ConsumerState<StoryScreen> {
               look: pet?.look ?? DogLook.classic,
               world: () => const Offset(0.5, 0),
               velocity: () => Offset.zero,
-              behavior: () => _asleep ? BehaviorType.sleeping : BehaviorType.idle,
+              behavior: () =>
+                  _asleep ? BehaviorType.sleeping : BehaviorType.idle,
               hitRegion: _hit,
               scale: 0.55,
             ),
@@ -131,14 +132,16 @@ class _StoryScreenState extends ConsumerState<StoryScreen> {
                   ? const Center(child: CircularProgressIndicator())
                   : Text(
                       _story!,
-                      style: const TextStyle(fontSize: 18, height: 1.7, color: Color(0xFFD9DEEE)),
+                      style: const TextStyle(
+                          fontSize: 18, height: 1.7, color: Color(0xFFD9DEEE)),
                     ),
             ),
           ),
           if (_asleep)
             Padding(
               padding: const EdgeInsets.all(20),
-              child: Text(l10n.storyGoodNight, style: const TextStyle(color: Colors.white60)),
+              child: Text(l10n.storyGoodNight,
+                  style: const TextStyle(color: Colors.white60)),
             ),
         ],
       ),

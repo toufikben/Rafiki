@@ -79,14 +79,16 @@ void main() {
       expect(dream, isNotNull);
 
       final first = service.morningLine(english: true);
-      final second = serviceAt(DateTime(2026, 11, 18, 11)).morningLine(english: true);
+      final second =
+          serviceAt(DateTime(2026, 11, 18, 11)).morningLine(english: true);
 
       expect(first, isNotNull);
       expect(second, first, reason: 'the same morning must give the same line');
       expect(yesterday.day, 17);
     });
 
-    test('a stored dream is shown in Arabic when the app is in Arabic', () async {
+    test('a stored dream is shown in Arabic when the app is in Arabic',
+        () async {
       await diary.count('walk', 2);
       final service = serviceAt(DateTime(2026, 11, 18, 8));
       await service.dreamNow(petName: 'Nimbus', english: true, useModel: false);
@@ -155,7 +157,8 @@ void main() {
   group('the model never decides whether a dream happens', () {
     test('with no model, the template still produces a dream', () async {
       await diary.count('feed', 3);
-      final service = DreamService(diary: diary, clock: () => DateTime(2026, 11, 18, 8));
+      final service =
+          DreamService(diary: diary, clock: () => DateTime(2026, 11, 18, 8));
 
       final dream = await service.dreamNow(
         petName: 'Nimbus',

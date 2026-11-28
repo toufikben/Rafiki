@@ -171,7 +171,9 @@ void main() {
       expect(nibble, isNot(contains('step')));
     });
 
-    test('AU-07 the rabbit is quieter than the cat, which is quieter than the dog', () {
+    test(
+        'AU-07 the rabbit is quieter than the cat, which is quieter than the dog',
+        () {
       // The three animals must not share a loudness. A rabbit nibbling at a
       // dog's crunch volume is a small dog.
       double? volOf(String body, String cue) {

@@ -49,7 +49,8 @@ class SummaryDay {
 
 /// A week of entries, oldest first.
 class WeeklySummary {
-  const WeeklySummary({required this.days, required this.from, required this.to});
+  const WeeklySummary(
+      {required this.days, required this.from, required this.to});
 
   final List<SummaryDay> days;
 
@@ -148,8 +149,7 @@ WeeklySummary buildWeeklySummary({
   return WeeklySummary(days: List.unmodifiable(out), from: from, to: today);
 }
 
-String _key(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-'
+String _key(DateTime d) => '${d.year.toString().padLeft(4, '0')}-'
     '${d.month.toString().padLeft(2, '0')}-'
     '${d.day.toString().padLeft(2, '0')}';
 

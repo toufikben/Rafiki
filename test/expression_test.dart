@@ -18,7 +18,8 @@ void main() {
       }
     });
 
-    test('fear pins the ears back and parts them; surprise does the opposite', () {
+    test('fear pins the ears back and parts them; surprise does the opposite',
+        () {
       expect(PetEmotion.fear.face.earAngle, greaterThan(0.3),
           reason: 'fear should lay the ears back');
       expect(PetEmotion.fear.face.earSpread, greaterThan(0.1),
@@ -195,8 +196,8 @@ void main() {
       // narrows them. Written the wrong way round first, and the test caught
       // that the two emotions differed in the opposite direction to what the
       // comment claimed.
-      expect(PetEmotion.proud.face.eyeWide,
-          lessThan(PetEmotion.joy.face.eyeWide));
+      expect(
+          PetEmotion.proud.face.eyeWide, lessThan(PetEmotion.joy.face.eyeWide));
       expect(PetEmotion.proud.carriage.lean,
           greaterThan(PetEmotion.joy.carriage.lean));
     });
@@ -292,14 +293,12 @@ void main() {
     });
 
     test('sadness plus anger is annoyance, not rage', () {
-      expect(blendOf(PetEmotion.sadness, PetEmotion.anger),
-          PetEmotion.annoyed);
+      expect(blendOf(PetEmotion.sadness, PetEmotion.anger), PetEmotion.annoyed);
     });
 
     test('a sleep-deprived pet looks sleepy whatever else it feels', () {
       expect(blendOf(PetEmotion.sleepy, PetEmotion.joy), PetEmotion.sleepy);
-      expect(blendOf(PetEmotion.sleepy, PetEmotion.boredom),
-          PetEmotion.sleepy);
+      expect(blendOf(PetEmotion.sleepy, PetEmotion.boredom), PetEmotion.sleepy);
     });
 
     test('but not when it is frightened', () {
@@ -334,8 +333,9 @@ void main() {
       for (var i = 0; i < 25; i++) {
         m.step(0.02);
       }
-      expect(m.leaking, isFalse, reason: 'a tell that lasts a half second '
-          'is an expression, not a tell');
+      expect(m.leaking, isFalse,
+          reason: 'a tell that lasts a half second '
+              'is an expression, not a tell');
     });
 
     test('it decays rather than vanishing', () {
@@ -400,8 +400,7 @@ void main() {
       b.greetOnReturn();
       for (var i = 0; i < 300; i++) {
         b.step(1 / 60, behavior: BehaviorType.idle);
-        expect(b.skeleton.tell, 0,
-            reason: 'a glad pet has nothing to mask');
+        expect(b.skeleton.tell, 0, reason: 'a glad pet has nothing to mask');
       }
     });
   });
@@ -423,7 +422,8 @@ void main() {
       expect(needTell(fullness: 0.6, hydration: 0.9).isNeutral, isTrue);
     });
 
-    test('thirst uses the same channel, because the same look answers both', () {
+    test('thirst uses the same channel, because the same look answers both',
+        () {
       expect(needTell(fullness: 0.9, hydration: 0.1).isNeutral, isFalse);
     });
 
@@ -708,10 +708,10 @@ void main() {
       expect(haunted.emotionalResidue, isNotNull);
       // The face is not the same. Lower ears, or a sadder eye.
       expect(
-        haunted.skeleton.earNear != fresh.skeleton.earNear ||
-            haunted.skeleton.eyeWide != fresh.skeleton.eyeWide,
-        isTrue,
-        reason: 'the bad night left no trace on the face at all');
+          haunted.skeleton.earNear != fresh.skeleton.earNear ||
+              haunted.skeleton.eyeWide != fresh.skeleton.eyeWide,
+          isTrue,
+          reason: 'the bad night left no trace on the face at all');
     });
 
     test('letting time pass clears it', () {

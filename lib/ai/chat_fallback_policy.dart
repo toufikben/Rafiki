@@ -75,6 +75,7 @@ class ChatFallbackPolicy {
     required PetState pet,
     required String text,
     ChatMemory? memory,
+
     /// Kids mode. Every choice that would otherwise be random is made from the
     /// input instead, so the same words always get the same answer.
     ///
@@ -288,14 +289,14 @@ class ChatFallbackPolicy {
         'قال الكلب للقطة: لماذا تنامين كثيراً؟ قالت: أتدرب على أحلام الأسماك!',
         'سألت العظمة الكلب: هل تحبني؟ قال: من كل قلبي… ومعدتي!',
       ];
-      final list = stable
-          ? (en ? enJokes : arJokes)
-          : (en ? enPuns : arPuns);
+      final list = stable ? (en ? enJokes : arJokes) : (en ? enPuns : arPuns);
       // Stable mode picks by the text rather than by chance, so asking the
       // same thing twice gets the same joke. `_stableIndex` folds the input
       // rather than using `hashCode`, which is not guaranteed equal across
       // runs for a string built the same way.
-      return list[stable ? _stableIndex(text, list.length) : _random.nextInt(list.length)];
+      return list[stable
+          ? _stableIndex(text, list.length)
+          : _random.nextInt(list.length)];
     }
 
     final greets = _has(lower, ['hello', 'hi ', 'hey', 'good morning']) ||

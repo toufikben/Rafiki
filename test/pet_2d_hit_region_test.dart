@@ -38,7 +38,8 @@ Widget _harness({
 }
 
 void main() {
-  testWidgets('a tap outside the pet region reaches the screen', (tester) async {
+  testWidgets('a tap outside the pet region reaches the screen',
+      (tester) async {
     final log = <String>[];
     await tester.pumpWidget(
       _harness(region: const Rect.fromLTWH(100, 100, 80, 80), log: log),
@@ -50,7 +51,8 @@ void main() {
     expect(log, ['screen']);
   });
 
-  testWidgets('a tap on the pet region reaches the pet detector', (tester) async {
+  testWidgets('a tap on the pet region reaches the pet detector',
+      (tester) async {
     final log = <String>[];
     await tester.pumpWidget(
       _harness(region: const Rect.fromLTWH(100, 100, 80, 80), log: log),
@@ -62,7 +64,8 @@ void main() {
     expect(log, ['pet']);
   });
 
-  testWidgets('a pan that starts outside the pet region is not stolen', (tester) async {
+  testWidgets('a pan that starts outside the pet region is not stolen',
+      (tester) async {
     final log = <String>[];
     await tester.pumpWidget(
       _harness(region: const Rect.fromLTWH(100, 100, 80, 80), log: log),
@@ -77,7 +80,8 @@ void main() {
     expect(log, isNot(contains('pet')));
   });
 
-  testWidgets('when the region moves, the old place stops answering', (tester) async {
+  testWidgets('when the region moves, the old place stops answering',
+      (tester) async {
     final log = <String>[];
     final region = ValueNotifier<Rect>(const Rect.fromLTWH(100, 100, 80, 80));
     await tester.pumpWidget(

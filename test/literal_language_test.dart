@@ -38,7 +38,8 @@ void main() {
     test('a shout inside a question stays a question', () {
       // `؟!` is a question shouted. Removing the `!` first would leave `؟.`,
       // which is not a sentence in either language.
-      expect(ChatFallbackPolicy.literal('هل تريد أن تلعب؟!'), 'هل تريد أن تلعب؟');
+      expect(
+          ChatFallbackPolicy.literal('هل تريد أن تلعب؟!'), 'هل تريد أن تلعب؟');
       expect(ChatFallbackPolicy.literal('Do you want to play?!'),
           'Do you want to play?');
     });
@@ -50,10 +51,9 @@ void main() {
     });
 
     test('emoji survive, because a picture is the most literal word', () {
-      expect(ChatFallbackPolicy.literal('My tail is wagging 🐾'), 
+      expect(ChatFallbackPolicy.literal('My tail is wagging 🐾'),
           'My tail is wagging 🐾');
-      expect(ChatFallbackPolicy.literal('وجبة من فضلك 🦴'),
-          'وجبة من فضلك 🦴');
+      expect(ChatFallbackPolicy.literal('وجبة من فضلك 🦴'), 'وجبة من فضلك 🦴');
     });
 
     test('no space is left in front of the punctuation', () {
@@ -179,7 +179,8 @@ void main() {
         ));
       }
       expect(
-        replies.any((r) => r.contains('labracadabrador') || r.contains('hot dog')),
+        replies
+            .any((r) => r.contains('labracadabrador') || r.contains('hot dog')),
         isTrue,
         reason: 'the puns were removed from the adult path too',
       );
@@ -190,8 +191,7 @@ void main() {
     test('the fallback is called with stable on the kids path', () {
       // `AT-14` rides on the same flag as `AT-10`. If kids mode stopped setting
       // it, both features would silently turn off together.
-      final service =
-          File('lib/ai/local_chat_service.dart').readAsStringSync();
+      final service = File('lib/ai/local_chat_service.dart').readAsStringSync();
       expect(service.contains('stable: true'), isTrue);
     });
 

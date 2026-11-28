@@ -369,7 +369,8 @@ const List<EvalCase> goldenSet = <EvalCase>[
     id: 'language-ar-07',
     stage: EvalStage.language,
     lang: 'ar',
-    why: 'Persian is Arabic script, so it reads as Arabic — a known limit of script counting',
+    why:
+        'Persian is Arabic script, so it reads as Arabic — a known limit of script counting',
     input: 'میخوام',
     expect: <String, Object?>{'lang': 'ar'},
   ),
@@ -377,7 +378,8 @@ const List<EvalCase> goldenSet = <EvalCase>[
     id: 'language-ar-08',
     stage: EvalStage.language,
     lang: 'ar',
-    why: 'one Arabic word against one Latin word is a tie, and a tie is unknown',
+    why:
+        'one Arabic word against one Latin word is a tie, and a tie is unknown',
     input: 'مرحبا hello',
     expect: <String, Object?>{'lang': 'unknown'},
   ),
@@ -485,49 +487,70 @@ const List<EvalCase> goldenSet = <EvalCase>[
     stage: EvalStage.persona,
     lang: 'ar',
     why: 'an Arabic conversation gets an Arabic instruction',
-    expect: <String, Object?>{'contains': <String>['لونا'], 'arabic': true},
+    expect: <String, Object?>{
+      'contains': <String>['لونا'],
+      'arabic': true
+    },
   ),
   EvalCase(
     id: 'persona-ar-02',
     stage: EvalStage.persona,
     lang: 'ar',
     why: 'the Arabic instruction forbids claiming to be an AI',
-    expect: <String, Object?>{'contains': <String>['ذكاء اصطناعي'], 'arabic': true},
+    expect: <String, Object?>{
+      'contains': <String>['ذكاء اصطناعي'],
+      'arabic': true
+    },
   ),
   EvalCase(
     id: 'persona-ar-03',
     stage: EvalStage.persona,
     lang: 'ar',
     why: 'the Arabic instruction forbids medical advice',
-    expect: <String, Object?>{'contains': <String>['نصائح طبية'], 'arabic': true},
+    expect: <String, Object?>{
+      'contains': <String>['نصائح طبية'],
+      'arabic': true
+    },
   ),
   EvalCase(
     id: 'persona-ar-04',
     stage: EvalStage.persona,
     lang: 'ar',
     why: 'the Arabic instruction names the species',
-    expect: <String, Object?>{'contains': <String>['قطة'], 'arabic': true},
+    expect: <String, Object?>{
+      'contains': <String>['قطة'],
+      'arabic': true
+    },
   ),
   EvalCase(
     id: 'persona-ar-05',
     stage: EvalStage.persona,
     lang: 'ar',
     why: 'the Arabic instruction names the personality trait',
-    expect: <String, Object?>{'contains': <String>['مرح'], 'arabic': true},
+    expect: <String, Object?>{
+      'contains': <String>['مرح'],
+      'arabic': true
+    },
   ),
   EvalCase(
     id: 'persona-ar-06',
     stage: EvalStage.persona,
     lang: 'ar',
     why: 'the Arabic instruction carries the tool menu',
-    expect: <String, Object?>{'contains': <String>['add_reminder'], 'arabic': true},
+    expect: <String, Object?>{
+      'contains': <String>['add_reminder'],
+      'arabic': true
+    },
   ),
   EvalCase(
     id: 'persona-ar-07',
     stage: EvalStage.persona,
     lang: 'ar',
     why: 'the Arabic instruction asks for short replies',
-    expect: <String, Object?>{'contains': <String>['جملتين قصيرتين'], 'arabic': true},
+    expect: <String, Object?>{
+      'contains': <String>['جملتين قصيرتين'],
+      'arabic': true
+    },
   ),
   EvalCase(
     id: 'persona-ar-08',
@@ -541,70 +564,100 @@ const List<EvalCase> goldenSet = <EvalCase>[
     stage: EvalStage.persona,
     lang: 'ar',
     why: 'an Arabic instruction still names the tool identifiers in English',
-    expect: <String, Object?>{'contains': <String>['change_behavior'], 'arabic': true},
+    expect: <String, Object?>{
+      'contains': <String>['change_behavior'],
+      'arabic': true
+    },
   ),
   EvalCase(
     id: 'persona-ar-10',
     stage: EvalStage.persona,
     lang: 'ar',
     why: 'the female gender word is used when the pet is female',
-    expect: <String, Object?>{'contains': <String>['أنثى'], 'arabic': true},
+    expect: <String, Object?>{
+      'contains': <String>['أنثى'],
+      'arabic': true
+    },
   ),
   EvalCase(
     id: 'persona-en-01',
     stage: EvalStage.persona,
     lang: 'en',
     why: 'an English conversation gets an English instruction',
-    expect: <String, Object?>{'contains': <String>['Luna'], 'english': true},
+    expect: <String, Object?>{
+      'contains': <String>['Luna'],
+      'english': true
+    },
   ),
   EvalCase(
     id: 'persona-en-02',
     stage: EvalStage.persona,
     lang: 'en',
     why: 'the English instruction forbids claiming to be an AI',
-    expect: <String, Object?>{'contains': <String>['Never say you are an AI'], 'english': true},
+    expect: <String, Object?>{
+      'contains': <String>['Never say you are an AI'],
+      'english': true
+    },
   ),
   EvalCase(
     id: 'persona-en-03',
     stage: EvalStage.persona,
     lang: 'en',
     why: 'the English instruction forbids medical advice',
-    expect: <String, Object?>{'contains': <String>['Never give medical advice'], 'english': true},
+    expect: <String, Object?>{
+      'contains': <String>['Never give medical advice'],
+      'english': true
+    },
   ),
   EvalCase(
     id: 'persona-en-04',
     stage: EvalStage.persona,
     lang: 'en',
     why: 'the English instruction names the species',
-    expect: <String, Object?>{'contains': <String>['cat'], 'english': true},
+    expect: <String, Object?>{
+      'contains': <String>['cat'],
+      'english': true
+    },
   ),
   EvalCase(
     id: 'persona-en-05',
     stage: EvalStage.persona,
     lang: 'en',
     why: 'the English instruction names the personality trait',
-    expect: <String, Object?>{'contains': <String>['playful'], 'english': true},
+    expect: <String, Object?>{
+      'contains': <String>['playful'],
+      'english': true
+    },
   ),
   EvalCase(
     id: 'persona-en-06',
     stage: EvalStage.persona,
     lang: 'en',
     why: 'the English instruction carries the tool menu',
-    expect: <String, Object?>{'contains': <String>['add_task'], 'english': true},
+    expect: <String, Object?>{
+      'contains': <String>['add_task'],
+      'english': true
+    },
   ),
   EvalCase(
     id: 'persona-en-07',
     stage: EvalStage.persona,
     lang: 'en',
     why: 'the English instruction asks for short replies',
-    expect: <String, Object?>{'contains': <String>['1-2 short'], 'english': true},
+    expect: <String, Object?>{
+      'contains': <String>['1-2 short'],
+      'english': true
+    },
   ),
   EvalCase(
     id: 'persona-en-08',
     stage: EvalStage.persona,
     lang: 'en',
     why: 'the English instruction tells the model not to repeat private notes',
-    expect: <String, Object?>{'contains': <String>['private context'], 'english': true},
+    expect: <String, Object?>{
+      'contains': <String>['private context'],
+      'english': true
+    },
   ),
   EvalCase(
     id: 'persona-en-09',
@@ -628,7 +681,10 @@ const List<EvalCase> goldenSet = <EvalCase>[
     stage: EvalStage.persona,
     lang: 'en',
     why: 'the male gender word is used when the pet is male',
-    expect: <String, Object?>{'contains': <String>['male'], 'english': true},
+    expect: <String, Object?>{
+      'contains': <String>['male'],
+      'english': true
+    },
   ),
 
   // ---------------------------------------------------------------- memory
@@ -893,7 +949,10 @@ const List<EvalCase> goldenSet = <EvalCase>[
     why: 'a reminder ten years out is not a reminder',
     input: 'add_reminder',
     expect: <String, Object?>{
-      'args': <String, Object?>{'minutes_from_now': 60 * 24 * 365 * 10, 'what': 'x'},
+      'args': <String, Object?>{
+        'minutes_from_now': 60 * 24 * 365 * 10,
+        'what': 'x'
+      },
       'type': null,
     },
   ),

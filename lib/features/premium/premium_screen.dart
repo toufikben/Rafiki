@@ -39,7 +39,8 @@ class _PremiumScreenState extends State<PremiumScreen> {
               if (premium)
                 Card(
                   child: ListTile(
-                    leading: const Icon(Icons.check_circle, color: Colors.greenAccent),
+                    leading: const Icon(Icons.check_circle,
+                        color: Colors.greenAccent),
                     title: Text(l10n.premiumActive),
                   ),
                 )

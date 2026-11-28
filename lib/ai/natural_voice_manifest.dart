@@ -71,8 +71,8 @@ class NaturalVoiceManifest {
   /// is the worst possible moment to discover a download was interrupted.
   static bool isInstalled(Directory dir) {
     if (!dir.existsSync()) return false;
-    return files.every((name) => File('${dir.path}${Platform.pathSeparator}$name')
-        .existsSync());
+    return files.every((name) =>
+        File('${dir.path}${Platform.pathSeparator}$name').existsSync());
   }
 
   /// The flag is a one-byte file rather than a field on `AppSettings`: adding

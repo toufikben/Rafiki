@@ -121,9 +121,8 @@ void main() {
     expect(find.text('🍽️'), findsWidgets);
     // The current tile is the only one with a border; the strip marks it
     // rather than relying on position alone.
-    final bordered = tester
-        .widgetList<Container>(find.byType(Container))
-        .where((c) {
+    final bordered =
+        tester.widgetList<Container>(find.byType(Container)).where((c) {
       final decoration = c.decoration;
       return decoration is BoxDecoration && decoration.border != null;
     });

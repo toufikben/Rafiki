@@ -137,7 +137,8 @@ void main() {
         ..sleepDebt = 0.8;
       // 23:00 -> 06:45, in the loop's fifteen-minute chunks.
       for (var i = 0; i < 31; i++) {
-        final at = DateTime(2026, 10, 3, 23).add(Duration(minutes: 15 * (i + 1)));
+        final at =
+            DateTime(2026, 10, 3, 23).add(Duration(minutes: 15 * (i + 1)));
         NeedsSystem.update(cat, const Duration(minutes: 15), now: at);
         NeedsSystem.update(dog, const Duration(minutes: 15), now: at);
       }

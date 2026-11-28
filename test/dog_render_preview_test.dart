@@ -58,8 +58,8 @@ void main() {
     final boundary =
         key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
     final image = await tester.runAsync(() => boundary.toImage(pixelRatio: 2));
-    final bytes =
-        await tester.runAsync(() => image!.toByteData(format: ui.ImageByteFormat.png));
+    final bytes = await tester
+        .runAsync(() => image!.toByteData(format: ui.ImageByteFormat.png));
     final dir = Directory('build/dog_preview')..createSync(recursive: true);
     File('${dir.path}/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
     expect(brain.skeleton.isFinite, isTrue);
@@ -80,7 +80,8 @@ void main() {
     await render(tester, '07_crouch', (_) {},
         behavior: BehaviorType.hiding, seconds: 2);
     await render(tester, '08_eat', (b) => b.react('feed'), seconds: 1.0);
-    await render(tester, '09_look', (b) => b.lookAt(const Offset(80, -160), hold: 9),
+    await render(
+        tester, '09_look', (b) => b.lookAt(const Offset(80, -160), hold: 9),
         seconds: 1.5);
     await render(tester, '10_bliss', (b) {
       b.react('pet');
@@ -112,9 +113,11 @@ void main() {
           behavior: BehaviorType.walking, speed: 55, seconds: 1.37, look: look);
       await render(tester, '${i++}_${kind.name}_run', (_) {},
           behavior: BehaviorType.running, speed: 160, seconds: 1.1, look: look);
-      await render(tester, '${i++}_${kind.name}_sit', (b) => b.settle(DogPosture.sit),
+      await render(
+          tester, '${i++}_${kind.name}_sit', (b) => b.settle(DogPosture.sit),
           seconds: 2, look: look);
-      await render(tester, '${i++}_${kind.name}_lie', (b) => b.settle(DogPosture.lie),
+      await render(
+          tester, '${i++}_${kind.name}_lie', (b) => b.settle(DogPosture.lie),
           seconds: 2, look: look);
       await render(tester, '${i++}_${kind.name}_sleep', (_) {},
           behavior: BehaviorType.sleeping, seconds: 3, look: look);
@@ -126,7 +129,8 @@ void main() {
           seconds: 1.0, look: look);
       await render(tester, '${i++}_${kind.name}_hat', looking,
           seconds: 1.2,
-          look: look.withOutfit(const DogOutfit(hat: DogHat.party, glasses: DogGlasses.round)));
+          look: look.withOutfit(
+              const DogOutfit(hat: DogHat.party, glasses: DogGlasses.round)));
     }
   });
 
@@ -153,20 +157,24 @@ void main() {
       DogOutfit(hat: DogHat.party, neck: DogNeckwear.bandana, collar: 1),
       DogOutfit(hat: DogHat.crown, glasses: DogGlasses.sunglasses, collar: 5),
       DogOutfit(hat: DogHat.beanie, neck: DogNeckwear.scarf, collar: 2),
-      DogOutfit(hat: DogHat.cap, glasses: DogGlasses.round, neck: DogNeckwear.bowtie),
+      DogOutfit(
+          hat: DogHat.cap, glasses: DogGlasses.round, neck: DogNeckwear.bowtie),
       DogOutfit(hat: DogHat.flower, collar: 4),
     ];
     for (final o in outfits) {
       await render(tester, '${i++}_outfit_${o.hat.name}', looking,
           seconds: 1.2, look: DogLook.classic.withOutfit(o));
       await render(tester, '${i++}_outfit_${o.hat.name}_side', (_) {},
-          behavior: BehaviorType.walking, speed: 55, seconds: 1.37,
+          behavior: BehaviorType.walking,
+          speed: 55,
+          seconds: 1.37,
           look: DogLook.fromSeed(1234 + i, outfit: o));
     }
     // The jump, frame by frame: crouch, rise, peak, fall, land.
     for (final kind in PetKind.values) {
       for (final t in const [0.12, 0.3, 0.45, 0.6, 0.72]) {
-        await render(tester, '${i++}_jump_${kind.name}_${(t * 100).round()}', (b) => b.perform(DogAction.jump),
+        await render(tester, '${i++}_jump_${kind.name}_${(t * 100).round()}',
+            (b) => b.perform(DogAction.jump),
             seconds: t, look: DogLook.fromSeed(77, kind: kind));
       }
     }
@@ -176,7 +184,8 @@ void main() {
         await render(tester, '${i++}_bed_${bed.name}_${kind.name}', (_) {},
             behavior: BehaviorType.sleeping,
             seconds: 2.5,
-            look: DogLook.fromSeed(77, kind: kind).withOutfit(DogOutfit(bed: bed)));
+            look: DogLook.fromSeed(77, kind: kind)
+                .withOutfit(DogOutfit(bed: bed)));
       }
     }
   });

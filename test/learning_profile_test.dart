@@ -26,7 +26,8 @@ void main() {
       final corrupt = PetState()..learningProfileJson = '{not-json';
       expect(LearningProfile.fromPet(corrupt).values, isEmpty);
 
-      final legacy = PetState()..learningProfileJson = jsonEncode({'mood': 'happy'});
+      final legacy = PetState()
+        ..learningProfileJson = jsonEncode({'mood': 'happy'});
       expect(LearningProfile.fromPet(legacy).values, isEmpty);
     });
 

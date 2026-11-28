@@ -33,7 +33,9 @@ class TrickBook extends ChangeNotifier {
   static const double startSkill = 0.12;
   static const double masteredAt = 0.85;
 
-  final Map<Trick, double> _skill = {for (final t in Trick.values) t: startSkill};
+  final Map<Trick, double> _skill = {
+    for (final t in Trick.values) t: startSkill
+  };
   final Map<Trick, int> _attempts = {for (final t in Trick.values) t: 0};
   Trick? _awaitingPraise;
   DateTime? _praiseUntil;
@@ -49,35 +51,156 @@ class TrickBook extends ChangeNotifier {
     // English commands also appear as an Arabic recogniser writes them
     // ("جامب", "سيت داون").
     Trick.sit: [
-      'sit', 'sit down', 'set', 'اجلس', 'إجلس', 'جلس', 'اقعد', 'أقعد', 'قعد', 'اگعد', 'اجلسي', 'اقعدي',
-      'جلوس', 'قعمز', 'كعمز', 'سيت', 'سيت داون', 'سته', 'ستي', 'ست داون', 'ست',
+      'sit',
+      'sit down',
+      'set',
+      'اجلس',
+      'إجلس',
+      'جلس',
+      'اقعد',
+      'أقعد',
+      'قعد',
+      'اگعد',
+      'اجلسي',
+      'اقعدي',
+      'جلوس',
+      'قعمز',
+      'كعمز',
+      'سيت',
+      'سيت داون',
+      'سته',
+      'ستي',
+      'ست داون',
+      'ست',
     ],
     Trick.lieDown: [
-      'lie down', 'down', 'lay down', 'تمدد', 'انبطح', 'ارقد', 'استلق', 'استلقي', 'نام', 'تمددي', 'ارقدي',
-      'رقد', 'داون', 'لاي داون',
+      'lie down',
+      'down',
+      'lay down',
+      'تمدد',
+      'انبطح',
+      'ارقد',
+      'استلق',
+      'استلقي',
+      'نام',
+      'تمددي',
+      'ارقدي',
+      'رقد',
+      'داون',
+      'لاي داون',
     ],
     Trick.paw: [
-      'paw', 'shake', 'give me your paw', 'high five', 'هات يدك', 'اعطني يدك', 'أعطني يدك', 'يدك', 'سلم',
-      'سلملي', 'كف', 'عطيني يدك', 'باو', 'شيك', 'هاي فايف',
+      'paw',
+      'shake',
+      'give me your paw',
+      'high five',
+      'هات يدك',
+      'اعطني يدك',
+      'أعطني يدك',
+      'يدك',
+      'سلم',
+      'سلملي',
+      'كف',
+      'عطيني يدك',
+      'باو',
+      'شيك',
+      'هاي فايف',
     ],
     Trick.spin: [
-      'spin', 'turn around', 'دور', 'استدر', 'لف', 'دوري', 'لفي', 'دورة', 'سبين', 'دور دور', 'تيرن',
+      'spin',
+      'turn around',
+      'دور',
+      'استدر',
+      'لف',
+      'دوري',
+      'لفي',
+      'دورة',
+      'سبين',
+      'دور دور',
+      'تيرن',
     ],
-    Trick.speak: ['speak', 'bark', 'انبح', 'تكلم', 'هوهو', 'انبحي', 'عوعو', 'نبح', 'سبيك', 'بارك', 'هاو هاو'],
+    Trick.speak: [
+      'speak',
+      'bark',
+      'انبح',
+      'تكلم',
+      'هوهو',
+      'انبحي',
+      'عوعو',
+      'نبح',
+      'سبيك',
+      'بارك',
+      'هاو هاو'
+    ],
     Trick.jump: [
-      'jump', 'jump up', 'up', 'hop', 'اقفز', 'إقفز', 'قفز', 'نط', 'انقز', 'نقز', 'اقفزي', 'نطي', 'قفزة',
-      'اطلع', 'اقفذ', 'إقفذ', 'جامب', 'جمب', 'جومب', 'اقفز اقفز', 'جنب', 'جبر', 'جمپ', 'جامپ',
+      'jump',
+      'jump up',
+      'up',
+      'hop',
+      'اقفز',
+      'إقفز',
+      'قفز',
+      'نط',
+      'انقز',
+      'نقز',
+      'اقفزي',
+      'نطي',
+      'قفزة',
+      'اطلع',
+      'اقفذ',
+      'إقفذ',
+      'جامب',
+      'جمب',
+      'جومب',
+      'اقفز اقفز',
+      'جنب',
+      'جبر',
+      'جمپ',
+      'جامپ',
     ],
     Trick.rollOver: [
-      'roll', 'roll over', 'تدحرج', 'تدحرجي', 'تقلب', 'تقلبي', 'اتقلب', 'تمرغ', 'دحرج', 'تكركب', 'رول',
+      'roll',
+      'roll over',
+      'تدحرج',
+      'تدحرجي',
+      'تقلب',
+      'تقلبي',
+      'اتقلب',
+      'تمرغ',
+      'دحرج',
+      'تكركب',
+      'رول',
       'رول اوفر',
     ],
   };
 
   static const List<String> praiseWords = [
-    'good boy', 'good girl', 'good dog', 'well done', 'bravo', 'great', 'قود بوي', 'جود بوي', 'قود جيرل',
-    'شطور', 'حبيبي شاطر', 'ممتازه', 'برافو عليك', 'مبروك',
-    'شاطر', 'شاطرة', 'برافو', 'أحسنت', 'احسنت', 'ممتاز', 'رائع', 'عافاك', 'صحيت', 'يعطيك الصحة', 'زوين', 'ولد مليح',
+    'good boy',
+    'good girl',
+    'good dog',
+    'well done',
+    'bravo',
+    'great',
+    'قود بوي',
+    'جود بوي',
+    'قود جيرل',
+    'شطور',
+    'حبيبي شاطر',
+    'ممتازه',
+    'برافو عليك',
+    'مبروك',
+    'شاطر',
+    'شاطرة',
+    'برافو',
+    'أحسنت',
+    'احسنت',
+    'ممتاز',
+    'رائع',
+    'عافاك',
+    'صحيت',
+    'يعطيك الصحة',
+    'زوين',
+    'ولد مليح',
   ];
 
   /// The trick a spoken sentence asks for, or null.
@@ -108,7 +231,8 @@ class TrickBook extends ChangeNotifier {
         final n = JokeBook.normalize(w);
         if (n.length < 4 || n.contains(' ')) continue;
         for (final t in tokens) {
-          if ((t.length - n.length).abs() <= 1 && _oneEdit(t, n)) return entry.key;
+          if ((t.length - n.length).abs() <= 1 && _oneEdit(t, n))
+            return entry.key;
         }
       }
     }
@@ -160,7 +284,8 @@ class TrickBook extends ChangeNotifier {
           for (final t in Trick.values) {
             final e = j[t.name];
             if (e is Map) {
-              _skill[t] = ((e['s'] as num?)?.toDouble() ?? startSkill).clamp(0.0, 1.0);
+              _skill[t] =
+                  ((e['s'] as num?)?.toDouble() ?? startSkill).clamp(0.0, 1.0);
               _attempts[t] = (e['a'] as num?)?.toInt() ?? 0;
             }
           }
@@ -177,7 +302,8 @@ class TrickBook extends ChangeNotifier {
     try {
       final file = await _file();
       await file.writeAsString(jsonEncode({
-        for (final t in Trick.values) t.name: {'s': _skill[t], 'a': _attempts[t]},
+        for (final t in Trick.values)
+          t.name: {'s': _skill[t], 'a': _attempts[t]},
       }));
     } catch (error) {
       debugPrint('Trick book save failed: $error');
@@ -210,7 +336,9 @@ class TrickBook extends ChangeNotifier {
   Future<Trick?> praise({DateTime? now}) async {
     final trick = _awaitingPraise;
     final until = _praiseUntil;
-    if (trick == null || until == null || (now ?? DateTime.now()).isAfter(until)) {
+    if (trick == null ||
+        until == null ||
+        (now ?? DateTime.now()).isAfter(until)) {
       return null;
     }
     _awaitingPraise = null;

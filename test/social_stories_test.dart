@@ -61,8 +61,8 @@ void main() {
         () {
       // The strongest form of "no model in the path": the file imports nothing
       // at all, so there is no name in it that could resolve to the engine.
-      final source = File('lib/features/kids/social_stories.dart')
-          .readAsStringSync();
+      final source =
+          File('lib/features/kids/social_stories.dart').readAsStringSync();
       expect(source.contains('import '), isFalse);
       expect(source.contains('Random'), isFalse);
       expect(source.contains('DateTime.now'), isFalse);
@@ -226,7 +226,8 @@ void main() {
       await t.pumpAndSettle();
 
       for (final story in SocialStories.all) {
-        expect(find.text(l10n.storyCardCount(story.cards.length)), findsWidgets);
+        expect(
+            find.text(l10n.storyCardCount(story.cards.length)), findsWidgets);
       }
     });
   });

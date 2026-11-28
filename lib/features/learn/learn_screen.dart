@@ -72,8 +72,8 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
   String _word(LearnWord w) => _english ? w.en : w.ar;
   String _native(LearnWord w) => _english ? w.ar : w.en;
 
-  void _say(LearnWord w) =>
-      unawaited(VoiceService.instance.speak(_word(w), arabic: !_english, pitch: 1.2, rate: 0.42));
+  void _say(LearnWord w) => unawaited(VoiceService.instance
+      .speak(_word(w), arabic: !_english, pitch: 1.2, rate: 0.42));
 
   void _next() {
     if (!mounted) return;
@@ -130,7 +130,8 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
           Center(
             child: Padding(
               padding: const EdgeInsetsDirectional.only(end: 16),
-              child: Text('⭐ ${_game.stars}', style: const TextStyle(fontSize: 18)),
+              child: Text('⭐ ${_game.stars}',
+                  style: const TextStyle(fontSize: 18)),
             ),
           ),
         ],
@@ -138,102 +139,104 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(
-          children: [
-            SizedBox(
-              height: 48,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                children: [
-                  for (final c in learnCategories)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: ChoiceChip(
-                        label: Text(
-                          '${_categoryName(l10n, c)} '
-                          '${_game.knownIn(c)}/${learnWords.where((w) => w.category == c).length}',
+            children: [
+              SizedBox(
+                height: 48,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  children: [
+                    for (final c in learnCategories)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: ChoiceChip(
+                          label: Text(
+                            '${_categoryName(l10n, c)} '
+                            '${_game.knownIn(c)}/${learnWords.where((w) => w.category == c).length}',
+                          ),
+                          selected: _category == c,
+                          onSelected: (_) {
+                            _category = c;
+                            _next();
+                          },
                         ),
-                        selected: _category == c,
-                        onSelected: (_) {
-                          _category = c;
-                          _next();
-                        },
                       ),
-                    ),
+                  ],
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(l10n.learnLanguage),
+                  const SizedBox(width: 8),
+                  SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment(value: true, label: Text('English')),
+                      ButtonSegment(value: false, label: Text('العربية')),
+                    ],
+                    selected: {_english},
+                    onSelectionChanged: (s) {
+                      setState(() => _learnEnglish = s.first);
+                      _next();
+                    },
+                  ),
                 ],
               ),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(l10n.learnLanguage),
-                const SizedBox(width: 8),
-                SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: true, label: Text('English')),
-                    ButtonSegment(value: false, label: Text('العربية')),
-                  ],
-                  selected: {_english},
-                  onSelectionChanged: (s) {
-                    setState(() => _learnEnglish = s.first);
-                    _next();
-                  },
+              SizedBox(
+                height: 130,
+                child: DogStage(
+                  brain: _brain,
+                  look: pet?.look ?? DogLook.classic,
+                  world: () => const Offset(0.5, 0),
+                  velocity: () => Offset.zero,
+                  behavior: () => BehaviorType.idle,
+                  hitRegion: _hit,
+                  scale: 0.45,
+                  onTapPet: () => _brain.react('pet'),
                 ),
-              ],
-            ),
-            SizedBox(
-              height: 130,
-              child: DogStage(
-                brain: _brain,
-                look: pet?.look ?? DogLook.classic,
-                world: () => const Offset(0.5, 0),
-                velocity: () => Offset.zero,
-                behavior: () => BehaviorType.idle,
-                hitRegion: _hit,
-                scale: 0.45,
-                onTapPet: () => _brain.react('pet'),
               ),
-            ),
-            if (q != null) ...[
-              GestureDetector(
-                onTap: () => _say(q.word),
-                child: Text(q.word.emoji, style: const TextStyle(fontSize: 96)),
-              ),
-              TextButton.icon(
-                icon: const Icon(Icons.volume_up_rounded),
-                label: Text(l10n.learnListen),
-                onPressed: () => _say(q.word),
-              ),
-              const SizedBox(height: 8),
-              for (final o in q.options)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 6),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _chosen == null
-                            ? const Color(0xFF34365C)
-                            : o == q.word
-                                ? const Color(0xFF2FBF71)
-                                : o == _chosen
-                                    ? const Color(0xFFE5484D)
-                                    : const Color(0xFF34365C),
-                        foregroundColor: Colors.white,
-                      ),
-                      onPressed: () => _pick(o),
-                      child: Text(
-                        _chosen != null && o == q.word
-                            ? '${_word(o)}  ·  ${_native(o)}'
-                            : _word(o),
-                        style: const TextStyle(fontSize: 22),
+              if (q != null) ...[
+                GestureDetector(
+                  onTap: () => _say(q.word),
+                  child:
+                      Text(q.word.emoji, style: const TextStyle(fontSize: 96)),
+                ),
+                TextButton.icon(
+                  icon: const Icon(Icons.volume_up_rounded),
+                  label: Text(l10n.learnListen),
+                  onPressed: () => _say(q.word),
+                ),
+                const SizedBox(height: 8),
+                for (final o in q.options)
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 32, vertical: 6),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: 56,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _chosen == null
+                              ? const Color(0xFF34365C)
+                              : o == q.word
+                                  ? const Color(0xFF2FBF71)
+                                  : o == _chosen
+                                      ? const Color(0xFFE5484D)
+                                      : const Color(0xFF34365C),
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () => _pick(o),
+                        child: Text(
+                          _chosen != null && o == q.word
+                              ? '${_word(o)}  ·  ${_native(o)}'
+                              : _word(o),
+                          style: const TextStyle(fontSize: 22),
+                        ),
                       ),
                     ),
                   ),
-                ),
+              ],
             ],
-          ],
           ),
         ),
       ),

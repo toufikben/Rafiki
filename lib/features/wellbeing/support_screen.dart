@@ -35,7 +35,8 @@ class SupportScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           Card(
             color: const Color(0xFF5B2E3A),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -43,7 +44,8 @@ class SupportScreen extends ConsumerWidget {
                 children: [
                   Text(
                     l10n.supportEmergency(emergency),
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 16),
                   ),
                   const SizedBox(height: 10),
                   FilledButton.icon(
@@ -61,7 +63,8 @@ class SupportScreen extends ConsumerWidget {
           ),
           for (final line in lines)
             Card(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18)),
               child: ListTile(
                 leading: const Icon(Icons.support_agent_rounded),
                 title: Text(line.label),
@@ -71,7 +74,8 @@ class SupportScreen extends ConsumerWidget {
               ),
             ),
           Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
             child: ListTile(
               leading: const Icon(Icons.public_rounded),
               title: Text(l10n.supportDirectory),
@@ -81,7 +85,8 @@ class SupportScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(l10n.supportTrusted, style: const TextStyle(color: Colors.white70)),
+          Text(l10n.supportTrusted,
+              style: const TextStyle(color: Colors.white70)),
           const Divider(height: 32),
           Text(
             l10n.calmTitle,

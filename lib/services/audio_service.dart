@@ -358,8 +358,8 @@ class AudioService {
         if (!_cooldowns.allow('boop', const Duration(milliseconds: 250))) {
           return;
         }
-        return _playOneShot('sounds/dog/boop.wav', volume: 0.5, pan: pan,
-            pitchJitter: 0.15);
+        return _playOneShot('sounds/dog/boop.wav',
+            volume: 0.5, pan: pan, pitchJitter: 0.15);
       case DogCue.pantOn:
         return _startBodyLoop('sounds/dog/pant.wav', volume: 0.32);
       case DogCue.snoreOn:

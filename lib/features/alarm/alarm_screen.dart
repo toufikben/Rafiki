@@ -123,10 +123,13 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
         child: Column(
           children: [
             const SizedBox(height: 24),
-            Text(now, style: const TextStyle(fontSize: 64, fontWeight: FontWeight.w300)),
+            Text(now,
+                style:
+                    const TextStyle(fontSize: 64, fontWeight: FontWeight.w300)),
             Text(
               morning == null
-                  ? l10n.alarmPatToStop(pet?.name ?? '', AlarmScreen.patsToStop - _pats)
+                  ? l10n.alarmPatToStop(
+                      pet?.name ?? '', AlarmScreen.patsToStop - _pats)
                   : l10n.alarmTitle(pet?.name ?? ''),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 18, color: Colors.white70),
@@ -137,7 +140,9 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
                 look: pet?.look ?? DogLook.classic,
                 world: () => const Offset(0.5, 0.1),
                 velocity: () => Offset.zero,
-                behavior: () => morning == null ? BehaviorType.celebrating : BehaviorType.idle,
+                behavior: () => morning == null
+                    ? BehaviorType.celebrating
+                    : BehaviorType.idle,
                 hitRegion: _hit,
                 scale: 0.6,
                 onTapPet: _pat,
@@ -162,11 +167,14 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
                           Expanded(
                             child: Icon(
                               Icons.pets,
-                              color: i < _pats ? const Color(0xFFFFC94A) : Colors.white24,
+                              color: i < _pats
+                                  ? const Color(0xFFFFC94A)
+                                  : Colors.white24,
                             ),
                           ),
                         const SizedBox(width: 12),
-                        OutlinedButton(onPressed: _snooze, child: Text(l10n.alarmSnooze)),
+                        OutlinedButton(
+                            onPressed: _snooze, child: Text(l10n.alarmSnooze)),
                       ],
                     )
                   : SizedBox(

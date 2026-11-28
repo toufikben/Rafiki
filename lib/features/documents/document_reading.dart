@@ -267,7 +267,8 @@ bool hasRealCitation(String answer, Iterable<int> allowed) =>
 ///   rather than admitting a miss, which is the single most damaging failure
 ///   for a document tool.
 /// - Without "no page number you were not given", the citations are decorative.
-String documentAnswerInstruction({required bool arabic, required List<int> pageNumbers}) {
+String documentAnswerInstruction(
+    {required bool arabic, required List<int> pageNumbers}) {
   final list = pageNumbers.join(', ');
   if (arabic) {
     return 'أنت تقرأ مقتطفًا من مستند. الصفحات المتاحة هي: $list.\n'

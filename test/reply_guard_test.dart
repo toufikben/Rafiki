@@ -7,7 +7,8 @@ void main() {
   // interpolated: both a literal angle bracket and a `$` have been silently
   // dropped by the editor during this work, which turned the assertion below
   // into a tautology that failed for reasons unrelated to the code.
-  final openTag = String.fromCharCodes([0x3C, 0x74, 0x68, 0x69, 0x6E, 0x6B, 0x3E]);
+  final openTag =
+      String.fromCharCodes([0x3C, 0x74, 0x68, 0x69, 0x6E, 0x6B, 0x3E]);
   final closeTag =
       String.fromCharCodes([0x3C, 0x2F, 0x74, 0x68, 0x69, 0x6E, 0x6B, 0x3E]);
 
@@ -165,7 +166,8 @@ void main() {
 
     test('accepts an Arabic reply with a Latin name in it', () {
       expect(
-        ReplyGuard.finish('أهلاً يا Max، أنا سعيد برؤيتك!', ChatLanguage.arabic),
+        ReplyGuard.finish(
+            'أهلاً يا Max، أنا سعيد برؤيتك!', ChatLanguage.arabic),
         isNotNull,
       );
     });
@@ -240,7 +242,8 @@ void main() {
       // The guard must not eat sentences. These are the near-misses that a
       // looser rule would have destroyed.
       expect(
-        ReplyGuard.finish('Remind me: you are doing fine.', ChatLanguage.english),
+        ReplyGuard.finish(
+            'Remind me: you are doing fine.', ChatLanguage.english),
         isNotNull,
       );
       expect(

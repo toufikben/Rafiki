@@ -152,7 +152,8 @@ class SleepCycle {
 
   /// Whether [at] falls inside the daytime nap window. False for a species with
   /// no nap window at all.
-  bool inNap(double hour) => napEnd > napStart && _within(hour, napStart, napEnd);
+  bool inNap(double hour) =>
+      napEnd > napStart && _within(hour, napStart, napEnd);
 
   @override
   String toString() => 'SleepCycle($species)';

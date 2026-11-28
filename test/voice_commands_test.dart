@@ -35,15 +35,20 @@ void main() {
       expect(jump.calledByName, isTrue);
       expect(jump.command?.intent, VoiceIntent.trick);
       expect(jump.command?.trick, Trick.jump);
-      expect(VoiceCommands.understand('رفيق تدحرج', 'Rafiq').command?.trick, Trick.rollOver);
-      expect(VoiceCommands.understand('رفيق أحبك', 'Rafiq').command?.intent, VoiceIntent.love);
-      expect(VoiceCommands.understand('Rafiq dance', 'Rafiq').command?.intent, VoiceIntent.dance);
-      expect(VoiceCommands.understand('رفيق قل نكتة', 'Rafiq').command?.intent, VoiceIntent.joke);
+      expect(VoiceCommands.understand('رفيق تدحرج', 'Rafiq').command?.trick,
+          Trick.rollOver);
+      expect(VoiceCommands.understand('رفيق أحبك', 'Rafiq').command?.intent,
+          VoiceIntent.love);
+      expect(VoiceCommands.understand('Rafiq dance', 'Rafiq').command?.intent,
+          VoiceIntent.dance);
+      expect(VoiceCommands.understand('رفيق قل نكتة', 'Rafiq').command?.intent,
+          VoiceIntent.joke);
       expect(VoiceCommands.understand('رفيق', 'Rafiq').command, isNull);
     });
 
     test('everyday care, word by word', () {
-      VoiceIntent? intent(String s) => VoiceCommands.understand(s, 'Rafiq').command?.intent;
+      VoiceIntent? intent(String s) =>
+          VoiceCommands.understand(s, 'Rafiq').command?.intent;
       expect(intent('رفيق كل'), VoiceIntent.eat);
       expect(intent('رفيق اشرب الماء'), VoiceIntent.drink);
       expect(intent('رفيق وقت الحمام'), VoiceIntent.bath);
@@ -51,21 +56,32 @@ void main() {
       expect(intent('رفيق توقف'), VoiceIntent.stop);
       expect(intent('Rafiq stay'), VoiceIntent.stop);
       // "قف" must not fire inside "اقفز".
-      expect(VoiceCommands.understand('رفيق اقفز', 'Rafiq').command?.trick, Trick.jump);
+      expect(VoiceCommands.understand('رفيق اقفز', 'Rafiq').command?.trick,
+          Trick.jump);
     });
 
     test('English as an Arabic recogniser writes it', () {
-      expect(VoiceCommands.understand('رفيق جامب', 'Rafiq').command?.trick, Trick.jump);
-      expect(VoiceCommands.understand('رفيق سيت داون', 'Rafiq').command?.trick, Trick.sit);
-      expect(VoiceCommands.understand('رفيق رول اوفر', 'Rafiq').command?.trick, Trick.rollOver);
-      expect(VoiceCommands.understand('إقفز', 'Rafiq').command?.trick, Trick.jump);
+      expect(VoiceCommands.understand('رفيق جامب', 'Rafiq').command?.trick,
+          Trick.jump);
+      expect(VoiceCommands.understand('رفيق سيت داون', 'Rafiq').command?.trick,
+          Trick.sit);
+      expect(VoiceCommands.understand('رفيق رول اوفر', 'Rafiq').command?.trick,
+          Trick.rollOver);
+      expect(
+          VoiceCommands.understand('إقفز', 'Rafiq').command?.trick, Trick.jump);
       // Heard on a real phone: English and slips, as the recogniser wrote them.
-      expect(VoiceCommands.understand('رفيق جبر', 'Rafiq').command?.trick, Trick.jump);
-      expect(VoiceCommands.understand('رفيق سته', 'Rafiq').command?.trick, Trick.sit);
-      expect(VoiceCommands.understand('رفيق تجدحرج', 'Rafiq').command?.trick, Trick.rollOver);
-      expect(VoiceCommands.understand('رفيق ست', 'Rafiq').command?.trick, Trick.sit);
-      expect(VoiceCommands.understand('رفيق ترينك', 'Rafiq').command?.intent, VoiceIntent.drink);
-      expect(VoiceCommands.understand('رفيق كلين', 'Rafiq').command?.intent, VoiceIntent.bath);
+      expect(VoiceCommands.understand('رفيق جبر', 'Rafiq').command?.trick,
+          Trick.jump);
+      expect(VoiceCommands.understand('رفيق سته', 'Rafiq').command?.trick,
+          Trick.sit);
+      expect(VoiceCommands.understand('رفيق تجدحرج', 'Rafiq').command?.trick,
+          Trick.rollOver);
+      expect(VoiceCommands.understand('رفيق ست', 'Rafiq').command?.trick,
+          Trick.sit);
+      expect(VoiceCommands.understand('رفيق ترينك', 'Rafiq').command?.intent,
+          VoiceIntent.drink);
+      expect(VoiceCommands.understand('رفيق كلين', 'Rafiq').command?.intent,
+          VoiceIntent.bath);
     });
   });
 
@@ -78,7 +94,8 @@ void main() {
       expect(sarcasticEnglish, contains(s));
       final k = b.nextFromBank(arabic: true, level: 'kids');
       expect(jokesArabic, contains(k));
-      expect(b.aiInstruction(petName: 'Rafi', arabic: false, level: 'sarcastic'),
+      expect(
+          b.aiInstruction(petName: 'Rafi', arabic: false, level: 'sarcastic'),
           contains('fourth wall'));
       expect(b.aiInstruction(petName: 'Rafi', arabic: false, level: 'kids'),
           contains('child-friendly'));

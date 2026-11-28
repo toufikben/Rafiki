@@ -116,8 +116,7 @@ void main() {
   group('log_mood', () {
     test('accepts the documented range', () {
       for (var level = 0; level <= 4; level++) {
-        final action =
-            PetAction.parse('log_mood', {'level': level}, now: now);
+        final action = PetAction.parse('log_mood', {'level': level}, now: now);
         expect((action! as LogMood).level, level);
       }
     });
@@ -196,7 +195,8 @@ void main() {
 
   group('unknown and malformed input', () {
     test('an invented action name parses to null', () {
-      expect(PetAction.parse('order_pizza', {'size': 'large'}, now: now), isNull);
+      expect(
+          PetAction.parse('order_pizza', {'size': 'large'}, now: now), isNull);
     });
 
     test('an empty action name parses to null', () {

@@ -49,7 +49,8 @@ class _PinDialogState extends State<_PinDialog> {
         keyboardType: TextInputType.number,
         maxLength: 4,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        decoration: InputDecoration(labelText: label, counterText: '', errorText: error),
+        decoration: InputDecoration(
+            labelText: label, counterText: '', errorText: error),
       );
 
   void _submit() {
@@ -75,7 +76,8 @@ class _PinDialogState extends State<_PinDialog> {
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
+        TextButton(
+            onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
         FilledButton(onPressed: _submit, child: Text(l10n.save)),
       ],
     );

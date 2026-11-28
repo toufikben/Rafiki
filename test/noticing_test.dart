@@ -112,16 +112,15 @@ void main() {
 
   group('coming back', () {
     test('two days away is worth a word', () {
-      final notice = Noticing()
-          .next(now: now, away: const Duration(days: 3, hours: 4));
+      final notice =
+          Noticing().next(now: now, away: const Duration(days: 3, hours: 4));
 
       expect(notice?.kind, NoticeKind.welcomeBack);
       expect(notice?.count, 3);
     });
 
     test('a few hours away is not an absence', () {
-      final notice =
-          Noticing().next(now: now, away: const Duration(hours: 20));
+      final notice = Noticing().next(now: now, away: const Duration(hours: 20));
 
       expect(notice, isNull);
     });
@@ -155,8 +154,7 @@ void main() {
     });
 
     test('no logged mood is not a low mood', () {
-      final notice =
-          Noticing().next(now: now, away: const Duration(hours: 2));
+      final notice = Noticing().next(now: now, away: const Duration(hours: 2));
 
       expect(notice, isNull);
     });
@@ -279,10 +277,10 @@ void main() {
     });
 
     test('the same inputs give the same answer', () {
-      final a = Noticing()
-          .next(now: now, away: const Duration(days: 3), followUp: event('exam'));
-      final b = Noticing()
-          .next(now: now, away: const Duration(days: 3), followUp: event('exam'));
+      final a = Noticing().next(
+          now: now, away: const Duration(days: 3), followUp: event('exam'));
+      final b = Noticing().next(
+          now: now, away: const Duration(days: 3), followUp: event('exam'));
 
       expect(a?.kind, b?.kind);
       expect(a?.count, b?.count);

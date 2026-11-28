@@ -95,10 +95,12 @@ class ModelInstallPreflight {
 
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
     try {
-      final request = await client.headUrl(uri).timeout(const Duration(seconds: 10));
+      final request =
+          await client.headUrl(uri).timeout(const Duration(seconds: 10));
       request.followRedirects = true;
       request.maxRedirects = 5;
-      final response = await request.close().timeout(const Duration(seconds: 10));
+      final response =
+          await request.close().timeout(const Duration(seconds: 10));
       final finalUri =
           response.redirects.isEmpty ? uri : response.redirects.last.location;
       final finalOk = _isAllowedModelUri(finalUri) ||

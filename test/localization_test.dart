@@ -37,7 +37,8 @@ void main() {
       final en = await _arbKeys('lib/l10n/app_en.arb');
       final ar = await _arbKeys('lib/l10n/app_ar.arb');
       expect(ar.difference(en), isEmpty, reason: 'keys only present in Arabic');
-      expect(en.difference(ar), isEmpty, reason: 'keys missing an Arabic value');
+      expect(en.difference(ar), isEmpty,
+          reason: 'keys missing an Arabic value');
     });
 
     test('no Arabic value is left empty', () async {
@@ -46,7 +47,8 @@ void main() {
       final empty = json.entries
           .where((entry) =>
               !entry.key.startsWith('@') &&
-              (entry.value is! String || (entry.value as String).trim().isEmpty))
+              (entry.value is! String ||
+                  (entry.value as String).trim().isEmpty))
           .map((entry) => entry.key);
       expect(empty, isEmpty);
     });
@@ -64,8 +66,7 @@ void main() {
     });
   });
 
-  testWidgets('Arabic locale surfaces Arabic UI text and RTL',
-      (tester) async {
+  testWidgets('Arabic locale surfaces Arabic UI text and RTL', (tester) async {
     late BuildContext captured;
     await tester.pumpWidget(_probe((context) {
       captured = context;

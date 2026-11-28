@@ -7,8 +7,10 @@ import 'package:rafiq/ai/model_install_preflight.dart';
 void main() {
   group('ChatLanguageDetector', () {
     test('detects Arabic and English scripts', () {
-      expect(ChatLanguageDetector.detect('مرحبا كيف حالك'), ChatLanguage.arabic);
-      expect(ChatLanguageDetector.detect('hello how are you'), ChatLanguage.english);
+      expect(
+          ChatLanguageDetector.detect('مرحبا كيف حالك'), ChatLanguage.arabic);
+      expect(ChatLanguageDetector.detect('hello how are you'),
+          ChatLanguage.english);
     });
 
     test('uses unknown for empty or balanced input', () {

@@ -52,6 +52,7 @@ class ExtractedPage {
   /// not a failed extraction — it is a blank page, an image-only page, or a
   /// chapter break, and pretending otherwise wastes a model call.
   bool get hasText => text.trim().isNotEmpty;
+
   /// The first [count] characters, for a list row. Cuts on a word boundary
   /// where one is close, so a preview does not end mid-word, and collapses
   /// runs of whitespace because a PDF's line breaks are layout, not prose.

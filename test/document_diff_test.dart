@@ -24,7 +24,8 @@ void main() {
     expect(diff.lines.every((l) => l.kind == DiffKind.same), isTrue);
   });
 
-  test('one changed line is one removal and one addition, and nothing else', () {
+  test('one changed line is one removal and one addition, and nothing else',
+      () {
     final diff = diffDocuments(
       lines(['keep one', 'old wording', 'keep two']),
       lines(['keep one', 'new wording', 'keep two']),
@@ -139,7 +140,8 @@ void main() {
 
   test('the line cap limits work and still compares the head', () {
     final older = lines(List.generate(50, (i) => 'line $i'));
-    final newer = lines(List.generate(50, (i) => i == 49 ? 'changed' : 'line $i'));
+    final newer =
+        lines(List.generate(50, (i) => i == 49 ? 'changed' : 'line $i'));
     final diff = diffDocuments(older, newer, maxLines: 10);
 
     // Only the first ten lines were compared, so the change at 49 is outside
@@ -148,7 +150,8 @@ void main() {
     expect(diff.lines.length, lessThanOrEqualTo(10));
   });
 
-  test('padding rows are marked so a side-by-side view can leave them blank', () {
+  test('padding rows are marked so a side-by-side view can leave them blank',
+      () {
     // A blank row is not document text: giving it a page would let the reader
     // cite a page for a line the document does not contain.
     final diff = diffDocuments(

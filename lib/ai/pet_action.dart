@@ -110,8 +110,10 @@ sealed class PetAction {
     if (!english) {
       buffer
         ..writeln('يمكنك أيضاً أن تفعل أشياء لصاحبك، لا أن تتكلم فقط.')
-        ..writeln('إذا طلب منك واحدة مما يلي فاردّ باستدعاء أداة فقط، بلا كلام:')
-        ..writeln('- add_reminder(minutes_from_now, what): طلب منك تذكيره لاحقاً.')
+        ..writeln(
+            'إذا طلب منك واحدة مما يلي فاردّ باستدعاء أداة فقط، بلا كلام:')
+        ..writeln(
+            '- add_reminder(minutes_from_now, what): طلب منك تذكيره لاحقاً.')
         ..writeln('- add_task(what): طلب منك أن تتذكر له شيئاً يفعله.')
         ..writeln('- log_mood(level): أخبرك بشعوره، من 0 إلى 4.')
         ..writeln('- start_breathing(minutes): يشعر بتوتر ويريد أن يهدأ.')
@@ -234,9 +236,8 @@ class AddReminder extends PetAction {
   String get name => 'add_reminder';
 
   @override
-  String describe({required bool english}) => english
-      ? 'Reminder set for $what.'
-      : 'تم ضبط تذكير: $what.';
+  String describe({required bool english}) =>
+      english ? 'Reminder set for $what.' : 'تم ضبط تذكير: $what.';
 }
 
 class AddTask extends PetAction {

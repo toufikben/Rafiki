@@ -105,32 +105,91 @@ class ChatFastPath {
       {for (final p in phrases) normalise(p)};
 
   static final Set<String> _thanks = _fold(const {
-    'thanks', 'thank you', 'thank u', 'thx', 'ty', 'many thanks',
-    'thanks a lot', 'thank you so much', 'appreciate it',
-    'شكرا', 'شكراً', 'شكرا جزيلا', 'شكراً جزيلاً', 'مشكور', 'مشكورة',
-    'بارك الله فيك', 'يعطيك العافية', 'تسلم', 'تسلمي', 'مرسي', 'ميرسي',
+    'thanks',
+    'thank you',
+    'thank u',
+    'thx',
+    'ty',
+    'many thanks',
+    'thanks a lot',
+    'thank you so much',
+    'appreciate it',
+    'شكرا',
+    'شكراً',
+    'شكرا جزيلا',
+    'شكراً جزيلاً',
+    'مشكور',
+    'مشكورة',
+    'بارك الله فيك',
+    'يعطيك العافية',
+    'تسلم',
+    'تسلمي',
+    'مرسي',
+    'ميرسي',
   });
 
   static final Set<String> _farewells = _fold(const {
-    'bye', 'byebye', 'bye bye', 'see you', 'see ya', 'see you later',
-    'goodbye', 'good bye', 'later', 'cya',
-    'باي', 'مع السلامة', 'الى اللقاء', 'إلى اللقاء', 'نشوفك', 'نشوفك بعد',
-    'بالتوفيق', 'في امان الله', 'في أمان الله',
+    'bye',
+    'byebye',
+    'bye bye',
+    'see you',
+    'see ya',
+    'see you later',
+    'goodbye',
+    'good bye',
+    'later',
+    'cya',
+    'باي',
+    'مع السلامة',
+    'الى اللقاء',
+    'إلى اللقاء',
+    'نشوفك',
+    'نشوفك بعد',
+    'بالتوفيق',
+    'في امان الله',
+    'في أمان الله',
   });
 
   static final Set<String> _goodNights = _fold(const {
-    'good night', 'goodnight', 'night night', 'gn', 'sleep well',
-    'تصبح على خير', 'تصبحين على خير', 'تصبحوا على خير', 'طابت ليلتك',
-    'ليلة سعيدة', 'ننام', 'يلا ننام',
+    'good night',
+    'goodnight',
+    'night night',
+    'gn',
+    'sleep well',
+    'تصبح على خير',
+    'تصبحين على خير',
+    'تصبحوا على خير',
+    'طابت ليلتك',
+    'ليلة سعيدة',
+    'ننام',
+    'يلا ننام',
   });
 
   static final Set<String> _howAreYou = _fold(const {
-    'how are you', 'how r u', 'how are u', 'how you doing',
-    'how are you doing', 'hows it going', 'how do you feel',
-    'are you ok', 'are you okay', 'you ok', 'you okay',
-    'كيف حالك', 'كيف حالكم', 'كيف الحال', 'شلونك', 'شو اخبارك',
-    'أخبارك', 'اخبارك', 'كيفك يا', 'عامل ايه', 'انت عامل ايه',
-    'كيف تشعر', 'هل انت بخير', 'انت بخير',
+    'how are you',
+    'how r u',
+    'how are u',
+    'how you doing',
+    'how are you doing',
+    'hows it going',
+    'how do you feel',
+    'are you ok',
+    'are you okay',
+    'you ok',
+    'you okay',
+    'كيف حالك',
+    'كيف حالكم',
+    'كيف الحال',
+    'شلونك',
+    'شو اخبارك',
+    'أخبارك',
+    'اخبارك',
+    'كيفك يا',
+    'عامل ايه',
+    'انت عامل ايه',
+    'كيف تشعر',
+    'هل انت بخير',
+    'انت بخير',
   });
 
   /// Words that mean the message is *about* something, whatever else it says.
@@ -140,10 +199,34 @@ class ChatFastPath {
   /// already rejects almost all of them, this catches the ones that would slip
   /// through a too-permissive normalisation.
   static final List<String> _contentMarkers = _foldList(const [
-    'because', 'why', 'what', 'when', 'where', 'how much', 'remember',
-    'remind', 'help', 'sorry', 'but', 'problem',
-    'لان', 'لأن', 'لماذا', 'ليش', 'علاش', 'وش', 'ايش', 'إيش', 'ساعدني',
-    'تذكر', 'ذكرني', 'لكن', 'مشكل', 'مشكلة', 'اسف', 'آسف',
+    'because',
+    'why',
+    'what',
+    'when',
+    'where',
+    'how much',
+    'remember',
+    'remind',
+    'help',
+    'sorry',
+    'but',
+    'problem',
+    'لان',
+    'لأن',
+    'لماذا',
+    'ليش',
+    'علاش',
+    'وش',
+    'ايش',
+    'إيش',
+    'ساعدني',
+    'تذكر',
+    'ذكرني',
+    'لكن',
+    'مشكل',
+    'مشكلة',
+    'اسف',
+    'آسف',
   ]);
 
   static List<String> _foldList(List<String> phrases) =>
@@ -168,7 +251,8 @@ class ChatFastPath {
     // Punctuation and symbols anywhere. Written as a character class with the
     // quote escaped for a raw string, and anything left over is caught by the
     // non-letter sweep below, so this list does not have to be exhaustive.
-    s = s.replaceAll(RegExp(r'''[!?.,;:،؛…\-_()\[\]"~*+/\\|<>@#$%^&={}]'''), ' ');
+    s = s.replaceAll(
+        RegExp(r'''[!?.,;:،؛…\-_()\[\]"~*+/\\|<>@#$%^&={}]'''), ' ');
     // Any remaining non-letter, non-space run (emoji, digits) is a separator.
     s = s.replaceAll(RegExp(r'[^\p{L}\s\u0600-\u06FF]', unicode: true), ' ');
     s = s.replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -189,11 +273,15 @@ class ChatFastPath {
     for (final marker in _contentMarkers) {
       if (s.contains(marker)) return null;
     }
-    if (_goodNights.contains(s)) return const FastPathVerdict(FastPathKind.goodNight);
-    if (_greetings.contains(s)) return const FastPathVerdict(FastPathKind.greeting);
+    if (_goodNights.contains(s))
+      return const FastPathVerdict(FastPathKind.goodNight);
+    if (_greetings.contains(s))
+      return const FastPathVerdict(FastPathKind.greeting);
     if (_thanks.contains(s)) return const FastPathVerdict(FastPathKind.thanks);
-    if (_farewells.contains(s)) return const FastPathVerdict(FastPathKind.farewell);
-    if (_howAreYou.contains(s)) return const FastPathVerdict(FastPathKind.howAreYou);
+    if (_farewells.contains(s))
+      return const FastPathVerdict(FastPathKind.farewell);
+    if (_howAreYou.contains(s))
+      return const FastPathVerdict(FastPathKind.howAreYou);
     return null;
   }
 
@@ -220,9 +308,7 @@ class ChatFastPath {
     final who = userName;
     switch (kind) {
       case FastPathKind.thanks:
-        return english
-            ? 'Any time! 🐾'
-            : 'في أي وقت! أنا هنا دائماً. 🐾';
+        return english ? 'Any time! 🐾' : 'في أي وقت! أنا هنا دائماً. 🐾';
       case FastPathKind.farewell:
         return english
             ? 'Bye${who != null ? ' $who' : ''}! I will be right here. 🐾'

@@ -188,7 +188,6 @@ class _SocialStoryScreenState extends State<SocialStoryScreen> {
       ),
     );
   }
-
 }
 
 /// The list of stories.

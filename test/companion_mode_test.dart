@@ -90,7 +90,8 @@ void main() {
     /// exist. The span used here runs from the idle gate to the end of the
     /// bark block, which is all the two chance sites live inside.
     String idleActionBlock() {
-      final start = source.indexOf('final idle = _behavior == BehaviorType.idle');
+      final start =
+          source.indexOf('final idle = _behavior == BehaviorType.idle');
       expect(start, isNot(-1), reason: 'the idle gate is gone');
       final end = source.indexOf('perform(choice);', start);
       expect(end, isNot(-1), reason: 'the idle draw has no end');
@@ -171,8 +172,7 @@ void main() {
       // The two are easy to conflate and must not be: work mode is "do not
       // distract me", stillness is "do not move". A user who wants the first
       // should not get the second.
-      final brain = DogBrain()
-        ..initiates = false;
+      final brain = DogBrain()..initiates = false;
       expect(brain.stillBody, isFalse,
           reason: 'work mode alone does not freeze the body');
       expect(brain.motionScale, 1.0);

@@ -104,7 +104,6 @@ void main() {
     });
   });
 
-
   group('the caller is told whether it may use the active model', () {
     ModelSwapService build({
       required List<String> installed,
@@ -170,8 +169,7 @@ void main() {
         final decision = SwapDecision(outcome);
         expect(
           decision.mayUseActiveModel,
-          outcome == SwapOutcome.swapped ||
-              outcome == SwapOutcome.alreadyRight,
+          outcome == SwapOutcome.swapped || outcome == SwapOutcome.alreadyRight,
           reason: '$outcome',
         );
       }
@@ -241,7 +239,8 @@ void main() {
       expect(activated, isEmpty);
     });
 
-    test('says nothing installed can do the task, not "already right"', () async {
+    test('says nothing installed can do the task, not "already right"',
+        () async {
       // The old assertion was `SwapOutcome.alreadyRight`, and it was wrong in a
       // way that mattered: "already right" meant `didSwap == false`, which every
       // caller read as "use the active model". So the diary page was written by

@@ -74,7 +74,8 @@ void main() {
 
     test('keeps one page per page, numbered from one', () async {
       final file = await pdfWith(['First page.', 'Second page.', 'Third.']);
-      final document = (await const DocumentExtractor().extract(file)).document!;
+      final document =
+          (await const DocumentExtractor().extract(file)).document!;
 
       expect(document.pages, hasLength(3));
       expect(document.pages.map((p) => p.number), [1, 2, 3]);
@@ -83,13 +84,15 @@ void main() {
 
     test('cites the page it came from in the joined text', () async {
       final file = await pdfWith(['Alpha.', 'Beta.']);
-      final document = (await const DocumentExtractor().extract(file)).document!;
+      final document =
+          (await const DocumentExtractor().extract(file)).document!;
 
       // The marker is what lets a later answer name a page; without it the
       // answer is uncitable.
       expect(document.text, contains('page 1'));
       expect(document.text, contains('page 2'));
-      expect(document.text.indexOf('Alpha'), lessThan(document.text.indexOf('Beta')));
+      expect(document.text.indexOf('Alpha'),
+          lessThan(document.text.indexOf('Beta')));
     });
   });
 
@@ -170,8 +173,8 @@ void main() {
     });
 
     test('a preview flatterns layout newlines and cuts on a word', () {
-      final preview = page('one two three\nfour five six seven eight nine')
-          .preview(20);
+      final preview =
+          page('one two three\nfour five six seven eight nine').preview(20);
       expect(preview, isNot(contains('\n')));
       expect(preview.endsWith('…'), isTrue);
       // Cut on a space, so it does not end mid-word.
@@ -191,11 +194,20 @@ void main() {
         kind: ExtractionKind.embeddedText,
         pages: [
           ExtractedPage(
-              number: 1, text: 'a', kind: ExtractionKind.embeddedText, confidence: 1),
+              number: 1,
+              text: 'a',
+              kind: ExtractionKind.embeddedText,
+              confidence: 1),
           ExtractedPage(
-              number: 2, text: '', kind: ExtractionKind.embeddedText, confidence: 0),
+              number: 2,
+              text: '',
+              kind: ExtractionKind.embeddedText,
+              confidence: 0),
           ExtractedPage(
-              number: 3, text: 'b', kind: ExtractionKind.embeddedText, confidence: 1),
+              number: 3,
+              text: 'b',
+              kind: ExtractionKind.embeddedText,
+              confidence: 1),
         ],
       );
       expect(document.confidence, 1.0);
@@ -205,7 +217,8 @@ void main() {
     test('an empty document is certain, not uncertain', () {
       // Reporting 0 for "nothing to be wrong about" would make an empty file
       // look like a failed read.
-      const document = ExtractedDocument(pages: [], kind: ExtractionKind.embeddedText);
+      const document =
+          ExtractedDocument(pages: [], kind: ExtractionKind.embeddedText);
       expect(document.confidence, 1.0);
       expect(document.readable, isEmpty);
       expect(document.text, isEmpty);

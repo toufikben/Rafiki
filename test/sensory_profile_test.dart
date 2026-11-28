@@ -162,8 +162,8 @@ void main() {
   group('the version is written, not assumed', () {
     test('a fresh export carries the current version', () {
       final text = SensoryProfile.fromSettings(AppSettings()).encode();
-      expect(text.contains('"version": ${SensoryProfile.currentVersion}'),
-          isTrue);
+      expect(
+          text.contains('"version": ${SensoryProfile.currentVersion}'), isTrue);
     });
   });
 }

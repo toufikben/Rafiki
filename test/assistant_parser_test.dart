@@ -84,11 +84,17 @@ void main() {
   });
 
   test('tasks in both languages', () {
-    expect((AssistantParser.parse('add task buy bread', now)! as TaskCommand).what,
+    expect(
+        (AssistantParser.parse('add task buy bread', now)! as TaskCommand).what,
         'buy bread');
-    expect((AssistantParser.parse('add call grandma to my list', now)! as TaskCommand).what,
+    expect(
+        (AssistantParser.parse('add call grandma to my list', now)!
+                as TaskCommand)
+            .what,
         'call grandma');
-    expect((AssistantParser.parse('أضف مهمة ترتيب الغرفة', now)! as TaskCommand).what,
+    expect(
+        (AssistantParser.parse('أضف مهمة ترتيب الغرفة', now)! as TaskCommand)
+            .what,
         'ترتيب الغرفة');
   });
 

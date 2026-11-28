@@ -26,8 +26,7 @@ class _AacScreenState extends ConsumerState<AacScreen> {
   AacBoard get _board =>
       AacVocabulary.boardById(_boardId) ?? AacVocabulary.boards.first;
 
-  bool get _arabic =>
-      Localizations.localeOf(context).languageCode == 'ar';
+  bool get _arabic => Localizations.localeOf(context).languageCode == 'ar';
 
   @override
   void dispose() {
@@ -82,8 +81,7 @@ class _AacScreenState extends ConsumerState<AacScreen> {
             : IconButton(
                 icon: const Icon(Icons.arrow_back_rounded),
                 tooltip: l10n.aacBack,
-                onPressed: () =>
-                    setState(() => _boardId = AacVocabulary.home),
+                onPressed: () => setState(() => _boardId = AacVocabulary.home),
               ),
       ),
       body: SafeArea(
@@ -201,7 +199,8 @@ class _SentenceBar extends StatelessWidget {
             Expanded(
               child: Container(
                 constraints: const BoxConstraints(minHeight: 52),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surface,
                   borderRadius: BorderRadius.circular(12),
@@ -211,8 +210,8 @@ class _SentenceBar extends StatelessWidget {
                   child: Text(
                     sentence.isEmpty ? l10n.aacSentenceHint : sentence.text,
                     style: sentence.isEmpty
-                        ? theme.textTheme.bodyMedium
-                            ?.copyWith(color: theme.colorScheme.onSurfaceVariant)
+                        ? theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant)
                         : theme.textTheme.titleMedium,
                   ),
                 ),

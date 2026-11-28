@@ -16,7 +16,8 @@ void main() {
   final now = DateTime(2026, 10, 4, 10);
 
   test('the hunger reminder lands when food will reach 30%', () {
-    final reminders = careRemindersFor(pet(hunger: 0.9), AppLocalizationsEn(), now);
+    final reminders =
+        careRemindersFor(pet(hunger: 0.9), AppLocalizationsEn(), now);
     final hunger = reminders.firstWhere((r) => r.id == 0);
     final expectedHours = (0.9 - 0.3) / NeedsSystem.hungerDecayPerHour;
     expect(
@@ -27,7 +28,8 @@ void main() {
   });
 
   test('an already hungry pet asks soon, not in the past', () {
-    final reminders = careRemindersFor(pet(hunger: 0.1), AppLocalizationsEn(), now);
+    final reminders =
+        careRemindersFor(pet(hunger: 0.1), AppLocalizationsEn(), now);
     final hunger = reminders.firstWhere((r) => r.id == 0);
     expect(hunger.at.isAfter(now), isTrue);
     expect(hunger.at.difference(now).inMinutes, lessThanOrEqualTo(30));

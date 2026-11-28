@@ -1,4 +1,3 @@
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rafiq/core/models/behavior_type.dart';
 import 'package:rafiq/render/dog/dog_brain.dart';
@@ -58,7 +57,8 @@ void main() {
 
   test('every posture produces a finite skeleton', () {
     for (final behavior in BehaviorType.values) {
-      final brain = run(behavior, speed: behavior == BehaviorType.running ? 200 : 0);
+      final brain =
+          run(behavior, speed: behavior == BehaviorType.running ? 200 : 0);
       expect(brain.skeleton.isFinite, isTrue, reason: behavior.name);
     }
   });
@@ -114,9 +114,11 @@ void main() {
 
   test('feeding shows the bowl and the head goes down to it', () {
     final standing = run(BehaviorType.idle, seconds: 1).skeleton;
-    final brain = run(BehaviorType.idle, seconds: 1, setup: (b) => b.react('feed'));
+    final brain =
+        run(BehaviorType.idle, seconds: 1, setup: (b) => b.react('feed'));
     expect(brain.skeleton.prop, DogProp.foodBowl);
-    expect(brain.skeleton.headCenter.dy, greaterThan(standing.headCenter.dy + 10));
+    expect(
+        brain.skeleton.headCenter.dy, greaterThan(standing.headCenter.dy + 10));
     expect(brain.drainCues(), contains(DogCue.crunch));
   });
 
@@ -138,10 +140,10 @@ void main() {
   });
 
   test('a fear flash tucks the tail below a joyful one', () {
-    final scared = run(BehaviorType.idle, seconds: 1.5,
-        setup: (b) => b.feel(PetEmotion.fear)).skeleton;
-    final happy = run(BehaviorType.idle, seconds: 1.5,
-        setup: (b) => b.feel(PetEmotion.joy)).skeleton;
+    final scared = run(BehaviorType.idle,
+        seconds: 1.5, setup: (b) => b.feel(PetEmotion.fear)).skeleton;
+    final happy = run(BehaviorType.idle,
+        seconds: 1.5, setup: (b) => b.feel(PetEmotion.joy)).skeleton;
     // Canvas y grows downward: a lower tail tip has a larger y.
     expect(scared.tail.last.dy, greaterThan(happy.tail.last.dy));
   });

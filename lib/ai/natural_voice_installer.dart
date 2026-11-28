@@ -14,7 +14,8 @@ import 'natural_voice_manifest.dart';
 /// partial or modified model is indistinguishable from a good one by a simple
 /// "does the folder exist?" check.
 class NaturalVoiceInstaller {
-  NaturalVoiceInstaller({http.Client? client, List<int> Function(List<int>)? decode})
+  NaturalVoiceInstaller(
+      {http.Client? client, List<int> Function(List<int>)? decode})
       : _client = client ?? http.Client(),
         _decode = decode ?? _defaultDecode;
 

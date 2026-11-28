@@ -135,8 +135,7 @@ void main() {
       expect(container.read(petProvider)?.name, 'Seed');
     });
 
-    test('cold start with an empty store reports empty, not loading',
-        () async {
+    test('cold start with an empty store reports empty, not loading', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await container.read(petProvider.notifier).initialized;
@@ -145,8 +144,7 @@ void main() {
       expect(container.read(petProvider), isNull);
     });
 
-    test('an interaction publishes a new state instance to watchers',
-        () async {
+    test('an interaction publishes a new state instance to watchers', () async {
       final container = await bootstrappedContainer();
       final notifier = container.read(petProvider.notifier);
       final before = container.read(petProvider)!;

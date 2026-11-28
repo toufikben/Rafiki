@@ -75,8 +75,8 @@ void main() {
       }
       expect(zooming.skeleton.hip.dy, greaterThan(still.skeleton.hip.dy),
           reason: 'y grows downward: a zoomie drops the hips');
-      expect(zooming.skeleton.shoulder.dy,
-          greaterThan(still.skeleton.shoulder.dy),
+      expect(
+          zooming.skeleton.shoulder.dy, greaterThan(still.skeleton.shoulder.dy),
           reason: 'and drops the shoulders further than the hips');
       expect(zooming.skeleton.arch, lessThan(still.skeleton.arch),
           reason: 'the spine flattens out of its arch');
@@ -210,11 +210,10 @@ void main() {
       for (var i = 0; i < 120; i++) {
         rested.step(1 / 60, behavior: BehaviorType.idle, energy: 1.0);
         spent.step(1 / 60, behavior: BehaviorType.idle, energy: 0.0);
-        restedRange += (rested.skeleton.headCenter.dy -
-                rested.skeleton.shoulder.dy)
-            .abs();
-        spentRange += (spent.skeleton.headCenter.dy - spent.skeleton.shoulder.dy)
-            .abs();
+        restedRange +=
+            (rested.skeleton.headCenter.dy - rested.skeleton.shoulder.dy).abs();
+        spentRange +=
+            (spent.skeleton.headCenter.dy - spent.skeleton.shoulder.dy).abs();
       }
       // Not asserted as "faster" directly - the head moves for many reasons -
       // but the two must not be identical, which is what a hardcoded 0.45 was.
@@ -299,7 +298,8 @@ void main() {
       var maxTip = 0.0;
       for (var i = 0; i < 20; i++) {
         b.step(1 / 60, behavior: BehaviorType.idle);
-        maxRoot = math.max(maxRoot, (b.skeleton.tail.first - rootBefore).distance);
+        maxRoot =
+            math.max(maxRoot, (b.skeleton.tail.first - rootBefore).distance);
         maxTip = math.max(maxTip, (b.skeleton.tail.last - tipBefore).distance);
       }
       expect(maxTip, greaterThan(1.5), reason: 'the tip has to move');
@@ -352,8 +352,8 @@ void main() {
         near.step(1 / 60, behavior: BehaviorType.idle);
         far.step(1 / 60, behavior: BehaviorType.idle);
       }
-      expect(far.skeleton.headYaw.abs(),
-          greaterThan(near.skeleton.headYaw.abs()),
+      expect(
+          far.skeleton.headYaw.abs(), greaterThan(near.skeleton.headYaw.abs()),
           reason: 'a fixed turn made every look the same shrug');
     });
 
@@ -434,7 +434,8 @@ void main() {
   });
 
   group('reachability: the app must be able to reach these', () {
-    test('the tail flick fires on the over-touch moment, not only on demand', () {
+    test('the tail flick fires on the over-touch moment, not only on demand',
+        () {
       // Every Wave-4 API was reachable from a test and from nowhere else on
       // the first pass: 37 green tests over four methods no user could ever
       // trigger. This asserts the wiring instead of the method.
@@ -467,7 +468,8 @@ void main() {
           reason: 'an over-petted dog has no nip, so it must flick its tail');
     });
 
-    test('an unknown sound and a known one reach the brain through the app', () {
+    test('an unknown sound and a known one reach the brain through the app',
+        () {
       // Both entry points must exist on the brain *and* be called from
       // `home_screen._onSense`. The call site is asserted by reading the
       // source, because a widget test would need the whole app to boot.

@@ -188,10 +188,12 @@ class HabitsStore extends ChangeNotifier {
       return 0;
     }
     final last = _lastCounter;
-    final delta = last == null ? 0 : (counter >= last ? counter - last : counter);
+    final delta =
+        last == null ? 0 : (counter >= last ? counter - last : counter);
     _lastCounter = counter;
     _stepsToday += delta;
-    final earned = (_stepsToday ~/ stepsPerWalk).clamp(0, maxWalksPerDay) - _walksCredited;
+    final earned =
+        (_stepsToday ~/ stepsPerWalk).clamp(0, maxWalksPerDay) - _walksCredited;
     if (earned > 0) _walksCredited += earned;
     await _save();
     return earned > 0 ? earned : 0;

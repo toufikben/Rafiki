@@ -188,9 +188,8 @@ void main() {
       for (var i = 0; i < 240; i++) {
         b.step(1 / 60, behavior: BehaviorType.idle);
         expect(b.skeleton.isFinite, isTrue);
-        dust = math.max(dust, b.particles.items
-            .where((p) => p.kind == ParticleKind.dust)
-            .length);
+        dust = math.max(dust,
+            b.particles.items.where((p) => p.kind == ParticleKind.dust).length);
       }
       expect(dust, greaterThan(0), reason: 'nothing came out of the ground');
     });
@@ -237,7 +236,8 @@ void main() {
     test('only the dog circles before lying down', () {
       expect(const SpeciesProfile.of(PetKind.dog).circlesBeforeSleep, isTrue);
       expect(const SpeciesProfile.of(PetKind.cat).circlesBeforeSleep, isFalse);
-      expect(const SpeciesProfile.of(PetKind.bunny).circlesBeforeSleep, isFalse);
+      expect(
+          const SpeciesProfile.of(PetKind.bunny).circlesBeforeSleep, isFalse);
     });
 
     test('the turns come before the sleeping posture, not after', () {
@@ -373,9 +373,7 @@ void main() {
           b.step(1 / 60, behavior: BehaviorType.running, speed: 170);
           seen = math.max(
             seen,
-            b.particles.items
-                .where((p) => p.kind == ParticleKind.drool)
-                .length,
+            b.particles.items.where((p) => p.kind == ParticleKind.drool).length,
           );
         }
         return seen;

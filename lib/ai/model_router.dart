@@ -113,9 +113,8 @@ class ModelRouter {
       case TaskKind.conversation:
         // The catalog's default when it is installed and capable, else the
         // largest capable one.
-        final preferred = capable
-            .where((m) => m.id == defaultRecommendedModelId)
-            .toList();
+        final preferred =
+            capable.where((m) => m.id == defaultRecommendedModelId).toList();
         return preferred.isNotEmpty ? preferred.first : _largest(capable);
     }
   }
@@ -136,8 +135,19 @@ class ModelRouter {
     if (trimmed.isEmpty) return TaskKind.quick;
     final lower = trimmed.toLowerCase();
     const longFormMarkers = <String>[
-      'اكتب', 'اكتبي', 'قصة', 'حكاية', 'يوميات', 'لخص', 'ملخص',
-      'write', 'story', 'diary', 'summarize', 'summary', 'essay',
+      'اكتب',
+      'اكتبي',
+      'قصة',
+      'حكاية',
+      'يوميات',
+      'لخص',
+      'ملخص',
+      'write',
+      'story',
+      'diary',
+      'summarize',
+      'summary',
+      'essay',
     ];
     if (longFormMarkers.any(lower.contains)) return TaskKind.longForm;
     if (trimmed.length <= 40) return TaskKind.quick;
@@ -205,4 +215,3 @@ bool worthSwapping({
 /// worth proposing. Not a measurement — a policy, and it lives next to the
 /// band rule so the two cannot drift apart.
 const Duration maxSwapCost = Duration(seconds: 6);
-

@@ -46,12 +46,14 @@ class _QrPainter extends CustomPainter {
       for (var x = 0; x < n; x++) {
         if (image.isDark(y, x)) {
           // A hair of overlap so neighbouring cells never show seams.
-          canvas.drawRect(Rect.fromLTWH(x * cell, y * cell, cell + 0.4, cell + 0.4), paint);
+          canvas.drawRect(
+              Rect.fromLTWH(x * cell, y * cell, cell + 0.4, cell + 0.4), paint);
         }
       }
     }
   }
 
   @override
-  bool shouldRepaint(_QrPainter old) => old.image != image || old.color != color;
+  bool shouldRepaint(_QrPainter old) =>
+      old.image != image || old.color != color;
 }

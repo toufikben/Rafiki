@@ -35,7 +35,8 @@ void main() {
     });
 
     test('a bigger animal takes a longer stride', () {
-      expect(GroundTrail.strideFor(1.4), greaterThan(GroundTrail.strideFor(1.0)));
+      expect(
+          GroundTrail.strideFor(1.4), greaterThan(GroundTrail.strideFor(1.0)));
       expect(GroundTrail.strideFor(0.7), lessThan(GroundTrail.strideFor(1.0)));
     });
 
@@ -109,8 +110,9 @@ void main() {
 
     test('a bigger animal leaves a bigger patch', () {
       final small = GroundTrail()..settleToSleep(Offset.zero, size: 32);
-      final big = GroundTrail()..settleToSleep(Offset.zero, size: 74);      expect(big.sleepSpot!.rect.width,
-          greaterThan(small.sleepSpot!.rect.width));
+      final big = GroundTrail()..settleToSleep(Offset.zero, size: 74);
+      expect(
+          big.sleepSpot!.rect.width, greaterThan(small.sleepSpot!.rect.width));
     });
 
     test('the patch outlives a footprint by far', () {
@@ -134,7 +136,8 @@ void main() {
       expect(half, lessThan(1.0));
       expect(half, greaterThan(0.0));
       trail.step(life);
-      expect(trail.sleepSpot, isNull, reason: 'a patch that never cools is a stain');
+      expect(trail.sleepSpot, isNull,
+          reason: 'a patch that never cools is a stain');
     });
 
     test('there is only ever one patch', () {

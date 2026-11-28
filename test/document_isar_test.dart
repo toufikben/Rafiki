@@ -57,8 +57,7 @@ void main() {
         ..importedAt = DateTime(2026, 1, day);
       await isar.writeTxn(() => isar.documents.put(record));
     }
-    final all =
-        await isar.documents.where().sortByImportedAtDesc().findAll();
+    final all = await isar.documents.where().sortByImportedAtDesc().findAll();
     expect(all.map((d) => d.title), ['day3', 'day2', 'day1']);
   });
 

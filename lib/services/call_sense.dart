@@ -9,7 +9,11 @@ enum CallKind { whistle, clap, doubleClap, voice }
 
 /// One analysed 32 ms hop of microphone audio from the native side.
 class CallFrame {
-  const CallFrame({required this.rms, required this.hz, required this.tonality, required this.flatness});
+  const CallFrame(
+      {required this.rms,
+      required this.hz,
+      required this.tonality,
+      required this.flatness});
 
   factory CallFrame.fromMap(Map<Object?, Object?> m) => CallFrame(
         rms: (m['r'] as num?)?.toDouble() ?? 0,
@@ -77,7 +81,8 @@ class CallInterpreter {
 
     // --- whistle -------------------------------------------------------
     final tonal = loud && f.tonality >= 0.4 && f.hz >= 600 && f.hz <= 4000;
-    if (tonal && (_toneFrames == 0 || (f.hz - _toneHz).abs() <= _toneHz * 0.2)) {
+    if (tonal &&
+        (_toneFrames == 0 || (f.hz - _toneHz).abs() <= _toneHz * 0.2)) {
       _toneFrames++;
       _toneHz = f.hz;
       if (_toneFrames == _whistleFrames && _time >= _quietUntil) {
@@ -133,7 +138,9 @@ class CallInterpreter {
     if (voiced) {
       _voiceFrames++;
       _voiceGap = 0;
-      if (_voiceFrames == _voiceFramesNeeded && _time >= _voiceQuietUntil && _time >= _quietUntil) {
+      if (_voiceFrames == _voiceFramesNeeded &&
+          _time >= _voiceQuietUntil &&
+          _time >= _quietUntil) {
         _voiceQuietUntil = _time + 1.5;
         _prevRms = f.rms;
         return CallKind.voice;

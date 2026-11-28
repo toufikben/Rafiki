@@ -165,7 +165,8 @@ class DogStageState extends State<DogStage>
       _heightVelocity += 2200 * dt;
       _height -= _heightVelocity * dt;
       if (_height <= 0) {
-        widget.brain.land(_heightVelocity * _designPerPixel(_layout(_viewport)));
+        widget.brain
+            .land(_heightVelocity * _designPerPixel(_layout(_viewport)));
         _height = 0;
         _heightVelocity = 0;
       }
@@ -235,62 +236,62 @@ class DogStageState extends State<DogStage>
             onTap: widget.onTapPet,
             excludeSemantics: true,
             child: Listener(
-            onPointerDown: (_) => widget.onTouch?.call(),
-            child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (d) {
-              widget.brain.tap(_toLocal(d.localPosition));
-              widget.onTapPet?.call();
-            },
-            onDoubleTap: widget.brain.trick,
-            onPanStart: (d) {
-              _lastStroke = d.localPosition;
-              widget.brain.strokeStart(_toLocal(d.localPosition));
-            },
-            onPanUpdate: (d) {
-              final prev = _lastStroke ?? d.localPosition;
-              _lastStroke = d.localPosition;
-              final k = _designPerPixel(_layout(_viewport));
-              widget.brain.strokeMove(
-                _toLocal(d.localPosition),
-                (d.localPosition - prev) * k,
-              );
-              widget.onStroke?.call();
-            },
-            onPanEnd: (d) {
-              widget.brain.strokeEnd();
-              final speed = d.velocity.pixelsPerSecond.distance;
-              if (speed > 1600) {
-                widget.brain.flick(d.velocity.pixelsPerSecond.dx.sign);
-              }
-            },
-            onLongPressStart: (d) {
-              _carrying = true;
-              widget.brain.pickUp();
-            },
-            onLongPressMoveUpdate: (d) {
-              final layout = _layout(_viewport);
-              final ground = layout.feet.dy;
-              _height = math.max(0, ground - d.localPosition.dy - 20);
-              widget.onDragX?.call(
-                (d.localPosition.dx / _viewport.width).clamp(0.0, 1.0),
-              );
-            },
-            onLongPressEnd: (_) {
-              _carrying = false;
-              _heightVelocity = 0;
-              widget.brain.drop();
-              if (_height <= 2) widget.brain.land(0);
-              widget.onDropped?.call();
-            },
-            child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _StagePainter(this),
-                child: const SizedBox.expand(),
+              onPointerDown: (_) => widget.onTouch?.call(),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (d) {
+                  widget.brain.tap(_toLocal(d.localPosition));
+                  widget.onTapPet?.call();
+                },
+                onDoubleTap: widget.brain.trick,
+                onPanStart: (d) {
+                  _lastStroke = d.localPosition;
+                  widget.brain.strokeStart(_toLocal(d.localPosition));
+                },
+                onPanUpdate: (d) {
+                  final prev = _lastStroke ?? d.localPosition;
+                  _lastStroke = d.localPosition;
+                  final k = _designPerPixel(_layout(_viewport));
+                  widget.brain.strokeMove(
+                    _toLocal(d.localPosition),
+                    (d.localPosition - prev) * k,
+                  );
+                  widget.onStroke?.call();
+                },
+                onPanEnd: (d) {
+                  widget.brain.strokeEnd();
+                  final speed = d.velocity.pixelsPerSecond.distance;
+                  if (speed > 1600) {
+                    widget.brain.flick(d.velocity.pixelsPerSecond.dx.sign);
+                  }
+                },
+                onLongPressStart: (d) {
+                  _carrying = true;
+                  widget.brain.pickUp();
+                },
+                onLongPressMoveUpdate: (d) {
+                  final layout = _layout(_viewport);
+                  final ground = layout.feet.dy;
+                  _height = math.max(0, ground - d.localPosition.dy - 20);
+                  widget.onDragX?.call(
+                    (d.localPosition.dx / _viewport.width).clamp(0.0, 1.0),
+                  );
+                },
+                onLongPressEnd: (_) {
+                  _carrying = false;
+                  _heightVelocity = 0;
+                  widget.brain.drop();
+                  if (_height <= 2) widget.brain.land(0);
+                  widget.onDropped?.call();
+                },
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _StagePainter(this),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
               ),
             ),
-          ),
-          ),
           ),
         );
       },

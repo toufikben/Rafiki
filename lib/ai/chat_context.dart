@@ -43,7 +43,8 @@ class ChatContext {
   /// One compact line for the model. Only facts, no instructions.
   String describe({required bool english}) {
     final parts = <String>[];
-    parts.add(english ? 'it is ${_partOfDay(true)}' : 'الوقت ${_partOfDay(false)}');
+    parts.add(
+        english ? 'it is ${_partOfDay(true)}' : 'الوقت ${_partOfDay(false)}');
     parts.add(english
         ? 'your person drank $waterToday of $waterGoal glasses of water today'
         : 'شرب صاحبك $waterToday من $waterGoal أكواب ماء اليوم');
@@ -54,7 +55,8 @@ class ChatContext {
     }
     if (openTasks.isNotEmpty) {
       final list = openTasks.take(3).join(english ? ', ' : '، ');
-      parts.add(english ? 'tasks left today: $list' : 'مهام اليوم المتبقية: $list');
+      parts.add(
+          english ? 'tasks left today: $list' : 'مهام اليوم المتبقية: $list');
     }
     if (nextReminder != null && nextReminderAt != null) {
       parts.add(english
@@ -189,7 +191,8 @@ class ChatGreeter {
           ? '$hello أنا هنا لأتحدث معك، أضحكك، أذكّرك بمهامك وأتذكر ما تحكيه لي.'
           : '$hello I\'m here to chat, make you laugh, remind you of things and remember what you tell me.';
     }
-    return arabic ? '$hello اشتقت إليك! كيف كان يومك؟' : '$hello I missed you! How was your day?';
+    return arabic
+        ? '$hello اشتقت إليك! كيف كان يومك؟'
+        : '$hello I missed you! How was your day?';
   }
 }
-

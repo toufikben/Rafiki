@@ -55,14 +55,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             children: [
               Text(
                 l10n.chooseCompanion,
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                style:
+                    const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 32),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: PetSpecies.all
-                    .map((s) => _speciesOption(l10n, s))
-                    .toList(),
+                children:
+                    PetSpecies.all.map((s) => _speciesOption(l10n, s)).toList(),
               ),
               ...[
                 const SizedBox(height: 16),
@@ -70,7 +70,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   height: 170,
                   child: DogStage(
                     brain: _preview,
-                    look: DogLook.fromSeed(_lookSeed, kind: PetKind.of(_selectedSpecies)),
+                    look: DogLook.fromSeed(_lookSeed,
+                        kind: PetKind.of(_selectedSpecies)),
                     world: () => const Offset(0.5, 0),
                     velocity: () => Offset.zero,
                     behavior: () => BehaviorType.idle,
@@ -88,8 +89,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               const SizedBox(height: 16),
               SegmentedButton<String>(
                 segments: [
-                  ButtonSegment(value: 'm', label: Text(l10n.genderMale), icon: const Icon(Icons.male)),
-                  ButtonSegment(value: 'f', label: Text(l10n.genderFemale), icon: const Icon(Icons.female)),
+                  ButtonSegment(
+                      value: 'm',
+                      label: Text(l10n.genderMale),
+                      icon: const Icon(Icons.male)),
+                  ButtonSegment(
+                      value: 'f',
+                      label: Text(l10n.genderFemale),
+                      icon: const Icon(Icons.female)),
                 ],
                 selected: {_gender},
                 onSelectionChanged: (v) => setState(() => _gender = v.first),
@@ -110,7 +117,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ElevatedButton(
                 onPressed: _starting ? null : _onStart,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
                   child: Text(l10n.start),
                 ),
               ),
@@ -143,9 +151,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       return;
     }
     setState(() => _starting = true);
-    await ref
-        .read(petProvider.notifier)
-        .createPet(name, _selectedSpecies, gender: _gender, lookSeed: _lookSeed);
+    await ref.read(petProvider.notifier).createPet(name, _selectedSpecies,
+        gender: _gender, lookSeed: _lookSeed);
     if (mounted) setState(() => _starting = false);
   }
 

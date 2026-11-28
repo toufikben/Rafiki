@@ -30,14 +30,16 @@ void main() {
     expect(TrickBook.isPraise('sit'), isFalse);
   });
 
-  test('practice with praise masters a trick; skill survives restarts', () async {
+  test('practice with praise masters a trick; skill survives restarts',
+      () async {
     final b = book();
     var done = 0;
     for (var i = 0; i < 80 && !b.mastered(Trick.sit); i++) {
       final now = DateTime(2026, 1, 1).add(Duration(minutes: i));
       if (await b.attempt(Trick.sit, now: now) == TrickResult.done) {
         done++;
-        expect(await b.praise(now: now.add(const Duration(seconds: 2))), Trick.sit);
+        expect(await b.praise(now: now.add(const Duration(seconds: 2))),
+            Trick.sit);
       }
     }
     expect(b.mastered(Trick.sit), isTrue);

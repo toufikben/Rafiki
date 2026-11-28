@@ -88,5 +88,6 @@ class EvolutionSystem {
 
   static EvolutionStage getStage(PetState pet) => stages[pet.evolutionStage];
 
-  static double getScale(PetState pet) => stages[pet.evolutionStage].scaleFactor;
+  static double getScale(PetState pet) =>
+      stages[pet.evolutionStage].scaleFactor;
 }

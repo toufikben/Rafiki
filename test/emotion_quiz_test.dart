@@ -134,8 +134,7 @@ void main() {
     test('a question whose words all exist is answerable', () {
       final q = questionForDay(dayKey: '2026-11-27', alreadyAsked: '')!;
       expect(
-        isAnswerable(q,
-            word: (e) => EmotionWords.forEmotion(e, arabic: false)),
+        isAnswerable(q, word: (e) => EmotionWords.forEmotion(e, arabic: false)),
         isTrue,
       );
       expect(
@@ -161,13 +160,10 @@ void main() {
     /// the whole file reports the explanation as the offence — a test that
     /// fails on its own documentation teaches everyone to delete the
     /// documentation.
-    final code = raw
-        .split('\n')
-        .where((line) {
-          final trimmed = line.trimLeft();
-          return !trimmed.startsWith('//');
-        })
-        .join('\n');
+    final code = raw.split('\n').where((line) {
+      final trimmed = line.trimLeft();
+      return !trimmed.startsWith('//');
+    }).join('\n');
 
     test('the code carries no score, streak or star', () {
       for (final banned in [

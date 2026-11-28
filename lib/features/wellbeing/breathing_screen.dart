@@ -22,7 +22,8 @@ enum BreathPhase { inhale, holdIn, exhale, holdOut }
 
 /// A breathing rhythm: seconds per phase (0 skips the phase).
 class BreathPattern {
-  const BreathPattern(this.id, this.inhale, this.holdIn, this.exhale, this.holdOut);
+  const BreathPattern(
+      this.id, this.inhale, this.holdIn, this.exhale, this.holdOut);
   final String id;
   final double inhale;
   final double holdIn;
@@ -145,23 +146,25 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
     final habits = ref.read(habitsProvider);
     unawaited(ref.read(diaryProvider).count('breathe'));
     ref.read(petProvider.notifier).shareHabit(
-          'pet',
-          xp: 4,
-          change: (p) {
-            p.stress = math.max(0.0, p.stress - 0.15);
-            p.affection = math.min(1.0, p.affection + 0.04);
-          },
-        );
+      'pet',
+      xp: 4,
+      change: (p) {
+        p.stress = math.max(0.0, p.stress - 0.15);
+        p.affection = math.min(1.0, p.affection + 0.04);
+      },
+    );
     await habits.completeBreathing();
   }
 
-  String _phaseLabel(AppLocalizations l10n, BreathPhase phase) => switch (phase) {
+  String _phaseLabel(AppLocalizations l10n, BreathPhase phase) =>
+      switch (phase) {
         BreathPhase.inhale => l10n.breathIn,
         BreathPhase.holdIn || BreathPhase.holdOut => l10n.breathHold,
         BreathPhase.exhale => l10n.breathOut,
       };
 
-  String _patternLabel(AppLocalizations l10n, BreathPattern p) => switch (p.id) {
+  String _patternLabel(AppLocalizations l10n, BreathPattern p) =>
+      switch (p.id) {
         'box' => l10n.breathBox,
         '478' => l10n.breath478,
         _ => l10n.breathCalm,
@@ -203,11 +206,11 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
                   final now = _pattern.at(t);
                   final fill = _running ? now.fill : (_done ? 0.0 : 0.35);
                   final secondsLeft = switch (now.phase) {
-                    BreathPhase.inhale => _pattern.inhale,
-                    BreathPhase.holdIn => _pattern.holdIn,
-                    BreathPhase.exhale => _pattern.exhale,
-                    BreathPhase.holdOut => _pattern.holdOut,
-                  } *
+                        BreathPhase.inhale => _pattern.inhale,
+                        BreathPhase.holdIn => _pattern.holdIn,
+                        BreathPhase.exhale => _pattern.exhale,
+                        BreathPhase.holdOut => _pattern.holdOut,
+                      } *
                       (1 - now.progress);
                   final cycle = (t / _pattern.cycle).floor() + 1;
                   return LayoutBuilder(
@@ -227,7 +230,8 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
                                 const Color(0xFF8C9EFF).withValues(alpha: 0.08),
                               ]),
                               border: Border.all(
-                                color: const Color(0xFF6EC6FF).withValues(alpha: 0.5),
+                                color: const Color(0xFF6EC6FF)
+                                    .withValues(alpha: 0.5),
                                 width: 2,
                               ),
                             ),
@@ -275,7 +279,8 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
                                 if (_running)
                                   Text(
                                     '${secondsLeft.ceil()} · ${l10n.breathCycle(math.min(cycle, _targetCycles), _targetCycles)}',
-                                    style: const TextStyle(color: Colors.white70),
+                                    style:
+                                        const TextStyle(color: Colors.white70),
                                   ),
                               ],
                             ),
@@ -292,7 +297,8 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  icon: Icon(_running ? Icons.stop_rounded : Icons.play_arrow_rounded),
+                  icon: Icon(
+                      _running ? Icons.stop_rounded : Icons.play_arrow_rounded),
                   label: Text(_running ? l10n.breathStop : l10n.breathStart),
                   onPressed: _toggle,
                 ),

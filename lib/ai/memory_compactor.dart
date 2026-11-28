@@ -86,8 +86,7 @@ class MemoryCompactor {
     var droppedStale = 0;
 
     for (final fact in facts) {
-      if (fact.kind == 'event' &&
-          now.difference(fact.at) > staleEventAge) {
+      if (fact.kind == 'event' && now.difference(fact.at) > staleEventAge) {
         droppedStale++;
         continue;
       }

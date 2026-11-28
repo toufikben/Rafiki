@@ -20,7 +20,8 @@ void main() {
       expect(particles.items, isEmpty);
     });
 
-    test('the default allows them, because that is what the app did before', () {
+    test('the default allows them, because that is what the app did before',
+        () {
       final particles = DogParticles();
       expect(particles.flashing, isTrue);
       particles.sparkles(const Offset(100, 100), count: 6);

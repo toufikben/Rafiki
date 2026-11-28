@@ -114,9 +114,8 @@ class WaitTimer {
   /// second of every countdown.
   String get label {
     final left = remaining;
-    final seconds = left.inMilliseconds == 0
-        ? 0
-        : (left.inMilliseconds / 1000).ceil();
+    final seconds =
+        left.inMilliseconds == 0 ? 0 : (left.inMilliseconds / 1000).ceil();
     final hours = seconds ~/ 3600;
     final minutes = (seconds % 3600) ~/ 60;
     final secs = seconds % 60;

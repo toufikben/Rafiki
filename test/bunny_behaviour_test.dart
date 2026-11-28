@@ -69,12 +69,12 @@ void main() {
 
   group('freezing at an unknown sound', () {
     test('only the rabbit freezes', () {
-      expect(const SpeciesProfile.of(PetKind.bunny).freezesAtUnknownSound,
-          isTrue);
-      expect(const SpeciesProfile.of(PetKind.dog).freezesAtUnknownSound,
-          isFalse);
-      expect(const SpeciesProfile.of(PetKind.cat).freezesAtUnknownSound,
-          isFalse);
+      expect(
+          const SpeciesProfile.of(PetKind.bunny).freezesAtUnknownSound, isTrue);
+      expect(
+          const SpeciesProfile.of(PetKind.dog).freezesAtUnknownSound, isFalse);
+      expect(
+          const SpeciesProfile.of(PetKind.cat).freezesAtUnknownSound, isFalse);
       expect(const SpeciesProfile.of(PetKind.bunny).freezeLength.inSeconds,
           greaterThan(0));
       expect(const SpeciesProfile.of(PetKind.dog).freezeLength, Duration.zero);
@@ -196,8 +196,8 @@ void main() {
     test('only the rabbit does it with a hind foot', () {
       expect(const SpeciesProfile.of(PetKind.bunny).cleansEarsWithHindFeet,
           isTrue);
-      expect(const SpeciesProfile.of(PetKind.cat).cleansEarsWithHindFeet,
-          isFalse);
+      expect(
+          const SpeciesProfile.of(PetKind.cat).cleansEarsWithHindFeet, isFalse);
     });
 
     test('the hind foot comes up past the head', () {

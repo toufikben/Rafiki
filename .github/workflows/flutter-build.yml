@@ -55,11 +55,8 @@ jobs:
         run: flutter analyze
 
       - name: Check formatting
-        # Advisory for now: the tree was never `dart format`ed, so a hard gate
-        # would fail on ~90 untouched files and block every real change. Run
-        # `dart format lib test` once, commit that alone, then drop
-        # continue-on-error to turn this into a real gate.
-        continue-on-error: true
+        # A hard gate since the one-off formatting commit. An unformatted file
+        # now fails CI instead of quietly collecting more drift.
         run: dart format --output=none --set-exit-if-changed lib test
 
       - name: Test

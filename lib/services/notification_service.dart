@@ -47,7 +47,8 @@ class NotificationService {
     const init = InitializationSettings(android: androidInit, iOS: iosInit);
     await _plugin.initialize(
       settings: init,
-      onDidReceiveNotificationResponse: (response) => onTap?.call(response.payload),
+      onDidReceiveNotificationResponse: (response) =>
+          onTap?.call(response.payload),
     );
     _initialized = true;
   }

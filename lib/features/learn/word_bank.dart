@@ -8,7 +8,13 @@ class LearnWord {
 }
 
 /// Categories, in the order a child meets them.
-const List<String> learnCategories = ['animals', 'fruits', 'colors', 'home', 'numbers'];
+const List<String> learnCategories = [
+  'animals',
+  'fruits',
+  'colors',
+  'home',
+  'numbers'
+];
 
 const List<LearnWord> learnWords = [
   // Animals

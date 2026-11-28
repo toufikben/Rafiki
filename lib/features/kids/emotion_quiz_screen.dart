@@ -181,76 +181,77 @@ class _EmotionQuizScreenState extends ConsumerState<EmotionQuizScreen> {
         child: !_loaded
             ? const Center(child: CircularProgressIndicator())
             : question == null
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(
-                    l10n.emotionQuizDone,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-              )
-            : Column(
-                children: [
-                  Expanded(
-                    flex: 5,
-                    child: DogStage(
-                      brain: _brain,
-                      look: pet?.look ?? DogLook.classic,
-                      world: () => const Offset(0.5, 0),
-                      velocity: () => Offset.zero,
-                      behavior: () => BehaviorType.idle,
-                      hitRegion: _hit,
-                      scale: 0.9,
-                      onTapPet: () {},
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Text(
-                      l10n.emotionQuizAsk,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Expanded(
-                    flex: 3,
+                ? Center(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: _answered
-                          ? const SizedBox.shrink()
-                          : Column(
-                              mainAxisAlignment: MainAxisAlignment.start,
-                              children: [
-                                for (final choice in question.choices)
-                                  Padding(
-                                    padding:
-                                        const EdgeInsets.only(bottom: 10),
-                                    child: SizedBox(
-                                      width: double.infinity,
-                                      height: 52,
-                                      child: OutlinedButton(
-                                        onPressed: _choose,
-                                        child: Text(
-                                          EmotionWords.forEmotion(
-                                                choice,
-                                                arabic: arabic,
-                                                female: female,
-                                              ) ??
-                                              '',
-                                          style: const TextStyle(fontSize: 18),
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        l10n.emotionQuizDone,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                  )
+                : Column(
+                    children: [
+                      Expanded(
+                        flex: 5,
+                        child: DogStage(
+                          brain: _brain,
+                          look: pet?.look ?? DogLook.classic,
+                          world: () => const Offset(0.5, 0),
+                          velocity: () => Offset.zero,
+                          behavior: () => BehaviorType.idle,
+                          hitRegion: _hit,
+                          scale: 0.9,
+                          onTapPet: () {},
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Text(
+                          l10n.emotionQuizAsk,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Expanded(
+                        flex: 3,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: _answered
+                              ? const SizedBox.shrink()
+                              : Column(
+                                  mainAxisAlignment: MainAxisAlignment.start,
+                                  children: [
+                                    for (final choice in question.choices)
+                                      Padding(
+                                        padding:
+                                            const EdgeInsets.only(bottom: 10),
+                                        child: SizedBox(
+                                          width: double.infinity,
+                                          height: 52,
+                                          child: OutlinedButton(
+                                            onPressed: _choose,
+                                            child: Text(
+                                              EmotionWords.forEmotion(
+                                                    choice,
+                                                    arabic: arabic,
+                                                    female: female,
+                                                  ) ??
+                                                  '',
+                                              style:
+                                                  const TextStyle(fontSize: 18),
+                                            ),
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                    ),
+                                  ],
+                                ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
       ),
     );
   }

@@ -58,6 +58,7 @@ const _shippedOffsets = <String, int>{
   // that lets the animal act on it.
   'zzzzzzzCompanionMode': 26,
 };
+
 /// Dart field name to the name Isar stores it under.
 ///
 /// `AppSettingsSchema.properties` is keyed by *database* name, which is the
@@ -94,8 +95,7 @@ void main() {
       final fieldName = _fieldToDbName.entries
           .where((e) => e.value == dbName)
           .map((e) => e.key)
-          .followedBy([dbName])
-          .first;
+          .followedBy([dbName]).first;
       test('$fieldName stays at ${entry.value}', () {
         final property = AppSettingsSchema.properties[dbName];
         expect(

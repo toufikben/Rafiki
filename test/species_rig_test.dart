@@ -16,7 +16,8 @@ void main() {
         final s = b.skeleton;
         expect(s.isFinite, isTrue);
         for (final leg in [s.frontNear, s.backNear]) {
-          expect(leg.paw.dy, closeTo(0, 2.5), reason: '${kind.name} paw on the ground');
+          expect(leg.paw.dy, closeTo(0, 2.5),
+              reason: '${kind.name} paw on the ground');
         }
       });
 
@@ -24,18 +25,31 @@ void main() {
         final b = DogBrain(seed: 5, kind: kind);
         for (final behavior in BehaviorType.values) {
           for (var i = 0; i < 90; i++) {
-            b.step(1 / 60, behavior: behavior, speed: behavior == BehaviorType.running ? 170 : 60);
-            expect(b.skeleton.isFinite, isTrue, reason: '${kind.name} $behavior');
+            b.step(1 / 60,
+                behavior: behavior,
+                speed: behavior == BehaviorType.running ? 170 : 60);
+            expect(b.skeleton.isFinite, isTrue,
+                reason: '${kind.name} $behavior');
           }
         }
-        for (final a in ['feed', 'drink', 'play', 'pet', 'clean', 'sleep', 'refuse', 'evolved']) {
+        for (final a in [
+          'feed',
+          'drink',
+          'play',
+          'pet',
+          'clean',
+          'sleep',
+          'refuse',
+          'evolved'
+        ]) {
           b.react(a);
           for (var i = 0; i < 60; i++) {
             b.step(1 / 60, behavior: BehaviorType.idle);
           }
           expect(b.skeleton.isFinite, isTrue, reason: '${kind.name} $a');
         }
-        expect(b.skeleton.tail.length, SpeciesProportions.of(kind).tailSegments + 1);
+        expect(b.skeleton.tail.length,
+            SpeciesProportions.of(kind).tailSegments + 1);
       });
     });
   }
@@ -156,13 +170,15 @@ void main() {
       // A rabbit's scut is inert no matter how happy it is.
       final bunny = const SpeciesProfile.of(PetKind.bunny);
       expect(
-        bunny.tailWag(
-          mood: PetEmotion.joy,
-          asleep: false,
-          carriageWag: 5,
-          blissful: true,
-          playing: true,
-        ).hz,
+        bunny
+            .tailWag(
+              mood: PetEmotion.joy,
+              asleep: false,
+              carriageWag: 5,
+              blissful: true,
+              playing: true,
+            )
+            .hz,
         0.0,
       );
     });
@@ -218,8 +234,7 @@ void main() {
       }
     });
 
-    test('a lazy animal is stiller than a playful one of the same species',
-        () {
+    test('a lazy animal is stiller than a playful one of the same species', () {
       for (final kind in PetKind.values) {
         final lazy = SpeciesProfile.of(kind).idlePlan('lazy');
         final playful = SpeciesProfile.of(kind).idlePlan('playful');
@@ -241,14 +256,19 @@ void main() {
             .where((a) => actions.contains(a.action))
             .fold<double>(0, (sum, a) => sum + a.weight);
         const playfulActs = {DogAction.chaseTail, DogAction.wiggle};
-        const watchActs = {DogAction.sniff, DogAction.lookAround, DogAction.headTilt};
+        const watchActs = {
+          DogAction.sniff,
+          DogAction.lookAround,
+          DogAction.headTilt
+        };
 
         final playful = profile.idlePlan('playful');
         final shy = profile.idlePlan('shy');
         expect(weightOf(playful, playfulActs),
             greaterThan(weightOf(shy, playfulActs)),
             reason: '${kind.name}: playful must play more than shy');
-        expect(weightOf(shy, watchActs), greaterThan(weightOf(playful, watchActs)),
+        expect(
+            weightOf(shy, watchActs), greaterThan(weightOf(playful, watchActs)),
             reason: '${kind.name}: shy must watch more than playful');
       }
     });
@@ -260,7 +280,8 @@ void main() {
             .fold<double>(0, (sum, a) => sum + a.weight);
         expect(
           groomWeight(const SpeciesProfile.of(PetKind.cat).idlePlan(p)),
-          greaterThan(groomWeight(const SpeciesProfile.of(PetKind.dog).idlePlan(p))),
+          greaterThan(
+              groomWeight(const SpeciesProfile.of(PetKind.dog).idlePlan(p))),
           reason: 'cat grooming should dominate at personality $p',
         );
       }
@@ -359,7 +380,8 @@ void main() {
         for (var i = 0; i < (limit - 10) * 60; i++) {
           b.step(1 / 60, behavior: BehaviorType.walking, speed: 40);
         }
-        expect(b.posture, isNot(const SpeciesProfile.of(PetKind.cat).boredPosture),
+        expect(
+            b.posture, isNot(const SpeciesProfile.of(PetKind.cat).boredPosture),
             reason: 'walking is not boredom');
       }
     });

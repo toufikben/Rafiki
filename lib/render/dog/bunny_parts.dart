@@ -31,7 +31,8 @@ extension _BunnyParts on DogPainter {
     canvas.drawLine(a, b, _bs);
   }
 
-  void _bunnyLeg(Canvas canvas, LegPose leg, {required bool far, required bool hind}) {
+  void _bunnyLeg(Canvas canvas, LegPose leg,
+      {required bool far, required bool hind}) {
     final fur = far ? coat.furFar : coat.fur;
     final front = _dutch ? coat.cream : fur;
     if (hind) {
@@ -44,7 +45,8 @@ extension _BunnyParts on DogPainter {
     } else {
       _bLine(canvas, leg.root, leg.knee, 9, far ? coat.furFar : front);
       _bLine(canvas, leg.knee, leg.paw, 8, far ? coat.furFar : front);
-      final pad = Rect.fromCenter(center: leg.paw + const Offset(1.5, -1), width: 9, height: 6);
+      final pad = Rect.fromCenter(
+          center: leg.paw + const Offset(1.5, -1), width: 9, height: 6);
       _bf.color = far ? coat.creamShade : coat.cream;
       canvas.drawOval(pad, _bf);
       _bs
@@ -61,7 +63,8 @@ extension _BunnyParts on DogPainter {
     final body = _bodyPath(s, grow: 2);
     // Big round haunch over the hind leg.
     final haunchC = s.hip - dir * 3 + up * 4;
-    final haunch = Path()..addOval(Rect.fromCircle(center: haunchC, radius: 25));
+    final haunch = Path()
+      ..addOval(Rect.fromCircle(center: haunchC, radius: 25));
     final shape = Path.combine(PathOperation.union, body, haunch);
     _bf.color = coat.fur;
     canvas.drawPath(shape, _bf);
@@ -69,7 +72,10 @@ extension _BunnyParts on DogPainter {
     canvas.clipPath(shape);
     _bf.color = coat.cream;
     canvas.drawOval(
-      Rect.fromCenter(center: (s.hip + s.shoulder) / 2 - up * 22, width: d.distance + 16, height: 18),
+      Rect.fromCenter(
+          center: (s.hip + s.shoulder) / 2 - up * 22,
+          width: d.distance + 16,
+          height: 18),
       _bf,
     );
     if (_dutch) {
@@ -87,7 +93,8 @@ extension _BunnyParts on DogPainter {
     canvas.drawPath(shape, _bs);
     // The haunch line.
     _bs.strokeWidth = 1.4;
-    canvas.drawArc(Rect.fromCircle(center: haunchC, radius: 17), 0.6, 1.7, false, _bs);
+    canvas.drawArc(
+        Rect.fromCircle(center: haunchC, radius: 17), 0.6, 1.7, false, _bs);
   }
 
   void _bunnyTail(Canvas canvas, DogSkeleton s) {
@@ -126,7 +133,8 @@ extension _BunnyParts on DogPainter {
       final inner = Path()
         ..moveTo(-w * 0.15, -len * 0.08)
         ..cubicTo(-w * 0.38, -len * 0.4, -w * 0.28, -len * 0.88, 0, -len * 0.88)
-        ..cubicTo(w * 0.28, -len * 0.88, w * 0.38, -len * 0.4, w * 0.15, -len * 0.08)
+        ..cubicTo(
+            w * 0.28, -len * 0.88, w * 0.38, -len * 0.4, w * 0.15, -len * 0.08)
         ..close();
       _bf.color = const Color(0xFFF5B3BF);
       canvas.drawPath(inner, _bf);
@@ -148,25 +156,37 @@ extension _BunnyParts on DogPainter {
     // them, because rotating a long ear mostly changes where the tip points and
     // the silhouette that reads at a glance is the V between the roots.
     final bunSpread = s.earSpread.clamp(-1.0, 1.0);
-    _bunnyEar(canvas, Offset(_lerp(r * 0.05, r * 0.4, t) + bunSpread * r * 0.16,
-        -r * 0.65 + bunSpread.abs() * r * 0.05),
-        s.earFar, r, far: true, lop: lop);
+    _bunnyEar(
+        canvas,
+        Offset(_lerp(r * 0.05, r * 0.4, t) + bunSpread * r * 0.16,
+            -r * 0.65 + bunSpread.abs() * r * 0.05),
+        s.earFar,
+        r,
+        far: true,
+        lop: lop);
 
-    final skull = Rect.fromCenter(center: Offset(r * 0.1, 0), width: r * 2.0, height: r * 1.65);
+    final skull = Rect.fromCenter(
+        center: Offset(r * 0.1, 0), width: r * 2.0, height: r * 1.65);
     _bf.color = coat.fur;
     canvas.drawOval(skull, _bf);
     canvas.save();
     canvas.clipPath(Path()..addOval(skull));
     _bf.color = coat.cream;
     canvas.drawOval(
-      Rect.fromCenter(center: Offset(_lerp(r * 0.55, r * 0.1, t), r * 0.45), width: r * 1.3, height: r * 0.85),
+      Rect.fromCenter(
+          center: Offset(_lerp(r * 0.55, r * 0.1, t), r * 0.45),
+          width: r * 1.3,
+          height: r * 0.85),
       _bf,
     );
     if (_dutch || look.marking == DogMarking.blaze) {
       // A white blaze down the face.
       _bf.color = _dutch ? coat.cream : const Color(0xFFFFFFFF);
       canvas.drawOval(
-        Rect.fromCenter(center: Offset(_lerp(r * 0.8, r * 0.1, t), -r * 0.1), width: r * 0.45, height: r * 1.3),
+        Rect.fromCenter(
+            center: Offset(_lerp(r * 0.8, r * 0.1, t), -r * 0.1),
+            width: r * 0.45,
+            height: r * 1.3),
         _bf,
       );
     }
@@ -187,7 +207,10 @@ extension _BunnyParts on DogPainter {
     final nose = Offset(_lerp(r * 1.02, r * 0.1, t), r * 0.18 - tw * 1.4);
     _bf.color = coat.nose;
     canvas.drawOval(
-      Rect.fromCenter(center: nose, width: r * (0.22 + tw * 0.05), height: r * (0.14 + tw * 0.04)),
+      Rect.fromCenter(
+          center: nose,
+          width: r * (0.22 + tw * 0.05),
+          height: r * (0.14 + tw * 0.04)),
       _bf,
     );
     _bs
@@ -195,12 +218,15 @@ extension _BunnyParts on DogPainter {
       ..strokeWidth = 1.3;
     final split = nose + Offset(0, r * 0.08);
     canvas.drawLine(split, split + Offset(0, r * 0.12), _bs);
-    canvas.drawLine(split + Offset(0, r * 0.12), split + Offset(-r * 0.12, r * 0.2), _bs);
-    canvas.drawLine(split + Offset(0, r * 0.12), split + Offset(r * 0.12, r * 0.2), _bs);
+    canvas.drawLine(
+        split + Offset(0, r * 0.12), split + Offset(-r * 0.12, r * 0.2), _bs);
+    canvas.drawLine(
+        split + Offset(0, r * 0.12), split + Offset(r * 0.12, r * 0.2), _bs);
     if (s.mouthOpen > 0.25) {
       // Two little front teeth while eating.
       _bf.color = const Color(0xFFFFFFFF);
-      final tooth = Rect.fromLTWH(split.dx - r * 0.08, split.dy + r * 0.2, r * 0.16, r * 0.14);
+      final tooth = Rect.fromLTWH(
+          split.dx - r * 0.08, split.dy + r * 0.2, r * 0.16, r * 0.14);
       canvas.drawRect(tooth, _bf);
       canvas.drawRect(tooth, _bs);
     }
@@ -237,12 +263,22 @@ extension _BunnyParts on DogPainter {
 
     if (s.blush > 0.05) {
       _bf.color = coat.blush.withValues(alpha: 0.4 * s.blush);
-      canvas.drawOval(Rect.fromCenter(center: nearEye + Offset(r * 0.1, eyeR * 1.6), width: r * 0.4, height: r * 0.18), _bf);
+      canvas.drawOval(
+          Rect.fromCenter(
+              center: nearEye + Offset(r * 0.1, eyeR * 1.6),
+              width: r * 0.4,
+              height: r * 0.18),
+          _bf);
     }
 
-    _bunnyEar(canvas, Offset(_lerp(-r * 0.25, -r * 0.35, t) - bunSpread * r * 0.16,
-        -r * 0.62 + bunSpread.abs() * r * 0.05),
-        s.earNear, r, far: false, lop: lop);
+    _bunnyEar(
+        canvas,
+        Offset(_lerp(-r * 0.25, -r * 0.35, t) - bunSpread * r * 0.16,
+            -r * 0.62 + bunSpread.abs() * r * 0.05),
+        s.earNear,
+        r,
+        far: false,
+        lop: lop);
 
     _drawGlasses(canvas, nearEye, farEye, eyeR, t);
     _drawHat(canvas, r, t);
@@ -257,7 +293,8 @@ extension _BunnyParts on DogPainter {
     if (s.happyEyes > 0.5 && open > 0.1) {
       final p = Path()
         ..moveTo(c.dx - r * 0.85, c.dy + r * 0.2)
-        ..quadraticBezierTo(c.dx, c.dy - r * 0.8, c.dx + r * 0.85, c.dy + r * 0.2);
+        ..quadraticBezierTo(
+            c.dx, c.dy - r * 0.8, c.dx + r * 0.85, c.dy + r * 0.2);
       canvas.drawPath(p, _bs);
       return;
     }
@@ -270,7 +307,8 @@ extension _BunnyParts on DogPainter {
     }
     final h = r * (0.3 + 0.7 * open);
     _bf.color = coat.iris;
-    canvas.drawOval(Rect.fromCenter(center: c, width: r * 1.7, height: h * 1.9), _bf);
+    canvas.drawOval(
+        Rect.fromCenter(center: c, width: r * 1.7, height: h * 1.9), _bf);
     _bf.color = coat.eye;
     final pupil = c + Offset(s.gazeX * r * 0.2, s.gazeY * r * 0.15);
     // A rabbit is a prey animal with a permanently wide aperture - it has no
@@ -291,8 +329,8 @@ extension _BunnyParts on DogPainter {
     // `GR-18`: a rabbit's tapetum is red. Same organ as the cat's, different
     // pigment, and the difference is visible at a glance in the dark.
     if (night && dil > 0.05) {
-      _bf.color = DogPainter.tapetumColor(PetKind.bunny)
-          .withValues(alpha: 0.55 * dil);
+      _bf.color =
+          DogPainter.tapetumColor(PetKind.bunny).withValues(alpha: 0.55 * dil);
       canvas.drawOval(
           Rect.fromCenter(
               center: pupil,

@@ -34,10 +34,12 @@ void main() {
 
   test('friends are remembered with their visit count', () async {
     final dir = await Directory.systemTemp.createTemp('friends');
-    final store = FriendsStore(fileProvider: () async => File('${dir.path}/f.json'));
+    final store =
+        FriendsStore(fileProvider: () async => File('${dir.path}/f.json'));
     expect((await store.visit(card)).visits, 1);
     expect((await store.visit(card)).visits, 2);
-    final again = FriendsStore(fileProvider: () async => File('${dir.path}/f.json'));
+    final again =
+        FriendsStore(fileProvider: () async => File('${dir.path}/f.json'));
     await again.load();
     expect(again.friends.single.visits, 2);
     await dir.delete(recursive: true);

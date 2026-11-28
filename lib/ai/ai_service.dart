@@ -95,7 +95,8 @@ class AIService {
     if (JokeBook.asksForJoke(text)) {
       riddles.stop();
       final joke = useModel
-          ? await tellJoke(pet: pet, arabic: arabic, preferGpu: preferGpu, level: jokeLevel)
+          ? await tellJoke(
+              pet: pet, arabic: arabic, preferGpu: preferGpu, level: jokeLevel)
           : await jokes.tellFromBank(arabic: arabic);
       yield joke;
       await memory.add(ChatMessage(fromUser: false, text: joke));
@@ -151,7 +152,8 @@ class AIService {
     if (moodHint != null) notes.add(moodHint);
     final recalled = ChatRecall.related(memory, text);
     if (recalled.isNotEmpty) {
-      final lines = recalled.map((m) => '"${m.text}"').join(english ? ', ' : '، ');
+      final lines =
+          recalled.map((m) => '"${m.text}"').join(english ? ', ' : '، ');
       notes.add(english
           ? 'earlier your person told you: $lines'
           : 'سبق أن قال لك صاحبك: $lines');

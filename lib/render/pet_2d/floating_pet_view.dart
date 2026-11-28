@@ -111,7 +111,8 @@ class FloatingRoamer {
   void _arrive(double maxX) {
     final peeking = x < 0 || x > maxX;
     mode = peeking ? RoamMode.peek : RoamMode.rest;
-    _modeLeft = peeking ? 5 + _rng.nextDouble() * 5 : 6 + _rng.nextDouble() * 10;
+    _modeLeft =
+        peeking ? 5 + _rng.nextDouble() * 5 : 6 + _rng.nextDouble() * 10;
   }
 
   /// The user dragged the window somewhere: rest there.
@@ -294,7 +295,8 @@ class FloatingPetViewState extends State<FloatingPetView>
                 speech: speech,
                 target: region == Rect.zero
                     ? Rect.fromCenter(
-                        center: Offset(viewport.width / 2, viewport.height * 0.6),
+                        center:
+                            Offset(viewport.width / 2, viewport.height * 0.6),
                         width: 90,
                         height: 70,
                       )

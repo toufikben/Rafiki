@@ -53,6 +53,7 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) unawaited(_loadScreenTime());
   }
+
   bool _ramadan = false;
   final TextEditingController _gratitudeInput = TextEditingController();
   final TextEditingController _taskInput = TextEditingController();
@@ -212,7 +213,8 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
         ));
       return;
     }
-    _snack(mood >= 3 ? l10n.moodReplyGreat(pet.name) : l10n.moodReplyOk(pet.name));
+    _snack(
+        mood >= 3 ? l10n.moodReplyGreat(pet.name) : l10n.moodReplyOk(pet.name));
   }
 
   Future<int?> _pickTime(int? current) async {
@@ -270,14 +272,17 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
     if (minutes == null) return;
     await NotificationService.requestPermission();
     if (suhoor) {
-      await _habits.setRamadanTimes(suhoor: minutes, iftar: _habits.iftarMinutes);
+      await _habits.setRamadanTimes(
+          suhoor: minutes, iftar: _habits.iftarMinutes);
     } else {
-      await _habits.setRamadanTimes(suhoor: _habits.suhoorMinutes, iftar: minutes);
+      await _habits.setRamadanTimes(
+          suhoor: _habits.suhoorMinutes, iftar: minutes);
     }
     await NotificationService.scheduleDaily(
       id: suhoor ? NotificationService.suhoorId : NotificationService.iftarId,
       at: nextOccurrence(minutes, DateTime.now()),
-      title: suhoor ? l10n.ramadanSuhoorNotif(name) : l10n.ramadanIftarNotif(name),
+      title:
+          suhoor ? l10n.ramadanSuhoorNotif(name) : l10n.ramadanIftarNotif(name),
       body: l10n.ramadanGreeting,
     );
   }
@@ -320,7 +325,8 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
           Card(
             margin: const EdgeInsets.only(bottom: 12),
             color: const Color(0xFF2E3A5C),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
             child: InkWell(
               borderRadius: BorderRadius.circular(18),
               onTap: () => _open(const CalmScreen()),
@@ -355,9 +361,11 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
           Card(
             margin: const EdgeInsets.only(bottom: 12),
             color: const Color(0xFF4A3A2C),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
             child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               leading: const Text('📔', style: TextStyle(fontSize: 30)),
               title: Text(l10n.diaryTitle(pet?.name ?? ''),
                   style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -373,8 +381,8 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
           Card(
             margin: const EdgeInsets.only(bottom: 12),
             color: const Color(0xFF2C3A4A),
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
             child: ListTile(
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -392,9 +400,11 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
           Card(
             margin: const EdgeInsets.only(bottom: 12),
             color: const Color(0xFF2C4A3A),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
             child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               leading: const Text('🔤', style: TextStyle(fontSize: 30)),
               title: Text(l10n.learnTitle(pet?.name ?? ''),
                   style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -408,11 +418,14 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
           Card(
             margin: const EdgeInsets.only(bottom: 12),
             color: const Color(0xFF3A2C4A),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
             child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               leading: const Text('🐕', style: TextStyle(fontSize: 30)),
-              title: Text(l10n.playTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
+              title: Text(l10n.playTitle,
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(l10n.playCardDesc(pet?.name ?? '')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _open(const PlayDateHub()),
@@ -428,7 +441,8 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (planner.tasks.isEmpty)
-                  Text(l10n.tasksEmpty, style: const TextStyle(color: Colors.white70)),
+                  Text(l10n.tasksEmpty,
+                      style: const TextStyle(color: Colors.white70)),
                 for (final task in planner.tasks)
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
@@ -439,7 +453,8 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
                     title: Text(
                       task.text,
                       style: TextStyle(
-                        decoration: task.done ? TextDecoration.lineThrough : null,
+                        decoration:
+                            task.done ? TextDecoration.lineThrough : null,
                         color: task.done ? Colors.white54 : null,
                       ),
                     ),
@@ -490,7 +505,8 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
                 ],
                 const SizedBox(height: 4),
                 Text(l10n.remindersHowTo,
-                    style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                    style:
+                        const TextStyle(color: Colors.white54, fontSize: 12)),
               ],
             ),
           ),
@@ -561,8 +577,12 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
                   children: [
                     for (var i = 0; i < HabitsStore.waterGoal; i++)
                       Icon(
-                        i < water ? Icons.local_drink : Icons.local_drink_outlined,
-                        color: i < water ? const Color(0xFF6EC6FF) : Colors.white24,
+                        i < water
+                            ? Icons.local_drink
+                            : Icons.local_drink_outlined,
+                        color: i < water
+                            ? const Color(0xFF6EC6FF)
+                            : Colors.white24,
                       ),
                   ],
                 ),
@@ -594,13 +614,15 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
                         child: AnimatedScale(
                           scale: h.moodToday == i ? 1.3 : 1.0,
                           duration: const Duration(milliseconds: 180),
-                          child: Text(faces[i], style: const TextStyle(fontSize: 32)),
+                          child: Text(faces[i],
+                              style: const TextStyle(fontSize: 32)),
                         ),
                       ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                Text(l10n.moodWeek, style: const TextStyle(color: Colors.white70)),
+                Text(l10n.moodWeek,
+                    style: const TextStyle(color: Colors.white70)),
                 const SizedBox(height: 6),
                 SizedBox(
                   height: 48,
@@ -710,8 +732,10 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          l10n.screenToday(_screenMinutes! ~/ 60, _screenMinutes! % 60),
-                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                          l10n.screenToday(
+                              _screenMinutes! ~/ 60, _screenMinutes! % 60),
+                          style: const TextStyle(
+                              fontSize: 22, fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -858,7 +882,8 @@ class _Card extends StatelessWidget {
                 Expanded(
                   child: Text(
                     title,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                        fontSize: 17, fontWeight: FontWeight.w700),
                   ),
                 ),
               ],

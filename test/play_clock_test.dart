@@ -40,12 +40,14 @@ void main() {
     });
 
     test('the fraction follows, from full to empty', () {
-      expect(const PlayClock(limitMinutes: 30, usedMinutes: 0).fractionLeft, 1.0);
+      expect(
+          const PlayClock(limitMinutes: 30, usedMinutes: 0).fractionLeft, 1.0);
       expect(
         const PlayClock(limitMinutes: 30, usedMinutes: 15).fractionLeft,
         0.5,
       );
-      expect(const PlayClock(limitMinutes: 30, usedMinutes: 30).fractionLeft, 0);
+      expect(
+          const PlayClock(limitMinutes: 30, usedMinutes: 30).fractionLeft, 0);
     });
   });
 

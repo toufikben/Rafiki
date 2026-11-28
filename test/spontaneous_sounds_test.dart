@@ -153,7 +153,8 @@ void main() {
       // family of work exists to fix, and it has now happened twice. The check
       // is on the source because the assignment happens in an async settings
       // load that a widget test cannot easily reach.
-      final home = File('lib/features/home/home_screen.dart').readAsStringSync();
+      final home =
+          File('lib/features/home/home_screen.dart').readAsStringSync();
       expect(
         home.contains('_brain.spontaneousSounds = s.spontaneousSounds'),
         isTrue,

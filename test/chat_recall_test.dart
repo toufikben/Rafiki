@@ -138,8 +138,7 @@ void main() {
       expect(hits.first.score, greaterThan(0.5));
     });
 
-    test('keeps the original index so the caller can sort chronologically',
-        () {
+    test('keeps the original index so the caller can sort chronologically', () {
       final hits = ChatRecall.rank(corpus, 'كرة');
       expect(hits.first.index, 3);
     });

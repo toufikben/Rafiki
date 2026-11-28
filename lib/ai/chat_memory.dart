@@ -131,8 +131,7 @@ class ChatMemory extends ChangeNotifier {
             );
           final compactedAt = decoded['compactedAt'];
           if (compactedAt is int) {
-            _lastCompactedAt =
-                DateTime.fromMillisecondsSinceEpoch(compactedAt);
+            _lastCompactedAt = DateTime.fromMillisecondsSinceEpoch(compactedAt);
           }
         }
       }
@@ -196,7 +195,9 @@ class ChatMemory extends ChangeNotifier {
       _facts.removeWhere((f) => f.kind == 'name');
     } else {
       _facts.removeWhere(
-        (f) => f.kind == fact.kind && f.value.toLowerCase() == fact.value.toLowerCase(),
+        (f) =>
+            f.kind == fact.kind &&
+            f.value.toLowerCase() == fact.value.toLowerCase(),
       );
     }
     _facts.add(fact);
@@ -262,9 +263,8 @@ class ChatMemory extends ChangeNotifier {
   /// What the pet knows, as one compact line for the model's instructions.
   String factsSummary({int limit = 12}) {
     if (_facts.isEmpty) return '';
-    final recentFacts = _facts.length <= limit
-        ? _facts
-        : _facts.sublist(_facts.length - limit);
+    final recentFacts =
+        _facts.length <= limit ? _facts : _facts.sublist(_facts.length - limit);
     return recentFacts.map((f) => '${f.kind}: ${f.value}').join('; ');
   }
 
@@ -282,15 +282,42 @@ class ChatMemory extends ChangeNotifier {
   }
 
   static final List<(RegExp, String)> _patterns = <(RegExp, String)>[
-    (RegExp(r"\b(?:my name is|i am called|call me)\s+([A-Za-z][\w'-]{1,20})", caseSensitive: false), 'name'),
+    (
+      RegExp(r"\b(?:my name is|i am called|call me)\s+([A-Za-z][\w'-]{1,20})",
+          caseSensitive: false),
+      'name'
+    ),
     (RegExp(r'(?:اسمي|إسمي|ناديني|نادني)\s+([؀-ۿ\w]{2,20})'), 'name'),
-    (RegExp(r"\bi (?:really )?(?:like|love|enjoy)\s+([^.,!?]{2,40})", caseSensitive: false), 'likes'),
+    (
+      RegExp(r"\bi (?:really )?(?:like|love|enjoy)\s+([^.,!?]{2,40})",
+          caseSensitive: false),
+      'likes'
+    ),
     (RegExp(r'(?:أحب|احب|أعشق|نحب|يعجبني)\s+([^.,!؟?]{2,40})'), 'likes'),
-    (RegExp(r"\bi (?:hate|don't like|dislike)\s+([^.,!?]{2,40})", caseSensitive: false), 'dislikes'),
-    (RegExp(r'(?:أكره|اكره|لا أحب|لا احب|ما نحبش)\s+([^.,!؟?]{2,40})'), 'dislikes'),
-    (RegExp(r"\b(?:i have|i've got)\s+(?:an? |my )?((?:exam|test|interview|match|trip|appointment|meeting)[^.,!?]{0,40})", caseSensitive: false), 'event'),
-    (RegExp(r'(?:عندي|لدي|عندي غدا|غدا عندي)\s+((?:امتحان|إمتحان|اختبار|مقابلة|مباراة|سفر|موعد|اجتماع)[^.,!؟?]{0,40})'), 'event'),
-    (RegExp(r'\bmy birthday is\s+([^.,!?]{2,30})', caseSensitive: false), 'birthday'),
+    (
+      RegExp(r"\bi (?:hate|don't like|dislike)\s+([^.,!?]{2,40})",
+          caseSensitive: false),
+      'dislikes'
+    ),
+    (
+      RegExp(r'(?:أكره|اكره|لا أحب|لا احب|ما نحبش)\s+([^.,!؟?]{2,40})'),
+      'dislikes'
+    ),
+    (
+      RegExp(
+          r"\b(?:i have|i've got)\s+(?:an? |my )?((?:exam|test|interview|match|trip|appointment|meeting)[^.,!?]{0,40})",
+          caseSensitive: false),
+      'event'
+    ),
+    (
+      RegExp(
+          r'(?:عندي|لدي|عندي غدا|غدا عندي)\s+((?:امتحان|إمتحان|اختبار|مقابلة|مباراة|سفر|موعد|اجتماع)[^.,!؟?]{0,40})'),
+      'event'
+    ),
+    (
+      RegExp(r'\bmy birthday is\s+([^.,!?]{2,30})', caseSensitive: false),
+      'birthday'
+    ),
     (RegExp(r'(?:عيد ميلادي|عيد ميلادي يوم)\s+([^.,!؟?]{2,30})'), 'birthday'),
   ];
 

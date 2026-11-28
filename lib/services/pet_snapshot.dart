@@ -107,9 +107,8 @@ class PetSnapshot {
     return PetSnapshotData(
       pet: pet,
       languageMode: '${raw['lang'] ?? 'system'}',
-      screen: sw != null && sh != null && sw > 0 && sh > 0
-          ? ui.Size(sw, sh)
-          : null,
+      screen:
+          sw != null && sh != null && sw > 0 && sh > 0 ? ui.Size(sw, sh) : null,
     );
   }
 

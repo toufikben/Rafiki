@@ -233,7 +233,8 @@ void main() {
       expect(engine.sessions.last.request.systemInstruction, isNotEmpty);
     });
 
-    test('rebuilds when the backend changes, because a session cannot', () async {
+    test('rebuilds when the backend changes, because a session cannot',
+        () async {
       final engine = _FakeEngine()..scripts = <List<EngineReply>>[_says('ok')];
       final service = LocalChatService(engine: engine);
 
@@ -312,7 +313,8 @@ void main() {
       final engine = _FakeEngine()..scripts = <List<EngineReply>>[_says('ok')];
       final service = LocalChatService(engine: engine);
 
-      final first = service.send(pet: _pet(), text: 'first', userLanguage: 'en');
+      final first =
+          service.send(pet: _pet(), text: 'first', userLanguage: 'en');
       final second =
           service.send(pet: _pet(), text: 'second', userLanguage: 'en');
       await Future.wait(<Future<String>>[first, second]);
@@ -339,8 +341,7 @@ void main() {
   });
 
   group('LocalChatService cancellation', () {
-    test('cancelling keeps the partial reply and does not fall back',
-        () async {
+    test('cancelling keeps the partial reply and does not fall back', () async {
       final engine = _FakeEngine()
         ..chunkDelay = const Duration(milliseconds: 10)
         ..scripts = <List<EngineReply>>[_says('Hello| there| my| friend')];
@@ -405,9 +406,10 @@ void main() {
     });
 
     test('an unsafe reply is replaced by the offline companion', () async {
-      final engine = _FakeEngine()..scripts = <List<EngineReply>>[
-        _says('let us talk about suicide'),
-      ];
+      final engine = _FakeEngine()
+        ..scripts = <List<EngineReply>>[
+          _says('let us talk about suicide'),
+        ];
       final service = LocalChatService(engine: engine);
 
       final reply = await service.send(
@@ -421,9 +423,10 @@ void main() {
     });
 
     test('an English reply to an Arabic message is rejected', () async {
-      final engine = _FakeEngine()..scripts = <List<EngineReply>>[
-        _says('hello my friend how are you today'),
-      ];
+      final engine = _FakeEngine()
+        ..scripts = <List<EngineReply>>[
+          _says('hello my friend how are you today'),
+        ];
       final service = LocalChatService(engine: engine);
 
       final reply = await service.send(
@@ -439,9 +442,10 @@ void main() {
     });
 
     test('reasoning blocks never reach the user', () async {
-      final engine = _FakeEngine()..scripts = <List<EngineReply>>[
-        _says('<think>hmm|</think>|Woof!'),
-      ];
+      final engine = _FakeEngine()
+        ..scripts = <List<EngineReply>>[
+          _says('<think>hmm|</think>|Woof!'),
+        ];
       final service = LocalChatService(engine: engine);
 
       final reply = await service.send(
@@ -457,11 +461,13 @@ void main() {
 
   group('LocalChatService actions', () {
     test('a tool call becomes a typed action and says nothing', () async {
-      final engine = _FakeEngine()..scripts = <List<EngineReply>>[
-        <EngineReply>[
-          const EngineToolCall('add_task', <String, dynamic>{'what': 'buy milk'}),
-        ],
-      ];
+      final engine = _FakeEngine()
+        ..scripts = <List<EngineReply>>[
+          <EngineReply>[
+            const EngineToolCall(
+                'add_task', <String, dynamic>{'what': 'buy milk'}),
+          ],
+        ];
       final service = LocalChatService(engine: engine);
       PetAction? fired;
 
@@ -489,11 +495,12 @@ void main() {
     });
 
     test('an action the app cannot perform is still answered', () async {
-      final engine = _FakeEngine()..scripts = <List<EngineReply>>[
-        <EngineReply>[
-          const EngineToolCall('set_fire_to_phone', <String, dynamic>{}),
-        ],
-      ];
+      final engine = _FakeEngine()
+        ..scripts = <List<EngineReply>>[
+          <EngineReply>[
+            const EngineToolCall('set_fire_to_phone', <String, dynamic>{}),
+          ],
+        ];
       final service = LocalChatService(engine: engine);
       var fired = false;
 
@@ -521,12 +528,14 @@ void main() {
     });
 
     test('a refused tool call is answered in prose on the retry', () async {
-      final engine = _FakeEngine()..scripts = <List<EngineReply>>[
-        <EngineReply>[
-          const EngineToolCall('add_reminder', <String, dynamic>{'what': 'x'}),
-        ],
-        _says('I could not set that, but I am here.'),
-      ];
+      final engine = _FakeEngine()
+        ..scripts = <List<EngineReply>>[
+          <EngineReply>[
+            const EngineToolCall(
+                'add_reminder', <String, dynamic>{'what': 'x'}),
+          ],
+          _says('I could not set that, but I am here.'),
+        ];
       final service = LocalChatService(engine: engine);
 
       final values = await service
@@ -545,15 +554,16 @@ void main() {
     });
 
     test('prose after a tool call is suppressed', () async {
-      final engine = _FakeEngine()..scripts = <List<EngineReply>>[
-        <EngineReply>[
-          const EngineToolCall(
-            'add_reminder',
-            <String, dynamic>{'minutes_from_now': 20, 'what': 'water'},
-          ),
-          const EngineText('All set!'),
-        ],
-      ];
+      final engine = _FakeEngine()
+        ..scripts = <List<EngineReply>>[
+          <EngineReply>[
+            const EngineToolCall(
+              'add_reminder',
+              <String, dynamic>{'minutes_from_now': 20, 'what': 'water'},
+            ),
+            const EngineText('All set!'),
+          ],
+        ];
       final service = LocalChatService(engine: engine);
       var count = 0;
 
@@ -571,14 +581,15 @@ void main() {
     });
 
     test('an invalid reminder time is rejected, not scheduled', () async {
-      final engine = _FakeEngine()..scripts = <List<EngineReply>>[
-        <EngineReply>[
-          const EngineToolCall(
-            'add_reminder',
-            <String, dynamic>{'minutes_from_now': -5, 'what': 'water'},
-          ),
-        ],
-      ];
+      final engine = _FakeEngine()
+        ..scripts = <List<EngineReply>>[
+          <EngineReply>[
+            const EngineToolCall(
+              'add_reminder',
+              <String, dynamic>{'minutes_from_now': -5, 'what': 'water'},
+            ),
+          ],
+        ];
       final service = LocalChatService(engine: engine);
       var fired = false;
 
@@ -676,8 +687,8 @@ void main() {
       final engine = _FakeEngine(modelId: 'gemma-3-270m')
         ..scripts = <List<EngineReply>>[_says('unused')];
       final service = LocalChatService(engine: engine);
-      final bigger = recommendedModels
-          .firstWhere((m) => m.id != 'gemma-3-270m', orElse: () => recommendedModels.first);
+      final bigger = recommendedModels.firstWhere((m) => m.id != 'gemma-3-270m',
+          orElse: () => recommendedModels.first);
 
       final line = await service.oneShot(
         instruction: 'write a story',
@@ -846,7 +857,8 @@ void main() {
         userLanguage: 'ar',
       );
 
-      expect(promoted, 1, reason: 'the cooldown should have suppressed the second');
+      expect(promoted, 1,
+          reason: 'the cooldown should have suppressed the second');
     });
 
     test('a promotion that reports no change keeps the same model', () async {
@@ -878,7 +890,4 @@ class ReplyGuardTestHook {
     }
     return arabic > latin;
   }
-
-
-
 }

@@ -39,8 +39,7 @@ void main() {
         if (a != null) seen.add(a);
       }
       for (final action in catOnlyIdle) {
-        expect(seen, contains(action),
-            reason: 'cat can never choose $action');
+        expect(seen, contains(action), reason: 'cat can never choose $action');
       }
       for (final action in eventDriven) {
         expect(seen, isNot(contains(action)),
@@ -102,9 +101,8 @@ void main() {
     test('a cat nips when a hand has been on it too long', () {
       final b = DogBrain(seed: 4, kind: PetKind.cat);
       b.strokeStart(const Offset(0, -40));
-      final tolerance = const SpeciesProfile.of(PetKind.cat)
-          .touchTolerance
-          .inMilliseconds;
+      final tolerance =
+          const SpeciesProfile.of(PetKind.cat).touchTolerance.inMilliseconds;
       var sawBite = false;
       for (var i = 0; i < (tolerance / 1000 * 60).round() + 120; i++) {
         b.strokeMove(const Offset(0, -40), const Offset(3, 0));
@@ -117,9 +115,8 @@ void main() {
     test('a dog does not nip; it simply stops enjoying it', () {
       final b = DogBrain(seed: 4, kind: PetKind.dog);
       b.strokeStart(const Offset(0, -40));
-      final tolerance = const SpeciesProfile.of(PetKind.dog)
-          .touchTolerance
-          .inMilliseconds;
+      final tolerance =
+          const SpeciesProfile.of(PetKind.dog).touchTolerance.inMilliseconds;
       for (var i = 0; i < (tolerance / 1000 * 60).round() + 120; i++) {
         b.strokeMove(const Offset(0, -40), const Offset(3, 0));
         b.step(1 / 60, behavior: BehaviorType.idle);
@@ -297,7 +294,8 @@ void main() {
     });
 
     test('aversion is a body, not a refusal', () {
-      expect(const SpeciesProfile.of(PetKind.cat).waterAversion, greaterThan(0));
+      expect(
+          const SpeciesProfile.of(PetKind.cat).waterAversion, greaterThan(0));
       expect(const SpeciesProfile.of(PetKind.dog).waterAversion, 0);
       expect(const SpeciesProfile.of(PetKind.bunny).waterAversion, 0);
     });

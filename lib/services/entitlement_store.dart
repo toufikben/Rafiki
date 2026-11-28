@@ -69,7 +69,8 @@ class EntitlementStore {
   static const grace = Duration(days: 31);
 
   static Future<File> _file() async {
-    final dir = debugDirectoryOverride ?? await getApplicationSupportDirectory();
+    final dir =
+        debugDirectoryOverride ?? await getApplicationSupportDirectory();
     return File('${dir.path}/$_fileName');
   }
 
@@ -114,7 +115,8 @@ class EntitlementStore {
 
   /// Records what the store just said. Writes both directions: a revocation
   /// must clear a cached grant, or the cache outlives the subscription.
-  static Future<void> write({required bool premium, required DateTime at}) async {
+  static Future<void> write(
+      {required bool premium, required DateTime at}) async {
     try {
       final file = await _file();
       await file.writeAsString(jsonEncode({

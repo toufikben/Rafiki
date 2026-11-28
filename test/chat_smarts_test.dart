@@ -65,7 +65,8 @@ void main() {
 
     test('a hint is given only when there is a feeling', () {
       expect(ChatContext.moodHint(UserMood.neutral, english: true), isNull);
-      expect(ChatContext.moodHint(UserMood.sad, english: false), contains('حزين'));
+      expect(
+          ChatContext.moodHint(UserMood.sad, english: false), contains('حزين'));
     });
   });
 
@@ -100,9 +101,11 @@ void main() {
 
     test('finds an older related line, not the recent ones', () async {
       final m = memory();
-      await m.add(ChatMessage(fromUser: true, text: 'my football team won the cup final'));
+      await m.add(ChatMessage(
+          fromUser: true, text: 'my football team won the cup final'));
       for (var i = 0; i < 10; i++) {
-        await m.add(ChatMessage(fromUser: i.isEven, text: 'small talk number $i'));
+        await m
+            .add(ChatMessage(fromUser: i.isEven, text: 'small talk number $i'));
       }
       final found = ChatRecall.related(m, 'did my football team play again?');
       expect(found.single.text, contains('football'));
@@ -111,7 +114,8 @@ void main() {
     test('greets after a quiet stretch and follows up on events', () async {
       final m = memory();
       final long = DateTime.now().subtract(const Duration(days: 1));
-      await m.add(ChatMessage(fromUser: true, text: 'my name is Sara', at: long));
+      await m
+          .add(ChatMessage(fromUser: true, text: 'my name is Sara', at: long));
       m.remember(MemoryFact(kind: 'event', value: 'the exam', at: long));
       final hi = ChatGreeter.greeting(
         memory: m,

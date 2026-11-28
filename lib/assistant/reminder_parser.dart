@@ -23,15 +23,57 @@ class AssistantParser {
   AssistantParser._();
 
   static const Map<String, int> _numberWords = {
-    'a': 1, 'an': 1, 'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5,
-    'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10, 'fifteen': 15,
-    'twenty': 20, 'thirty': 30, 'forty': 40, 'forty-five': 45, 'sixty': 60,
-    'واحد': 1, 'واحدة': 1, 'اثنين': 2, 'إثنين': 2, 'زوج': 2, 'ثلاث': 3,
-    'ثلاثة': 3, 'ثلاثه': 3, 'اربع': 4, 'أربع': 4, 'اربعة': 4, 'أربعة': 4,
-    'خمس': 5, 'خمسة': 5, 'خمسه': 5, 'ست': 6, 'ستة': 6, 'سبع': 7, 'سبعة': 7,
-    'ثمان': 8, 'ثماني': 8, 'ثمانية': 8, 'تسع': 9, 'تسعة': 9, 'عشر': 10,
-    'عشرة': 10, 'عشره': 10, 'ربع': 15, 'عشرين': 20, 'ثلاثين': 30,
-    'اربعين': 40, 'أربعين': 40, 'ستين': 60,
+    'a': 1,
+    'an': 1,
+    'one': 1,
+    'two': 2,
+    'three': 3,
+    'four': 4,
+    'five': 5,
+    'six': 6,
+    'seven': 7,
+    'eight': 8,
+    'nine': 9,
+    'ten': 10,
+    'fifteen': 15,
+    'twenty': 20,
+    'thirty': 30,
+    'forty': 40,
+    'forty-five': 45,
+    'sixty': 60,
+    'واحد': 1,
+    'واحدة': 1,
+    'اثنين': 2,
+    'إثنين': 2,
+    'زوج': 2,
+    'ثلاث': 3,
+    'ثلاثة': 3,
+    'ثلاثه': 3,
+    'اربع': 4,
+    'أربع': 4,
+    'اربعة': 4,
+    'أربعة': 4,
+    'خمس': 5,
+    'خمسة': 5,
+    'خمسه': 5,
+    'ست': 6,
+    'ستة': 6,
+    'سبع': 7,
+    'سبعة': 7,
+    'ثمان': 8,
+    'ثماني': 8,
+    'ثمانية': 8,
+    'تسع': 9,
+    'تسعة': 9,
+    'عشر': 10,
+    'عشرة': 10,
+    'عشره': 10,
+    'ربع': 15,
+    'عشرين': 20,
+    'ثلاثين': 30,
+    'اربعين': 40,
+    'أربعين': 40,
+    'ستين': 60,
   };
 
   static String _digits(String s) {
@@ -41,7 +83,11 @@ class AssistantParser {
     for (final ch in s.split('')) {
       final e = eastern.indexOf(ch);
       final p = persian.indexOf(ch);
-      b.write(e >= 0 ? '$e' : p >= 0 ? '$p' : ch);
+      b.write(e >= 0
+          ? '$e'
+          : p >= 0
+              ? '$p'
+              : ch);
     }
     return b.toString();
   }
@@ -60,8 +106,8 @@ class AssistantParser {
   static final RegExp _taskEn2 = RegExp(
       r'^\s*(please\s+)?add\s+(.+?)\s+to\s+my\s+(list|tasks|to-?do list)\s*$',
       caseSensitive: false);
-  static final RegExp _taskAr = RegExp(
-      r'^\s*(أضف|اضف|ضيف|زيد|سجل|سجّل)\s+(مهمة|مهمه|مهام)\s*:?\s+(.+)$');
+  static final RegExp _taskAr =
+      RegExp(r'^\s*(أضف|اضف|ضيف|زيد|سجل|سجّل)\s+(مهمة|مهمه|مهام)\s*:?\s+(.+)$');
 
   /// The command in [text], or null for ordinary conversation.
   static AssistantCommand? parse(String text, DateTime now) {
@@ -88,12 +134,14 @@ class AssistantParser {
   static final RegExp _inEn = RegExp(
       r'\b(in|after)\s+(\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty-five|forty|sixty)\s*(minutes?|mins?|m|hours?|hrs?|h)\b',
       caseSensitive: false);
-  static final RegExp _halfHourEn =
-      RegExp(r'\bin\s+(half\s+an\s+hour|a\s+half\s+hour)\b', caseSensitive: false);
+  static final RegExp _halfHourEn = RegExp(
+      r'\bin\s+(half\s+an\s+hour|a\s+half\s+hour)\b',
+      caseSensitive: false);
   static final RegExp _atEn = RegExp(
       r'\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?',
       caseSensitive: false);
-  static final RegExp _tomorrowEn = RegExp(r'\btomorrow\b', caseSensitive: false);
+  static final RegExp _tomorrowEn =
+      RegExp(r'\btomorrow\b', caseSensitive: false);
   static final RegExp _tonightEn = RegExp(r'\btonight\b', caseSensitive: false);
 
   static final RegExp _inAr = RegExp(
@@ -101,7 +149,8 @@ class AssistantParser {
   static final RegExp _halfAr = RegExp(r'(بعد|خلال)\s+(نص|نصف)\s+(ساعة|ساعه)');
   static final RegExp _atAr = RegExp(
       r'(الساعة|الساعه|على الساعة|ع الساعة|في الساعة|على)\s+(\d{1,2})(?::(\d{2}))?\s*(و\s*(نص|نصف|ربع))?\s*(?:(صباحاً|صباحا|الصبح|الصباح|ص|مساءً|مساء|المساء|العشية|العشيه|بالليل|الليل|ليلاً|ليلا|م|الظهر|العصر)(?![؀-ۿ]))?');
-  static final RegExp _tomorrowAr = RegExp(r'(?<![؀-ۿ])(غداً|غدا|بكرة|بكره|بكرا|غدوة|غدوه)(?![؀-ۿ])');
+  static final RegExp _tomorrowAr =
+      RegExp(r'(?<![؀-ۿ])(غداً|غدا|بكرة|بكره|بكرا|غدوة|غدوه)(?![؀-ۿ])');
 
   static ReminderCommand? _reminder(String rest, DateTime now,
       {required bool arabic}) {
@@ -127,7 +176,8 @@ class AssistantParser {
           var hour = clock == null
               ? (_tonightEn.hasMatch(body) ? 20 : 9)
               : int.parse(clock.group(1)!);
-          final minute = clock?.group(2) == null ? 0 : int.parse(clock!.group(2)!);
+          final minute =
+              clock?.group(2) == null ? 0 : int.parse(clock!.group(2)!);
           final ampm = clock?.group(3)?.toLowerCase().replaceAll('.', '');
           if (ampm == 'pm' && hour < 12) hour += 12;
           if (ampm == 'am' && hour == 12) hour = 0;
@@ -136,7 +186,8 @@ class AssistantParser {
             hour += 12;
           }
           at = _clockTime(now, hour, minute, tomorrow: tomorrow);
-          if (clock != null) body = body.replaceRange(clock.start, clock.end, ' ');
+          if (clock != null)
+            body = body.replaceRange(clock.start, clock.end, ' ');
           body = body.replaceAll(_tomorrowEn, ' ').replaceAll(_tonightEn, ' ');
         }
       }
@@ -166,20 +217,32 @@ class AssistantParser {
         final tomorrow = _tomorrowAr.hasMatch(body);
         if (clock != null || tomorrow) {
           var hour = clock == null ? 9 : int.parse(clock.group(2)!);
-          var minute = clock?.group(3) == null ? 0 : int.parse(clock!.group(3)!);
+          var minute =
+              clock?.group(3) == null ? 0 : int.parse(clock!.group(3)!);
           final frac = clock?.group(5);
           if (frac == 'نص' || frac == 'نصف') minute = 30;
           if (frac == 'ربع') minute = 15;
           final part = clock?.group(6);
           const evening = {
-            'مساء', 'مساءً', 'المساء', 'العشية', 'العشيه', 'بالليل', 'الليل',
-            'ليلا', 'ليلاً', 'م', 'العصر',
+            'مساء',
+            'مساءً',
+            'المساء',
+            'العشية',
+            'العشيه',
+            'بالليل',
+            'الليل',
+            'ليلا',
+            'ليلاً',
+            'م',
+            'العصر',
           };
           if (part != null && evening.contains(part) && hour < 12) hour += 12;
           if (part == 'الظهر' && hour < 6) hour += 12;
-          if (part == null && clock != null && hour < 8 && !tomorrow) hour += 12;
+          if (part == null && clock != null && hour < 8 && !tomorrow)
+            hour += 12;
           at = _clockTime(now, hour, minute, tomorrow: tomorrow);
-          if (clock != null) body = body.replaceRange(clock.start, clock.end, ' ');
+          if (clock != null)
+            body = body.replaceRange(clock.start, clock.end, ' ');
           body = body.replaceAll(_tomorrowAr, ' ');
         }
       }

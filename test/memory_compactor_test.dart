@@ -163,8 +163,8 @@ void main() {
           now: now, maxFacts: ChatMemory.maxFacts);
 
       expect(report.droppedForRoom, 2);
-      expect(report.facts.map((f) => f.value),
-          isNot(contains('thing number 0')));
+      expect(
+          report.facts.map((f) => f.value), isNot(contains('thing number 0')));
       expect(report.facts.map((f) => f.value), contains('thing number 41'));
     });
   });
@@ -200,8 +200,7 @@ void main() {
       final twice = MemoryCompactor.compact(once.facts, now: now);
 
       expect(twice.changed, isFalse);
-      expect(
-          twice.facts.map((f) => f.value), once.facts.map((f) => f.value));
+      expect(twice.facts.map((f) => f.value), once.facts.map((f) => f.value));
     });
 
     test('an empty list is not an error', () {

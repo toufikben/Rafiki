@@ -138,8 +138,10 @@ void main() {
     test('each species still owns its breed pattern', () {
       // The new marks are shared; the breed patterns are not. A dog cannot be
       // dutch and a rabbit cannot have colour points.
-      expect(DogLook.marksFor(PetKind.dog).contains(DogMarking.points), isFalse);
-      expect(DogLook.marksFor(PetKind.bunny).contains(DogMarking.dutch), isTrue);
+      expect(
+          DogLook.marksFor(PetKind.dog).contains(DogMarking.points), isFalse);
+      expect(
+          DogLook.marksFor(PetKind.bunny).contains(DogMarking.dutch), isTrue);
       expect(
           DogLook.marksFor(PetKind.cat).contains(DogMarking.stripes), isTrue);
     });
@@ -186,7 +188,8 @@ void main() {
         File('lib/features/home/home_screen.dart').readAsStringSync();
     final stage = File('lib/render/dog/dog_stage.dart').readAsStringSync();
 
-    test('age and night reach the painter from the app, not just from tests', () {
+    test('age and night reach the painter from the app, not just from tests',
+        () {
       // Wave 4 shipped four methods no user could trigger. The same mistake
       // here would be an `age` parameter that every test sets and the app never
       // does - the pet would simply never grey.
@@ -224,7 +227,8 @@ void main() {
       final ring = painter.indexOf('coat.furShade.withValues(alpha: 0.55)');
       final eye = painter.indexOf('final eye = Rect.fromCenter(center: c');
       expect(ring, greaterThan(0));
-      expect(ring, lessThan(eye), reason: 'a ring drawn after the eye covers it');
+      expect(ring, lessThan(eye),
+          reason: 'a ring drawn after the eye covers it');
     });
 
     test('the fringe is gated on the coat and drawn outside the body', () {

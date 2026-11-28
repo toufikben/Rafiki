@@ -36,7 +36,9 @@ class HomeWidgetService {
     if (kIsWeb || !Platform.isAndroid) return;
     final now = DateTime.now();
     final last = _lastUpdate;
-    if (!force && last != null && now.difference(last) < const Duration(minutes: 1)) {
+    if (!force &&
+        last != null &&
+        now.difference(last) < const Duration(minutes: 1)) {
       return;
     }
     _lastUpdate = now;
@@ -104,7 +106,8 @@ class _PetPicture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brain = DogBrain(seed: pet.name.hashCode.abs() % 4096, kind: PetKind.of(pet.species))
+    final brain = DogBrain(
+        seed: pet.name.hashCode.abs() % 4096, kind: PetKind.of(pet.species))
       ..feel(emotionFor(mood: pet.mood, stress: pet.stress));
     final behavior = pet.asleep ? BehaviorType.sleeping : BehaviorType.idle;
     // Let the springs settle into the pose before taking the picture, and

@@ -68,7 +68,8 @@ void main() {
 
   group('the tap filter', () {
     test('a real delay is reported as a delay', () {
-      SensoryService.apply(haptics: true, dimFlashing: false, touchDelayMs: 400);
+      SensoryService.apply(
+          haptics: true, dimFlashing: false, touchDelayMs: 400);
       expect(SensoryService.touchDelayMs, 400);
       expect(SensoryService.delaysTaps, isTrue);
     });
@@ -112,7 +113,8 @@ void main() {
     });
 
     test('a tap delay changes neither of the others', () {
-      SensoryService.apply(haptics: true, dimFlashing: false, touchDelayMs: 800);
+      SensoryService.apply(
+          haptics: true, dimFlashing: false, touchDelayMs: 800);
       expect(SensoryService.hapticsEnabled, isTrue);
       expect(SensoryService.flashingEnabled, isTrue);
     });
@@ -133,7 +135,8 @@ void main() {
 
       for (final field in ['haptics', 'dimFlashing', 'touchDelayMs']) {
         expect(consumers.contains(field), isTrue,
-            reason: '$field is stored and never read — the switch does nothing');
+            reason:
+                '$field is stored and never read — the switch does nothing');
       }
     });
 
@@ -142,7 +145,8 @@ void main() {
       // that ignores the preference. The façade itself is the only file
       // allowed to reach the framework.
       final offenders = <String>[];
-      for (final entity in Directory('lib/features').listSync(recursive: true)) {
+      for (final entity
+          in Directory('lib/features').listSync(recursive: true)) {
         if (entity is! File || !entity.path.endsWith('.dart')) continue;
         final text = entity.readAsStringSync();
         if (text.contains('HapticFeedback.')) {

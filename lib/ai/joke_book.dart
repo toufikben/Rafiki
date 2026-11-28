@@ -127,8 +127,9 @@ class JokeBook {
   }
 
   /// The last few jokes, for the model's "do not repeat" list.
-  List<String> recent(int count) =>
-      _told.length <= count ? List.of(_told) : _told.sublist(_told.length - count);
+  List<String> recent(int count) => _told.length <= count
+      ? List.of(_told)
+      : _told.sublist(_told.length - count);
 
   /// Joke styles the user can pick.
   static const List<String> levels = ['kids', 'witty', 'sarcastic'];
@@ -157,7 +158,8 @@ class JokeBook {
   }
 
   /// Takes a bank joke and remembers it.
-  Future<String> tellFromBank({required bool arabic, String level = 'kids'}) async {
+  Future<String> tellFromBank(
+      {required bool arabic, String level = 'kids'}) async {
     await load();
     final joke = nextFromBank(arabic: arabic, level: level);
     await remember(joke);
@@ -167,22 +169,89 @@ class JokeBook {
   /// Topics and styles the model is given at random, so two requests rarely
   /// ask for the same thing.
   static const List<String> topicsArabic = [
-    'الطعام', 'النوم', 'القطط', 'المدرسة', 'الهاتف', 'المطر', 'العظام',
-    'الكرة', 'الفضاء', 'البحر', 'الأسماك', 'الطيور', 'الواجب المنزلي',
-    'الحاسوب', 'الشتاء', 'الصيف', 'الفواكه', 'الخضروات', 'السيارات',
-    'الرياضيات', 'الألوان', 'الحديقة', 'الجيران', 'المطبخ', 'الدراجة',
-    'القمر', 'النجوم', 'الديناصورات', 'الفيل', 'الزرافة', 'البطريق',
-    'النحلة', 'السلحفاة', 'الأرنب', 'الحلوى', 'الساعة', 'المنبه',
-    'الاستحمام', 'الأحذية', 'جحا',
+    'الطعام',
+    'النوم',
+    'القطط',
+    'المدرسة',
+    'الهاتف',
+    'المطر',
+    'العظام',
+    'الكرة',
+    'الفضاء',
+    'البحر',
+    'الأسماك',
+    'الطيور',
+    'الواجب المنزلي',
+    'الحاسوب',
+    'الشتاء',
+    'الصيف',
+    'الفواكه',
+    'الخضروات',
+    'السيارات',
+    'الرياضيات',
+    'الألوان',
+    'الحديقة',
+    'الجيران',
+    'المطبخ',
+    'الدراجة',
+    'القمر',
+    'النجوم',
+    'الديناصورات',
+    'الفيل',
+    'الزرافة',
+    'البطريق',
+    'النحلة',
+    'السلحفاة',
+    'الأرنب',
+    'الحلوى',
+    'الساعة',
+    'المنبه',
+    'الاستحمام',
+    'الأحذية',
+    'جحا',
   ];
 
   static const List<String> topicsEnglish = [
-    'food', 'naps', 'cats', 'school', 'phones', 'rain', 'bones', 'balls',
-    'space', 'the sea', 'fish', 'birds', 'homework', 'computers', 'winter',
-    'summer', 'fruit', 'vegetables', 'cars', 'math', 'colors', 'the garden',
-    'neighbors', 'the kitchen', 'bikes', 'the moon', 'stars', 'dinosaurs',
-    'elephants', 'giraffes', 'penguins', 'bees', 'turtles', 'rabbits',
-    'candy', 'clocks', 'alarm clocks', 'bath time', 'shoes', 'music',
+    'food',
+    'naps',
+    'cats',
+    'school',
+    'phones',
+    'rain',
+    'bones',
+    'balls',
+    'space',
+    'the sea',
+    'fish',
+    'birds',
+    'homework',
+    'computers',
+    'winter',
+    'summer',
+    'fruit',
+    'vegetables',
+    'cars',
+    'math',
+    'colors',
+    'the garden',
+    'neighbors',
+    'the kitchen',
+    'bikes',
+    'the moon',
+    'stars',
+    'dinosaurs',
+    'elephants',
+    'giraffes',
+    'penguins',
+    'bees',
+    'turtles',
+    'rabbits',
+    'candy',
+    'clocks',
+    'alarm clocks',
+    'bath time',
+    'shoes',
+    'music',
   ];
 
   static const List<String> stylesArabic = [

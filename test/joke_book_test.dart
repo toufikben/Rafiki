@@ -44,12 +44,15 @@ void main() {
 
   test('a reworded joke is not fresh, a different one is', () async {
     final b = book();
-    await b.remember('Why did the puppy sit in the shade? It did not want to be a hot dog!');
+    await b.remember(
+        'Why did the puppy sit in the shade? It did not want to be a hot dog!');
     expect(
-      b.isFresh('Why did the puppy sit in the shade? Because it did not want to be a hot dog.'),
+      b.isFresh(
+          'Why did the puppy sit in the shade? Because it did not want to be a hot dog.'),
       isFalse,
     );
-    expect(b.isFresh('What do you call a pile of kittens? A meowntain!'), isTrue);
+    expect(
+        b.isFresh('What do you call a pile of kittens? A meowntain!'), isTrue);
   });
 
   test('Arabic spelling variants count as the same words', () {

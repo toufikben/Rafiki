@@ -175,7 +175,8 @@ class _CurrentStep extends StatelessWidget {
         children: [
           const Text('⏳', style: TextStyle(fontSize: 72)),
           const SizedBox(height: 12),
-          Text(l10n.routineGap, style: theme.textTheme.headlineSmall,
+          Text(l10n.routineGap,
+              style: theme.textTheme.headlineSmall,
               textAlign: TextAlign.center),
           if (next != null && untilNext != null) ...[
             const SizedBox(height: 8),
@@ -299,8 +300,9 @@ class _StripTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colour =
-        isNow ? theme.colorScheme.primaryContainer : theme.colorScheme.surfaceContainerHighest;
+    final colour = isNow
+        ? theme.colorScheme.primaryContainer
+        : theme.colorScheme.surfaceContainerHighest;
     return Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -344,8 +346,8 @@ class _FinishedView extends StatelessWidget {
       children: [
         const Text('🌙', style: TextStyle(fontSize: 72)),
         const SizedBox(height: 12),
-        Text(l10n.routineDone, style: theme.textTheme.headlineSmall,
-            textAlign: TextAlign.center),
+        Text(l10n.routineDone,
+            style: theme.textTheme.headlineSmall, textAlign: TextAlign.center),
         const SizedBox(height: 8),
         Text(
           l10n.routineDoneBody,

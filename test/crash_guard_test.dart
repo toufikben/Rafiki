@@ -18,7 +18,8 @@ void main() {
         StackTrace.current,
       );
       expect(handled, isTrue,
-          reason: 'returning false kills the app, which is the bug being fixed');
+          reason:
+              'returning false kills the app, which is the bug being fixed');
     });
 
     test('records the error message and the stack', () async {
@@ -50,7 +51,8 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(sinks, [AsyncErrorSink.consoleOnly],
-          reason: 'a failed write must be stated, not swallowed into "recorded"');
+          reason:
+              'a failed write must be stated, not swallowed into "recorded"');
     });
 
     test('reports recorded when writing the report works', () async {

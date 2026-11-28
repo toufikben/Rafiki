@@ -90,9 +90,11 @@ void main() {
       // `reduceMotion` is what a row saved by the previous build has. Taking
       // the smaller of the two is what stops an upgrade from handing full
       // motion back to someone who had turned it off.
-      final home = File('lib/features/home/home_screen.dart').readAsStringSync();
+      final home =
+          File('lib/features/home/home_screen.dart').readAsStringSync();
       expect(
-        home.contains('_brain.motionScale = s.reduceMotion ? 0.0 : s.motionScale'),
+        home.contains(
+            '_brain.motionScale = s.reduceMotion ? 0.0 : s.motionScale'),
         isTrue,
         reason: 'the slider is not applied to the brain, or the upgrade path '
             'ignores the old switch',
@@ -115,8 +117,8 @@ void main() {
           File('lib/core/models/app_settings.g.dart').readAsStringSync();
       expect(generated.contains('offsets[11], object.soundEnabled'), isTrue);
       expect(generated.contains('offsets[17], object.reduceMotion'), isTrue);
-      expect(generated.contains('offsets[21], object.spontaneousSounds'),
-          isTrue);
+      expect(
+          generated.contains('offsets[21], object.spontaneousSounds'), isTrue);
       expect(generated.contains('offsets[22], object.motionScale'), isTrue);
     });
   });

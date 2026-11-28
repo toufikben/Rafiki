@@ -60,6 +60,7 @@ void main() {
 
   test('a quiet day still gets a page', () {
     final facts = DayFacts(petName: 'Rafi', log: DayLog('2026-10-07'));
-    expect(facts.template(english: true, random: Random(2)), contains('quiet day'));
+    expect(facts.template(english: true, random: Random(2)),
+        contains('quiet day'));
   });
 }

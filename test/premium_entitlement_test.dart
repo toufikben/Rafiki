@@ -118,9 +118,8 @@ void main() {
       reason: 'only the store may turn ads off; a restored field must not',
     );
     expect(
-      const Unlock(premium: true)
-          .isOpen(second.read(petProvider)!,
-              premiumUser: PurchaseService.isPremium),
+      const Unlock(premium: true).isOpen(second.read(petProvider)!,
+          premiumUser: PurchaseService.isPremium),
       isFalse,
       reason: 'a restored field must not open paid content either',
     );
@@ -212,7 +211,8 @@ void main() {
     test('a cached grant expires past the grace window', () async {
       await EntitlementStore.write(
         premium: true,
-        at: DateTime.now().subtract(EntitlementStore.grace + const Duration(days: 1)),
+        at: DateTime.now()
+            .subtract(EntitlementStore.grace + const Duration(days: 1)),
       );
       final read = await EntitlementStore.read();
       expect(read.premium, isFalse);

@@ -63,7 +63,7 @@ An item with no evidence line is not DONE, whatever the code looks like.
 | E-05 | Pre-commit encoding hook | **DONE (new)** | `.githooks/pre-commit`, proven to refuse a damaged commit |
 | E-06 | CI encoding gate ahead of generation | **DONE (new)** | `.github/workflows/flutter-build.yml:40` |
 | E-07 | LF normalisation across checkouts | **DONE (new)** | `.gitattributes` |
-| E-08 | `dart format` is a hard gate | PARTIAL | `continue-on-error: true` — the tree was never formatted |
+| E-08 | `dart format` is a hard gate | **DONE** | CI, `continue-on-error` removed after a one-off format of 156 files |
 
 ## 4. Truth of the documents — 7 items, 7 DONE
 
@@ -174,7 +174,7 @@ O-03 = I-05, O-04 = B-06.
 |---|---|---|---|
 | Foundation | 12 | 12 | |
 | Localisation | 6 | 6 | |
-| Engineering | 8 | 7 | E-08 `dart format` still not a hard gate |
+| Engineering | 8 | 8 | |
 | Documents | 7 | 7 | |
 | Defects | 10 | 8 | B-01…B-08 |
 | Intelligence | 8 | 6 | I-01…I-04, I-07 and I-08 |
@@ -182,10 +182,10 @@ O-03 = I-05, O-04 = B-06.
 | Inherited, unique | 7 | 0 | O-05…O-11 |
 | **Total** | **73** | **52** | |
 
-**52 of 73 = 71.2%.** Four items are PARTIAL and are not counted as DONE:
-E-08, O-07, N-11, N-14.
+**53 of 73 = 72.6%.** Three items are PARTIAL and are not counted as DONE:
+O-07, N-11, N-14. `E-08` is now a real CI gate.
 
-Committed and pushed to `origin/main` is the same **52 of 73 (71.2%)**: every
+Committed and pushed to `origin/main` is the same **53 of 73 (72.6%)**: every
 item counted above is in a pushed commit, so there is no gap between what is
 written here and what a fresh clone would contain.
 

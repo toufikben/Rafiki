@@ -24,7 +24,8 @@ class _BedPreview extends StatefulWidget {
   State<_BedPreview> createState() => _BedPreviewState();
 }
 
-class _BedPreviewState extends State<_BedPreview> with SingleTickerProviderStateMixin {
+class _BedPreviewState extends State<_BedPreview>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _clock =
       AnimationController(vsync: this, duration: const Duration(seconds: 60));
 
@@ -170,7 +171,9 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
   /// Choosing a bed: the pet tries it out with a short nap.
   void _setBed(DogOutfit outfit, DogBed bed) {
     Sense.selectionClick();
-    ref.read(petProvider.notifier).setLook(outfitJson: outfit.copyWith(bed: bed).toJson());
+    ref
+        .read(petProvider.notifier)
+        .setLook(outfitJson: outfit.copyWith(bed: bed).toJson());
     if (bed != DogBed.none) _brain.settle(DogPosture.sleep, seconds: 4);
   }
 
@@ -188,7 +191,8 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
 
   /// A bed card: a live picture of the bed, its name, and a lock or a gold
   /// AnimAi+ ribbon. Premium beds sparkle even in the shop window.
-  Widget _bedCard(AppLocalizations l10n, PetState pet, DogOutfit outfit, DogBed bed) {
+  Widget _bedCard(
+      AppLocalizations l10n, PetState pet, DogOutfit outfit, DogBed bed) {
     final unlock = WardrobeItems.beds[bed]!;
     final open = unlock.isOpen(pet, premiumUser: PurchaseService.isPremium);
     final selected = outfit.bed == bed;
@@ -208,7 +212,9 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
           borderRadius: BorderRadius.circular(14),
           color: selected ? const Color(0x33FFC94A) : const Color(0x14FFFFFF),
           border: Border.all(
-            color: selected ? gold : (premium ? const Color(0x99FFC94A) : const Color(0x22FFFFFF)),
+            color: selected
+                ? gold
+                : (premium ? const Color(0x99FFC94A) : const Color(0x22FFFFFF)),
             width: selected ? 2 : 1,
           ),
         ),
@@ -230,16 +236,24 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                     const Positioned(
                       right: 0,
                       top: 0,
-                      child: Icon(Icons.lock_rounded, size: 16, color: Colors.white70),
+                      child: Icon(Icons.lock_rounded,
+                          size: 16, color: Colors.white70),
                     ),
                   if (premium)
                     Positioned(
                       left: 0,
                       top: 0,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                        decoration: BoxDecoration(color: gold, borderRadius: BorderRadius.circular(6)),
-                        child: const Text('✨ +', style: TextStyle(fontSize: 10, color: Colors.black, fontWeight: FontWeight.w800)),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 5, vertical: 1),
+                        decoration: BoxDecoration(
+                            color: gold,
+                            borderRadius: BorderRadius.circular(6)),
+                        child: const Text('✨ +',
+                            style: TextStyle(
+                                fontSize: 10,
+                                color: Colors.black,
+                                fontWeight: FontWeight.w800)),
                       ),
                     ),
                 ],
@@ -250,7 +264,9 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
               _bedName(l10n, bed),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
             ),
             if (!open)
               Text(
@@ -371,7 +387,9 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            Text(title,
+                style:
+                    const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: chips),
           ],
@@ -389,7 +407,8 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.wardrobeTitle(pet.name))),
       body: ListView(
-        padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
+        padding:
+            EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
         children: [
           SizedBox(
             height: 220,
@@ -408,9 +427,11 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
               child: Text(
-                l10n.personalityLine(pet.name, _traitName(l10n, pet.personality)),
+                l10n.personalityLine(
+                    pet.name, _traitName(l10n, pet.personality)),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFFFFC94A), fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                    color: Color(0xFFFFC94A), fontWeight: FontWeight.w600),
               ),
             ),
           _section(l10n.wardrobeCoat, [
@@ -504,7 +525,8 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                 selected: outfit.collar == i,
                 unlock: WardrobeItems.collars[i],
                 pet: pet,
-                avatar: CircleAvatar(backgroundColor: DogOutfit.collarColors[i], radius: 9),
+                avatar: CircleAvatar(
+                    backgroundColor: DogOutfit.collarColors[i], radius: 9),
                 onTap: () => _setOutfit(outfit.copyWith(collar: i)),
               ),
           ]),
@@ -520,4 +542,3 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
     );
   }
 }
-

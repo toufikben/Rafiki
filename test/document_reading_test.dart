@@ -169,7 +169,9 @@ void main() {
 
     test('a citation to a page the model never saw is dropped', () {
       // The whole point. The model was given pages 1-3 and cited 47.
-      expect(citedPages('As stated on page 47, the term is five years.', [1, 2, 3]),
+      expect(
+          citedPages(
+              'As stated on page 47, the term is five years.', [1, 2, 3]),
           isEmpty);
     });
 
@@ -211,7 +213,8 @@ void main() {
 
   group('instructions', () {
     test('the answer instruction names every allowed page', () {
-      final text = documentAnswerInstruction(arabic: false, pageNumbers: [1, 4, 9]);
+      final text =
+          documentAnswerInstruction(arabic: false, pageNumbers: [1, 4, 9]);
       expect(text, contains('1, 4, 9'));
       expect(text, contains('only these pages'));
     });

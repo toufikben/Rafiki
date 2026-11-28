@@ -41,7 +41,8 @@ class _KidsRestScreenState extends ConsumerState<KidsRestScreen> {
     if (pin == null) return;
     final ok = await ref.read(kidsModeProvider).extendToday(pin);
     if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.pinWrong)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.pinWrong)));
     }
   }
 

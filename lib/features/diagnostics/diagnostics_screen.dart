@@ -9,8 +9,10 @@ import '../../core/utils/error_log.dart';
 import '../../l10n/app_localizations.dart';
 
 /// CI build identifier, same source as Settings > Version.
-const _buildTag = String.fromEnvironment('RAFIQ_BUILD_TAG', defaultValue: 'dev');
-const _appVersion = String.fromEnvironment('RAFIQ_APP_VERSION', defaultValue: '3.0.0');
+const _buildTag =
+    String.fromEnvironment('RAFIQ_BUILD_TAG', defaultValue: 'dev');
+const _appVersion =
+    String.fromEnvironment('RAFIQ_APP_VERSION', defaultValue: '3.0.0');
 
 /// On-device diagnostics: shows the recorded framework error (if any),
 /// a breadcrumb timeline of suspicious spots, and model/storage state,
@@ -42,7 +44,8 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   Future<void> _load() async {
     final error = await readLastFrameworkError();
     final asyncError = await readLastAsyncError();
-    var modelSummary = 'Active model: ${_modelManager.activeModelName ?? 'none'}';
+    var modelSummary =
+        'Active model: ${_modelManager.activeModelName ?? 'none'}';
     try {
       final installed = await _modelManager.listInstalled();
       final storage = await _modelManager.storageInfo();
@@ -163,10 +166,11 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                 else
                   SelectableText(
                     events
-                        .map((e) =>
-                            '[${e.time.toIso8601String()}] ${e.message}')
+                        .map(
+                            (e) => '[${e.time.toIso8601String()}] ${e.message}')
                         .join('\n'),
-                    style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                    style:
+                        const TextStyle(fontFamily: 'monospace', fontSize: 12),
                   ),
                 const SizedBox(height: 12),
                 Text(l10n.lastFrameworkError,

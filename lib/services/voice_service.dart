@@ -50,8 +50,25 @@ class VoiceService {
   final Map<bool, String?> _bestLocale = <bool, String?>{};
 
   static const Set<String> _arabCountries = {
-    'DZ', 'MA', 'TN', 'LY', 'EG', 'SD', 'MR', 'SA', 'AE', 'QA', 'KW', 'BH',
-    'OM', 'YE', 'IQ', 'SY', 'JO', 'LB', 'PS',
+    'DZ',
+    'MA',
+    'TN',
+    'LY',
+    'EG',
+    'SD',
+    'MR',
+    'SA',
+    'AE',
+    'QA',
+    'KW',
+    'BH',
+    'OM',
+    'YE',
+    'IQ',
+    'SY',
+    'JO',
+    'LB',
+    'PS',
   };
 
   /// For people who speak both languages (an Arabic app, or an English app
@@ -88,7 +105,6 @@ class VoiceService {
     return [locale ?? (other ? 'ar-SA' : 'en-US')];
   }
 
-
   /// Which recogniser to use, given the app's language.
   bool _voiceArabic(bool uiArabic) {
     final country = PlatformDispatcher.instance.locale.countryCode ?? '';
@@ -111,13 +127,16 @@ class VoiceService {
           ? ['ar-${country ?? ''}', 'ar-SA', 'ar-EG', 'ar-AE', 'ar']
           : ['en-US', 'en-GB', 'en-${country ?? ''}', 'en'];
       for (final w in wanted) {
-        final hit = ids.where((id) => id.toLowerCase() == w.toLowerCase()).firstOrNull;
+        final hit =
+            ids.where((id) => id.toLowerCase() == w.toLowerCase()).firstOrNull;
         if (hit != null) {
           pick = hit;
           break;
         }
       }
-      pick ??= ids.where((id) => id.toLowerCase().startsWith(arabic ? 'ar' : 'en')).firstOrNull;
+      pick ??= ids
+          .where((id) => id.toLowerCase().startsWith(arabic ? 'ar' : 'en'))
+          .firstOrNull;
     } catch (_) {}
     pick ??= arabic ? 'ar-SA' : 'en-US';
     _bestLocale[arabic] = pick;
@@ -333,7 +352,8 @@ class VoiceService {
 
   /// Emoji and stage directions are read out literally by TTS engines.
   static String _speakable(String text) => text
-      .replaceAll(RegExp(r'[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]', unicode: true), '')
+      .replaceAll(
+          RegExp(r'[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]', unicode: true), '')
       .replaceAll(RegExp(r'\*[^*]*\*'), '')
       .replaceAll('zzz', '')
       .trim();

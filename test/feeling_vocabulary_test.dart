@@ -79,7 +79,11 @@ void main() {
 
     test('a hard feeling always offers something, or nothing at all', () {
       // Never a wrong suggestion: "sad" is not fixed by a drink of water.
-      for (final key in ['feelingSad', 'feelingAnxious', 'feelingOverwhelmed']) {
+      for (final key in [
+        'feelingSad',
+        'feelingAnxious',
+        'feelingOverwhelmed'
+      ]) {
         final needs = FeelingVocabulary.needsFor(key);
         expect(needs, isNotEmpty, reason: key);
         expect(needs, isNot(contains(FeelingNeed.water)), reason: key);
@@ -106,7 +110,8 @@ void main() {
       // `MoodEntry.fromJson` clamps to 0..4; a value outside it would be
       // silently rewritten on the next load and the reading lost.
       for (final word in FeelingVocabulary.allWords) {
-        final value = FeelingNote(wordKey: word.key, at: DateTime(2026)).moodValue;
+        final value =
+            FeelingNote(wordKey: word.key, at: DateTime(2026)).moodValue;
         expect(value, inInclusiveRange(0, 4), reason: word.key);
       }
     });
@@ -116,7 +121,8 @@ void main() {
       // intense, and ranking one above the other is not the app's call.
       for (final family in FeelingVocabulary.families) {
         final values = family.words
-            .map((w) => FeelingNote(wordKey: w.key, at: DateTime(2026)).moodValue)
+            .map((w) =>
+                FeelingNote(wordKey: w.key, at: DateTime(2026)).moodValue)
             .toSet();
         expect(values, hasLength(1), reason: family.id);
       }

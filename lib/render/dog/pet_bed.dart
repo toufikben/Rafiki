@@ -3,7 +3,17 @@ import 'dart:ui';
 
 /// What the pet sleeps on. The first four are earned by playing and
 /// growing; the last four come with AnimAi+.
-enum DogBed { none, cushion, plaid, heart, donut, cloud, royal, nightSky, strawberry }
+enum DogBed {
+  none,
+  cushion,
+  plaid,
+  heart,
+  donut,
+  cloud,
+  royal,
+  nightSky,
+  strawberry
+}
 
 /// Draws a [DogBed] centred on the ground at the origin, in the pet's design
 /// units (a dog's body is about 140 wide). The pet lies on it: everything
@@ -58,7 +68,10 @@ class BedPainter {
 
   /// Whether a bed is part of AnimAi+.
   static bool isPremium(DogBed bed) =>
-      bed == DogBed.cloud || bed == DogBed.royal || bed == DogBed.nightSky || bed == DogBed.strawberry;
+      bed == DogBed.cloud ||
+      bed == DogBed.royal ||
+      bed == DogBed.nightSky ||
+      bed == DogBed.strawberry;
 
   // --- shared shapes -------------------------------------------------------
 
@@ -66,11 +79,15 @@ class BedPainter {
     _p
       ..shader = null
       ..color = const Color(0x2A000000);
-    canvas.drawOval(Rect.fromCenter(center: const Offset(0, 12), width: w * 2.2, height: 18), _p);
+    canvas.drawOval(
+        Rect.fromCenter(
+            center: const Offset(0, 12), width: w * 2.2, height: 18),
+        _p);
   }
 
   /// The classic pillow: four puffed corners, edges pulled in.
-  static Path _pillow(double w, double h, {double cy = -2, double pinch = 0.35}) {
+  static Path _pillow(double w, double h,
+      {double cy = -2, double pinch = 0.35}) {
     final k = h * pinch * 2;
     final top = cy - h, bottom = cy + h;
     return Path()
@@ -89,22 +106,26 @@ class BedPainter {
     canvas.drawPath(path, _p);
   }
 
-  static void _shade(Canvas canvas, Path path, Rect bounds, Color top, Color bottom) {
+  static void _shade(
+      Canvas canvas, Path path, Rect bounds, Color top, Color bottom) {
     _p
       ..color = const Color(0xFFFFFFFF)
-      ..shader = Gradient.linear(bounds.topCenter, bounds.bottomCenter, [top, bottom]);
+      ..shader =
+          Gradient.linear(bounds.topCenter, bounds.bottomCenter, [top, bottom]);
     canvas.drawPath(path, _p);
     _p.shader = null;
   }
 
-  static void _outlinePath(Canvas canvas, Path path, {double width = 2.4, Color color = _outline}) {
+  static void _outlinePath(Canvas canvas, Path path,
+      {double width = 2.4, Color color = _outline}) {
     _line
       ..color = color
       ..strokeWidth = width;
     canvas.drawPath(path, _line);
   }
 
-  static void _dashedPillowStitch(Canvas canvas, double w, double h, Color color) {
+  static void _dashedPillowStitch(
+      Canvas canvas, double w, double h, Color color) {
     _line
       ..color = color
       ..strokeWidth = 1.3;
@@ -117,7 +138,8 @@ class BedPainter {
     }
   }
 
-  static void _sparkle(Canvas canvas, Offset c, double r, double time, double seed, Color color) {
+  static void _sparkle(Canvas canvas, Offset c, double r, double time,
+      double seed, Color color) {
     final t = (math.sin(time * 2.4 + seed * 7.3) * 0.5 + 0.5);
     if (t < 0.15) return;
     final size = r * (0.5 + t * 0.7);
@@ -159,7 +181,10 @@ class BedPainter {
     _dashedPillowStitch(canvas, w, h, const Color(0xCCFFFFFF));
     // Top highlight.
     _p.color = const Color(0x40FFFFFF);
-    canvas.drawOval(Rect.fromCenter(center: Offset(-w * 0.3, -h * 0.55), width: w * 0.8, height: 6), _p);
+    canvas.drawOval(
+        Rect.fromCenter(
+            center: Offset(-w * 0.3, -h * 0.55), width: w * 0.8, height: 6),
+        _p);
     // Centre tuft.
     _p.color = const Color(0xFF4A7BC4);
     canvas.drawCircle(const Offset(0, -1), 3.2, _p);
@@ -203,27 +228,36 @@ class BedPainter {
     final b = path.getBounds();
     _shade(canvas, path, b, const Color(0xFFFF9EC4), const Color(0xFFE0558F));
     _p.color = const Color(0x55FFFFFF);
-    canvas.drawOval(Rect.fromCenter(center: Offset(-s * 0.5, -14), width: s * 0.45, height: 5), _p);
+    canvas.drawOval(
+        Rect.fromCenter(
+            center: Offset(-s * 0.5, -14), width: s * 0.45, height: 5),
+        _p);
     _outlinePath(canvas, path);
   }
 
   static void _donut(Canvas canvas, double w, bool front) {
-    final outer = Rect.fromCenter(center: const Offset(0, -2), width: w * 2.1, height: 40);
-    final inner = Rect.fromCenter(center: const Offset(0, -4), width: w * 1.55, height: 22);
-    const rim = Color(0xFFB98A5E), rimDark = Color(0xFF8C6240), fluff = Color(0xFFD9B48C);
+    final outer = Rect.fromCenter(
+        center: const Offset(0, -2), width: w * 2.1, height: 40);
+    final inner = Rect.fromCenter(
+        center: const Offset(0, -4), width: w * 1.55, height: 22);
+    const rim = Color(0xFFB98A5E),
+        rimDark = Color(0xFF8C6240),
+        fluff = Color(0xFFD9B48C);
     if (!front) {
       // Back half of the rim, then the soft centre.
       final back = Path()..addOval(outer);
       _shade(canvas, back, outer, fluff, rimDark);
       _outlinePath(canvas, back);
       final centre = Path()..addOval(inner);
-      _shade(canvas, centre, inner, const Color(0xFFFFF1DC), const Color(0xFFE8CFA9));
+      _shade(canvas, centre, inner, const Color(0xFFFFF1DC),
+          const Color(0xFFE8CFA9));
       _outlinePath(canvas, centre, width: 1.6, color: rimDark);
       return;
     }
     // Front lip: the lower part of the ring, in front of the sleeping pet.
     canvas.save();
-    canvas.clipRect(Rect.fromLTRB(outer.left - 4, inner.center.dy + 3, outer.right + 4, outer.bottom + 4));
+    canvas.clipRect(Rect.fromLTRB(outer.left - 4, inner.center.dy + 3,
+        outer.right + 4, outer.bottom + 4));
     final lip = Path()
       ..addOval(outer)
       ..addOval(inner.inflate(1))
@@ -233,7 +267,9 @@ class BedPainter {
     _p.color = fluff;
     for (var i = -4; i <= 4; i++) {
       final a = math.pi / 2 + i * 0.3;
-      final c = outer.center + Offset(math.cos(a) * outer.width * 0.44, math.sin(a) * outer.height * 0.38);
+      final c = outer.center +
+          Offset(math.cos(a) * outer.width * 0.44,
+              math.sin(a) * outer.height * 0.38);
       canvas.drawCircle(c, 4.5, _p);
     }
     _outlinePath(canvas, Path()..addOval(outer));
@@ -248,7 +284,8 @@ class BedPainter {
       for (var i = 0; i < 4; i++) {
         final x = -w * 0.8 + i * w * 0.55;
         final y = -38 - 8 * math.sin(time * 0.8 + i * 1.7);
-        _sparkle(canvas, Offset(x, y), 4.5, time, i.toDouble(), const Color(0xFFFFE9A8));
+        _sparkle(canvas, Offset(x, y), 4.5, time, i.toDouble(),
+            const Color(0xFFFFE9A8));
       }
       return;
     }
@@ -256,26 +293,38 @@ class BedPainter {
     _p
       ..color = const Color(0xFFFFFFFF)
       ..shader = Gradient.radial(
-      const Offset(0, -4), w * 1.25,
-      [const Color(0x55BFD8FF), const Color(0x00BFD8FF)],
-    );
+        const Offset(0, -4),
+        w * 1.25,
+        [const Color(0x55BFD8FF), const Color(0x00BFD8FF)],
+      );
     canvas.drawCircle(const Offset(0, -4), w * 1.25, _p);
     _p.shader = null;
     // Puffs.
     final cloud = Path();
     final puffs = <(double, double, double)>[
-      (-0.82, -2.0, 15.0), (-0.5, -12.0, 20.0), (-0.1, -16.0, 23.0), (0.32, -13.0, 21.0),
-      (0.7, -5.0, 17.0), (0.88, 4.0, 12.0), (-0.9, 6.0, 11.0), (0.0, 4.0, 20.0),
+      (-0.82, -2.0, 15.0),
+      (-0.5, -12.0, 20.0),
+      (-0.1, -16.0, 23.0),
+      (0.32, -13.0, 21.0),
+      (0.7, -5.0, 17.0),
+      (0.88, 4.0, 12.0),
+      (-0.9, 6.0, 11.0),
+      (0.0, 4.0, 20.0),
     ];
     for (final (x, y, r) in puffs) {
       cloud.addOval(Rect.fromCircle(center: Offset(x * w, y), radius: r));
     }
-    final flat = Path()..addRRect(RRect.fromRectAndRadius(Rect.fromLTRB(-w * 0.95, -4, w * 0.95, 13), const Radius.circular(10)));
+    final flat = Path()
+      ..addRRect(RRect.fromRectAndRadius(
+          Rect.fromLTRB(-w * 0.95, -4, w * 0.95, 13),
+          const Radius.circular(10)));
     final shape = Path.combine(PathOperation.union, cloud, flat);
     final b = shape.getBounds();
     _shade(canvas, shape, b, const Color(0xFFFFFFFF), const Color(0xFFD5E2FA));
     _p.color = const Color(0x66A9C1EE);
-    canvas.drawOval(Rect.fromCenter(center: const Offset(0, 9), width: w * 1.6, height: 6), _p);
+    canvas.drawOval(
+        Rect.fromCenter(center: const Offset(0, 9), width: w * 1.6, height: 6),
+        _p);
     _outlinePath(canvas, shape, color: const Color(0xFF6E7FA8));
     // Rosy cheeks and a sleepy smile: the cloud dozes too.
     _p.color = const Color(0x55FF9EC4);
@@ -284,8 +333,18 @@ class BedPainter {
     _line
       ..color = const Color(0xFF6E7FA8)
       ..strokeWidth = 1.4;
-    canvas.drawArc(Rect.fromCenter(center: Offset(-w * 0.7, -2), width: 6, height: 4), 0.2, math.pi - 0.4, false, _line);
-    canvas.drawArc(Rect.fromCenter(center: Offset(w * 0.7, -2), width: 6, height: 4), 0.2, math.pi - 0.4, false, _line);
+    canvas.drawArc(
+        Rect.fromCenter(center: Offset(-w * 0.7, -2), width: 6, height: 4),
+        0.2,
+        math.pi - 0.4,
+        false,
+        _line);
+    canvas.drawArc(
+        Rect.fromCenter(center: Offset(w * 0.7, -2), width: 6, height: 4),
+        0.2,
+        math.pi - 0.4,
+        false,
+        _line);
   }
 
   static void _royal(Canvas canvas, double w, double time, bool front) {
@@ -305,10 +364,14 @@ class BedPainter {
           ..shader = null
           ..color = gold;
         canvas.drawCircle(c, 3.6, _p);
-        _outlinePath(canvas, Path()..addOval(Rect.fromCircle(center: c, radius: 3.6)), width: 1.2, color: goldDark);
+        _outlinePath(
+            canvas, Path()..addOval(Rect.fromCircle(center: c, radius: 3.6)),
+            width: 1.2, color: goldDark);
       }
-      _sparkle(canvas, Offset(-w * 0.6, -h - 8), 5, time, 1, const Color(0xFFFFF4C2));
-      _sparkle(canvas, Offset(w * 0.55, -h - 12), 4, time, 2.3, const Color(0xFFFFF4C2));
+      _sparkle(canvas, Offset(-w * 0.6, -h - 8), 5, time, 1,
+          const Color(0xFFFFF4C2));
+      _sparkle(canvas, Offset(w * 0.55, -h - 12), 4, time, 2.3,
+          const Color(0xFFFFF4C2));
       return;
     }
     final path = _pillow(w, h);
@@ -317,10 +380,15 @@ class BedPainter {
     _p
       ..color = const Color(0xFFFFFFFF)
       ..shader = Gradient.linear(
-      b.topLeft, b.bottomRight,
-      [const Color(0xFF8E4BD6), const Color(0xFFB57CFF), const Color(0xFF5A2A99)],
-      [0.0, 0.35, 1.0],
-    );
+        b.topLeft,
+        b.bottomRight,
+        [
+          const Color(0xFF8E4BD6),
+          const Color(0xFFB57CFF),
+          const Color(0xFF5A2A99)
+        ],
+        [0.0, 0.35, 1.0],
+      );
     canvas.drawPath(path, _p);
     _p.shader = null;
     // Gold piping.
@@ -345,14 +413,17 @@ class BedPainter {
   static void _nightSky(Canvas canvas, double w, double time, bool front) {
     const h = 21.0;
     if (front) {
-      _sparkle(canvas, Offset(w * 0.8, -h - 10), 5, time, 0.5, const Color(0xFFFFE9A8));
-      _sparkle(canvas, Offset(-w * 0.85, -h - 4), 3.5, time, 1.9, const Color(0xFFFFE9A8));
+      _sparkle(canvas, Offset(w * 0.8, -h - 10), 5, time, 0.5,
+          const Color(0xFFFFE9A8));
+      _sparkle(canvas, Offset(-w * 0.85, -h - 4), 3.5, time, 1.9,
+          const Color(0xFFFFE9A8));
       return;
     }
     // A soft moonlit halo.
     _p
       ..color = const Color(0xFFFFFFFF)
-      ..shader = Gradient.radial(const Offset(0, -6), w * 1.2, [const Color(0x334E6BFF), const Color(0x004E6BFF)]);
+      ..shader = Gradient.radial(const Offset(0, -6), w * 1.2,
+          [const Color(0x334E6BFF), const Color(0x004E6BFF)]);
     canvas.drawCircle(const Offset(0, -6), w * 1.2, _p);
     _p.shader = null;
     final path = _pillow(w, h);
@@ -363,7 +434,8 @@ class BedPainter {
     // Fixed constellation; each star twinkles on its own beat.
     final rnd = math.Random(11);
     for (var i = 0; i < 14; i++) {
-      final c = Offset((rnd.nextDouble() * 2 - 1) * w * 0.9, b.top + 4 + rnd.nextDouble() * (b.height - 8));
+      final c = Offset((rnd.nextDouble() * 2 - 1) * w * 0.9,
+          b.top + 4 + rnd.nextDouble() * (b.height - 8));
       final tw = math.sin(time * 2 + i * 1.3) * 0.5 + 0.5;
       _p.color = Color.fromARGB((120 + tw * 135).round(), 255, 236, 170);
       canvas.drawPath(_star(c, 1.6 + rnd.nextDouble() * 1.6), _p);
@@ -373,11 +445,13 @@ class BedPainter {
     final moon = Path.combine(
       PathOperation.difference,
       Path()..addOval(Rect.fromCircle(center: Offset(w * 0.45, -3), radius: 8)),
-      Path()..addOval(Rect.fromCircle(center: Offset(w * 0.45 + 4, -5), radius: 7)),
+      Path()
+        ..addOval(Rect.fromCircle(center: Offset(w * 0.45 + 4, -5), radius: 7)),
     );
     _fillPath(canvas, moon, const Color(0xFFFFE08A));
     _outlinePath(canvas, path, color: const Color(0xFF0C1030));
-    _outlinePath(canvas, _pillow(w - 4, h - 3), width: 1.2, color: const Color(0x88FFE08A));
+    _outlinePath(canvas, _pillow(w - 4, h - 3),
+        width: 1.2, color: const Color(0x88FFE08A));
   }
 
   static void _strawberry(Canvas canvas, double w) {
@@ -391,11 +465,15 @@ class BedPainter {
     final b = body.getBounds();
     _shade(canvas, body, b, const Color(0xFFFF6F7D), const Color(0xFFD63A4D));
     _p.color = const Color(0x55FFFFFF);
-    canvas.drawOval(Rect.fromCenter(center: Offset(-w * 0.35, -13), width: w * 0.6, height: 6), _p);
+    canvas.drawOval(
+        Rect.fromCenter(
+            center: Offset(-w * 0.35, -13), width: w * 0.6, height: 6),
+        _p);
     final rnd = math.Random(5);
     _p.color = const Color(0xFFFFE27A);
     for (var i = 0; i < 18; i++) {
-      final c = Offset((rnd.nextDouble() * 1.7 - 0.85) * w, -14 + rnd.nextDouble() * 22);
+      final c = Offset(
+          (rnd.nextDouble() * 1.7 - 0.85) * w, -14 + rnd.nextDouble() * 22);
       if (!body.contains(c)) continue;
       canvas.drawOval(Rect.fromCenter(center: c, width: 2.4, height: 3.6), _p);
     }
@@ -411,7 +489,8 @@ class BedPainter {
         ..quadraticBezierTo((tip.dx + -w) / 2 + 3, tip.dy + 4, -w + 6, -4)
         ..close();
       _fillPath(canvas, leafPath, leaf);
-      _outlinePath(canvas, leafPath, width: 1.4, color: const Color(0xFF256B3A));
+      _outlinePath(canvas, leafPath,
+          width: 1.4, color: const Color(0xFF256B3A));
     }
   }
 }

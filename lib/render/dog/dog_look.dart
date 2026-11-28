@@ -74,9 +74,15 @@ class DogOutfit {
     Color(0xFFFFC94A), // gold
   ];
 
-  Color get collarColor => collarColors[collar.clamp(0, collarColors.length - 1)];
+  Color get collarColor =>
+      collarColors[collar.clamp(0, collarColors.length - 1)];
 
-  DogOutfit copyWith({DogHat? hat, DogNeckwear? neck, DogGlasses? glasses, int? collar, DogBed? bed}) =>
+  DogOutfit copyWith(
+          {DogHat? hat,
+          DogNeckwear? neck,
+          DogGlasses? glasses,
+          int? collar,
+          DogBed? bed}) =>
       DogOutfit(
         hat: hat ?? this.hat,
         neck: neck ?? this.neck,
@@ -170,30 +176,216 @@ DogCoat _coat({
     );
 
 final List<DogCoatStyle> catCoats = [
-  DogCoatStyle('orangeTabby', _coat(fur: 0xFFEBA65A, shade: 0xFFC9823A, far: 0xFFB97331, cream: 0xFFFFF2DE, creamShade: 0xFFF0D7B4, outline: 0xFF6B3D1E, nose: 0xFFF29AA8, iris: 0xFF9CC94A), markColor: const Color(0xFFB8641E), marking: DogMarking.stripes),
-  DogCoatStyle('grayTabby', _coat(fur: 0xFFA9AFB7, shade: 0xFF878E98, far: 0xFF7B828C, cream: 0xFFF3F4F6, creamShade: 0xFFDCDFE4, outline: 0xFF3E434A, nose: 0xFFE79AA6, iris: 0xFFE6B53A), markColor: const Color(0xFF5E646C), marking: DogMarking.stripes),
-  DogCoatStyle('black', _coat(fur: 0xFF302C35, shade: 0xFF211E26, far: 0xFF1A181E, cream: 0xFF3D3843, creamShade: 0xFF302C35, outline: 0xFF0E0D10, nose: 0xFF4A3B42, iris: 0xFFE8C547), markColor: const Color(0xFF1A181E)),
-  DogCoatStyle('white', _coat(fur: 0xFFF8F5F0, shade: 0xFFE3DBD1, far: 0xFFD6CCC0, cream: 0xFFFFFFFF, creamShade: 0xFFEDE6DE, outline: 0xFF7C6A5C, nose: 0xFFF2A0AE, iris: 0xFF7FB3E6), markColor: const Color(0xFFBDB2A6)),
-  DogCoatStyle('calico', _coat(fur: 0xFFF7F0E7, shade: 0xFFE2D6C6, far: 0xFFD5C7B5, cream: 0xFFFFFFFF, creamShade: 0xFFEDE6DE, outline: 0xFF5E4A3A, nose: 0xFFF29AA8, iris: 0xFFC9A63A), markColor: const Color(0xFFDB8A3C), marking: DogMarking.patches, fluffy: true),
-  DogCoatStyle('siamese', _coat(fur: 0xFFF2E6D2, shade: 0xFFE0CFB4, far: 0xFFD3C1A4, cream: 0xFFFBF5EB, creamShade: 0xFFEFE3CF, outline: 0xFF5A4031, nose: 0xFF6B4A3A, iris: 0xFF6EA8E8), markColor: const Color(0xFF6B4A3A), marking: DogMarking.points),
+  DogCoatStyle(
+      'orangeTabby',
+      _coat(
+          fur: 0xFFEBA65A,
+          shade: 0xFFC9823A,
+          far: 0xFFB97331,
+          cream: 0xFFFFF2DE,
+          creamShade: 0xFFF0D7B4,
+          outline: 0xFF6B3D1E,
+          nose: 0xFFF29AA8,
+          iris: 0xFF9CC94A),
+      markColor: const Color(0xFFB8641E),
+      marking: DogMarking.stripes),
+  DogCoatStyle(
+      'grayTabby',
+      _coat(
+          fur: 0xFFA9AFB7,
+          shade: 0xFF878E98,
+          far: 0xFF7B828C,
+          cream: 0xFFF3F4F6,
+          creamShade: 0xFFDCDFE4,
+          outline: 0xFF3E434A,
+          nose: 0xFFE79AA6,
+          iris: 0xFFE6B53A),
+      markColor: const Color(0xFF5E646C),
+      marking: DogMarking.stripes),
+  DogCoatStyle(
+      'black',
+      _coat(
+          fur: 0xFF302C35,
+          shade: 0xFF211E26,
+          far: 0xFF1A181E,
+          cream: 0xFF3D3843,
+          creamShade: 0xFF302C35,
+          outline: 0xFF0E0D10,
+          nose: 0xFF4A3B42,
+          iris: 0xFFE8C547),
+      markColor: const Color(0xFF1A181E)),
+  DogCoatStyle(
+      'white',
+      _coat(
+          fur: 0xFFF8F5F0,
+          shade: 0xFFE3DBD1,
+          far: 0xFFD6CCC0,
+          cream: 0xFFFFFFFF,
+          creamShade: 0xFFEDE6DE,
+          outline: 0xFF7C6A5C,
+          nose: 0xFFF2A0AE,
+          iris: 0xFF7FB3E6),
+      markColor: const Color(0xFFBDB2A6)),
+  DogCoatStyle(
+      'calico',
+      _coat(
+          fur: 0xFFF7F0E7,
+          shade: 0xFFE2D6C6,
+          far: 0xFFD5C7B5,
+          cream: 0xFFFFFFFF,
+          creamShade: 0xFFEDE6DE,
+          outline: 0xFF5E4A3A,
+          nose: 0xFFF29AA8,
+          iris: 0xFFC9A63A),
+      markColor: const Color(0xFFDB8A3C),
+      marking: DogMarking.patches,
+      fluffy: true),
+  DogCoatStyle(
+      'siamese',
+      _coat(
+          fur: 0xFFF2E6D2,
+          shade: 0xFFE0CFB4,
+          far: 0xFFD3C1A4,
+          cream: 0xFFFBF5EB,
+          creamShade: 0xFFEFE3CF,
+          outline: 0xFF5A4031,
+          nose: 0xFF6B4A3A,
+          iris: 0xFF6EA8E8),
+      markColor: const Color(0xFF6B4A3A),
+      marking: DogMarking.points),
   // `GR-09`: the two cat coats whose *pattern* is the point. A tabby and a
   // solid are one idea in two palettes; these are not.
-  DogCoatStyle('tortoiseshell', _coat(fur: 0xFFD9A05B, shade: 0xFF8A5A32, far: 0xFF6E4526, cream: 0xFFF7E9D2, creamShade: 0xFFE5D0B0, outline: 0xFF4A2E18, nose: 0xFFE89AA6, iris: 0xFFC9A63A), markColor: const Color(0xFF3A2A22), marking: DogMarking.patches),
-  DogCoatStyle('tuxedo', _coat(fur: 0xFF26232A, shade: 0xFF1A181E, far: 0xFF131116, cream: 0xFFFFFFFF, creamShade: 0xFFEDEAE6, outline: 0xFF0A090C, nose: 0xFF3A2E33, iris: 0xFF7FB3E6), markColor: const Color(0xFFFFFFFF), marking: DogMarking.belly),
+  DogCoatStyle(
+      'tortoiseshell',
+      _coat(
+          fur: 0xFFD9A05B,
+          shade: 0xFF8A5A32,
+          far: 0xFF6E4526,
+          cream: 0xFFF7E9D2,
+          creamShade: 0xFFE5D0B0,
+          outline: 0xFF4A2E18,
+          nose: 0xFFE89AA6,
+          iris: 0xFFC9A63A),
+      markColor: const Color(0xFF3A2A22),
+      marking: DogMarking.patches),
+  DogCoatStyle(
+      'tuxedo',
+      _coat(
+          fur: 0xFF26232A,
+          shade: 0xFF1A181E,
+          far: 0xFF131116,
+          cream: 0xFFFFFFFF,
+          creamShade: 0xFFEDEAE6,
+          outline: 0xFF0A090C,
+          nose: 0xFF3A2E33,
+          iris: 0xFF7FB3E6),
+      markColor: const Color(0xFFFFFFFF),
+      marking: DogMarking.belly),
 ];
 
 final List<DogCoatStyle> bunnyCoats = [
-  DogCoatStyle('snowBunny', _coat(fur: 0xFFFAF8F5, shade: 0xFFE7E1DA, far: 0xFFDAD3CB, cream: 0xFFFFFFFF, creamShade: 0xFFEFEAE4, outline: 0xFF8A7A6E, nose: 0xFFF2A0AE, iris: 0xFF5A3A2C), markColor: const Color(0xFFD9CFC4), fluffy: true),
-  DogCoatStyle('brownBunny', _coat(fur: 0xFFAA7B51, shade: 0xFF8B623D, far: 0xFF7D5735, cream: 0xFFF3E4CF, creamShade: 0xFFE2CDB0, outline: 0xFF4E3220, nose: 0xFFE89AA6, iris: 0xFF2A1A12), markColor: const Color(0xFF7A5232)),
-  DogCoatStyle('grayBunny', _coat(fur: 0xFF9E9C99, shade: 0xFF82807D, far: 0xFF767471, cream: 0xFFEEECE9, creamShade: 0xFFDAD7D3, outline: 0xFF45423F, nose: 0xFFE89AA6, iris: 0xFF2A1A12), markColor: const Color(0xFF6A6865)),
-  DogCoatStyle('blackBunny', _coat(fur: 0xFF3B373B, shade: 0xFF2B282B, far: 0xFF242124, cream: 0xFF4B464A, creamShade: 0xFF3B373B, outline: 0xFF121012, nose: 0xFF6A5258, iris: 0xFF4A2E22), markColor: const Color(0xFF242124)),
-  DogCoatStyle('creamBunny', _coat(fur: 0xFFEDD6B2, shade: 0xFFD8BD95, far: 0xFFCBB089, cream: 0xFFFFF6E8, creamShade: 0xFFF2E3CB, outline: 0xFF6E5236, nose: 0xFFEF9CA9, iris: 0xFF3A2418), markColor: const Color(0xFFC7A47A)),
-  DogCoatStyle('dutchBunny', _coat(fur: 0xFF4A3F3A, shade: 0xFF3A312D, far: 0xFF322a27, cream: 0xFFFFFFFF, creamShade: 0xFFEDE8E3, outline: 0xFF1C1715, nose: 0xFFE89AA6, iris: 0xFF2A1A12), markColor: const Color(0xFFFFFFFF), marking: DogMarking.dutch),
+  DogCoatStyle(
+      'snowBunny',
+      _coat(
+          fur: 0xFFFAF8F5,
+          shade: 0xFFE7E1DA,
+          far: 0xFFDAD3CB,
+          cream: 0xFFFFFFFF,
+          creamShade: 0xFFEFEAE4,
+          outline: 0xFF8A7A6E,
+          nose: 0xFFF2A0AE,
+          iris: 0xFF5A3A2C),
+      markColor: const Color(0xFFD9CFC4),
+      fluffy: true),
+  DogCoatStyle(
+      'brownBunny',
+      _coat(
+          fur: 0xFFAA7B51,
+          shade: 0xFF8B623D,
+          far: 0xFF7D5735,
+          cream: 0xFFF3E4CF,
+          creamShade: 0xFFE2CDB0,
+          outline: 0xFF4E3220,
+          nose: 0xFFE89AA6,
+          iris: 0xFF2A1A12),
+      markColor: const Color(0xFF7A5232)),
+  DogCoatStyle(
+      'grayBunny',
+      _coat(
+          fur: 0xFF9E9C99,
+          shade: 0xFF82807D,
+          far: 0xFF767471,
+          cream: 0xFFEEECE9,
+          creamShade: 0xFFDAD7D3,
+          outline: 0xFF45423F,
+          nose: 0xFFE89AA6,
+          iris: 0xFF2A1A12),
+      markColor: const Color(0xFF6A6865)),
+  DogCoatStyle(
+      'blackBunny',
+      _coat(
+          fur: 0xFF3B373B,
+          shade: 0xFF2B282B,
+          far: 0xFF242124,
+          cream: 0xFF4B464A,
+          creamShade: 0xFF3B373B,
+          outline: 0xFF121012,
+          nose: 0xFF6A5258,
+          iris: 0xFF4A2E22),
+      markColor: const Color(0xFF242124)),
+  DogCoatStyle(
+      'creamBunny',
+      _coat(
+          fur: 0xFFEDD6B2,
+          shade: 0xFFD8BD95,
+          far: 0xFFCBB089,
+          cream: 0xFFFFF6E8,
+          creamShade: 0xFFF2E3CB,
+          outline: 0xFF6E5236,
+          nose: 0xFFEF9CA9,
+          iris: 0xFF3A2418),
+      markColor: const Color(0xFFC7A47A)),
+  DogCoatStyle(
+      'dutchBunny',
+      _coat(
+          fur: 0xFF4A3F3A,
+          shade: 0xFF3A312D,
+          far: 0xFF322a27,
+          cream: 0xFFFFFFFF,
+          creamShade: 0xFFEDE8E3,
+          outline: 0xFF1C1715,
+          nose: 0xFFE89AA6,
+          iris: 0xFF2A1A12),
+      markColor: const Color(0xFFFFFFFF),
+      marking: DogMarking.dutch),
   // `GR-09`: what was missing was not more colours but the coats whose
   // *pattern* is the point. Agouti and chinchilla are the two rabbit coats
   // every child knows and neither was offered.
-  DogCoatStyle('agoutiBunny', _coat(fur: 0xFF9A8563, shade: 0xFF7A6749, far: 0xFF6A593F, cream: 0xFFEDE3CE, creamShade: 0xFFD8C9AC, outline: 0xFF453A28, nose: 0xFFE89AA6, iris: 0xFF3A2418), markColor: const Color(0xFF5C4C34)),
-  DogCoatStyle('chinchilla', _coat(fur: 0xFFBFC3C7, shade: 0xFF9BA0A6, far: 0xFF8A8F95, cream: 0xFFF0F2F4, creamShade: 0xFFDCE0E4, outline: 0xFF4A4F55, nose: 0xFFE89AA6, iris: 0xFF3A2418), markColor: const Color(0xFF767C83), fluffy: true),
+  DogCoatStyle(
+      'agoutiBunny',
+      _coat(
+          fur: 0xFF9A8563,
+          shade: 0xFF7A6749,
+          far: 0xFF6A593F,
+          cream: 0xFFEDE3CE,
+          creamShade: 0xFFD8C9AC,
+          outline: 0xFF453A28,
+          nose: 0xFFE89AA6,
+          iris: 0xFF3A2418),
+      markColor: const Color(0xFF5C4C34)),
+  DogCoatStyle(
+      'chinchilla',
+      _coat(
+          fur: 0xFFBFC3C7,
+          shade: 0xFF9BA0A6,
+          far: 0xFF8A8F95,
+          cream: 0xFFF0F2F4,
+          creamShade: 0xFFDCE0E4,
+          outline: 0xFF4A4F55,
+          nose: 0xFFE89AA6,
+          iris: 0xFF3A2418),
+      markColor: const Color(0xFF767C83),
+      fluffy: true),
 ];
 
 /// Everything about how one particular dog looks: its coat, its marks, its
