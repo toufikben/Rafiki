@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../providers/shell_tab.dart';
 import '../chat/chat_screen.dart';
 import '../home/home_screen.dart';
 import '../settings/more_screen.dart';
@@ -56,6 +57,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       _index = index;
       _visited.add(index);
     });
+    ref.read(shellTabProvider.notifier).state = index;
   }
 
   @override

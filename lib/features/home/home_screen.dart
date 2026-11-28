@@ -21,6 +21,7 @@ import '../../engine/needs_system.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
 import '../../providers/pet_settle_provider.dart';
+import '../../providers/shell_tab.dart';
 import '../../render/dog/dog_brain.dart';
 import '../../render/dog/dog_stage.dart';
 import '../../render/pet_2d/pet_emotion.dart';
@@ -217,6 +218,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   bool _wasAsleep = false;
   bool _ramadan = false;
 
+  /// The tab that was on screen, so the pet can be put down when the person
+  /// walks into another room of the app.
+  ///
+  /// The shell keeps this screen alive after the first visit, which is what
+  /// saves a half-written message elsewhere. The cost is that the lifecycle
+  /// hooks never fire: without this, the animal would keep walking, asking to
+  /// play and speaking its mind while the person is reading the chat.
+  ProviderSubscription<int>? _tabWatch;
+
   /// `WD-06`: rain on the window. A setting, not a sensor reading.
   bool _rain = false;
 
@@ -303,6 +313,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       if (_listenForName) _startNameLoop();
     }).catchError((_) {});
     unawaited(_dream());
+    // Leaving this tab is not an app-lifecycle event, so it needs its own
+    // hook: the shell keeps the screen alive and only `Offstage`s it.
+    _tabWatch = ref.listenManual<int>(
+      shellTabProvider,
+      (previous, next) {
+        if (!mounted) return;
+        final here = next == 0;
+        if (!here && _active) {
+          pauseWork();
+        } else if (here && !_active) {
+          resumeWork();
+        }
+      },
+    );
   }
 
   // --- The dream -----------------------------------------------------------
@@ -1263,6 +1287,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _legacyTimer?.cancel();
     _legacyClock.dispose();
     _remarks.stop();
+    _tabWatch?.close();
     _motion.dispose();
     _ballTick.dispose();
     _petHitRegion.dispose();
