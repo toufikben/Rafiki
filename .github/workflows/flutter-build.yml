@@ -130,6 +130,26 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Give Gradle the memory this runner actually has
+        # The debug job had no equivalent of the release job's memory step, so
+        # dex merging ran with the 1280 MB heap tuned for an 1.8 GB development
+        # machine and died after 15 minutes with Java heap space. The signed
+        # release job next door has used this exact block successfully. The
+        # sherpa-onnx plugin added enough classes to push debug over the edge;
+        # this is a runner setting, not a reason to drop the voice feature.
+        run: |
+          printf '%s\n' \
+            'org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g' \
+            'org.gradle.workers.max=4' \
+            'org.gradle.parallel=false' \
+            'org.gradle.daemon=false' \
+            'android.useAndroidX=true' \
+            'android.enableJetifier=false' \
+            'android.builtInKotlin=false' \
+            'android.newDsl=false' \
+            > android/gradle.properties
+          grep -q -- '-Xmx4g' android/gradle.properties
+
       - name: Free runner disk space
         # The APK bundles native LLM/Isar libraries; the default runner image
         # leaves too little room to package them.
