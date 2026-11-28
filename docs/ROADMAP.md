@@ -152,8 +152,9 @@ Ordered by value, not by effort.
 8. **Isar to Drift.** Isar 3.1.0+1 is unmaintained upstream; the project
    already carries a `third_party` override. Every Flutter upgrade risks the
    build.
-9. **Split `home_screen.dart`.** 1,900 lines, twelve responsibilities. Every
-   change risks all of them.
+9. **Split `home_screen.dart`.** 2,600 lines, twelve responsibilities. Every
+   change risks all of them. The interface pass removed four icons from it;
+   the file did not shrink.
 10. **Play compliance pack.** `USE_FULL_SCREEN_INTENT`, `PACKAGE_USAGE_STATS`
     and `FOREGROUND_SERVICE_SPECIAL_USE` are restricted permissions that need
     an explicit declaration with a video per permission.
@@ -180,7 +181,7 @@ Nothing here is managed without a number.
 
 ## Known defects
 
-- **`home_screen.dart` is 1,900 lines.** Functional, but every edit carries
+- **`home_screen.dart` is 2,600 lines.** Functional, but every edit carries
   risk.
 - **`shouldRepaint` returns true always** in `dog_painter.dart`. Acceptable
   with the ticker architecture, but undocumented.

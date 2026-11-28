@@ -6,6 +6,57 @@ not just that a file was touched.
 
 ---
 
+## 2026-11-28
+
+### The app has five places, and they have names
+
+`lib/features/shell/app_shell.dart`, `lib/features/wellbeing/calm_screen.dart`,
+`lib/features/settings/more_screen.dart`, `lib/core/theme/app_theme.dart`,
+`test/app_shell_test.dart`, `test/calm_screen_test.dart`,
+`test/design_system_test.dart`.
+
+The feature set had outgrown the shape it was drawn in. The home app bar held
+five icons - sun, wardrobe, chat, settings, plus the debug controls - on a
+360 dp phone, which left the pet's name truncated to a few letters. Every
+calming tool sat behind "My day" and then behind a modal sheet that had already
+grown past the height of the phone: on the first device pass the social stories
+row was simply unreachable, cut off below the fold with no scroll.
+
+A person who cannot find the breathing exercise has not been given a breathing
+exercise. This pass changes the shape and not the feature count.
+
+- Five destinations, each with a word under it: Home, Talk, Calm, My day, More.
+  A sixth would have left 60 dp per label, and Arabic labels are longer than
+  English ones.
+- Each tab is built the first time it is opened and kept alive afterwards.
+  Building all five at launch would run the chat's model probe and the day
+  screen's habits query before either was asked for; disposing them on leave
+  would throw away a half-written chat message. Tickers are stopped offstage so
+  a hidden tab does not keep painting.
+- Calm is a place, not a sheet: the same ten tools, one tap each, in a fixed
+  order (regulate the body, say what is happening, understand what comes next,
+  adjust the senses), 68 dp rows, no animation, no question to answer.
+- Back on any tab returns to the pet before it leaves the app. On gesture
+  navigation the old behaviour was one careless swipe closing everything.
+- "More" carries settings, brain, wardrobe, premium, the weekly summary, the
+  legal page and diagnostics. Settings stays behind the parent PIN in kids
+  mode; brain and premium disappear there entirely, because a child does not
+  download a 2 GB model or buy a subscription.
+- One theme. Spacing, radius, card shape, button height, input decoration and
+  the navigation bar height are decided once in `AppTheme.dark()` instead of
+  per screen.
+- Documents moved out of the calm sheet into "My day": reading a letter is
+  deliberate work, not a calming exercise.
+
+Two things this pass deliberately did not do. It did not touch
+`home_screen.dart`'s 2,600 lines (`O-09` stays open; removing four icons does
+not shrink a file). And it did not write the first-run cards (`AT-18`): those
+come last, against a feature set that is finished, because a card describing a
+feature that does not exist is a promise the app breaks on the second screen.
+
+Tests went from 1,833 to 1,842, all passing, and `flutter analyze lib test` is
+clean.
+
 ## 2026-11-18
 
 ### The pet notices the person, not only itself
