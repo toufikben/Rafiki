@@ -54,8 +54,11 @@ not shrink a file). And it did not write the first-run cards (`AT-18`): those
 come last, against a feature set that is finished, because a card describing a
 feature that does not exist is a promise the app breaks on the second screen.
 
-Tests went from 1,833 to 1,842, all passing, and `flutter analyze lib test` is
-clean.
+Tests went from 1,833 to 1,846, all passing, and `flutter analyze lib test` is
+clean. Two more tests came after the device check: one asserts that every
+`*Screen` class in `lib/features` is constructed somewhere outside its own
+declaration, and one that the pet's clock stops when its tab is not the one on
+screen. Arabic RTL at 320 dp and a 1.6x system font are also asserted.
 
 ## 2026-11-18
 

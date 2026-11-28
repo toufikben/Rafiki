@@ -212,8 +212,11 @@ feature count.
 - Back on a tab returns to the pet before it leaves the app.
 - "More" gates settings behind the parent PIN when kids mode is on.
 
-Evidence: `test/app_shell_test.dart`, `test/calm_screen_test.dart`,
-`test/design_system_test.dart`. Device pass pending on the next CI APK.
+Evidence: `test/design_system_test.dart`, `test/screen_reachability_test.dart`,
+`test/shell_tab_test.dart`. CI green on run `46172698819`. Device pass:
+the release APK was installed on the Realme RMX3910 and launched, but another
+inspector held the phone before the shell could be driven, so the five tabs
+are verified by widget tests and **not** yet by on-device screenshots.
 
 ## The animal, render and behaviour plan - separate from the 73
 
