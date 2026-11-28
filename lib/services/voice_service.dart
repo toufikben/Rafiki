@@ -1,9 +1,15 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+
+import '../ai/natural_voice_engine.dart';
+import '../ai/natural_voice_manifest.dart';
 
 /// Talking with the pet out loud: the phone's own speech recognizer for the
 /// user's voice and the phone's own TTS engine, pitched up, for the pet's.
@@ -20,6 +26,13 @@ class VoiceService {
   final FlutterTts _tts = FlutterTts();
   bool _sttReady = false;
   bool _ttsReady = false;
+
+  // The neural path is optional and lazily created. Constructing an AudioPlayer
+  // or reading the documents directory in a unit test would need platform
+  // channels, so nothing here runs unless a voice was actually installed.
+  AudioPlayer? _naturalPlayer;
+  NaturalVoiceEngine? _naturalEngine;
+  String? _lastSpokenFile;
 
   /// True while the microphone is open.
   final ValueNotifier<bool> listening = ValueNotifier<bool>(false);
@@ -230,6 +243,12 @@ class VoiceService {
   }) async {
     final line = _speakable(text);
     if (line.isEmpty) return;
+    // The natural voice is an addition, never a dependency. Any failure -
+    // missing files, a native load error, an interrupted download - falls
+    // through to the system voice that this method used before the feature
+    // existed. A child must never be left with a silent pet because an
+    // optional model had a bad day.
+    if (await _tryNatural(line, arabic: arabic, rate: rate)) return;
     await _initTts();
     try {
       await _tts.stop();
@@ -248,9 +267,65 @@ class VoiceService {
     }
   }
 
-  Future<void> stopSpeaking() async {
-    if (!_ttsReady) return;
+  /// True when the optional natural voice is installed and switched on.
+  Future<bool> get naturalVoiceReady async {
     try {
+      final docs = await getApplicationDocumentsDirectory();
+      final dir = NaturalVoiceManifest.directory(docs);
+      return NaturalVoiceManifest.isEnabled(dir) &&
+          NaturalVoiceManifest.isInstalled(dir);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> _tryNatural(
+    String line, {
+    required bool arabic,
+    required double rate,
+  }) async {
+    try {
+      final docs = await getApplicationDocumentsDirectory();
+      final dir = NaturalVoiceManifest.directory(docs);
+      if (!NaturalVoiceManifest.isEnabled(dir) ||
+          !NaturalVoiceManifest.isInstalled(dir)) {
+        return false;
+      }
+      _naturalEngine ??= NaturalVoiceEngine();
+      final wav = await _naturalEngine!.synthesize(
+        dir: dir,
+        text: line,
+        arabic: arabic,
+        speed: NaturalVoiceManifest.speedForRate(rate),
+      );
+      await _playNatural(wav);
+      return true;
+    } catch (error) {
+      debugPrint('Natural voice failed, using system voice: $error');
+      return false;
+    }
+  }
+
+  Future<void> _playNatural(String path) async {
+    _naturalPlayer ??= AudioPlayer()
+      ..onPlayerComplete.listen((_) => speaking.value = false);
+    // Free the previous WAV before generating another: a long conversation
+    // would otherwise leave one file per utterance in documents storage.
+    final previous = _lastSpokenFile;
+    _lastSpokenFile = path;
+    await _naturalPlayer!.stop();
+    if (previous != null) {
+      try {
+        if (File(previous).existsSync()) File(previous).deleteSync();
+      } catch (_) {}
+    }
+    speaking.value = true;
+    await _naturalPlayer!.play(DeviceFileSource(path));
+  }
+
+  Future<void> stopSpeaking() async {
+    try {
+      await _naturalPlayer?.stop();
       await _tts.stop();
     } catch (_) {}
     speaking.value = false;

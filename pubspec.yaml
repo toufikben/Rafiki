@@ -32,6 +32,12 @@ dependencies:
   crypto: ^3.0.6
   flutter_tts: ^4.2.5
   speech_to_text: ^7.4.0
+  # Optional on-device natural Arabic voice. The system TTS stays the default;
+  # this engine is used only when a person installs the pinned voice and turns
+  # it on, and every failure falls back to the system voice.
+  sherpa_onnx: ^2.0.3
+  archive: ^4.7.1
+  http: ^1.2.2
   home_widget: ^0.10.0
   pedometer: ^4.2.0
   qr: ^3.0.2

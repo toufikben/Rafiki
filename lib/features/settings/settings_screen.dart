@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../core/kids_mode.dart';
 import '../../core/models/app_settings.dart';
@@ -21,6 +22,8 @@ import '../../services/notification_service.dart';
 import '../../services/purchase_service.dart';
 import '../../services/sensory_service.dart';
 import '../../services/voice_service.dart';
+import '../../ai/natural_voice_installer.dart';
+import '../../ai/natural_voice_manifest.dart';
 import '../../providers/habits_provider.dart';
 import '../brain/brain_screen.dart';
 import '../diagnostics/diagnostics_screen.dart';
@@ -96,6 +99,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         _jokeLevel = settings.jokeLevel;
         _voiceLanguage =
             settings.voiceLanguage.isEmpty ? 'auto' : settings.voiceLanguage;
+        getApplicationDocumentsDirectory().then((docs) {
+          if (!mounted) return;
+          final dir = NaturalVoiceManifest.directory(docs);
+          setState(() {
+            _voiceInstalled = NaturalVoiceManifest.isInstalled(dir);
+            _voiceOn = NaturalVoiceManifest.isEnabled(dir);
+          });
+        }).catchError((_) {});
         _ramadan = settings.ramadanMode;
         _rain = settings.windowRain;
         // `AT-03`: the slider is the control now, so the row's `motionScale` is
@@ -285,6 +296,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   }
 
   String _voiceLanguage = 'auto';
+  bool _voiceBusy = false;
+  bool _voiceOn = false;
+  bool _voiceInstalled = false;
 
   String _voiceLanguageLabel(AppLocalizations l10n, String code) =>
       switch (code) {
@@ -326,6 +340,66 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     setState(() => _voiceLanguage = picked);
     VoiceService.instance.voiceLanguage = picked;
     await _update((s) => s.voiceLanguage = picked);
+  }
+
+  /// Install or switch the optional natural voice.
+  ///
+  /// The first tap asks before downloading 123 MB, because someone on mobile
+  /// data should not discover that from their bill. The second tap only flips
+  /// a one-byte flag; the system voice remains the fallback either way.
+  Future<void> _configureNaturalVoice() async {
+    final l10n = AppLocalizations.of(context)!;
+    if (_voiceBusy) return;
+    final docs = await getApplicationDocumentsDirectory();
+    // The directory lookup is async; the screen may have been popped while it
+    // ran, and using `context` then would be a live-context error.
+    if (!mounted) return;
+    final dir = NaturalVoiceManifest.directory(docs);
+
+    if (!_voiceInstalled) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.naturalVoiceTitle),
+          content: Text(l10n.naturalVoiceDesc),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.documentScanCancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.naturalVoiceInstall),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      // `showDialog` is an async gap; capture the messenger only after the
+      // guard so the analyzer can see the context is still live.
+      final messenger = ScaffoldMessenger.of(context);
+      setState(() => _voiceBusy = true);
+      try {
+        await NaturalVoiceInstaller().install(dir);
+        if (!mounted) return;
+        setState(() {
+          _voiceInstalled = true;
+          _voiceOn = true;
+          _voiceBusy = false;
+        });
+        await NaturalVoiceManifest.setEnabled(dir, true);
+      } catch (error) {
+        if (!mounted) return;
+        setState(() => _voiceBusy = false);
+        messenger.showSnackBar(
+            SnackBar(content: Text(l10n.naturalVoiceFailed)));
+      }
+      return;
+    }
+
+    final next = !_voiceOn;
+    await NaturalVoiceManifest.setEnabled(dir, next);
+    if (mounted) setState(() => _voiceOn = next);
   }
 
   Future<void> _toggleKids(bool on) async {
@@ -494,6 +568,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             title: Text(l10n.voiceLanguage),
             subtitle: Text(_voiceLanguageLabel(l10n, _voiceLanguage)),
             onTap: _chooseVoiceLanguage,
+          ),
+          ListTile(
+            leading: const Icon(Icons.graphic_eq_rounded,
+                color: Color(0xFFB39DDB)),
+            title: Text(l10n.naturalVoiceTitle),
+            subtitle: Text(_voiceBusy
+                ? l10n.naturalVoiceInstalling
+                : !_voiceInstalled
+                    ? l10n.naturalVoiceDesc
+                    : _voiceOn
+                        ? l10n.naturalVoiceOn
+                        : l10n.naturalVoiceOff),
+            trailing: _voiceBusy
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(_voiceOn && _voiceInstalled
+                    ? Icons.check_circle_rounded
+                    : Icons.download_outlined),
+            onTap: _voiceBusy ? null : _configureNaturalVoice,
           ),
           Consumer(builder: (context, ref, _) {
             final kids = ref.watch(kidsModeProvider);

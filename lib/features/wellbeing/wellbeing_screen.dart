@@ -281,6 +281,21 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
                 _open(const RoutineScreen());
               },
             ),
+            // The sheet now scrolls, and these are the last three rows. Group
+            // them under their own label: on a phone the reader sees one header
+            // and two or three rows at a time, and an unlabelled tail of the
+            // list reads as settings nobody asked for. The split is by what the
+            // person is doing: the rows above help them *say* something; these
+            // help them understand what is about to happen.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Text(
+                l10n.helpUnderstandTitle,
+                style: Theme.of(ctx).textTheme.labelLarge?.copyWith(
+                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+            ),
             // Social stories: beside the routine strip because it is the same
             // question from the other side. The routine says what today holds;
             // a story says what a thing that has not happened yet will be like.

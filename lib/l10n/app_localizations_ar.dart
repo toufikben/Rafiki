@@ -2998,4 +2998,40 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get diaryTemplateReason =>
       'هذه الصفحة مكتوبة من قالب. لا يوجد على هذا الهاتف نموذج قادر على كتابة نص طويل — نزّل نموذجاً أكبر من شاشة الدماغ.';
+
+  @override
+  String get naturalVoiceTitle => 'صوت عربي طبيعي';
+
+  @override
+  String get naturalVoiceDesc =>
+      'كلام يُنتَج على الجهاز، أقرب إلى صوت إنسان من صوت الهاتف. يُنزَّل مرة واحدة بحجم ١٢٣ ميغابايت.';
+
+  @override
+  String get naturalVoiceOn => 'مفعّل — الحيوان يتكلم بالصوت الطبيعي';
+
+  @override
+  String get naturalVoiceOff => 'موقوف — الحيوان يتكلم بصوت الهاتف';
+
+  @override
+  String get naturalVoiceInstall => 'تثبيت الصوت الطبيعي';
+
+  @override
+  String get naturalVoiceInstalling => 'جارٍ تثبيت الصوت…';
+
+  @override
+  String get naturalVoiceFailed =>
+      'تعذّر تثبيت الصوت. الحيوان ما زال يتكلم بصوت الهاتف.';
+
+  @override
+  String get naturalVoiceNote => 'كلام الحيوان يُنتَجه نموذج على هذا الجهاز.';
+
+  @override
+  String get helpUnderstandTitle => 'ساعدني أفهم';
+
+  @override
+  String get legalSpeechTitle => 'صوت الحيوان';
+
+  @override
+  String get legalSpeechBody =>
+      'كلام الحيوان يُولَّده نموذج، وليس تسجيلاً لشخص. الافتراضي هو صوت هاتفك. إن ثبّتت الصوت العربي الطبيعي الاختياري، فإن نموذجاً على هذا الجهاز يولّد الكلام، ولا يُرسل شيء إلى الخارج.';
 }

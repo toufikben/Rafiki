@@ -13,6 +13,7 @@ class LegalInformationScreen extends StatelessWidget {
     final sections = <(IconData, String, String)>[
       (Icons.phone_android, l10n.legalOnDeviceTitle, l10n.legalOnDeviceBody),
       (Icons.mic_none, l10n.legalVoiceTitle, l10n.legalVoiceBody),
+      (Icons.record_voice_over_rounded, l10n.legalSpeechTitle, l10n.legalSpeechBody),
       (Icons.campaign_outlined, l10n.legalAdsTitle, l10n.legalAdsBody),
       (Icons.psychology_outlined, l10n.legalModelsTitle, l10n.legalModelsBody),
       (Icons.delete_outline, l10n.legalDeleteTitle, l10n.legalDeleteBody),

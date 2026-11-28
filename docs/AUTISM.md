@@ -376,3 +376,12 @@ the minutes are absent, and that importing a profile does not clear either.
    would have passed as ordinary prose. The first test written asserts the
    device's string character for character.
 
+10. Speed mapping for the optional natural voice was inverted. `rate` and
+   `speed` are both multipliers of normal speech, so the conversion is
+   `rate * 2`; the first version divided and turned the slow, child-friendly
+   voice into one twice as fast. A test with `rate: 0.25` caught it. The same
+   batch caught a BZip2 decoder that flattened the archive and then tried to
+   parse its own output as a TAR, and a file named `voice_style.bin` taken from
+   the config field's name instead of the archive's `voice.bin` - which would
+   have reported a voice installed while the engine could never open it.
+
