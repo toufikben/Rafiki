@@ -77,7 +77,7 @@ An item with no evidence line is not DONE, whatever the code looks like.
 | D-06 | The four good docs are committed | this commit |
 | D-07 | All repo links point at live paths | `README.md`, `CHANGELOG.md` |
 
-## 5. Defects — 10 items, 5 DONE, 5 OPEN
+## 5. Defects - 10 items, 8 DONE, 2 OPEN
 
 Every one is confirmed by reading code. No item here is speculative.
 
@@ -94,7 +94,7 @@ Every one is confirmed by reading code. No item here is speculative.
 | B-09 | Catalog has 4 entries; no specialist tier (intent, embeddings, speech, small VL) | P3 | `recommended_models.dart` |
 | B-10 | Backend is a CPU/GPU boolean; NPU exists in the runtime and is unused | P3 | `flutter_gemma_chat_engine.dart` |
 
-## 6. Intelligence — 8 items, 5 DONE, 3 OPEN
+## 6. Intelligence - 8 items, 6 DONE, 2 OPEN
 
 | # | Item | Status |
 |---|---|---|
@@ -107,43 +107,43 @@ Every one is confirmed by reading code. No item here is speculative.
 | I-07 | **Weekly memory compaction** | **DONE** | `memory_compactor.dart` + `ChatMemory.compactIfDue`, 19 tests |
 | I-08 | **Fast path: greetings answered at zero inference** | **DONE** |
 
-## 7. Open work inherited from ROADMAP — 11 items, 0 DONE
+## 7. Open work inherited from ROADMAP - 11 items, 3 DONE, 8 OPEN
 
-| # | Item | Priority |
-|---|---|---|
-| O-01 | Crash reporting (opt-in, no conversation content) | High |
-| O-02 | Integration tests on a device | High |
-| O-03 | Embeddings for recall | High |
-| O-04 | Evaluation harness, 60 ar + 40 en | High |
-| O-05 | Speculative generation | Medium |
-| O-06 | Weekly memory summary | Medium |
-| O-07 | Accessibility pass on HUD and stat rings | Medium |
-| O-08 | Isar → Drift (Isar 3.1.0+1 is unmaintained) | Later |
-| O-09 | Split `home_screen.dart` (2,086 lines, not the documented 1,900) | Later |
-| O-10 | Play compliance pack for restricted permissions | Later |
-| O-11 | Play Asset Delivery for models | Later |
+| # | Item | Status | Priority |
+|---|---|---|---|
+| O-01 | Crash reporting (opt-in, no conversation content) | **DONE** (= B-08) | High |
+| O-02 | Integration tests on a device | **DONE** (= B-07) | High |
+| O-03 | Embeddings for recall | OPEN (= I-05) | High |
+| O-04 | Evaluation harness, 60 ar + 40 en | **DONE** (= B-06) | High |
+| O-05 | Speculative generation | OPEN - `chat_engine.dart:19` says there is none | Medium |
+| O-06 | Weekly memory summary | OPEN - compaction exists (I-07), a weekly prose summary does not | Medium |
+| O-07 | Accessibility pass on HUD and stat rings | **PARTIAL** - Semantics labels in `pet_status_hud.dart:34,42` and `home_screen.dart:2352`; no screen-reader pass on the device | Medium |
+| O-08 | Isar → Drift (Isar 3.1.0+1 is unmaintained) | OPEN | Later |
+| O-09 | Split `home_screen.dart` (now 2,600+ lines) | OPEN - the app bar lost four icons, the file did not shrink | Later |
+| O-10 | Play compliance pack for restricted permissions | OPEN | Later |
+| O-11 | Play Asset Delivery for models | OPEN | Later |
 
-## 8. New work this plan adds - 14 items, 2 DONE
+## 8. New work this plan adds - 15 items, 6 DONE, 2 PARTIAL, 7 OPEN
 
 The innovation catalogue. Each gets a row here when it starts.
 
-| # | Feature | Cost | Effort |
+| # | Feature | Status | Evidence |
 |---|---|---|---|
-| N-01 | **The Noticing** - the pet speaks first | **DONE** | 0 MB | S |
-| N-02 | **The Dream** — morning dream from yesterday | **DONE** | 0 MB | S |
-| N-03 | The Tell — micro-expression leakage | 0 MB | S |
-| N-04 | Shared diary — the pet's version of your day | 0 MB | S |
-| N-05 | Roommate — YAMNet hears the world | 4 MB | M |
-| N-06 | Confidant — tone of voice, no transcript | 0 MB | M |
-| N-07 | Growing Up — months-long visible change | 0 MB | M |
-| N-08 | The Walk — steps as a shared journey | 0 MB | M |
-| N-09 | The Letter — 30-day letters, sealed replies | 0 MB | S |
-| N-10 | Life Archive — one 768-d space for text, image, audio | 270–740 M | L |
-| N-11 | Playtime — three small games | 0 MB | S |
-| N-12 | Neighbourhood — QR pet cards, no server | 0 MB | S |
-| N-13 | Show and Tell — camera, in character | 1.6–2.5 GB | M |
-| N-14 | Real Voice — VAD + ASR + Piper TTS | 50–300 MB | L |
-| N-15 | **The first-run cards** — four static cards naming what the app can do, shown once, skippable, re-openable from settings | 0 MB | S |
+| N-01 | **The Noticing** - the pet speaks first | **DONE** | `remark_ticker.dart` |
+| N-02 | **The Dream** — morning dream from yesterday | **DONE** | `dream_service.dart` |
+| N-03 | The Tell — micro-expression leakage | **DONE** | `pet_emotion.dart:459-513`, 400 ms, rate-limited |
+| N-04 | Shared diary — the pet's version of your day | **DONE** | `lib/diary/`, `features/diary/` |
+| N-05 | Roommate — YAMNet hears the world | OPEN | 4 MB model not added |
+| N-06 | Confidant — tone of voice, no transcript | OPEN | no tone classifier |
+| N-07 | Growing Up — months-long visible change | OPEN | `EvolutionSystem` stages are XP-based; no months-long track |
+| N-08 | The Walk — steps as a shared journey | **DONE** | `steps_service.dart`, `habits_store.stepsPerWalk` |
+| N-09 | The Letter — 30-day letters, sealed replies | OPEN | no code |
+| N-10 | Life Archive — one 768-d space for text, image, audio | OPEN | no code |
+| N-11 | Playtime — three small games | **PARTIAL** | fetch (`fetch_game.dart`) and riddles (`riddle_game.dart`) exist; the third game does not |
+| N-12 | Neighbourhood — QR pet cards, no server | **DONE** | `social/friend_card.dart`, `social/qr_view.dart`, `PlayDateHub` |
+| N-13 | Show and Tell — camera, in character | OPEN | no camera path |
+| N-14 | Real Voice — VAD + ASR + Piper TTS | **PARTIAL** | `speech_to_text` input and optional `sherpa_onnx` neural TTS (`f0a5f94`); no VAD, no Piper pipeline |
+| N-15 | **The first-run cards** — four static cards naming what the app can do, shown once, skippable, re-openable from settings | OPEN | `AT-18`, built last |
 
 ### N-15 — recorded here, built last
 
@@ -176,15 +176,16 @@ O-03 = I-05, O-04 = B-06.
 | Localisation | 6 | 6 | |
 | Engineering | 8 | 7 | E-08 `dart format` still not a hard gate |
 | Documents | 7 | 7 | |
-| Defects | 10 | 8 | B-01…B-06, B-08 and B-07 |
+| Defects | 10 | 8 | B-01…B-08 |
 | Intelligence | 8 | 6 | I-01…I-04, I-07 and I-08 |
-| New work | 14 | 2 | N-01 The Noticing, N-02 The Dream |
+| New work | 15 | 6 | N-01…N-04, N-08, N-12; N-11 and N-14 partial |
 | Inherited, unique | 7 | 0 | O-05…O-11 |
-| **Total** | **72** | **48** | |
+| **Total** | **73** | **52** | |
 
-**48 of 72 = 66.7%.**
+**52 of 73 = 71.2%.** Four items are PARTIAL and are not counted as DONE:
+E-08, O-07, N-11, N-14.
 
-Committed and pushed to `origin/main` is the same **48 of 72 (66.7%)**: every
+Committed and pushed to `origin/main` is the same **52 of 73 (71.2%)**: every
 item counted above is in a pushed commit, so there is no gap between what is
 written here and what a fresh clone would contain.
 
@@ -192,10 +193,32 @@ That is the honest number. It counts work against code that was actually read,
 not against what the plans claim. One thing is deliberately *not* counted as
 done even though code exists: **E-08** (`dart format` is still advisory).
 
-## The animal, render and behaviour plan — separate from the 72
+## The interface pass - separate from the 73
+
+The 73 counts features. It said nothing about whether a person can find them,
+and on the device they could not: five unlabelled icons in the home app bar,
+every calm tool behind "My day" and a modal sheet taller than the phone, and
+settings reachable only from an icon. This pass changes the shape, not the
+feature count.
+
+- Five destinations with words: Home, Talk, Calm, My day, More. Each tab is
+  built on first visit and kept alive afterwards, with tickers stopped while
+  offstage, so a half-written message survives a trip to another tab.
+- Calm is a place, not a sheet: the same tools, one tap, a fixed order, 68 dp
+  rows, no animation and no question to answer.
+- The home app bar lost four icons; the pet's name has its width back.
+- One theme (`lib/core/theme/app_theme.dart`): spacing, radius, button height,
+  card shape and navigation bar height are decided once.
+- Back on a tab returns to the pet before it leaves the app.
+- "More" gates settings behind the parent PIN when kids mode is on.
+
+Evidence: `test/app_shell_test.dart`, `test/calm_screen_test.dart`,
+`test/design_system_test.dart`. Device pass pending on the next CI APK.
+
+## The animal, render and behaviour plan - separate from the 73
 
 `docs/ANIMALS.md` is a 136-item catalogue, approved and started. It is **not**
-part of the 72 above and does not move that percentage: the 72 measures the
+part of the 73 above and does not move that percentage: the 73 measures the
 original feature ledger, the animal plan measures craft. Mixing them would make
 both numbers meaningless.
 

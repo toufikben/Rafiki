@@ -38,13 +38,9 @@ import '../../services/home_widget_service.dart';
 import '../../services/purchase_service.dart';
 import '../../wellbeing/habits_store.dart';
 import '../../wellbeing/steps_service.dart';
-
 import '../../services/notification_service.dart';
 import '../../services/remark_ticker.dart';
 import '../../services/sensory_service.dart';
-import '../chat/chat_screen.dart';
-import '../settings/settings_screen.dart';
-import '../wellbeing/wellbeing_screen.dart';
 import 'care_reminders.dart';
 import 'fetch_game.dart';
 import 'toys.dart';
@@ -53,14 +49,12 @@ import 'pet_status_hud.dart';
 import '../../services/world_sense.dart';
 import '../../core/kids_mode.dart';
 import '../kids/emotion_words.dart';
-import '../kids/parent_pin.dart';
 import '../kids/play_clock.dart';
 import '../kids/play_clock_widgets.dart';
 import '../../services/voice_service.dart';
 import '../../services/call_sense.dart';
 import '../../engine/trick_book.dart';
 import '../../engine/voice_commands.dart';
-import '../wardrobe/wardrobe_screen.dart';
 import '../../render/dog/pet_look.dart';
 import '../../services/haptics.dart';
 
@@ -1839,12 +1833,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     setState(() {});
   }
 
-  void _openChat() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const ChatScreen()),
-    );
-  }
-
   // --- Build -------------------------------------------------------------------
 
   @override
@@ -1864,54 +1852,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         titleSpacing: 12,
         title: _TitleWithLevel(pet: pet, l10n: l10n),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.wb_sunny_rounded),
-            tooltip: l10n.dailyTitle,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const WellbeingScreen()),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.checkroom_rounded),
-            tooltip: l10n.wardrobeTitle(view.name),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const WardrobeScreen()),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.chat_bubble_rounded),
-            tooltip: l10n.chatLocally,
-            onPressed: _openChat,
-          ),
+          // The sun, the wardrobe, chat and settings moved out of this bar:
+          // four icons plus a title on a 360 dp phone left the pet's name
+          // truncated. They are destinations now (Talk, My day, More), with
+          // labels, in the bar at the bottom of the screen.
           if (kDebugMode)
             IconButton(
               icon: const Icon(Icons.tune),
               tooltip: l10n.manualTestControls,
               onPressed: _showManualControls,
             ),
-          IconButton(
-            icon: const Icon(Icons.settings_rounded),
-            tooltip: l10n.settings,
-            onPressed: () async {
-              // In kids mode, settings are for parents.
-              final kids = ref.read(kidsModeProvider);
-              if (kids.enabled) {
-                final pin =
-                    await askParentPin(context, title: l10n.pinForParents);
-                if (pin == null || !context.mounted) return;
-                if (!kids.verify(pin)) {
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text(l10n.pinWrong)));
-                  return;
-                }
-              }
-              if (!context.mounted) return;
-              await Navigator.push(
-                context,
-                MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
-              );
-            },
-          ),
         ],
       ),
       body: SafeArea(

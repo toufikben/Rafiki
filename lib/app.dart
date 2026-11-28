@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'core/constants/app_colors.dart';
+import 'core/theme/app_theme.dart';
 import 'core/utils/app_locale.dart';
 import 'features/alarm/alarm_screen.dart';
 import 'features/alarm/story_screen.dart';
 import 'core/kids_mode.dart';
-import 'features/home/home_screen.dart';
+import 'features/shell/app_shell.dart';
 import 'features/kids/kids_rest_screen.dart';
 import 'features/social/play_date_screens.dart';
 import 'services/system_service.dart';
@@ -54,7 +54,8 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
     SystemService.listenForLinks(_openVisit);
     SystemService.takeLink().then((link) {
       if (link == null) return;
-      Future<void>.delayed(const Duration(milliseconds: 1200), () => _openVisit(link));
+      Future<void>.delayed(
+          const Duration(milliseconds: 1200), () => _openVisit(link));
     });
     // The floating pet lives outside the app only.
     FloatingService.onAppForeground();
@@ -80,7 +81,8 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
     final card = FriendCard.parse(link);
     final nav = rootNavigatorKey.currentState;
     if (card == null || nav == null || ref.read(petProvider) == null) return;
-    nav.push(MaterialPageRoute<void>(builder: (_) => PlayDateScene(friend: card)));
+    nav.push(
+        MaterialPageRoute<void>(builder: (_) => PlayDateScene(friend: card)));
   }
 
   void _openFromNotification(String? payload) {
@@ -118,15 +120,7 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
       // A null locale means "follow the device"; Arabic brings RTL along with
       // it through the localization delegates below.
       locale: resolveAppLocale(languageMode),
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: AppColors.background,
-        primaryColor: AppColors.primary,
-        colorScheme: const ColorScheme.dark(
-          primary: AppColors.primary,
-          surface: AppColors.surface,
-        ),
-      ),
+      theme: AppTheme.dark(),
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -138,7 +132,7 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
         Locale('ar'),
       ],
       home: hasPet
-          ? (resting ? const KidsRestScreen() : const HomeScreen())
+          ? (resting ? const KidsRestScreen() : const AppShell())
           : loadStatus == PetLoadStatus.loading
               ? const _StartupSplash()
               : const OnboardingScreen(),

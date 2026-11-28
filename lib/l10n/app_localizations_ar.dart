@@ -3034,4 +3034,48 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get legalSpeechBody =>
       'كلام الحيوان يُولَّده نموذج، وليس تسجيلاً لشخص. الافتراضي هو صوت هاتفك. إن ثبّتت الصوت العربي الطبيعي الاختياري، فإن نموذجاً على هذا الجهاز يولّد الكلام، ولا يُرسل شيء إلى الخارج.';
+
+  @override
+  String get navHome => 'الرئيسية';
+
+  @override
+  String get navTalk => 'تحدّث';
+
+  @override
+  String get navCalm => 'هدوء';
+
+  @override
+  String get navDay => 'يومي';
+
+  @override
+  String get navMore => 'المزيد';
+
+  @override
+  String get calmIntro =>
+      'أدوات لهذه اللحظة. كل واحدة شاشة واحدة، ولا شيء فيها مطلوب منك.';
+
+  @override
+  String get calmNowSection => 'الآن';
+
+  @override
+  String get calmSensesSection => 'حواسي';
+
+  @override
+  String get moreTitle => 'المزيد';
+
+  @override
+  String get moreAppSection => 'التطبيق';
+
+  @override
+  String get moreInfoSection => 'معلومات';
+
+  @override
+  String get moreWardrobeDesc => 'قبعات وأطواق ومعاطف.';
+
+  @override
+  String get moreWeeklyDesc => 'الأرقام التي سجّلتها هذا الأسبوع.';
+
+  @override
+  String get settingsSubtitle =>
+      'اللغة، الصوت، وضع الأطفال، البيانات، ورمز الوالدين.';
 }

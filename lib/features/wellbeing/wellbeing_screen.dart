@@ -15,20 +15,13 @@ import '../../wellbeing/habits_store.dart';
 import '../../wellbeing/steps_service.dart';
 import '../alarm/alarm_screen.dart';
 import '../alarm/story_screen.dart';
-import '../aac/aac_screen.dart';
 import '../diary/diary_screen.dart';
 import '../documents/documents_screen.dart';
-import '../feelings/feelings_screen.dart';
-import '../kids/emotion_quiz_screen.dart';
-import '../kids/routine_screen.dart';
-import '../kids/social_stories_screen.dart';
 import '../learn/learn_screen.dart';
 import '../social/play_date_screens.dart';
 import 'breathing_screen.dart';
+import 'calm_screen.dart';
 import 'focus_screen.dart';
-import 'grounding_screen.dart';
-import 'support_screen.dart';
-import 'wait_screen.dart';
 import '../../services/haptics.dart';
 
 /// "My day": the small real-life habits the user shares with the pet.
@@ -168,162 +161,6 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
   Future<void> _cancelReminder(PlannerReminder r) async {
     await NotificationService.cancel(r.notificationId);
     await _planner.removeReminder(r.id);
-  }
-
-  void _calmSheet() {
-    final l10n = AppLocalizations.of(context)!;
-    final name = ref.read(petProvider)?.name ?? '';
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      // Scrollable, and not by choice: this sheet now holds ten rows and is
-      // taller than a phone screen. A `Column` with `mainAxisSize: min` inside a
-      // modal sheet does not scroll and does not warn — the rows past the fold
-      // are simply cut off, which is how the social stories row became
-      // unreachable on the first device pass. Found on the device, not by a test.
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-            ListTile(
-              leading: const Icon(Icons.air_rounded, color: Color(0xFF6EC6FF)),
-              title: Text(l10n.breathTitle(name)),
-              subtitle: Text(l10n.breathSubtitle),
-              onTap: () {
-                Navigator.pop(ctx);
-                _open(const BreathingScreen());
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.spa_rounded, color: Color(0xFF9BE15D)),
-              title: Text(l10n.groundTitle),
-              subtitle: Text(l10n.groundSubtitle),
-              onTap: () {
-                Navigator.pop(ctx);
-                _open(const GroundingScreen());
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.hourglass_bottom_rounded,
-                  color: Color(0xFFFFC46B)),
-              title: Text(l10n.waitTitle),
-              subtitle: Text(l10n.waitNothing),
-              onTap: () {
-                Navigator.pop(ctx);
-                _open(const WaitScreen());
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.support_agent_rounded, color: Color(0xFFFF8FA3)),
-              title: Text(l10n.supportTitle),
-              subtitle: Text(l10n.supportSubtitle),
-              onTap: () {
-                Navigator.pop(ctx);
-                _open(const SupportScreen());
-              },
-            ),
-            const SizedBox(height: 12),
-            // Talking and reading live here rather than in the app bar: the bar
-            // already carries the sun, the wardrobe, chat and settings, and a
-            // fifth icon on a phone narrows the title to nothing. These four are
-            // also the tools a person reaches for deliberately, not constantly.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-              child: Text(
-                l10n.helpTitle,
-                style: Theme.of(ctx).textTheme.labelLarge?.copyWith(
-                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                    ),
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.grid_view_rounded,
-                  color: Color(0xFF8FB8FF)),
-              title: Text(l10n.aacTitle),
-              subtitle: Text(l10n.aacSentenceHint),
-              onTap: () {
-                Navigator.pop(ctx);
-                _open(const AacScreen());
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.self_improvement_rounded,
-                  color: Color(0xFF9BE15D)),
-              title: Text(l10n.feelingsTitle),
-              subtitle: Text(l10n.feelingsPrompt),
-              onTap: () {
-                Navigator.pop(ctx);
-                _open(const FeelingsScreen());
-              },
-            ),
-            // `AT-12`: one question a day, on the animal the child already
-            // knows. Placed beside the feelings board because it is the same
-            // skill from the other side — there the child names their own
-            // state, here they read someone else's.
-            ListTile(
-              leading: const Icon(Icons.psychology_alt_rounded,
-                  color: Color(0xFF9BE15D)),
-              title: Text(l10n.emotionQuizTitle),
-              subtitle: Text(l10n.emotionQuizAsk),
-              onTap: () {
-                Navigator.pop(ctx);
-                _open(const EmotionQuizScreen());
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.view_day_rounded,
-                  color: Color(0xFFFFC46B)),
-              title: Text(l10n.routineTitle),
-              subtitle: Text(l10n.routineNoScore),
-              onTap: () {
-                Navigator.pop(ctx);
-                _open(const RoutineScreen());
-              },
-            ),
-            // The sheet now scrolls, and these are the last three rows. Group
-            // them under their own label: on a phone the reader sees one header
-            // and two or three rows at a time, and an unlabelled tail of the
-            // list reads as settings nobody asked for. The split is by what the
-            // person is doing: the rows above help them *say* something; these
-            // help them understand what is about to happen.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Text(
-                l10n.helpUnderstandTitle,
-                style: Theme.of(ctx).textTheme.labelLarge?.copyWith(
-                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                    ),
-              ),
-            ),
-            // Social stories: beside the routine strip because it is the same
-            // question from the other side. The routine says what today holds;
-            // a story says what a thing that has not happened yet will be like.
-            ListTile(
-              leading: const Icon(Icons.auto_stories_rounded,
-                  color: Color(0xFFFFC46B)),
-              title: Text(l10n.storiesTitle),
-              subtitle: Text(l10n.storiesIntro),
-              onTap: () {
-                Navigator.pop(ctx);
-                _open(const SocialStoriesScreen());
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.article_outlined,
-                  color: Color(0xFFB39DDB)),
-              title: Text(l10n.documents),
-              onTap: () {
-                Navigator.pop(ctx);
-                _open(const DocumentsScreen());
-              },
-            ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   bool get _arabic => Localizations.localeOf(context).languageCode == 'ar';
@@ -486,7 +323,7 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
             child: InkWell(
               borderRadius: BorderRadius.circular(18),
-              onTap: _calmSheet,
+              onTap: () => _open(const CalmScreen()),
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(
@@ -527,6 +364,27 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
               subtitle: Text(l10n.diaryCardDesc(pet?.name ?? '')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _open(const DiaryScreen()),
+            ),
+          ),
+
+          // Documents: read a file and ask about it. It lived in the calm
+          // sheet, which was the wrong room for it: reading a letter is not a
+          // calming exercise. It belongs with the day's other deliberate work.
+          Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            color: const Color(0xFF2C3A4A),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18)),
+            child: ListTile(
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              leading: const Icon(Icons.article_outlined,
+                  size: 30, color: Color(0xFF8FB8FF)),
+              title: Text(l10n.documents,
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(l10n.documentsDesc),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _open(const DocumentsScreen()),
             ),
           ),
 
