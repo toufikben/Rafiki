@@ -89,6 +89,9 @@ jobs:
 
       - name: Publish dog previews
         if: always()
+        # Previews are a convenience: a hiccup in the release asset API must
+        # never skip the debug and signed builds that follow this job.
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           RAFIQ_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -114,7 +117,17 @@ jobs:
           for f in "${files[@]}"; do
             gh release delete-asset ci-dog-preview "$(basename "$f")" --yes >/dev/null 2>&1 || true
           done
-          gh release upload ci-dog-preview "${files[@]}" --clobber
+          # GitHub's asset index is eventually consistent: an asset deleted a
+          # moment ago can still answer 422 for a few seconds. Retry rather
+          # than fail the whole analyze job (and skip both builds) over a
+          # preview image.
+          for attempt in 1 2 3 4 5; do
+            if gh release upload ci-dog-preview "${files[@]}" --clobber; then
+              break
+            fi
+            if [ "$attempt" -eq 5 ]; then exit 1; fi
+            sleep 10
+          done
 
   build-debug:
     name: Build debug APK
