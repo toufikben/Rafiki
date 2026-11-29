@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../ai/chat_fast_path.dart';
+import '../../ai/chat_recall.dart';
 import '../../ai/local_model_manager.dart';
 import '../../core/utils/crash_guard.dart';
 import '../../core/utils/diag_log.dart';
@@ -76,6 +77,9 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       ..writeln('--- fast path ---')
       ..writeln(
           'answered without inference: ${ChatFastPath.answered} of ${ChatFastPath.seen} message(s)')
+      ..writeln()
+      ..writeln('--- recall ---')
+      ..writeln(describeScorer(bestScorer()))
       ..writeln()
       ..writeln('--- events (oldest first) ---');
     final events = DiagLog.snapshot();
@@ -158,6 +162,10 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                 Text(l10n.diagnosticsModel,
                     style: const TextStyle(fontWeight: FontWeight.bold)),
                 SelectableText(_modelSummary),
+                const SizedBox(height: 12),
+                const Text('Recall',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                SelectableText(describeScorer(bestScorer())),
                 const SizedBox(height: 12),
                 Text(l10n.diagnosticsEvents(events.length),
                     style: const TextStyle(fontWeight: FontWeight.bold)),

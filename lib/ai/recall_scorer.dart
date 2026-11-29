@@ -1,6 +1,7 @@
 import 'chat_language.dart';
 import 'chat_memory.dart';
 import 'joke_book.dart';
+import 'root_scorer.dart';
 
 /// Turns a message into the comparable words recall actually scores.
 ///
@@ -377,21 +378,33 @@ class EmbeddingScorer implements Scorer {
 
 /// Picks the best scorer that is actually available.
 ///
-/// One place decides, so the chat path never has to know which scorer ran:
-/// if the embedding model is installed and loaded, meaning wins; otherwise the
-/// lexical scorer answers and the app is unchanged.
+/// One place decides, so the chat path never has to know which scorer ran: if
+/// a real embedding model is installed and loaded, meaning wins; otherwise the
+/// [RootScorer] answers, which relates Arabic words that share a root
+/// without any download at all; and if even that produces no vectors (a line
+/// of two-letter words), [LexicalScorer] is the floor.
 Scorer bestScorer({Scorer? embeddings}) {
   if (embeddings != null && embeddings.isReady) return embeddings;
-  return const LexicalScorer();
+  return const RootScorer();
 }
 
 /// The language a recalled line is in, so the prompt can quote it correctly.
 ChatLanguage languageOfLine(String text) => ChatLanguageDetector.detect(text);
 
 /// A one-line summary for the diagnostics screen.
-String describeScorer(Scorer scorer) => scorer is EmbeddingScorer
-    ? 'ranked by meaning (embeddings)'
-    : 'ranked by words (lexical, Arabic-aware)';
+///
+/// It names the scorer that actually ran, in the same words the person would
+/// use. "Ranked by meaning" would be a lie until an embedding model is
+/// installed, so the root scorer says what it is.
+String describeScorer(Scorer scorer) {
+  if (scorer is EmbeddingScorer) {
+    return 'ranked by meaning (embeddings)';
+  }
+  if (scorer is RootScorer) {
+    return 'ranked by shared word parts (Arabic roots)';
+  }
+  return 'ranked by words (lexical, Arabic-aware)';
+}
 
 /// Everything the chat prompt needs to quote recalled lines.
 ///

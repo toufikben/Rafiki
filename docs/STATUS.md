@@ -102,7 +102,7 @@ Every one is confirmed by reading code. No item here is speculative.
 | I-02 | Lexical recall handling Arabic proclitics | DONE |
 | I-03 | Contextual learning per action, time slot, mood | DONE |
 | I-04 | Single-inference chat path | DONE |
-| I-05 | Semantic recall (embeddings) | OPEN |
+| I-05 | Semantic recall | **PARTIAL** | `root_scorer.dart`: Arabic root morphology, offline, 19 tests. Neural embeddings (100-300 MB) still not shipped; synonyms with different roots still miss |
 | I-06 | Intent gate on a specialist model | OPEN |
 | I-07 | **Weekly memory compaction** | **DONE** | `memory_compactor.dart` + `ChatMemory.compactIfDue`, 19 tests |
 | I-08 | **Fast path: greetings answered at zero inference** | **DONE** |
@@ -113,13 +113,13 @@ Every one is confirmed by reading code. No item here is speculative.
 |---|---|---|---|
 | O-01 | Crash reporting (opt-in, no conversation content) | **DONE** (= B-08) | High |
 | O-02 | Integration tests on a device | **DONE** (= B-07) | High |
-| O-03 | Embeddings for recall | OPEN (= I-05) | High |
+| O-03 | Embeddings for recall | PARTIAL (= I-05) - root morphology shipped; neural embeddings not | High |
 | O-04 | Evaluation harness, 60 ar + 40 en | **DONE** (= B-06) | High |
 | O-05 | Speculative generation | OPEN - `chat_engine.dart:19` says there is none | Medium |
 | O-06 | Weekly memory summary | OPEN - compaction exists (I-07), a weekly prose summary does not | Medium |
 | O-07 | Accessibility pass on HUD and stat rings | **PARTIAL** - Semantics labels in `pet_status_hud.dart:34,42` and `home_screen.dart:2352`; no screen-reader pass on the device | Medium |
 | O-08 | Isar → Drift (Isar 3.1.0+1 is unmaintained) | OPEN | Later |
-| O-09 | Split `home_screen.dart` (now 2,600+ lines) | OPEN - the app bar lost four icons, the file did not shrink | Later |
+| O-09 | Split `home_screen.dart` | PARTIAL - 2,646 → 2,306 lines; care bar, vitals header and toast extracted; 16 source-reading tests kept green | Later |
 | O-10 | Play compliance pack for restricted permissions | OPEN | Later |
 | O-11 | Play Asset Delivery for models | OPEN | Later |
 
@@ -537,6 +537,7 @@ GitHub account with a failed payment both hid it. The `build.yaml` fix above is
 the first time `isolate` → `sleep` → `feed` has run against real fresh code on a
 phone.
 
-Still open, in order of what they cost the user: **I-05** (the pet still recalls
-by shared words, not meaning), then **I-06** (intent still costs a full model).
-`E-08` (`dart format` as a hard gate) is the last engineering item.
+Still open, in order of what they cost the user: **I-05** (the pet now recalls
+by shared Arabic root, but true meaning still needs an embedding model), then
+**I-06** (intent still costs a full model). `E-08` (`dart format` as a hard
+gate) is done.
