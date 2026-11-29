@@ -794,6 +794,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatInstallBrain => 'Get smart brain';
 
   @override
+  String get chatWeeklyMemoryTitle => 'What I learned this week';
+
+  @override
+  String get chatWeeklyMemoryEmpty => 'Nothing new this week.';
+
+  @override
   String get chatMemoryTitle => 'What I remember';
 
   @override

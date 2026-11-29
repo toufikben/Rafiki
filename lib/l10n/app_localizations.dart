@@ -1322,6 +1322,18 @@ abstract class AppLocalizations {
   /// **'Get smart brain'**
   String get chatInstallBrain;
 
+  /// No description provided for @chatWeeklyMemoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What I learned this week'**
+  String get chatWeeklyMemoryTitle;
+
+  /// No description provided for @chatWeeklyMemoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing new this week.'**
+  String get chatWeeklyMemoryEmpty;
+
   /// No description provided for @chatMemoryTitle.
   ///
   /// In en, this message translates to:

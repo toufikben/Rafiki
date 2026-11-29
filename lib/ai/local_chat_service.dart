@@ -11,6 +11,7 @@ import 'model_router.dart';
 import 'pet_action.dart';
 import 'recommended_models.dart';
 import 'reply_guard.dart';
+import 'weekly_memory.dart';
 
 /// On-device chat adapter backed by a small LiteRT-LM model when installed.
 ///
@@ -647,6 +648,13 @@ class LocalChatService {
       final trait = _traitWords(pet.personality, true);
       if (trait != null) buffer.write('Your personality: $trait. ');
       if (facts.isNotEmpty) buffer.write('Things you remember: $facts. ');
+      // O-06: the week's own facts become the pet's long-term character. Built
+      // by arithmetic over stored records, not by a model rewriting them.
+      final week = memory == null
+          ? ''
+          : buildWeeklyMemory(memory.facts, now: DateTime.now())
+              .toPromptText(english: true);
+      if (week.isNotEmpty) buffer.write('$week ');
       final recent = _recentConversation(memory, true);
       if (recent.isNotEmpty) buffer.write('Your conversation so far: $recent ');
       buffer.write('Notes in parentheses are private context for you, never '
@@ -668,6 +676,12 @@ class LocalChatService {
       final trait = _traitWords(pet.personality, false);
       if (trait != null) buffer.write('شخصيتك: $trait. ');
       if (facts.isNotEmpty) buffer.write('أشياء تتذكرها عنه: $facts. ');
+      // O-06: the week's own facts, compressed by arithmetic, not a model.
+      final week = memory == null
+          ? ''
+          : buildWeeklyMemory(memory.facts, now: DateTime.now())
+              .toPromptText(english: false);
+      if (week.isNotEmpty) buffer.write('$week ');
       final recent = _recentConversation(memory, false);
       if (recent.isNotEmpty) buffer.write('حديثكما حتى الآن: $recent ');
       buffer.write('الملاحظات بين قوسين معلومات خاصة لك، لا تكررها حرفياً. ');

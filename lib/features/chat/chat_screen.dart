@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ai/chat_context.dart';
 import '../../ai/chat_memory.dart';
+import '../../ai/weekly_memory.dart';
 import '../../ai/local_model_manager.dart';
 import '../../ai/pet_action.dart';
 import '../../core/kids_mode.dart';
@@ -486,6 +487,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) {
           final facts = _memory.facts;
+          // O-06: this week's facts as one short paragraph. Built from the
+          // stored records, never written by a model, so a fact cannot be
+          // quietly changed into a different one on its way to the screen.
+          final week = buildWeeklyMemory(facts, now: DateTime.now());
           return SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -498,6 +503,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     style: Theme.of(ctx).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
+                  Text(
+                    l10n.chatWeeklyMemoryTitle,
+                    style: Theme.of(ctx).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    week.isEmpty
+                        ? l10n.chatWeeklyMemoryEmpty
+                        : week.lines.join(' · '),
+                    style: TextStyle(
+                      height: 1.4,
+                      color: week.isEmpty
+                          ? Theme.of(ctx).colorScheme.onSurfaceVariant
+                          : null,
+                    ),
+                  ),
+                  const Divider(height: 24),
                   if (facts.isEmpty)
                     Text(l10n.chatMemoryEmpty)
                   else

@@ -116,7 +116,7 @@ Every one is confirmed by reading code. No item here is speculative.
 | O-03 | Embeddings for recall | PARTIAL (= I-05) - root morphology shipped; neural embeddings not | High |
 | O-04 | Evaluation harness, 60 ar + 40 en | **DONE** (= B-06) | High |
 | O-05 | Speculative generation | OPEN - `chat_engine.dart:19` says there is none | Medium |
-| O-06 | Weekly memory summary | OPEN - compaction exists (I-07), a weekly prose summary does not | Medium |
+| O-06 | Weekly memory summary | **DONE** - `weekly_memory.dart`: deterministic 7-day paragraph from stored facts, in the prompt and the chat memory sheet, 11 tests. No model writes the child's history | Medium |
 | O-07 | Accessibility pass on HUD and stat rings | **PARTIAL** - Semantics labels in `pet_status_hud.dart:34,42` and `home_screen.dart:2352`; no screen-reader pass on the device | Medium |
 | O-08 | Isar → Drift (Isar 3.1.0+1 is unmaintained) | OPEN | Later |
 | O-09 | Split `home_screen.dart` | PARTIAL - 2,646 → 2,306 lines; care bar, vitals header and toast extracted; 16 source-reading tests kept green | Later |

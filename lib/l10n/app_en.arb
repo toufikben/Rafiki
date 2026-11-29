@@ -551,6 +551,8 @@
   "chatSuggestLove": "I love you!",
   "chatBasicBrain": "Basic brain: simple replies. Install a smart brain for real conversations.",
   "chatInstallBrain": "Get smart brain",
+  "chatWeeklyMemoryTitle": "What I learned this week",
+  "chatWeeklyMemoryEmpty": "Nothing new this week.",
   "chatMemoryTitle": "What I remember",
   "chatMemoryEmpty": "Nothing yet. Tell me your name, what you like, or what is coming up!",
   "memoryKindName": "Your name",

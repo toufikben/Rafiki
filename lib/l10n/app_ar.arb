@@ -239,6 +239,8 @@
   "chatSuggestLove": "أحبك!",
   "chatBasicBrain": "العقل الأساسي: ردود بسيطة. ثبّت عقلاً ذكياً لمحادثات حقيقية.",
   "chatInstallBrain": "احصل على العقل الذكي",
+  "chatWeeklyMemoryTitle": "ما تذكرته هذا الأسبوع",
+  "chatWeeklyMemoryEmpty": "لا شيء جديد هذا الأسبوع.",
   "chatMemoryTitle": "ما أتذكره",
   "chatMemoryEmpty": "لا شيء بعد. أخبرني باسمك وبما تحب وبما ينتظرك!",
   "memoryKindName": "اسمك",

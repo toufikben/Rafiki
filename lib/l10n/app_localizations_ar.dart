@@ -841,6 +841,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatInstallBrain => 'احصل على العقل الذكي';
 
   @override
+  String get chatWeeklyMemoryTitle => 'ما تذكرته هذا الأسبوع';
+
+  @override
+  String get chatWeeklyMemoryEmpty => 'لا شيء جديد هذا الأسبوع.';
+
+  @override
   String get chatMemoryTitle => 'ما أتذكره';
 
   @override
