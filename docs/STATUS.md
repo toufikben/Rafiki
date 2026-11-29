@@ -134,7 +134,7 @@ The innovation catalogue. Each gets a row here when it starts.
 | N-03 | The Tell — micro-expression leakage | **DONE** | `pet_emotion.dart:459-513`, 400 ms, rate-limited |
 | N-04 | Shared diary — the pet's version of your day | **DONE** | `lib/diary/`, `features/diary/` |
 | N-05 | Roommate — YAMNet hears the world | OPEN | 4 MB model not added |
-| N-06 | Confidant — tone of voice, no transcript | OPEN | no tone classifier |
+| N-06 | Confidant - tone of voice, no transcript | **DONE** | `voice_tone.dart` + `voice_service.dart`: loudness/pace only, no transcript stored or inspected; 13 tests. Only effect is pet reply pace |
 | N-07 | Growing Up - months-long visible change | **DONE** | fifth Elder stage at 180 days + `GrowingUpScreen` timeline in More > Play; 10 logic + 3 widget tests |
 | N-08 | The Walk — steps as a shared journey | **DONE** | `steps_service.dart`, `habits_store.stepsPerWalk` |
 | N-09 | The Letter - 30-day letters, sealed replies | **DONE** | `letter_writer.dart` + `letter_store.dart` + `LettersScreen` in More > Play; 14 logic + 3 widget tests, written from quoted facts only |
