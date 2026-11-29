@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
@@ -11,6 +12,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 import '../ai/natural_voice_engine.dart';
 import '../ai/natural_voice_manifest.dart';
 import '../ai/voice_language.dart';
+import '../ai/voice_tone.dart';
 import 'silence_detector.dart';
 
 /// Talking with the pet out loud: the phone's own speech recognizer for the
@@ -55,6 +57,15 @@ class VoiceService {
   /// True when the recogniser is closing because the person stopped talking
   /// rather than because they tapped the mic again.
   final ValueNotifier<bool> endedBySilence = ValueNotifier<bool>(false);
+
+  /// How the last spoken turn sounded, from the level stream only.
+  ///
+  /// `N-06`: read from loudness, variation and pace. No transcript is kept, no
+  /// word is inspected, and the result is never shown to the person — it only
+  /// decides whether the pet answers calmly or matches a quiet voice.
+  final ValueNotifier<VoiceTone> lastTone = ValueNotifier<VoiceTone>(
+    VoiceTone.steady,
+  );
 
   /// The last recogniser error ("error_no_match" = it heard sound but no
   /// words, "error_network" = no internet and no offline language pack).
@@ -248,6 +259,10 @@ class VoiceService {
     lastError.value = null;
     endedBySilence.value = false;
     silenceProgress.value = 0;
+    // `N-06`: tone from loudness and pace, never from words.
+    final toneAnalyser = VoiceToneAnalyser();
+    final turnClock = Stopwatch()..start();
+    lastTone.value = VoiceTone.steady;
     // `N-14`: the platform's `pauseFor` counts seconds without a recognition
     // result, which is not the same as seconds without speech. This detector
     // reads the level stream instead, so a person who pauses to think is not
@@ -264,6 +279,7 @@ class VoiceService {
         if (result.finalResult && !finished) {
           finished = true;
           listening.value = false;
+          lastTone.value = toneAnalyser.tone();
           onFinal(result.recognizedWords.trim());
         }
       },
@@ -271,6 +287,7 @@ class VoiceService {
         // Android reports roughly -2..10 dB.
         final normalised = ((db + 2) / 12).clamp(0.0, 1.0);
         level.value = normalised;
+        toneAnalyser.add(normalised, turnClock.elapsed);
         if (silence.feed(normalised, DateTime.now())) {
           silenceProgress.value = 1;
           endedBySilence.value = true;
@@ -348,6 +365,12 @@ class VoiceService {
   }) async {
     final line = _speakable(text);
     if (line.isEmpty) return;
+    // `N-06`: an agitated speaker gets the same pace, never a louder or
+    // quicker pet; a subdued speaker gets a gentler one. The tone is never
+    // named in a reply — this is an adjustment, not a diagnosis.
+    final tone = lastTone.value;
+    rate *= tone.replyRateFactor;
+    if (tone.wantsCalmReply) pitch = math.max(1.0, pitch - 0.1);
     // The natural voice is an addition, never a dependency. Any failure -
     // missing files, a native load error, an interrupted download, or simply a
     // language it does not speak - falls through to the system voice that this
