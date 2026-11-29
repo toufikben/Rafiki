@@ -1322,6 +1322,42 @@ abstract class AppLocalizations {
   /// **'Get smart brain'**
   String get chatInstallBrain;
 
+  /// No description provided for @morePlaySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get morePlaySection;
+
+  /// No description provided for @moreMemoryDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Find six pairs. No timer, no score, nothing to lose.'**
+  String get moreMemoryDesc;
+
+  /// No description provided for @memoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory pairs'**
+  String get memoryTitle;
+
+  /// No description provided for @memoryProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairs found: {found} of {total}'**
+  String memoryProgress(Object found, Object total);
+
+  /// No description provided for @memoryDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All six pairs found!'**
+  String get memoryDone;
+
+  /// No description provided for @memoryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Play again'**
+  String get memoryAgain;
+
   /// No description provided for @chatWeeklyMemoryTitle.
   ///
   /// In en, this message translates to:

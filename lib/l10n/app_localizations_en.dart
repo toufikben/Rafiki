@@ -794,6 +794,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatInstallBrain => 'Get smart brain';
 
   @override
+  String get morePlaySection => 'Play';
+
+  @override
+  String get moreMemoryDesc =>
+      'Find six pairs. No timer, no score, nothing to lose.';
+
+  @override
+  String get memoryTitle => 'Memory pairs';
+
+  @override
+  String memoryProgress(Object found, Object total) {
+    return 'Pairs found: $found of $total';
+  }
+
+  @override
+  String get memoryDone => 'All six pairs found!';
+
+  @override
+  String get memoryAgain => 'Play again';
+
+  @override
   String get chatWeeklyMemoryTitle => 'What I learned this week';
 
   @override

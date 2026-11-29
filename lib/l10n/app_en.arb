@@ -551,6 +551,18 @@
   "chatSuggestLove": "I love you!",
   "chatBasicBrain": "Basic brain: simple replies. Install a smart brain for real conversations.",
   "chatInstallBrain": "Get smart brain",
+  "morePlaySection": "Play",
+  "moreMemoryDesc": "Find six pairs. No timer, no score, nothing to lose.",
+  "memoryTitle": "Memory pairs",
+  "memoryProgress": "Pairs found: {found} of {total}",
+  "memoryDone": "All six pairs found!",
+  "memoryAgain": "Play again",
+  "@memoryProgress": {
+    "placeholders": {
+      "found": {},
+      "total": {}
+    }
+  },
   "chatWeeklyMemoryTitle": "What I learned this week",
   "chatWeeklyMemoryEmpty": "Nothing new this week.",
   "chatMemoryTitle": "What I remember",

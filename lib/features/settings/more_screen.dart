@@ -10,6 +10,7 @@ import '../../services/purchase_service.dart';
 import '../brain/brain_screen.dart';
 import '../diagnostics/diagnostics_screen.dart';
 import '../kids/parent_pin.dart';
+import '../play/memory_pairs_screen.dart';
 import '../premium/premium_screen.dart';
 import '../settings/legal_information_screen.dart';
 import '../settings/settings_screen.dart';
@@ -103,6 +104,22 @@ class MoreScreen extends ConsumerWidget {
                   subtitle: premium ? l10n.premiumActive : l10n.premiumSubtitle,
                   onTap: () => _push(context, const PremiumScreen()),
                 ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          // N-11: the third game. In kids mode too - a child should be able to
+          // reach the game without a parent, and the game itself has no
+          // purchase, no model download and no external link.
+          _Group(
+            title: l10n.morePlaySection,
+            rows: [
+              _MoreRow(
+                icon: Icons.grid_view_rounded,
+                color: const Color(0xFF9BE15D),
+                title: l10n.memoryTitle,
+                subtitle: l10n.moreMemoryDesc,
+                onTap: () => _push(context, const MemoryPairsScreen()),
+              ),
             ],
           ),
           const SizedBox(height: AppSpacing.xl),

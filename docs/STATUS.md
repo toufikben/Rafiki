@@ -139,7 +139,7 @@ The innovation catalogue. Each gets a row here when it starts.
 | N-08 | The Walk — steps as a shared journey | **DONE** | `steps_service.dart`, `habits_store.stepsPerWalk` |
 | N-09 | The Letter — 30-day letters, sealed replies | OPEN | no code |
 | N-10 | Life Archive — one 768-d space for text, image, audio | OPEN | no code |
-| N-11 | Playtime — three small games | **PARTIAL** | fetch (`fetch_game.dart`) and riddles (`riddle_game.dart`) exist; the third game does not |
+| N-11 | Playtime - three small games | **DONE** | fetch, chat riddles and `memory_pairs.dart` + screen, reachable from More > Play; 17 tests. No timer, no score, no losing state |
 | N-12 | Neighbourhood — QR pet cards, no server | **DONE** | `social/friend_card.dart`, `social/qr_view.dart`, `PlayDateHub` |
 | N-13 | Show and Tell — camera, in character | OPEN | no camera path |
 | N-14 | Real Voice — VAD + ASR + Piper TTS | **PARTIAL** | `speech_to_text` input and optional `sherpa_onnx` neural TTS (`f0a5f94`); no VAD, no Piper pipeline |

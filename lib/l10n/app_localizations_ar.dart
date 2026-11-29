@@ -841,6 +841,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatInstallBrain => 'احصل على العقل الذكي';
 
   @override
+  String get morePlaySection => 'اللعب';
+
+  @override
+  String get moreMemoryDesc =>
+      'اعثر على ستة أزواج. لا وقت، لا نقاط، ولا شيء تخسره.';
+
+  @override
+  String get memoryTitle => 'أزواج متشابهة';
+
+  @override
+  String memoryProgress(Object found, Object total) {
+    return 'الأزواج التي وجدتها: $found من $total';
+  }
+
+  @override
+  String get memoryDone => 'وجدت كل الأزواج!';
+
+  @override
+  String get memoryAgain => 'العب مرة أخرى';
+
+  @override
   String get chatWeeklyMemoryTitle => 'ما تذكرته هذا الأسبوع';
 
   @override
