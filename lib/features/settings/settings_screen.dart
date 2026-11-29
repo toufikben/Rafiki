@@ -11,6 +11,7 @@ import '../../core/models/app_settings.dart';
 import '../kids/parent_pin.dart';
 import '../learn/learn_screen.dart';
 import '../social/play_date_screens.dart';
+import '../../ai/letter_store.dart';
 import '../../core/utils/app_locale.dart';
 import '../../data/database.dart';
 import '../../l10n/app_localizations.dart';
@@ -512,6 +513,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     if (confirmed == true) {
       final notifier = ref.read(petProvider.notifier);
       await notifier.ai.memory.clear();
+      // N-09: letters are a separate file, so they need their own wipe. A
+      // "delete all data" that leaves a month of the child's words behind is
+      // not a delete.
+      await LetterStore().clear();
       await ref.read(habitsProvider).clear();
       await ref.read(plannerProvider).clear();
       await ref.read(trickProvider).clear();

@@ -11,6 +11,7 @@ import '../brain/brain_screen.dart';
 import '../diagnostics/diagnostics_screen.dart';
 import '../kids/parent_pin.dart';
 import '../play/growing_up_screen.dart';
+import '../play/letters_screen.dart';
 import '../play/memory_pairs_screen.dart';
 import '../premium/premium_screen.dart';
 import '../settings/legal_information_screen.dart';
@@ -120,6 +121,13 @@ class MoreScreen extends ConsumerWidget {
                 title: l10n.memoryTitle,
                 subtitle: l10n.moreMemoryDesc,
                 onTap: () => _push(context, const MemoryPairsScreen()),
+              ),
+              _MoreRow(
+                icon: Icons.mail_outline_rounded,
+                color: const Color(0xFFB39DFF),
+                title: l10n.lettersTitle,
+                subtitle: l10n.moreLettersDesc,
+                onTap: () => _push(context, const LettersScreen()),
               ),
               _MoreRow(
                 icon: Icons.timeline_rounded,

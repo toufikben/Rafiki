@@ -735,6 +735,31 @@ class AppLocalizationsAr extends AppLocalizations {
   String get stageTeen => 'يافع';
 
   @override
+  String get moreLettersDesc =>
+      'رسائل حفظها لك الحيوان، مغلقة لمدة ثلاثين يوماً.';
+
+  @override
+  String get lettersTitle => 'الرسائل';
+
+  @override
+  String get lettersIntro =>
+      'مرة كل شهر يكتب لك الحيوان ما أخبرته به. يبقي الرسالة مغلقة ثلاثين يوماً ثم يمكنك قراءتها. لا يضاف شيء إلى كلماتك.';
+
+  @override
+  String get lettersEmpty =>
+      'لا توجد رسائل بعد. أخبر الحيوان بشيء ثم عد بعد شهر.';
+
+  @override
+  String lettersWrittenOn(Object date) {
+    return 'كُتبت في $date';
+  }
+
+  @override
+  String lettersSealed(Object days) {
+    return 'مغلقة لمدة $days يوماً أخرى';
+  }
+
+  @override
   String get moreGrowingDesc => 'اعرض المراحل الخمس والأيام الحقيقية بينها.';
 
   @override

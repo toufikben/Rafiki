@@ -694,6 +694,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stageTeen => 'Teen';
 
   @override
+  String get moreLettersDesc =>
+      'Letters the pet kept for you, sealed for 30 days.';
+
+  @override
+  String get lettersTitle => 'Letters';
+
+  @override
+  String get lettersIntro =>
+      'Once a month the pet writes down what you told it. It keeps the letter closed for 30 days, then you can read it. Nothing is added to your words.';
+
+  @override
+  String get lettersEmpty =>
+      'No letters yet. Tell the pet something and come back in a month.';
+
+  @override
+  String lettersWrittenOn(Object date) {
+    return 'Written on $date';
+  }
+
+  @override
+  String lettersSealed(Object days) {
+    return 'Sealed for $days more days';
+  }
+
+  @override
   String get moreGrowingDesc =>
       'See the five stages and the real days between them.';
 

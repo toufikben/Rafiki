@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ai/chat_context.dart';
 import '../../ai/chat_memory.dart';
+import '../../ai/letter_store.dart';
+import '../../ai/letter_writer.dart';
 import '../../ai/weekly_memory.dart';
 import '../../ai/local_model_manager.dart';
 import '../../ai/pet_action.dart';
@@ -91,7 +93,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     unawaited(_checkBrain());
     _memory.addListener(_onMemory);
     _voice.speaking.addListener(_onSpeaking);
-    unawaited(_memory.load().then((_) => _greet()));
+    // Read the locale now, before the async gap: a BuildContext must not be
+    // used after an await, and the chat screen can be left while memory loads.
+    final letterInArabic = Localizations.localeOf(context).languageCode == 'ar';
+    unawaited(_memory.load().then((_) async {
+      // N-09: one letter per 30-day window, written from the facts the person
+      // actually told the pet. Separate store, and a failure never blocks chat.
+      final letters = LetterStore();
+      await letters.load();
+      await LetterWriter.writeIfDue(
+        letters,
+        _memory.facts,
+        now: DateTime.now(),
+        english: !letterInArabic,
+      );
+      await _greet();
+    }));
     Database.getSettings().then((s) {
       if (mounted) {
         setState(() {

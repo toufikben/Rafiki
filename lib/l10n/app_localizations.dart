@@ -1154,6 +1154,42 @@ abstract class AppLocalizations {
   /// **'Teen'**
   String get stageTeen;
 
+  /// No description provided for @moreLettersDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Letters the pet kept for you, sealed for 30 days.'**
+  String get moreLettersDesc;
+
+  /// No description provided for @lettersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Letters'**
+  String get lettersTitle;
+
+  /// No description provided for @lettersIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Once a month the pet writes down what you told it. It keeps the letter closed for 30 days, then you can read it. Nothing is added to your words.'**
+  String get lettersIntro;
+
+  /// No description provided for @lettersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No letters yet. Tell the pet something and come back in a month.'**
+  String get lettersEmpty;
+
+  /// No description provided for @lettersWrittenOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Written on {date}'**
+  String lettersWrittenOn(Object date);
+
+  /// No description provided for @lettersSealed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sealed for {days} more days'**
+  String lettersSealed(Object days);
+
   /// No description provided for @moreGrowingDesc.
   ///
   /// In en, this message translates to:
