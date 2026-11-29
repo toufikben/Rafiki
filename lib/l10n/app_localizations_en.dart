@@ -694,6 +694,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stageTeen => 'Teen';
 
   @override
+  String get moreGrowingDesc =>
+      'See the five stages and the real days between them.';
+
+  @override
+  String get growingTitle => 'Growing up';
+
+  @override
+  String growingAge(Object days) {
+    return '$days days together';
+  }
+
+  @override
+  String get growingNoPet => 'No pet yet.';
+
+  @override
+  String get growingIntro =>
+      'Growing up takes real days as well as care. Each stage has a time and a number of days. Nothing here is a target.';
+
+  @override
+  String growingInDays(Object days) {
+    return 'about $days more days';
+  }
+
+  @override
+  String get stageElder => 'Elder';
+
+  @override
   String get stageAdult => 'Adult';
 
   @override

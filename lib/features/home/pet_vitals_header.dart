@@ -13,7 +13,8 @@ String stageName(AppLocalizations l10n, int stage) => switch (stage) {
       0 => l10n.stageBaby,
       1 => l10n.stageChild,
       2 => l10n.stageTeen,
-      _ => l10n.stageAdult,
+      3 => l10n.stageAdult,
+      _ => l10n.stageElder,
     };
 
 /// Name, level and the bar towards the next stage.

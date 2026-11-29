@@ -60,6 +60,15 @@ class EvolutionSystem {
       unlockedBehaviors: ['all'],
       description: 'A mature and wise companion.',
     ),
+    EvolutionStage(
+      index: 4,
+      name: 'Elder',
+      requiredXP: 20000,
+      minAgeDays: 180,
+      scaleFactor: 1.22,
+      unlockedBehaviors: ['all', 'calm'],
+      description: 'Six months together. Quieter, slower, still here.',
+    ),
   ];
 
   /// Whole days the pet has lived.

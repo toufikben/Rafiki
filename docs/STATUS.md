@@ -135,7 +135,7 @@ The innovation catalogue. Each gets a row here when it starts.
 | N-04 | Shared diary — the pet's version of your day | **DONE** | `lib/diary/`, `features/diary/` |
 | N-05 | Roommate — YAMNet hears the world | OPEN | 4 MB model not added |
 | N-06 | Confidant — tone of voice, no transcript | OPEN | no tone classifier |
-| N-07 | Growing Up — months-long visible change | OPEN | `EvolutionSystem` stages are XP-based; no months-long track |
+| N-07 | Growing Up - months-long visible change | **DONE** | fifth Elder stage at 180 days + `GrowingUpScreen` timeline in More > Play; 10 logic + 3 widget tests |
 | N-08 | The Walk — steps as a shared journey | **DONE** | `steps_service.dart`, `habits_store.stepsPerWalk` |
 | N-09 | The Letter — 30-day letters, sealed replies | OPEN | no code |
 | N-10 | Life Archive — one 768-d space for text, image, audio | OPEN | no code |
@@ -180,12 +180,13 @@ O-03 = I-05, O-04 = B-06.
 | Intelligence | 8 | 6 | I-01…I-04, I-07 and I-08 |
 | New work | 15 | 6 | N-01…N-04, N-08, N-12; N-11 and N-14 partial |
 | Inherited, unique | 7 | 0 | O-05…O-11 |
-| **Total** | **73** | **52** | |
+| **Total** | **73** | **55** | |
 
-**53 of 73 = 72.6%.** Three items are PARTIAL and are not counted as DONE:
-O-07, N-11, N-14. `E-08` is now a real CI gate.
+**55 of 73 = 75.3%.** Two items are PARTIAL and are not counted as DONE:
+O-07, N-14. I-05 is PARTIAL too (root morphology, no neural embeddings).
+`E-08` is now a real CI gate.
 
-Committed and pushed to `origin/main` is the same **53 of 73 (72.6%)**: every
+Committed and pushed to `origin/main` is the same **55 of 73 (75.3%)**: every
 item counted above is in a pushed commit, so there is no gap between what is
 written here and what a fresh clone would contain.
 

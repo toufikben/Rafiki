@@ -735,6 +735,32 @@ class AppLocalizationsAr extends AppLocalizations {
   String get stageTeen => 'يافع';
 
   @override
+  String get moreGrowingDesc => 'اعرض المراحل الخمس والأيام الحقيقية بينها.';
+
+  @override
+  String get growingTitle => 'الكبر';
+
+  @override
+  String growingAge(Object days) {
+    return '$days يوماً معاً';
+  }
+
+  @override
+  String get growingNoPet => 'لا يوجد حيوان بعد.';
+
+  @override
+  String get growingIntro =>
+      'الكبر يحتاج أياماً حقيقية غير العناية. لكل مرحلة وقتها وعدد أيامها. لا شيء هنا هدف يجب تحقيقه.';
+
+  @override
+  String growingInDays(Object days) {
+    return 'حوالي $days يوماً أخرى';
+  }
+
+  @override
+  String get stageElder => 'مخضرم';
+
+  @override
   String get stageAdult => 'بالغ';
 
   @override

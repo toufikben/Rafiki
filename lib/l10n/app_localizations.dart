@@ -1154,6 +1154,48 @@ abstract class AppLocalizations {
   /// **'Teen'**
   String get stageTeen;
 
+  /// No description provided for @moreGrowingDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'See the five stages and the real days between them.'**
+  String get moreGrowingDesc;
+
+  /// No description provided for @growingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Growing up'**
+  String get growingTitle;
+
+  /// No description provided for @growingAge.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days together'**
+  String growingAge(Object days);
+
+  /// No description provided for @growingNoPet.
+  ///
+  /// In en, this message translates to:
+  /// **'No pet yet.'**
+  String get growingNoPet;
+
+  /// No description provided for @growingIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Growing up takes real days as well as care. Each stage has a time and a number of days. Nothing here is a target.'**
+  String get growingIntro;
+
+  /// No description provided for @growingInDays.
+  ///
+  /// In en, this message translates to:
+  /// **'about {days} more days'**
+  String growingInDays(Object days);
+
+  /// No description provided for @stageElder.
+  ///
+  /// In en, this message translates to:
+  /// **'Elder'**
+  String get stageElder;
+
   /// No description provided for @stageAdult.
   ///
   /// In en, this message translates to:
