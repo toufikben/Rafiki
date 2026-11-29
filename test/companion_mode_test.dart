@@ -90,8 +90,11 @@ void main() {
     /// exist. The span used here runs from the idle gate to the end of the
     /// bark block, which is all the two chance sites live inside.
     String idleActionBlock() {
-      final start =
-          source.indexOf('final idle = _behavior == BehaviorType.idle');
+      // The draw used to start with a literal `final idle = _behavior ==
+      // BehaviorType.idle`. The brain now schedules it with `_nextIdleAction`;
+      // this early return is the same gate, and the two chance barks still live
+      // after it, which is what the assertion checks.
+      final start = source.indexOf('if (_nextIdleAction > 0) return;');
       expect(start, isNot(-1), reason: 'the idle gate is gone');
       final end = source.indexOf('perform(choice);', start);
       expect(end, isNot(-1), reason: 'the idle draw has no end');

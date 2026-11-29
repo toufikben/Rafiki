@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../services/haptics.dart';
 import '../../l10n/app_localizations.dart';
 import 'memory_pairs.dart';
 
@@ -58,7 +58,7 @@ class _MemoryPairsScreenState extends State<MemoryPairsScreen> {
         return;
       case TapResult.firstPick:
       case TapResult.matched:
-        HapticFeedback.selectionClick();
+        unawaited(Sense.selectionClick());
         setState(() {});
       case TapResult.miss:
         // Show both faces, then turn them back over.

@@ -84,7 +84,14 @@ class RootScorer implements Scorer {
 
     final queryRoots = _rootsOf(query);
     if (queryRoots.isEmpty) {
-      return lexical.length > limit ? lexical.sublist(0, limit) : lexical;
+      // A Latin query has no roots to add, so the lexical result stands. But it
+      // was computed with `minimumScore: 0.0` below so the root pass could see
+      // every candidate's baseline: without filtering here, a message with no
+      // overlap at all would be returned as a "related" hit at score 0.0, and
+      // the chat would quote a line about small talk in answer to football.
+      final filtered =
+          lexical.where((hit) => hit.score >= minimumScore).toList();
+      return filtered.length > limit ? filtered.sublist(0, limit) : filtered;
     }
 
     final hits = <RecallHit>[];
