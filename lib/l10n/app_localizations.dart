@@ -5401,6 +5401,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Language, sound, kids mode, data and the parent PIN.'**
   String get settingsSubtitle;
+
+  /// No description provided for @speakLanguageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The language the pet speaks'**
+  String get speakLanguageTitle;
+
+  /// No description provided for @speakLanguageAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the app language'**
+  String get speakLanguageAuto;
+
+  /// No description provided for @speakLanguageDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded voice speaks 31 languages. Pick one, or let it follow the app. A language the downloaded voice does not speak is read by the phone voice instead.'**
+  String get speakLanguageDesc;
+
+  /// No description provided for @speakLanguageFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in the downloaded voice. The phone voice reads it.'**
+  String get speakLanguageFallback;
+
+  /// No description provided for @speakLanguageInterfaceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The menus are Arabic and English. The pet can still speak any language in this list.'**
+  String get speakLanguageInterfaceNote;
 }
 
 class _AppLocalizationsDelegate

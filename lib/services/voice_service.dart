@@ -10,6 +10,8 @@ import 'package:speech_to_text/speech_to_text.dart';
 
 import '../ai/natural_voice_engine.dart';
 import '../ai/natural_voice_manifest.dart';
+import '../ai/voice_language.dart';
+import 'silence_detector.dart';
 
 /// Talking with the pet out loud: the phone's own speech recognizer for the
 /// user's voice and the phone's own TTS engine, pitched up, for the pet's.
@@ -42,6 +44,17 @@ class VoiceService {
 
   /// 0..1 microphone level while listening, for the UI to pulse with.
   final ValueNotifier<double> level = ValueNotifier<double>(0);
+
+  /// 0..1 how close the silence detector is to closing the microphone.
+  ///
+  /// Zero until speech has actually been heard: before that there is nothing to
+  /// count down to, because the app is waiting for the person to start rather
+  /// than for them to finish.
+  final ValueNotifier<double> silenceProgress = ValueNotifier<double>(0);
+
+  /// True when the recogniser is closing because the person stopped talking
+  /// rather than because they tapped the mic again.
+  final ValueNotifier<bool> endedBySilence = ValueNotifier<bool>(false);
 
   /// The last recogniser error ("error_no_match" = it heard sound but no
   /// words, "error_network" = no internet and no offline language pack).
@@ -83,6 +96,27 @@ class VoiceService {
 
   /// The user's choice for spoken commands: auto, ar or en.
   String voiceLanguage = 'auto';
+
+  /// Which language the pet *speaks*, as a BCP-47 tag, or `'auto'` to follow
+  /// the app language.
+  ///
+  /// Distinct from [voiceLanguage], which decides what the recogniser listens
+  /// for. A person may want Arabic input with an English pet, and the menus
+  /// being Arabic does not mean the animal must be.
+  String speakLanguage = 'auto';
+
+  /// The tag [speak] should use for a call site that only knows `arabic`.
+  ///
+  /// This is the single place the preference is applied, so the ~15 existing
+  /// `speak(text, arabic: …)` call sites keep working and none of them has to
+  /// learn about 31 languages.
+  String resolveSpeakLanguage({required bool arabic}) {
+    final preference = speakLanguage.trim();
+    if (preference.isEmpty || preference == 'auto') {
+      return SpokenLanguage.forArabicFlag(arabic);
+    }
+    return preference;
+  }
 
   bool _primaryArabic(bool uiArabic) => switch (voiceLanguage) {
         'ar' => true,
@@ -212,6 +246,15 @@ class VoiceService {
       await Future<void>.delayed(const Duration(milliseconds: 200));
     }
     lastError.value = null;
+    endedBySilence.value = false;
+    silenceProgress.value = 0;
+    // `N-14`: the platform's `pauseFor` counts seconds without a recognition
+    // result, which is not the same as seconds without speech. This detector
+    // reads the level stream instead, so a person who pauses to think is not
+    // cut off mid-sentence and a noisy room cannot hold the mic open.
+    final silence = SilenceDetector(
+      silenceFor: Duration(seconds: command ? 1 : 2),
+    );
     final locale = await recognizerLocale(arabic);
     debugPrint('Speech: listening in $locale');
     var finished = false;
@@ -226,7 +269,18 @@ class VoiceService {
       },
       onSoundLevelChange: (db) {
         // Android reports roughly -2..10 dB.
-        level.value = ((db + 2) / 12).clamp(0.0, 1.0);
+        final normalised = ((db + 2) / 12).clamp(0.0, 1.0);
+        level.value = normalised;
+        if (silence.feed(normalised, DateTime.now())) {
+          silenceProgress.value = 1;
+          endedBySilence.value = true;
+          // Ending the recogniser makes it deliver its final result, which
+          // carries whatever it did hear. Nothing is invented here: an empty
+          // final result stays empty and the caller sends nothing.
+          unawaited(stopListening());
+        } else {
+          silenceProgress.value = silence.progress;
+        }
       },
       // Short commands ("Rafiq, jump!") are recognised far better in the
       // confirmation mode than as dictation.
@@ -250,31 +304,71 @@ class VoiceService {
     if (!_sttReady) return;
     await _stt.stop();
     listening.value = false;
+    silenceProgress.value = 0;
   }
 
   /// Says [text] in the pet's voice: higher and a little quicker than a
   /// person, so it reads as small and cute rather than as a robot narrator.
+  ///
+  /// [arabic] is kept because every existing call site passes it, and because
+  /// the app's two interface languages are Arabic and English. Prefer [speakIn]
+  /// for a line whose language is already known as a tag.
   Future<void> speak(
     String text, {
     required bool arabic,
+    double pitch = 1.55,
+    double rate = 0.5,
+  }) =>
+      speakIn(
+        text,
+        lang: resolveSpeakLanguage(arabic: arabic),
+        pitch: pitch,
+        rate: rate,
+      );
+
+  /// Says [text] in [lang] — a BCP-47 tag such as `ar`, `en-GB`, `fr`, `ja`.
+  ///
+  /// ## Why a tag and not a bool
+  ///
+  /// The downloaded voice speaks 31 languages. A `bool arabic` could only ever
+  /// ask it for two, so a French or Japanese sentence was sent to the model
+  /// with `lang: 'en'` and read aloud with English phonetics. That does not
+  /// fail, which is why it went unnoticed: it sounds broken instead.
+  ///
+  /// When [lang] is outside the model's 31 languages the natural voice is
+  /// skipped and the phone's own TTS is used, because a language the model does
+  /// not know is exactly what the system voice is for. Neither path invents
+  /// words: if the phone has no voice for the language, the call does nothing
+  /// and says so through [lastError].
+  Future<void> speakIn(
+    String text, {
+    required String lang,
     double pitch = 1.55,
     double rate = 0.5,
   }) async {
     final line = _speakable(text);
     if (line.isEmpty) return;
     // The natural voice is an addition, never a dependency. Any failure -
-    // missing files, a native load error, an interrupted download - falls
-    // through to the system voice that this method used before the feature
-    // existed. A child must never be left with a silent pet because an
-    // optional model had a bad day.
-    if (await _tryNatural(line, arabic: arabic, rate: rate)) return;
+    // missing files, a native load error, an interrupted download, or simply a
+    // language it does not speak - falls through to the system voice that this
+    // method used before the feature existed. A child must never be left with a
+    // silent pet because an optional model had a bad day.
+    if (await _tryNatural(line, lang: lang, rate: rate)) return;
     await _initTts();
     try {
       await _tts.stop();
-      final language = arabic ? 'ar' : 'en-US';
+      final language = SpokenLanguage.systemLocale(lang);
       final available = await _tts.isLanguageAvailable(language);
       if (available == true || available == 1) {
         await _tts.setLanguage(language);
+      } else {
+        // A language the phone has no voice for. Saying nothing is better than
+        // reading a Japanese sentence with an English voice, which is the
+        // behaviour this whole path exists to avoid.
+        debugPrint('TTS: no system voice for $language');
+        lastError.value = 'tts_no_voice';
+        speaking.value = false;
+        return;
       }
       await _tts.setPitch(pitch);
       await _tts.setSpeechRate(rate);
@@ -300,9 +394,13 @@ class VoiceService {
 
   Future<bool> _tryNatural(
     String line, {
-    required bool arabic,
+    required String lang,
     required double rate,
   }) async {
+    // Outside the model's 31 languages the system voice is the right answer,
+    // not a degraded guess.
+    final naturalLang = SpokenLanguage.naturalLang(lang);
+    if (naturalLang == null) return false;
     try {
       final docs = await getApplicationDocumentsDirectory();
       final dir = NaturalVoiceManifest.directory(docs);
@@ -314,7 +412,7 @@ class VoiceService {
       final wav = await _naturalEngine!.synthesize(
         dir: dir,
         text: line,
-        arabic: arabic,
+        lang: naturalLang,
         speed: NaturalVoiceManifest.speedForRate(rate),
       );
       await _playNatural(wav);

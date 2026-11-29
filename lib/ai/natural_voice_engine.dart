@@ -47,13 +47,17 @@ class NaturalVoiceEngine {
 
   /// Synthesizes [text] to a WAV file and returns its path.
   ///
+  /// [lang] is a code from [SpokenLanguage.naturalVoiceLanguages] — the model
+  /// speaks 31 languages and picks phonetics from this value alone, so passing
+  /// the wrong one produces speech that is wrong but not silent.
+  ///
   /// A fresh path is used per call so playback cannot start reading a file
   /// that a previous, still-playing utterance is about to overwrite. The
   /// file is owned by [VoiceService], which removes it after playback.
   Future<String> synthesize({
     required Directory dir,
     required String text,
-    required bool arabic,
+    required String lang,
     required double speed,
   }) async {
     await _prepare(dir);
@@ -61,7 +65,7 @@ class NaturalVoiceEngine {
       sid: 0,
       numSteps: 8,
       speed: speed,
-      extra: <String, String>{'lang': arabic ? 'ar' : 'en'},
+      extra: <String, String>{'lang': lang},
     );
     final audio = _tts!.generateWithConfig(text: text, config: generation);
     final path = '${dir.path}${Platform.pathSeparator}'

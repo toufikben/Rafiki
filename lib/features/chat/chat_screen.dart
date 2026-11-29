@@ -984,18 +984,45 @@ class _InputBar extends StatelessWidget {
           children: [
             ValueListenableBuilder<double>(
               valueListenable: voice.level,
-              builder: (context, level, _) => AnimatedContainer(
-                duration: const Duration(milliseconds: 120),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: listening
-                      ? Colors.redAccent.withValues(alpha: 0.25 + level * 0.4)
-                      : Colors.transparent,
-                ),
-                child: IconButton(
-                  tooltip: micLabel,
-                  icon: Icon(listening ? Icons.mic : Icons.mic_none_rounded),
-                  onPressed: busy ? null : onMic,
+              builder: (context, level, _) => ValueListenableBuilder<double>(
+                valueListenable: voice.silenceProgress,
+                builder: (context, quiet, _) => Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // `N-14`: the microphone is about to close on its own, so
+                    // say so with a ring that fills as the silence grows. A
+                    // microphone that closes without warning reads as a bug.
+                    if (quiet > 0)
+                      SizedBox(
+                        width: 42,
+                        height: 42,
+                        child: CircularProgressIndicator(
+                          value: quiet,
+                          strokeWidth: 2.5,
+                          backgroundColor:
+                              Colors.redAccent.withValues(alpha: 0.18),
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.redAccent.withValues(alpha: 0.85),
+                          ),
+                        ),
+                      ),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 120),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: listening
+                            ? Colors.redAccent
+                                .withValues(alpha: 0.25 + level * 0.4)
+                            : Colors.transparent,
+                      ),
+                      child: IconButton(
+                        tooltip: micLabel,
+                        icon: Icon(
+                            listening ? Icons.mic : Icons.mic_none_rounded),
+                        onPressed: busy ? null : onMic,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

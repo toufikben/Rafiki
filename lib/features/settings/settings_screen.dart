@@ -26,6 +26,8 @@ import '../../services/sensory_service.dart';
 import '../../services/voice_service.dart';
 import '../../ai/natural_voice_installer.dart';
 import '../../ai/natural_voice_manifest.dart';
+import '../../ai/voice_language_store.dart';
+import 'spoken_language_picker.dart';
 import '../../providers/habits_provider.dart';
 import '../brain/brain_screen.dart';
 import '../diagnostics/diagnostics_screen.dart';
@@ -43,10 +45,18 @@ const _appVersion =
     String.fromEnvironment('RAFIQ_APP_VERSION', defaultValue: '3.0.0');
 
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key, this.openBrain = false});
+  const SettingsScreen({
+    super.key,
+    this.openBrain = false,
+    this.voiceLanguageStore,
+  });
 
   /// Opens the Pet brain page straight away (from the chat banner).
   final bool openBrain;
+
+  /// Test seam: an in-memory spoken-language store, so a widget test never
+  /// reads or writes the real documents directory.
+  final VoiceLanguageStore? voiceLanguageStore;
 
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
@@ -72,6 +82,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   @override
   void initState() {
     super.initState();
+    _injectedVoiceStore = widget.voiceLanguageStore;
     WidgetsBinding.instance.addObserver(this);
     unawaited(_loadFloatingStatus());
     unawaited(_loadSettings());
@@ -101,6 +112,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         _jokeLevel = settings.jokeLevel;
         _voiceLanguage =
             settings.voiceLanguage.isEmpty ? 'auto' : settings.voiceLanguage;
+        unawaited(_voiceLanguageStore.read().then((value) {
+          if (mounted) setState(() => _speakLanguage = value);
+        }));
         getApplicationDocumentsDirectory().then((docs) {
           if (!mounted) return;
           final dir = NaturalVoiceManifest.directory(docs);
@@ -301,12 +315,57 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   bool _voiceOn = false;
   bool _voiceInstalled = false;
 
+  /// Which language the pet actually speaks, as a BCP-47 tag, or
+  /// `VoiceLanguageStore.automatic`.
+  ///
+  /// Separate from [_voiceLanguage], which is the *command recognition*
+  /// language (what the phone listens for). They answer different questions:
+  /// one is what goes into the microphone, the other is what comes out of the
+  /// speaker, and a person may well want Arabic recognition with an English
+  /// pet.
+  String _speakLanguage = VoiceLanguageStore.automatic;
+
+  /// Reads and writes the spoken-language preference. Constructed lazily on
+  /// first use so a widget test that never opens the picker does not touch the
+  /// documents directory.
+  VoiceLanguageStore get _voiceLanguageStore =>
+      _voiceStore ??= _injectedVoiceStore ?? VoiceLanguageStore();
+
+  VoiceLanguageStore? _voiceStore;
+
+  /// Test seam: lets a widget test supply an in-memory store.
+  VoiceLanguageStore? _injectedVoiceStore;
+
   String _voiceLanguageLabel(AppLocalizations l10n, String code) =>
       switch (code) {
         'ar' => l10n.voiceLangAr,
         'en' => l10n.voiceLangEn,
         _ => l10n.voiceLangAuto,
       };
+
+  String _speakLanguageLabel(AppLocalizations l10n) {
+    if (_speakLanguage == VoiceLanguageStore.automatic) {
+      return l10n.speakLanguageAuto;
+    }
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    for (final option in kSpokenLanguageOptions) {
+      if (option.code == _speakLanguage) {
+        return option.label(arabic);
+      }
+    }
+    return _speakLanguage;
+  }
+
+  Future<void> _chooseSpeakLanguage() async {
+    final picked = await showSpokenLanguageDialog(
+      context,
+      selected: _speakLanguage,
+      showFallbackNote: _voiceInstalled,
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _speakLanguage = picked);
+    await _voiceLanguageStore.write(picked);
+  }
 
   Future<void> _chooseVoiceLanguage() async {
     final l10n = AppLocalizations.of(context)!;
@@ -574,6 +633,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             title: Text(l10n.voiceLanguage),
             subtitle: Text(_voiceLanguageLabel(l10n, _voiceLanguage)),
             onTap: _chooseVoiceLanguage,
+          ),
+          ListTile(
+            leading:
+                const Icon(Icons.translate_rounded, color: Color(0xFF80CBC4)),
+            title: Text(l10n.speakLanguageTitle),
+            subtitle: Text(_speakLanguageLabel(l10n)),
+            onTap: _chooseSpeakLanguage,
           ),
           ListTile(
             leading:

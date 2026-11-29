@@ -7,6 +7,7 @@ import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ai/chat_language.dart';
+import '../../ai/voice_language_store.dart';
 import '../../ai/learning_profile.dart';
 import '../../ai/noticing.dart';
 import '../../ai/pet_remarks.dart';
@@ -276,6 +277,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         VoiceService.instance.voiceLanguage =
             s.voiceLanguage.isEmpty ? 'auto' : s.voiceLanguage;
       });
+      // `N-14`: which language the pet speaks is a separate preference from
+      // which language the recogniser listens for. Read outside `setState`
+      // because nothing in this build reads it — the voice service does.
+      unawaited(VoiceLanguageStore().read().then((code) {
+        VoiceService.instance.speakLanguage = code;
+      }));
       // The sensory settings are not `setState` state: nothing in the build
       // reads them, the brain does. Applied after the frame so the first paint
       // is not held up by a database read that is already async.

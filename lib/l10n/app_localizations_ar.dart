@@ -3217,4 +3217,22 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get settingsSubtitle =>
       'اللغة، الصوت، وضع الأطفال، البيانات، ورمز الوالدين.';
+
+  @override
+  String get speakLanguageTitle => 'لغة حديث الحيوان';
+
+  @override
+  String get speakLanguageAuto => 'اتبع لغة التطبيق';
+
+  @override
+  String get speakLanguageDesc =>
+      'الصوت المحمّل يتحدث 31 لغة. اختر واحدة أو دعه يتبع التطبيق. أي لغة لا يعرفها الصوت المحمّل يقرأها صوت الهاتف.';
+
+  @override
+  String get speakLanguageFallback =>
+      'غير موجودة في الصوت المحمّل. يقرأها صوت الهاتف.';
+
+  @override
+  String get speakLanguageInterfaceNote =>
+      'قوائم التطبيق بالعربية والإنجليزية، ويمكن للحيوان أن يتحدث أي لغة في هذه القائمة.';
 }

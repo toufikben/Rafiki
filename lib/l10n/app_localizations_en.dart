@@ -3190,4 +3190,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsSubtitle =>
       'Language, sound, kids mode, data and the parent PIN.';
+
+  @override
+  String get speakLanguageTitle => 'The language the pet speaks';
+
+  @override
+  String get speakLanguageAuto => 'Follow the app language';
+
+  @override
+  String get speakLanguageDesc =>
+      'The downloaded voice speaks 31 languages. Pick one, or let it follow the app. A language the downloaded voice does not speak is read by the phone voice instead.';
+
+  @override
+  String get speakLanguageFallback =>
+      'Not in the downloaded voice. The phone voice reads it.';
+
+  @override
+  String get speakLanguageInterfaceNote =>
+      'The menus are Arabic and English. The pet can still speak any language in this list.';
 }

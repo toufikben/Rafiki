@@ -498,17 +498,33 @@
   "lettersIntro": "Once a month the pet writes down what you told it. It keeps the letter closed for 30 days, then you can read it. Nothing is added to your words.",
   "lettersEmpty": "No letters yet. Tell the pet something and come back in a month.",
   "lettersWrittenOn": "Written on {date}",
-  "@lettersWrittenOn": { "placeholders": { "date": {} } },
+  "@lettersWrittenOn": {
+    "placeholders": {
+      "date": {}
+    }
+  },
   "lettersSealed": "Sealed for {days} more days",
-  "@lettersSealed": { "placeholders": { "days": {} } },
+  "@lettersSealed": {
+    "placeholders": {
+      "days": {}
+    }
+  },
   "moreGrowingDesc": "See the five stages and the real days between them.",
   "growingTitle": "Growing up",
   "growingAge": "{days} days together",
   "growingNoPet": "No pet yet.",
   "growingIntro": "Growing up takes real days as well as care. Each stage has a time and a number of days. Nothing here is a target.",
   "growingInDays": "about {days} more days",
-  "@growingAge": { "placeholders": { "days": {} } },
-  "@growingInDays": { "placeholders": { "days": {} } },
+  "@growingAge": {
+    "placeholders": {
+      "days": {}
+    }
+  },
+  "@growingInDays": {
+    "placeholders": {
+      "days": {}
+    }
+  },
   "stageElder": "Elder",
   "stageAdult": "Adult",
   "levelProgress": "{stage} · {xp}/{next} XP",
@@ -1969,5 +1985,10 @@
   "moreInfoSection": "Information",
   "moreWardrobeDesc": "Hats, collars and coats.",
   "moreWeeklyDesc": "The numbers you recorded this week.",
-  "settingsSubtitle": "Language, sound, kids mode, data and the parent PIN."
+  "settingsSubtitle": "Language, sound, kids mode, data and the parent PIN.",
+  "speakLanguageTitle": "The language the pet speaks",
+  "speakLanguageAuto": "Follow the app language",
+  "speakLanguageDesc": "The downloaded voice speaks 31 languages. Pick one, or let it follow the app. A language the downloaded voice does not speak is read by the phone voice instead.",
+  "speakLanguageFallback": "Not in the downloaded voice. The phone voice reads it.",
+  "speakLanguageInterfaceNote": "The menus are Arabic and English. The pet can still speak any language in this list."
 }

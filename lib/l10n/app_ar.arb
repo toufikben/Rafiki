@@ -236,17 +236,33 @@
   "lettersIntro": "مرة كل شهر يكتب لك الحيوان ما أخبرته به. يبقي الرسالة مغلقة ثلاثين يوماً ثم يمكنك قراءتها. لا يضاف شيء إلى كلماتك.",
   "lettersEmpty": "لا توجد رسائل بعد. أخبر الحيوان بشيء ثم عد بعد شهر.",
   "lettersWrittenOn": "كُتبت في {date}",
-  "@lettersWrittenOn": { "placeholders": { "date": {} } },
+  "@lettersWrittenOn": {
+    "placeholders": {
+      "date": {}
+    }
+  },
   "lettersSealed": "مغلقة لمدة {days} يوماً أخرى",
-  "@lettersSealed": { "placeholders": { "days": {} } },
+  "@lettersSealed": {
+    "placeholders": {
+      "days": {}
+    }
+  },
   "moreGrowingDesc": "اعرض المراحل الخمس والأيام الحقيقية بينها.",
   "growingTitle": "الكبر",
   "growingAge": "{days} يوماً معاً",
   "growingNoPet": "لا يوجد حيوان بعد.",
   "growingIntro": "الكبر يحتاج أياماً حقيقية غير العناية. لكل مرحلة وقتها وعدد أيامها. لا شيء هنا هدف يجب تحقيقه.",
   "growingInDays": "حوالي {days} يوماً أخرى",
-  "@growingAge": { "placeholders": { "days": {} } },
-  "@growingInDays": { "placeholders": { "days": {} } },
+  "@growingAge": {
+    "placeholders": {
+      "days": {}
+    }
+  },
+  "@growingInDays": {
+    "placeholders": {
+      "days": {}
+    }
+  },
   "stageElder": "مخضرم",
   "stageAdult": "بالغ",
   "levelProgress": "{stage} · {xp}/{next} خبرة",
@@ -967,5 +983,10 @@
   "moreInfoSection": "معلومات",
   "moreWardrobeDesc": "قبعات وأطواق ومعاطف.",
   "moreWeeklyDesc": "الأرقام التي سجّلتها هذا الأسبوع.",
-  "settingsSubtitle": "اللغة، الصوت، وضع الأطفال، البيانات، ورمز الوالدين."
+  "settingsSubtitle": "اللغة، الصوت، وضع الأطفال، البيانات، ورمز الوالدين.",
+  "speakLanguageTitle": "لغة حديث الحيوان",
+  "speakLanguageAuto": "اتبع لغة التطبيق",
+  "speakLanguageDesc": "الصوت المحمّل يتحدث 31 لغة. اختر واحدة أو دعه يتبع التطبيق. أي لغة لا يعرفها الصوت المحمّل يقرأها صوت الهاتف.",
+  "speakLanguageFallback": "غير موجودة في الصوت المحمّل. يقرأها صوت الهاتف.",
+  "speakLanguageInterfaceNote": "قوائم التطبيق بالعربية والإنجليزية، ويمكن للحيوان أن يتحدث أي لغة في هذه القائمة."
 }
