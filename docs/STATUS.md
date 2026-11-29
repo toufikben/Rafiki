@@ -103,11 +103,11 @@ Every one is confirmed by reading code. No item here is speculative.
 | I-03 | Contextual learning per action, time slot, mood | DONE |
 | I-04 | Single-inference chat path | DONE |
 | I-05 | Semantic recall | **PARTIAL** | `root_scorer.dart`: Arabic root morphology, offline, 19 tests. Neural embeddings (100-300 MB) still not shipped; synonyms with different roots still miss |
-| I-06 | Intent gate on a specialist model | OPEN |
+| I-06 | Intent gate on a specialist model | **DONE** | `intent_gate.dart` + `ai_service.dart`: refusal and stored facts answered before any model load; 21 tests, 7 driving `chatStream` with no model installed |
 | I-07 | **Weekly memory compaction** | **DONE** | `memory_compactor.dart` + `ChatMemory.compactIfDue`, 19 tests |
 | I-08 | **Fast path: greetings answered at zero inference** | **DONE** |
 
-## 7. Open work inherited from ROADMAP - 11 items, 3 DONE, 8 OPEN
+## 7. Open work inherited from ROADMAP - 11 items, 4 DONE, 1 PARTIAL, 6 OPEN
 
 | # | Item | Status | Priority |
 |---|---|---|---|
@@ -115,15 +115,15 @@ Every one is confirmed by reading code. No item here is speculative.
 | O-02 | Integration tests on a device | **DONE** (= B-07) | High |
 | O-03 | Embeddings for recall | PARTIAL (= I-05) - root morphology shipped; neural embeddings not | High |
 | O-04 | Evaluation harness, 60 ar + 40 en | **DONE** (= B-06) | High |
-| O-05 | Speculative generation | OPEN - `chat_engine.dart:19` says there is none | Medium |
+| O-05 | Speculative generation | PARTIAL - `speculative_reply.dart`: prepare the local hedge once per turn, 7 tests; not yet wired into the chat bubble | Medium |
 | O-06 | Weekly memory summary | **DONE** - `weekly_memory.dart`: deterministic 7-day paragraph from stored facts, in the prompt and the chat memory sheet, 11 tests. No model writes the child's history | Medium |
 | O-07 | Accessibility pass on HUD and stat rings | **PARTIAL** - Semantics labels in `pet_status_hud.dart:34,42` and `home_screen.dart:2352`; no screen-reader pass on the device | Medium |
 | O-08 | Isar → Drift (Isar 3.1.0+1 is unmaintained) | OPEN | Later |
 | O-09 | Split `home_screen.dart` | PARTIAL - 2,646 → 2,306 lines; care bar, vitals header and toast extracted; 16 source-reading tests kept green | Later |
-| O-10 | Play compliance pack for restricted permissions | OPEN | Later |
+| O-10 | Play compliance pack for restricted permissions | **DONE** - `docs/PLAY_COMPLIANCE.md`; evidence pack only, no store submission yet | Later |
 | O-11 | Play Asset Delivery for models | OPEN | Later |
 
-## 8. New work this plan adds - 15 items, 10 DONE, 1 PARTIAL, 4 OPEN
+## 8. New work this plan adds - 15 items, 12 DONE, 1 PARTIAL, 2 OPEN
 
 The innovation catalogue. Each gets a row here when it starts.
 
@@ -141,8 +141,8 @@ The innovation catalogue. Each gets a row here when it starts.
 | N-10 | Life Archive — one 768-d space for text, image, audio | OPEN | no code |
 | N-11 | Playtime - three small games | **DONE** | fetch, chat riddles and `memory_pairs.dart` + screen, reachable from More > Play; 17 tests. No timer, no score, no losing state |
 | N-12 | Neighbourhood — QR pet cards, no server | **DONE** | `social/friend_card.dart`, `social/qr_view.dart`, `PlayDateHub` |
-| N-13 | Show and Tell — camera, in character | OPEN | no camera path |
-| N-14 | Real Voice — VAD + ASR + Piper TTS | **PARTIAL** | `speech_to_text` input and optional `sherpa_onnx` neural TTS (`f0a5f94`); no VAD, no Piper pipeline |
+| N-13 | Show and Tell — camera, in character | **DONE** | `026d837`: on-device photo, six-word pick, no vision model, no upload; screen in More > Play |
+| N-14 | Real Voice — VAD + ASR + speech TTS | **PARTIAL** | `55243ed` VAD from level stream + 31-language Supertonic-3 (`speakIn`, settings picker, 42 tests); Piper deliberately replaced by Supertonic-3. Natural voice audio not yet heard on device |
 | N-15 | **The first-run cards** — four static cards naming what the app can do, shown once, skippable, re-openable from settings | OPEN | `AT-18`, built last |
 
 ### N-15 — recorded here, built last
@@ -177,16 +177,17 @@ O-03 = I-05, O-04 = B-06.
 | Engineering | 8 | 8 | |
 | Documents | 7 | 7 | |
 | Defects | 10 | 8 | B-01…B-08 |
-| Intelligence | 8 | 6 | I-01…I-04, I-07 and I-08 |
-| New work | 15 | 10 | N-01…N-04, N-07…N-09, N-11…N-13; N-14 partial |
-| Inherited, unique | 7 | 0 | O-05…O-11 |
-| **Total** | **73** | **57** | |
+| Intelligence | 8 | 7 | I-01…I-04, I-06…I-08 |
+| New work | 15 | 12 | N-01…N-04, N-06…N-09, N-11…N-13; N-14 partial |
+| Inherited, unique | 7 | 1 | O-10; O-05 partial |
+| **Total** | **73** | **61** | |
 
-**57 of 73 = 78.1%.** Two items are PARTIAL and are not counted as DONE:
-O-07, N-14. I-05 is PARTIAL too (root morphology, no neural embeddings).
+**61 of 73 = 83.6%.** Four items are PARTIAL and are not counted as DONE:
+I-05 (root morphology, no neural embeddings), O-05 (hedge primitive only), O-07
+(no on-device screen-reader pass), N-14 (voice audio not yet heard on device).
 `E-08` is now a real CI gate.
 
-Committed and pushed to `origin/main` is the same **57 of 73 (78.1%)**: every
+Committed and pushed to `origin/main` is the same **61 of 73 (83.6%)**: every
 item counted above is in a pushed commit, so there is no gap between what is
 written here and what a fresh clone would contain.
 
