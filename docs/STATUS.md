@@ -123,7 +123,7 @@ Every one is confirmed by reading code. No item here is speculative.
 | O-10 | Play compliance pack for restricted permissions | OPEN | Later |
 | O-11 | Play Asset Delivery for models | OPEN | Later |
 
-## 8. New work this plan adds - 15 items, 6 DONE, 2 PARTIAL, 7 OPEN
+## 8. New work this plan adds - 15 items, 9 DONE, 1 PARTIAL, 5 OPEN
 
 The innovation catalogue. Each gets a row here when it starts.
 
@@ -178,7 +178,7 @@ O-03 = I-05, O-04 = B-06.
 | Documents | 7 | 7 | |
 | Defects | 10 | 8 | B-01…B-08 |
 | Intelligence | 8 | 6 | I-01…I-04, I-07 and I-08 |
-| New work | 15 | 6 | N-01…N-04, N-08, N-12; N-11 and N-14 partial |
+| New work | 15 | 9 | N-01…N-04, N-07…N-09, N-11, N-12; N-14 partial |
 | Inherited, unique | 7 | 0 | O-05…O-11 |
 | **Total** | **73** | **56** | |
 
