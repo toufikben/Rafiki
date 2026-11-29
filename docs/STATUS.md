@@ -123,7 +123,7 @@ Every one is confirmed by reading code. No item here is speculative.
 | O-10 | Play compliance pack for restricted permissions | OPEN | Later |
 | O-11 | Play Asset Delivery for models | OPEN | Later |
 
-## 8. New work this plan adds - 15 items, 9 DONE, 1 PARTIAL, 5 OPEN
+## 8. New work this plan adds - 15 items, 10 DONE, 1 PARTIAL, 4 OPEN
 
 The innovation catalogue. Each gets a row here when it starts.
 
@@ -178,15 +178,15 @@ O-03 = I-05, O-04 = B-06.
 | Documents | 7 | 7 | |
 | Defects | 10 | 8 | B-01…B-08 |
 | Intelligence | 8 | 6 | I-01…I-04, I-07 and I-08 |
-| New work | 15 | 9 | N-01…N-04, N-07…N-09, N-11, N-12; N-14 partial |
+| New work | 15 | 10 | N-01…N-04, N-07…N-09, N-11…N-13; N-14 partial |
 | Inherited, unique | 7 | 0 | O-05…O-11 |
-| **Total** | **73** | **56** | |
+| **Total** | **73** | **57** | |
 
-**56 of 73 = 76.7%.** Two items are PARTIAL and are not counted as DONE:
+**57 of 73 = 78.1%.** Two items are PARTIAL and are not counted as DONE:
 O-07, N-14. I-05 is PARTIAL too (root morphology, no neural embeddings).
 `E-08` is now a real CI gate.
 
-Committed and pushed to `origin/main` is the same **56 of 73 (76.7%)**: every
+Committed and pushed to `origin/main` is the same **57 of 73 (78.1%)**: every
 item counted above is in a pushed commit, so there is no gap between what is
 written here and what a fresh clone would contain.
 

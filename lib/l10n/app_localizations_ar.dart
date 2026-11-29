@@ -739,6 +739,67 @@ class AppLocalizationsAr extends AppLocalizations {
       'رسائل حفظها لك الحيوان، مغلقة لمدة ثلاثين يوماً.';
 
   @override
+  String get moreShowTellDesc => 'صورة بكلمة اخترتها. تبقى على هذا الهاتف.';
+
+  @override
+  String get showTellTitle => 'أرني وأخبرني';
+
+  @override
+  String get showTellIntro =>
+      'التقط صورة وقل للحيوان ما الذي فيها. الحيوان يكرر كلمتك. لا ينظر إلى الصورة ولا يخمن ما بداخلها.';
+
+  @override
+  String get showTellTake => 'التقط صورة';
+
+  @override
+  String get showTellPick => 'ماذا أريتَه؟';
+
+  @override
+  String get showTellMissing => 'هذه الصورة لم تعد على الهاتف.';
+
+  @override
+  String get showTellPast => 'الصور التي أريتَها';
+
+  @override
+  String get showTellEmpty => 'لم تُعرض صور بعد.';
+
+  @override
+  String get showTellFunny => 'مضحك';
+
+  @override
+  String get showTellHappy => 'سعيد';
+
+  @override
+  String get showTellSad => 'حزين';
+
+  @override
+  String get showTellSoft => 'ناعم';
+
+  @override
+  String get showTellLoud => 'عالٍ';
+
+  @override
+  String get showTellQuiet => 'هادئ';
+
+  @override
+  String get showTellPetFunny => 'أريتني شيئاً مضحكاً. نظرتُ.';
+
+  @override
+  String get showTellPetHappy => 'أريتني شيئاً سعيداً. نظرتُ.';
+
+  @override
+  String get showTellPetSad => 'أريتني شيئاً حزيناً. نظرتُ.';
+
+  @override
+  String get showTellPetSoft => 'أريتني شيئاً ناعماً. نظرتُ.';
+
+  @override
+  String get showTellPetLoud => 'أريتني شيئاً عالياً. نظرتُ.';
+
+  @override
+  String get showTellPetQuiet => 'أريتني شيئاً هادئاً. نظرتُ.';
+
+  @override
   String get lettersTitle => 'الرسائل';
 
   @override

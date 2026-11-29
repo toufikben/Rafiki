@@ -9,6 +9,8 @@
     <uses-permission android:name="com.android.vending.BILLING" />
     <!-- Voice chat with the pet (asked only when the mic button is tapped). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- N-13: the camera is opened only when the child taps the button. -->
+    <uses-permission android:name="android.permission.CAMERA" />
     <!-- Walks with the pet from the phone's own step counter. -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <!-- Care reminders survive a reboot. -->

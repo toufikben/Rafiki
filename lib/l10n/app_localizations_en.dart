@@ -698,6 +698,68 @@ class AppLocalizationsEn extends AppLocalizations {
       'Letters the pet kept for you, sealed for 30 days.';
 
   @override
+  String get moreShowTellDesc =>
+      'A photo with a word you chose. Stays on this phone.';
+
+  @override
+  String get showTellTitle => 'Show and tell';
+
+  @override
+  String get showTellIntro =>
+      'Take a picture and tell the pet what it shows. The pet repeats your word. It does not look at the picture or guess what is in it.';
+
+  @override
+  String get showTellTake => 'Take a picture';
+
+  @override
+  String get showTellPick => 'What did you show?';
+
+  @override
+  String get showTellMissing => 'This picture is no longer on the phone.';
+
+  @override
+  String get showTellPast => 'Pictures you showed';
+
+  @override
+  String get showTellEmpty => 'Nothing shown yet.';
+
+  @override
+  String get showTellFunny => 'Funny';
+
+  @override
+  String get showTellHappy => 'Happy';
+
+  @override
+  String get showTellSad => 'Sad';
+
+  @override
+  String get showTellSoft => 'Soft';
+
+  @override
+  String get showTellLoud => 'Loud';
+
+  @override
+  String get showTellQuiet => 'Quiet';
+
+  @override
+  String get showTellPetFunny => 'You showed me something funny. I looked.';
+
+  @override
+  String get showTellPetHappy => 'You showed me something happy. I looked.';
+
+  @override
+  String get showTellPetSad => 'You showed me something sad. I looked.';
+
+  @override
+  String get showTellPetSoft => 'You showed me something soft. I looked.';
+
+  @override
+  String get showTellPetLoud => 'You showed me something loud. I looked.';
+
+  @override
+  String get showTellPetQuiet => 'You showed me something quiet. I looked.';
+
+  @override
   String get lettersTitle => 'Letters';
 
   @override

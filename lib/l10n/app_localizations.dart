@@ -1160,6 +1160,126 @@ abstract class AppLocalizations {
   /// **'Letters the pet kept for you, sealed for 30 days.'**
   String get moreLettersDesc;
 
+  /// No description provided for @moreShowTellDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A photo with a word you chose. Stays on this phone.'**
+  String get moreShowTellDesc;
+
+  /// No description provided for @showTellTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show and tell'**
+  String get showTellTitle;
+
+  /// No description provided for @showTellIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a picture and tell the pet what it shows. The pet repeats your word. It does not look at the picture or guess what is in it.'**
+  String get showTellIntro;
+
+  /// No description provided for @showTellTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a picture'**
+  String get showTellTake;
+
+  /// No description provided for @showTellPick.
+  ///
+  /// In en, this message translates to:
+  /// **'What did you show?'**
+  String get showTellPick;
+
+  /// No description provided for @showTellMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This picture is no longer on the phone.'**
+  String get showTellMissing;
+
+  /// No description provided for @showTellPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures you showed'**
+  String get showTellPast;
+
+  /// No description provided for @showTellEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing shown yet.'**
+  String get showTellEmpty;
+
+  /// No description provided for @showTellFunny.
+  ///
+  /// In en, this message translates to:
+  /// **'Funny'**
+  String get showTellFunny;
+
+  /// No description provided for @showTellHappy.
+  ///
+  /// In en, this message translates to:
+  /// **'Happy'**
+  String get showTellHappy;
+
+  /// No description provided for @showTellSad.
+  ///
+  /// In en, this message translates to:
+  /// **'Sad'**
+  String get showTellSad;
+
+  /// No description provided for @showTellSoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft'**
+  String get showTellSoft;
+
+  /// No description provided for @showTellLoud.
+  ///
+  /// In en, this message translates to:
+  /// **'Loud'**
+  String get showTellLoud;
+
+  /// No description provided for @showTellQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet'**
+  String get showTellQuiet;
+
+  /// No description provided for @showTellPetFunny.
+  ///
+  /// In en, this message translates to:
+  /// **'You showed me something funny. I looked.'**
+  String get showTellPetFunny;
+
+  /// No description provided for @showTellPetHappy.
+  ///
+  /// In en, this message translates to:
+  /// **'You showed me something happy. I looked.'**
+  String get showTellPetHappy;
+
+  /// No description provided for @showTellPetSad.
+  ///
+  /// In en, this message translates to:
+  /// **'You showed me something sad. I looked.'**
+  String get showTellPetSad;
+
+  /// No description provided for @showTellPetSoft.
+  ///
+  /// In en, this message translates to:
+  /// **'You showed me something soft. I looked.'**
+  String get showTellPetSoft;
+
+  /// No description provided for @showTellPetLoud.
+  ///
+  /// In en, this message translates to:
+  /// **'You showed me something loud. I looked.'**
+  String get showTellPetLoud;
+
+  /// No description provided for @showTellPetQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'You showed me something quiet. I looked.'**
+  String get showTellPetQuiet;
+
   /// No description provided for @lettersTitle.
   ///
   /// In en, this message translates to:

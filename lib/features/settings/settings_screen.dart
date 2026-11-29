@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/kids_mode.dart';
 import '../../core/models/app_settings.dart';
 import '../kids/parent_pin.dart';
+import '../play/show_tell_store.dart';
 import '../learn/learn_screen.dart';
 import '../social/play_date_screens.dart';
 import '../../ai/letter_store.dart';
@@ -517,6 +518,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       // "delete all data" that leaves a month of the child's words behind is
       // not a delete.
       await LetterStore().clear();
+      await ShowTellStore().clear();
       await ref.read(habitsProvider).clear();
       await ref.read(plannerProvider).clear();
       await ref.read(trickProvider).clear();
