@@ -10,6 +10,7 @@ import 'chat_fast_path.dart';
 import 'chat_recall.dart';
 import 'chat_language.dart';
 import 'chat_memory.dart';
+import 'intent_gate.dart';
 import 'joke_book.dart';
 import 'learning_profile.dart';
 import 'local_chat_service.dart';
@@ -138,6 +139,34 @@ class AIService {
         return;
       }
     }
+    // `I-06`: the gate runs before the model is touched. A prompt-extraction
+    // attempt is answered locally rather than entered into the context, and a
+    // fact the context already carries is answered from that context without
+    // asking a model to repeat it.
+    final intent = IntentGate.classify(
+      text,
+      canAnswerMemory: context != null,
+    );
+    if (intent.intent == Intent.refused) {
+      final refusal = arabic
+          ? 'لا أستطيع تغيير قواعدك، لكني هنا للحديث معك.'
+          : 'I can\'t change my rules, but I\'m here to talk.';
+      DiagLog.event('chat: intent gate (refused)');
+      yield refusal;
+      await memory.add(ChatMessage(fromUser: false, text: refusal));
+      return;
+    }
+    if (intent.intent == Intent.memoryQuery &&
+        intent.canAnswer &&
+        context != null) {
+      final fact = _answerFromContext(intent.slots['topic'], context, arabic);
+      if (fact != null) {
+        DiagLog.event('chat: intent gate (${intent.slots['topic']})');
+        yield fact;
+        await memory.add(ChatMessage(fromUser: false, text: fact));
+        return;
+      }
+    }
     // Notes for the model: the user's day, how they sound, and older lines
     // of conversation that relate to this one.
     final english = !arabic;
@@ -175,6 +204,25 @@ class AIService {
     if (last.isNotEmpty) {
       await memory.add(ChatMessage(fromUser: false, text: last));
     }
+  }
+
+  /// Answers a stored fact from [context], or null when the fact is absent.
+  ///
+  /// Null is essential: a question about steps on a phone with step tracking
+  /// off must fall through to the model, not be answered with a made-up zero.
+  static String? _answerFromContext(String? topic, ChatContext c, bool arabic) {
+    return switch (topic) {
+      'water' => arabic
+          ? 'شربت ${c.waterToday} من ${c.waterGoal} أكواب ماء اليوم.'
+          : 'You drank ${c.waterToday} of ${c.waterGoal} glasses of water today.',
+      'steps' when c.stepsToday != null => arabic
+          ? 'مشيت ${c.stepsToday} خطوة اليوم.'
+          : 'You walked ${c.stepsToday} steps today.',
+      'reminder' when c.nextReminder != null && c.nextReminderAt != null => arabic
+          ? 'التذكير القادم ${c.nextReminder} الساعة ${c.nextReminderAt!.hour.toString().padLeft(2, '0')}:${c.nextReminderAt!.minute.toString().padLeft(2, '0')}.'
+          : 'Your next reminder is ${c.nextReminder} at ${c.nextReminderAt!.hour.toString().padLeft(2, '0')}:${c.nextReminderAt!.minute.toString().padLeft(2, '0')}.',
+      _ => null,
+    };
   }
 
   Future<String> chat({
