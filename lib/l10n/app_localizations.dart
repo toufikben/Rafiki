@@ -5431,6 +5431,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The menus are Arabic and English. The pet can still speak any language in this list.'**
   String get speakLanguageInterfaceNote;
+
+  /// No description provided for @introTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What Rafiq can do'**
+  String get introTitle;
+
+  /// No description provided for @introSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Four short pages. Skip any time.'**
+  String get introSubtitle;
+
+  /// No description provided for @introNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get introNext;
+
+  /// No description provided for @introSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get introSkip;
+
+  /// No description provided for @introDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get introDone;
+
+  /// No description provided for @introCard1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'A pet that talks'**
+  String get introCard1Title;
+
+  /// No description provided for @introCard1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak to Rafiq in Arabic or English. It answers in a natural voice in 31 languages.'**
+  String get introCard1Body;
+
+  /// No description provided for @introCard2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'It remembers your day'**
+  String get introCard2Title;
+
+  /// No description provided for @introCard2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'A diary, sealed letters you open after 30 days, and answers about water, steps and reminders from this phone.'**
+  String get introCard2Body;
+
+  /// No description provided for @introCard3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Play and calm'**
+  String get introCard3Title;
+
+  /// No description provided for @introCard3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Three games with no timer or score. A Calm tab, a shared walk, and a weekly report for a parent.'**
+  String get introCard3Body;
+
+  /// No description provided for @introCard4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Private by design'**
+  String get introCard4Title;
+
+  /// No description provided for @introCard4Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids mode is PIN-gated and ad-free. Chat, photos and letters stay on this device. No account.'**
+  String get introCard4Body;
+
+  /// No description provided for @introReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'How Rafiq works'**
+  String get introReopen;
+
+  /// No description provided for @storeLinkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Rafiq on Google Play'**
+  String get storeLinkTitle;
+
+  /// No description provided for @storeLinkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open, copy or scan to share the app link.'**
+  String get storeLinkBody;
+
+  /// No description provided for @storeLinkCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get storeLinkCopy;
+
+  /// No description provided for @storeLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get storeLinkCopied;
+
+  /// No description provided for @storeLinkOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open store page'**
+  String get storeLinkOpen;
+
+  /// No description provided for @storeLinkUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Store link is not configured yet.'**
+  String get storeLinkUnavailable;
+
+  /// No description provided for @trialTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Try AnimAi+ free for 21 days'**
+  String get trialTitle;
+
+  /// No description provided for @trialBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every feature is open during the trial. After 21 days, AnimAi+ keeps no ads, daily golden treats and new companions. The pet, chat and diary stay free.'**
+  String get trialBody;
+
+  /// No description provided for @trialBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Free trial · 21 days'**
+  String get trialBadge;
+
+  /// No description provided for @trialRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days of trial left'**
+  String trialRemaining(int days);
+
+  /// No description provided for @trialEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Trial ended'**
+  String get trialEnded;
+
+  /// No description provided for @premiumNoAds.
+  ///
+  /// In en, this message translates to:
+  /// **'No ads'**
+  String get premiumNoAds;
+
+  /// No description provided for @premiumTreats.
+  ///
+  /// In en, this message translates to:
+  /// **'Golden treats every day'**
+  String get premiumTreats;
+
+  /// No description provided for @premiumCompanions.
+  ///
+  /// In en, this message translates to:
+  /// **'Support for new companions'**
+  String get premiumCompanions;
+
+  /// No description provided for @premiumFreeForever.
+  ///
+  /// In en, this message translates to:
+  /// **'Pet, chat and diary stay free'**
+  String get premiumFreeForever;
 }
 
 class _AppLocalizationsDelegate

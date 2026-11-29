@@ -1813,7 +1813,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final habits = ref.read(habitsProvider);
     await habits.load();
     if (!mounted) return;
-    if (PurchaseService.isPremium) {
+    if (PurchaseService.hasAccess) {
       if (habits.treatUsedToday) return;
       await habits.markTreat();
       _giveTreat();
@@ -2079,7 +2079,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   right: 12,
                   bottom: 12,
                   child: GoldenTreatButton(
-                    premiumAvailable: PurchaseService.isPremium &&
+                    premiumAvailable: PurchaseService.hasAccess &&
                         !ref.read(habitsProvider).treatUsedToday,
                     onTap: _goldenTreat,
                   ),

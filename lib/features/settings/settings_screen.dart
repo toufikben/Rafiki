@@ -24,6 +24,8 @@ import '../../services/notification_service.dart';
 import '../../services/purchase_service.dart';
 import '../../services/sensory_service.dart';
 import '../../services/voice_service.dart';
+import '../../services/entitlement_store.dart';
+import '../../services/trial_store.dart';
 import '../../ai/natural_voice_installer.dart';
 import '../../ai/natural_voice_manifest.dart';
 import '../../ai/voice_language_store.dart';
@@ -32,8 +34,10 @@ import '../../providers/habits_provider.dart';
 import '../brain/brain_screen.dart';
 import '../diagnostics/diagnostics_screen.dart';
 import '../premium/premium_screen.dart';
+import '../onboarding/intro_screen.dart';
 import 'legal_information_screen.dart';
 import 'sensory_profile_screen.dart';
+import 'store_link_card.dart';
 import '../wellbeing/weekly_summary_screen.dart';
 
 /// CI build identifier shown in Settings > Version.
@@ -585,6 +589,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       await ref.read(learnGameProvider).clear();
       await ref.read(friendsProvider).clear();
       await notifier.ai.jokes.clear();
+      // Commerce state lives beside the chat files, not inside the pet row.
+      // A real wipe removes both the cached store answer and the trial clock.
+      await TrialStore.clear();
+      await EntitlementStore.clear();
       await notifier.deleteAllData();
       if (context.mounted) {
         Navigator.of(context).popUntil((route) => route.isFirst);
@@ -955,6 +963,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             },
           ),
           const Divider(),
+          ListTile(
+            leading: const Icon(Icons.help_outline),
+            title: Text(l10n.introReopen),
+            subtitle: Text(l10n.introTitle),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const IntroScreen(),
+              ),
+            ),
+          ),
+          const StoreLinkCard(),
           ListTile(
             leading: const Icon(Icons.privacy_tip_outlined),
             title: Text(l10n.privacyPolicy),

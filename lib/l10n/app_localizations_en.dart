@@ -3208,4 +3208,98 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get speakLanguageInterfaceNote =>
       'The menus are Arabic and English. The pet can still speak any language in this list.';
+
+  @override
+  String get introTitle => 'What Rafiq can do';
+
+  @override
+  String get introSubtitle => 'Four short pages. Skip any time.';
+
+  @override
+  String get introNext => 'Next';
+
+  @override
+  String get introSkip => 'Skip';
+
+  @override
+  String get introDone => 'Start';
+
+  @override
+  String get introCard1Title => 'A pet that talks';
+
+  @override
+  String get introCard1Body =>
+      'Speak to Rafiq in Arabic or English. It answers in a natural voice in 31 languages.';
+
+  @override
+  String get introCard2Title => 'It remembers your day';
+
+  @override
+  String get introCard2Body =>
+      'A diary, sealed letters you open after 30 days, and answers about water, steps and reminders from this phone.';
+
+  @override
+  String get introCard3Title => 'Play and calm';
+
+  @override
+  String get introCard3Body =>
+      'Three games with no timer or score. A Calm tab, a shared walk, and a weekly report for a parent.';
+
+  @override
+  String get introCard4Title => 'Private by design';
+
+  @override
+  String get introCard4Body =>
+      'Kids mode is PIN-gated and ad-free. Chat, photos and letters stay on this device. No account.';
+
+  @override
+  String get introReopen => 'How Rafiq works';
+
+  @override
+  String get storeLinkTitle => 'Get Rafiq on Google Play';
+
+  @override
+  String get storeLinkBody => 'Open, copy or scan to share the app link.';
+
+  @override
+  String get storeLinkCopy => 'Copy link';
+
+  @override
+  String get storeLinkCopied => 'Link copied';
+
+  @override
+  String get storeLinkOpen => 'Open store page';
+
+  @override
+  String get storeLinkUnavailable => 'Store link is not configured yet.';
+
+  @override
+  String get trialTitle => 'Try AnimAi+ free for 21 days';
+
+  @override
+  String get trialBody =>
+      'Every feature is open during the trial. After 21 days, AnimAi+ keeps no ads, daily golden treats and new companions. The pet, chat and diary stay free.';
+
+  @override
+  String get trialBadge => 'Free trial · 21 days';
+
+  @override
+  String trialRemaining(int days) {
+    return '$days days of trial left';
+  }
+
+  @override
+  String get trialEnded => 'Trial ended';
+
+  @override
+  String get premiumNoAds => 'No ads';
+
+  @override
+  String get premiumTreats => 'Golden treats every day';
+
+  @override
+  String get premiumCompanions => 'Support for new companions';
+
+  @override
+  String get premiumFreeForever => 'Pet, chat and diary stay free';
 }

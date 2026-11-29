@@ -59,6 +59,14 @@ Future<void> main() async {
       debugPrint('Settings load failed: $error');
     }
   }
+  // The 21-day trial is a local file: read it before the first frame so the
+  // wardrobe and the golden treat never flash as locked for a person who is
+  // still inside the trial. Billing itself stays in the background.
+  try {
+    await PurchaseService.initTrial();
+  } catch (error) {
+    debugPrint('Trial init failed: $error');
+  }
   runApp(const ProviderScope(child: RafiqApp()));
   // The engine registration is awaited by the plugin's model-manager restore
   // (~2.4 s measured on the Realme) and nothing in the first frame needs it.
@@ -91,7 +99,7 @@ Future<void> _initializeCommerceServices() async {
   }
   try {
     // Consent (UMP) runs inside, before the SDK makes any request.
-    if (!PurchaseService.isPremium) await AdService.init();
+    if (!PurchaseService.hasAccess) await AdService.init();
   } catch (error) {
     debugPrint('Ads init failed: $error');
   }

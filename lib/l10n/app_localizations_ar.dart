@@ -3235,4 +3235,98 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get speakLanguageInterfaceNote =>
       'قوائم التطبيق بالعربية والإنجليزية، ويمكن للحيوان أن يتحدث أي لغة في هذه القائمة.';
+
+  @override
+  String get introTitle => 'ما الذي يستطيع رفيق فعله';
+
+  @override
+  String get introSubtitle => 'أربع صفحات قصيرة. يمكنك التخطي في أي وقت.';
+
+  @override
+  String get introNext => 'التالي';
+
+  @override
+  String get introSkip => 'تخطي';
+
+  @override
+  String get introDone => 'ابدأ';
+
+  @override
+  String get introCard1Title => 'حيوان يتحدث';
+
+  @override
+  String get introCard1Body =>
+      'تحدث إلى رفيق بالعربية أو الإنجليزية. يرد بصوت طبيعي بـ٣١ لغة.';
+
+  @override
+  String get introCard2Title => 'يتذكر يومك';
+
+  @override
+  String get introCard2Body =>
+      'مفكرة، ورسائل مغلقة تفتحها بعد ٣٠ يوماً، وإجابات عن الماء والخطوات والتذكيرات من هذا الهاتف.';
+
+  @override
+  String get introCard3Title => 'لعب وهدوء';
+
+  @override
+  String get introCard3Body =>
+      'ثلاث ألعاب بلا مؤقت ولا نقاط. وتبويب للهدوء، ومشية مشتركة، وتقرير أسبوعي لولي الأمر.';
+
+  @override
+  String get introCard4Title => 'خصوصية بالتصميم';
+
+  @override
+  String get introCard4Body =>
+      'وضع الأطفال بمفتاح PIN وبلا إعلانات. المحادثة والصور والرسائل تبقى على الجهاز. بلا حساب.';
+
+  @override
+  String get introReopen => 'كيف يعمل رفيق';
+
+  @override
+  String get storeLinkTitle => 'حمّل رفيق من Google Play';
+
+  @override
+  String get storeLinkBody => 'افتح الرابط أو انسخه أو امسح رمز QR للمشاركة.';
+
+  @override
+  String get storeLinkCopy => 'نسخ الرابط';
+
+  @override
+  String get storeLinkCopied => 'تم نسخ الرابط';
+
+  @override
+  String get storeLinkOpen => 'فتح صفحة المتجر';
+
+  @override
+  String get storeLinkUnavailable => 'رابط المتجر غير مهيأ بعد.';
+
+  @override
+  String get trialTitle => 'جرّب AnimAi+ مجاناً ٢١ يوماً';
+
+  @override
+  String get trialBody =>
+      'كل المزايا مفتوحة خلال التجربة. بعد ٢١ يوماً يحتفظ AnimAi+ بلا إعلانات وهدايا ذهبية يومية ودعم لحيوانات جديدة. الحيوان والمحادثة والمفكرة تبقى مجانية.';
+
+  @override
+  String get trialBadge => 'تجربة مجانية · ٢١ يوماً';
+
+  @override
+  String trialRemaining(int days) {
+    return 'بقي $days يوم من التجربة';
+  }
+
+  @override
+  String get trialEnded => 'انتهت التجربة';
+
+  @override
+  String get premiumNoAds => 'بلا إعلانات';
+
+  @override
+  String get premiumTreats => 'هدايا ذهبية كل يوم';
+
+  @override
+  String get premiumCompanions => 'دعم لحيوانات جديدة';
+
+  @override
+  String get premiumFreeForever => 'الحيوان والمحادثة والمفكرة مجانية دائماً';
 }

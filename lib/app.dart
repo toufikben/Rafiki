@@ -13,6 +13,7 @@ import 'features/kids/kids_rest_screen.dart';
 import 'features/social/play_date_screens.dart';
 import 'services/system_service.dart';
 import 'social/friend_card.dart';
+import 'features/onboarding/intro_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/app_language.dart';
@@ -34,6 +35,11 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
   AppLifecycleListener? _life;
   Timer? _kidsTimer;
   bool _foreground = true;
+
+  /// First run shows four short explanation pages before asking for a name.
+  /// Local to this widget: a pet cannot exist before onboarding finishes, so
+  /// there is nothing to persist — a fresh install always starts at page one.
+  bool _introDone = false;
 
   @override
   void initState() {
@@ -135,7 +141,11 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
           ? (resting ? const KidsRestScreen() : const AppShell())
           : loadStatus == PetLoadStatus.loading
               ? const _StartupSplash()
-              : const OnboardingScreen(),
+              : _introDone
+                  ? const OnboardingScreen()
+                  : IntroScreen(
+                      onFinished: () => setState(() => _introDone = true),
+                    ),
     );
   }
 }

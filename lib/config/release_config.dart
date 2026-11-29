@@ -9,6 +9,15 @@ class ReleaseConfig {
   static const monthlyProductId =
       String.fromEnvironment('RAFIQ_MONTHLY_PRODUCT_ID');
 
+  /// The Play listing URL shown in Settings as copyable text and a QR code.
+  /// A build-time override lets a tester point at the internal track without
+  /// editing Dart; the default is the public listing for this package name.
+  static const storeUrl = String.fromEnvironment(
+    'RAFIQ_STORE_URL',
+    defaultValue:
+        'https://play.google.com/store/apps/details?id=com.animai.rafiq',
+  );
+
   static bool get adsConfigured => adUnitId.trim().isNotEmpty;
   static bool get purchasesConfigured =>
       premiumProductId.trim().isNotEmpty && monthlyProductId.trim().isNotEmpty;

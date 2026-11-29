@@ -6,6 +6,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import '../config/release_config.dart';
 import 'entitlement_store.dart';
+import 'trial_store.dart';
 
 /// The result of a purchase attempt, for the paywall to explain itself.
 enum PurchaseResult { started, unavailable, productMissing, failed }
@@ -55,6 +56,22 @@ class PurchaseService {
   static Stream<bool> get entitlementChanges => _entitlement.stream;
 
   static bool get isPremium => _isPremium;
+
+  /// True when AnimAi+ features are available: either the store says the
+  /// product is owned, or the 21-day trial is still running.
+  ///
+  /// Kept separate from [isPremium] on purpose. `isPremium` is the store's
+  /// answer and must stay that way — the privacy tests assert that a restored
+  /// pet field cannot become a purchase. A trial is a different kind of
+  /// permission: the app itself promises it for 21 days, so it belongs in an
+  /// explicit second accessor rather than being folded into the store answer.
+  static bool get hasAccess => _isPremium || _trialActive;
+  static bool _trialActive = false;
+
+  /// Whole trial days left, for the paywall. Zero once owned or expired.
+  static int get trialDaysLeft => _isPremium ? 0 : _trialDaysLeft;
+  static int _trialDaysLeft = 0;
+
   static bool get isAvailable => _available;
   static List<ProductDetails> get products => _products;
 
@@ -75,7 +92,22 @@ class PurchaseService {
     return null;
   }
 
+  /// Sets up the trial only, before the first frame.
+  ///
+  /// Billing may take seconds to connect; the trial is a local file and must
+  /// be known by the time a person opens the wardrobe, so it is read on its
+  /// own ahead of `runApp`.
+  static Future<void> initTrial() async {
+    await TrialStore.ensureStarted();
+    _trialActive = await TrialStore.isActive();
+    _trialDaysLeft = await TrialStore.daysLeft();
+  }
+
   static Future<void> init() async {
+    // The trial is independent of store availability: a person offline, or on
+    // a build where product ids have not been injected yet, still gets the
+    // promised 21 days. It must therefore be set up before the early return.
+    await initTrial();
     if (!ReleaseConfig.purchasesConfigured &&
         !ReleaseConfig.allowTestPurchases) {
       return;
@@ -164,6 +196,8 @@ class PurchaseService {
   @visibleForTesting
   static void debugReset() {
     _isPremium = false;
+    _trialActive = false;
+    _trialDaysLeft = 0;
     _available = false;
     _products = const [];
     _source = EntitlementSource.none;

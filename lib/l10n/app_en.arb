@@ -1990,5 +1990,41 @@
   "speakLanguageAuto": "Follow the app language",
   "speakLanguageDesc": "The downloaded voice speaks 31 languages. Pick one, or let it follow the app. A language the downloaded voice does not speak is read by the phone voice instead.",
   "speakLanguageFallback": "Not in the downloaded voice. The phone voice reads it.",
-  "speakLanguageInterfaceNote": "The menus are Arabic and English. The pet can still speak any language in this list."
+  "speakLanguageInterfaceNote": "The menus are Arabic and English. The pet can still speak any language in this list.",
+  "introTitle": "What Rafiq can do",
+  "introSubtitle": "Four short pages. Skip any time.",
+  "introNext": "Next",
+  "introSkip": "Skip",
+  "introDone": "Start",
+  "introCard1Title": "A pet that talks",
+  "introCard1Body": "Speak to Rafiq in Arabic or English. It answers in a natural voice in 31 languages.",
+  "introCard2Title": "It remembers your day",
+  "introCard2Body": "A diary, sealed letters you open after 30 days, and answers about water, steps and reminders from this phone.",
+  "introCard3Title": "Play and calm",
+  "introCard3Body": "Three games with no timer or score. A Calm tab, a shared walk, and a weekly report for a parent.",
+  "introCard4Title": "Private by design",
+  "introCard4Body": "Kids mode is PIN-gated and ad-free. Chat, photos and letters stay on this device. No account.",
+  "introReopen": "How Rafiq works",
+  "storeLinkTitle": "Get Rafiq on Google Play",
+  "storeLinkBody": "Open, copy or scan to share the app link.",
+  "storeLinkCopy": "Copy link",
+  "storeLinkCopied": "Link copied",
+  "storeLinkOpen": "Open store page",
+  "storeLinkUnavailable": "Store link is not configured yet.",
+  "trialTitle": "Try AnimAi+ free for 21 days",
+  "trialBody": "Every feature is open during the trial. After 21 days, AnimAi+ keeps no ads, daily golden treats and new companions. The pet, chat and diary stay free.",
+  "trialBadge": "Free trial · 21 days",
+  "trialRemaining": "{days} days of trial left",
+  "@trialRemaining": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "trialEnded": "Trial ended",
+  "premiumNoAds": "No ads",
+  "premiumTreats": "Golden treats every day",
+  "premiumCompanions": "Support for new companions",
+  "premiumFreeForever": "Pet, chat and diary stay free"
 }

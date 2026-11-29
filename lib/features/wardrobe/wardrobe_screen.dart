@@ -194,7 +194,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
   Widget _bedCard(
       AppLocalizations l10n, PetState pet, DogOutfit outfit, DogBed bed) {
     final unlock = WardrobeItems.beds[bed]!;
-    final open = unlock.isOpen(pet, premiumUser: PurchaseService.isPremium);
+    final open = unlock.isOpen(pet, premiumUser: PurchaseService.hasAccess);
     final selected = outfit.bed == bed;
     final premium = unlock.premium;
     const gold = Color(0xFFFFC94A);
@@ -302,7 +302,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
     Widget? avatar,
   }) {
     final l10n = AppLocalizations.of(context)!;
-    final open = unlock.isOpen(pet, premiumUser: PurchaseService.isPremium);
+    final open = unlock.isOpen(pet, premiumUser: PurchaseService.hasAccess);
     return Tooltip(
       message: open ? label : _lockText(l10n, unlock),
       child: ChoiceChip(
