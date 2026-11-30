@@ -68,6 +68,16 @@ class PurchaseService {
   static bool get hasAccess => _isPremium || _trialActive;
   static bool _trialActive = false;
 
+  /// Test seam: sets the trial state without touching the filesystem.
+  ///
+  /// Only a test calls this. It is not a grant path — the trial flag it writes
+  /// is the same one `initTrial` computes from the on-disk clock.
+  @visibleForTesting
+  static void debugSetTrial({required bool active, int daysLeft = 0}) {
+    _trialActive = active;
+    _trialDaysLeft = daysLeft;
+  }
+
   /// Whole trial days left, for the paywall. Zero once owned or expired.
   static int get trialDaysLeft => _isPremium ? 0 : _trialDaysLeft;
   static int _trialDaysLeft = 0;
