@@ -219,3 +219,21 @@ must be answered against the exact bundle that will be reviewed, and several
 (IARC content rating, data safety) are auditable statements with penalty
 exposure if wrong. They were left for a deliberate pass with the signed bundle
 in hand rather than guessed from code.
+
+### Second Console pass (2026-11-30, later)
+
+Dashboard went from **3 of 12** to **8 of 12** complete. Confirmed saved:
+
+| Task | Answer saved |
+|---|---|
+| Sign in details | Yes — name `No account required`, note: no login, 21-day trial opens everything, PIN is parent-only after install, QR shares a friend card only. Checkbox "sign in details provide full access" was required to clear a save error. |
+| Ads | Yes — app contains ads (rewarded, user-initiated) |
+| Government apps | No |
+| Financial features | "My app doesn't provide any financial features" |
+| Content rating (IARC) | Category All Other App Types. Downloaded App No; User Content Sharing No; Online Content Yes (downloadable models / generated text); Violence No; Sexuality No; Language No; Controlled substances No; age-restricted promotions No; precise location No; digital goods Yes; random items No; cash rewards No; browser No; news/education No. Result: ESRB Everyone, PEGI 3, USK All ages, IARC 3+. |
+| Target audience | Ages 6-8, 9-12, 13-15 selected and Families certification checkbox ticked, **but the wizard did not advance past App details; not saved**. |
+| Data safety | Yes, collects/shares; encrypted in transit; no account creation; no outside login; deletion URL = privacy gist. Data types: purchase history and device IDs, both with collected+shared purposes answered. Draft saved; **final submission blocked until target audience is saved**. |
+
+Not saved yet: Target audience, Data safety final, Health (requires a detailed ACTIVITY_RECOGNITION declaration because walks use that permission), store listing screenshots/review.
+
+The "Health" form was opened and inspected: it requires a per-permission use-case declaration for `ACTIVITY_RECOGNITION`. It was deliberately left unanswered rather than guessed; the evidence for the permission is `docs/PLAY_COMPLIANCE.md`.
