@@ -159,7 +159,17 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
 
   /// Makes an installed model the active brain, without deleting anything.
   Future<void> _activate(String fileName) async {
-    await _run('activate', () => _manager.activate(fileName));
+    // Close any open chat session before switching the native model. Switching
+    // while generation/session holds the engine can crash on some devices.
+    await ref.read(petProvider.notifier).ai.modelChanged();
+    await _run('activate', () async {
+      final present = await _manager.isPresent(fileName);
+      if (!present) {
+        throw StateError('Model file not found on device: $fileName');
+      }
+      await _manager.activate(fileName);
+    });
+    await ref.read(petProvider.notifier).ai.modelChanged();
   }
 
   Future<void> _delete(String fileName) async {

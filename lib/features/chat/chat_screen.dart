@@ -93,11 +93,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// Read once (first used in initState): `ref` may not be used in dispose,
   /// and a throw there leaves this screen's provider subscriptions alive.
   late final ChatMemory _memory = ref.read(petProvider.notifier).ai.memory;
+  int _chatRevision = 0;
+  ValueNotifier<int>? _chatRevisionNotifier;
 
   @override
   void initState() {
     super.initState();
-    _brainReady = ref.read(petProvider.notifier).ai.localModelAvailable;
+    final ai = ref.read(petProvider.notifier).ai;
+    _brainReady = ai.localModelAvailable;
+    _chatRevisionNotifier = ai.localChat.revision;
+    _chatRevision = _chatRevisionNotifier!.value;
+    _chatRevisionNotifier!.addListener(_onChatRevision);
     unawaited(_checkBrain());
     _memory.addListener(_onMemory);
     _voice.speaking.addListener(_onSpeaking);
@@ -213,6 +219,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   void dispose() {
     _hedgeTimer?.cancel();
+    _chatRevisionNotifier?.removeListener(_onChatRevision);
     _memory.removeListener(_onMemory);
     _voice.speaking.removeListener(_onSpeaking);
     _reply?.cancel();
@@ -222,6 +229,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     _scroll.dispose();
     _miniHit.dispose();
     super.dispose();
+  }
+
+  void _onChatRevision() {
+    final ai = ref.read(petProvider.notifier).ai;
+    final rev = ai.localChat.revision.value;
+    if (rev == _chatRevision) return;
+    _chatRevision = rev;
+    unawaited(_checkBrain());
   }
 
   bool get _arabic => Localizations.localeOf(context).languageCode == 'ar';
@@ -440,7 +455,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       last = hedge;
       setState(() => _streaming = hedge);
       _scrollToEnd();
-      done.complete();
+      if (!done.isCompleted) done.complete();
     });
     _reply = ai
         .chatStream(
@@ -468,17 +483,40 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         if (mounted) setState(() => _streaming = value);
         _scrollToEnd();
       },
-      onDone: done.complete,
-      onError: (_) => done.complete(),
+      onDone: () {
+        if (!done.isCompleted) done.complete();
+      },
+      onError: (_) {
+        if (!done.isCompleted) done.complete();
+      },
     );
     await done.future;
     _hedgeTimer?.cancel();
+    final hedgeWasShown = _hedge.wasShown;
+    final hedgeText = _hedge.text;
     _hedge.clear();
+    await _reply?.cancel();
+    _reply = null;
     if (!mounted) return;
-    final result = _actionLine ?? last;
+    var result = _actionLine ?? last;
     final line = _actionLine;
     if (line != null) {
       await _memory.add(ChatMessage(fromUser: false, text: line));
+    } else if (result.trim().isEmpty) {
+      // Never leave the user with no reply. This can happen if the stream
+      // closed early, errored, or the model produced nothing usable and the
+      // fallback path was skipped. Keep it local and deterministic.
+      result = ChatFallbackPolicy.respond(
+        pet: pet,
+        text: text,
+        memory: _memory,
+        stable: ref.read(kidsModeProvider).enabled,
+      );
+      await _memory.add(ChatMessage(fromUser: false, text: result));
+    } else if (hedgeWasShown && hedgeText != null && result == hedgeText) {
+      // Hedge replaced the model turn; persist it so the conversation history
+      // matches what the user saw/heard.
+      await _memory.add(ChatMessage(fromUser: false, text: result));
     }
     setState(() {
       _busy = false;

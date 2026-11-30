@@ -44,8 +44,21 @@ Future<void> main() async {
       // The two channels the master switch no longer separates. Applied from
       // the same row: a person who turned the purr off and kept the bark must
       // not be given the purr back on every launch.
-      AudioService.setCuesEnabled(settings.cuesEnabled);
-      AudioService.setBodyEnabled(settings.bodyLoopEnabled);
+      var cuesEnabled = settings.cuesEnabled;
+      final bodyEnabled = settings.bodyLoopEnabled;
+      // A persisted "master on, every sub-channel off" state leaves the pet
+      // completely silent and reads like "no sound at all". This can survive
+      // upgrades/imports. Re-enable cues so sound returns, but only when the
+      // master is on and neither channel is active.
+      if (settings.soundEnabled && !cuesEnabled && !bodyEnabled) {
+        cuesEnabled = true;
+        settings.cuesEnabled = true;
+        try {
+          await Database.saveSettings(settings);
+        } catch (_) {}
+      }
+      AudioService.setCuesEnabled(cuesEnabled);
+      AudioService.setBodyEnabled(bodyEnabled);
       // The sensory preferences are applied from the same read as the sound
       // one: three more fields off a row that is already in memory, rather
       // than a second query for the same thing. Until this runs the defaults

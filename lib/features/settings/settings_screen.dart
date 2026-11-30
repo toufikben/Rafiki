@@ -708,10 +708,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             subtitle: Text(l10n.soundEffectsDesc),
             value: _soundEnabled,
             onChanged: (v) {
-              setState(() => _soundEnabled = v);
-              _soundTouched = true;
+              setState(() {
+                _soundEnabled = v;
+                _soundTouched = true;
+                // Turning master on while every sub-channel is off leaves the
+                // pet silent and looks like "no sound at all". Re-enable cues.
+                if (v && !_cuesEnabled && !_bodyLoopEnabled) {
+                  _cuesEnabled = true;
+                }
+              });
               AudioService.setEnabled(v);
-              unawaited(_update((s) => s.soundEnabled = v));
+              if (_cuesEnabled) AudioService.setCuesEnabled(true);
+              unawaited(_update((s) {
+                s.soundEnabled = v;
+                if (v && !s.cuesEnabled && !s.bodyLoopEnabled) {
+                  s.cuesEnabled = true;
+                }
+              }));
             },
           ),
           ListTile(
@@ -916,6 +929,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             onChanged: _soundEnabled
                 ? (v) {
                     setState(() => _cuesEnabled = v);
+                    AudioService.setCuesEnabled(v);
                     unawaited(_update((s) => s.cuesEnabled = v));
                   }
                 : null,
@@ -928,6 +942,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             onChanged: _soundEnabled
                 ? (v) {
                     setState(() => _bodyLoopEnabled = v);
+                    AudioService.setBodyEnabled(v);
                     unawaited(_update((s) => s.bodyLoopEnabled = v));
                   }
                 : null,

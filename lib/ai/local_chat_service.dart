@@ -149,11 +149,16 @@ class LocalChatService {
     return text.length <= 160 ? text : '${text.substring(0, 160)}…';
   }
 
+  /// Bumped whenever the active model/session identity changes. UI can listen
+  /// to refresh "brain ready" banners after installs/activations from other screens.
+  final ValueNotifier<int> revision = ValueNotifier<int>(0);
+
   /// Forgets the open session (after a model install/uninstall or a backend
   /// switch) and lets the next message build a fresh one immediately.
   Future<void> invalidate() async {
     await _closeSession();
     _lastFailedInit = null;
+    revision.value++;
   }
 
   Future<bool> _ensureSession({

@@ -201,15 +201,31 @@ class LocalModelManager {
   Future<void> activate(String fileName) async {
     final rec = recommendationForFileName(fileName);
     final path = await installedFilePath(fileName);
-    FlutterGemmaPlugin.instance.modelManager.setActiveModel(
-      InferenceModelSpec(
-        name: fileName,
-        modelSource: FileSource(path),
-        replacePolicy: ModelReplacePolicy.keep,
-        modelType: rec?.modelType ?? ModelType.general,
-        fileType: ModelFileType.litertlm,
-      ),
+    final file = File(path);
+    if (!await file.exists()) {
+      throw StateError('Model file not found on device: $fileName');
+    }
+    // Use the plugin's base name for the spec identity, matching install flow.
+    final baseName = fileName.toLowerCase().endsWith('.litertlm')
+        ? fileName.substring(0, fileName.length - '.litertlm'.length)
+        : fileName;
+    final spec = InferenceModelSpec(
+      name: baseName,
+      modelSource: FileSource(path),
+      replacePolicy: ModelReplacePolicy.keep,
+      modelType: rec?.modelType ?? ModelType.general,
+      fileType: ModelFileType.litertlm,
     );
+    final manager = FlutterGemmaPlugin.instance.modelManager;
+    // ensureModelReadyFromSpec registers FileSource in repo when needed and
+    // sets the model active. This avoids "active but not registered" states
+    // that make getActiveModel() throw and chat fall back silently.
+    try {
+      await (manager as dynamic).ensureModelReadyFromSpec(spec);
+    } catch (_) {
+      // Fallback for unexpected manager API differences: at least set active.
+      manager.setActiveModel(spec);
+    }
   }
 
   Future<void> cleanupOrphans() => FlutterGemma.cleanupStorage();
