@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ai/chat_context.dart';
+import '../../ai/chat_fallback_policy.dart';
 import '../../ai/chat_memory.dart';
+import '../../ai/speculative_reply.dart';
 import '../../ai/letter_store.dart';
 import '../../ai/letter_writer.dart';
 import '../../ai/weekly_memory.dart';
@@ -81,6 +83,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// It replaces the model's prose: the app knows what it actually did, and
   /// the model's own sentence would say it a second time.
   String? _actionLine;
+
+  /// `O-05`: the answer the app would give on its own, prepared once before
+  /// the model is asked and shown only if the model stays silent past its
+  /// patience window.
+  final SpeculativeReply _hedge = SpeculativeReply();
+  Timer? _hedgeTimer;
 
   /// Read once (first used in initState): `ref` may not be used in dispose,
   /// and a throw there leaves this screen's provider subscriptions alive.
@@ -204,6 +212,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   @override
   void dispose() {
+    _hedgeTimer?.cancel();
     _memory.removeListener(_onMemory);
     _voice.speaking.removeListener(_onSpeaking);
     _reply?.cancel();
@@ -406,6 +415,33 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final done = Completer<void>();
     var last = '';
     _actionLine = null;
+    // `O-05`: compute the app's own answer once, before the model is asked.
+    // It is the same `ChatFallbackPolicy` text the failure path would use, so
+    // showing it costs nothing extra and predicting the model's words is
+    // never attempted.
+    _hedge.begin(
+      () => ChatFallbackPolicy.respond(
+        pet: pet,
+        text: text,
+        memory: _memory,
+        stable: ref.read(kidsModeProvider).enabled,
+      ),
+    );
+    _hedgeTimer?.cancel();
+    _hedgeTimer = Timer(_hedge.patience, () {
+      // Kids mode answers synchronously from the local brain: there is no
+      // silence to fill, and a hedge there would duplicate the reply.
+      if (!mounted || !_busy || last.isNotEmpty) return;
+      if (ref.read(kidsModeProvider).enabled) return;
+      final hedge = _hedge.maybeShow(DateTime.now());
+      if (hedge == null) return;
+      // Stop the model turn: the hedge is a complete answer, not a prefix.
+      unawaited(ref.read(petProvider.notifier).cancelChat());
+      last = hedge;
+      setState(() => _streaming = hedge);
+      _scrollToEnd();
+      done.complete();
+    });
     _reply = ai
         .chatStream(
       pet: pet,
@@ -436,6 +472,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       onError: (_) => done.complete(),
     );
     await done.future;
+    _hedgeTimer?.cancel();
+    _hedge.clear();
     if (!mounted) return;
     final result = _actionLine ?? last;
     final line = _actionLine;
