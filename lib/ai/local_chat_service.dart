@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import '../core/models/pet_state.dart';
 import '../core/utils/diag_log.dart';
 import 'chat_engine.dart';
