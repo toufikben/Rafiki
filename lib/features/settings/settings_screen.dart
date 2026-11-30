@@ -138,7 +138,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         _motionScale = settings.reduceMotion ? 0.0 : settings.motionScale;
         _dimFlashing = settings.dimFlashing;
         _haptics = settings.haptics;
-        _touchDelayMs = settings.touchDelayMs;
+        // A row written before `zTouchDelayMs` existed reads back as Isar's
+        // minimum int. Clamp it to the same range SensoryService accepts so
+        // the settings screen never shows "-9223372036854776.0s".
+        _touchDelayMs = settings.touchDelayMs.clamp(0, 2000);
         _cuesEnabled = settings.cuesEnabled;
         _bodyLoopEnabled = settings.bodyLoopEnabled;
         _spontaneousSounds = settings.spontaneousSounds;

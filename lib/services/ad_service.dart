@@ -17,6 +17,7 @@ class AdService {
 
   static RewardedAd? _rewarded;
   static bool _isPremium = false;
+  static bool _kidsMode = false;
   static bool _initialized = false;
   static bool _canRequestAds = false;
   static bool _loading = false;
@@ -26,13 +27,25 @@ class AdService {
 
   static bool get isPremium => _isPremium;
 
+  /// Ads are suppressed for a paying/user-on-trial pet and always in kids
+  /// mode. Kids mode is a promise in the store listing and privacy policy:
+  /// a child must never see a rewarded-ad offer, even by accident.
+  static bool get adsSuppressed => _isPremium || _kidsMode;
+
   static void setPremium(bool value) {
     _isPremium = value;
-    if (value) {
-      _rewarded?.dispose();
-      _rewarded = null;
-      rewardReady.value = false;
-    }
+    if (adsSuppressed) _clearAd();
+  }
+
+  static void setKidsMode(bool value) {
+    _kidsMode = value;
+    if (adsSuppressed) _clearAd();
+  }
+
+  static void _clearAd() {
+    _rewarded?.dispose();
+    _rewarded = null;
+    rewardReady.value = false;
   }
 
   static bool get _configured =>
@@ -44,7 +57,7 @@ class AdService {
 
   /// Runs consent, then the SDK. Safe to call more than once.
   static Future<void> init() async {
-    if (_initialized || !_configured) return;
+    if (_initialized || !_configured || adsSuppressed) return;
     _initialized = true;
     _canRequestAds = await _gatherConsent();
     if (!_canRequestAds) return;
@@ -90,7 +103,9 @@ class AdService {
   }
 
   static void loadRewarded() {
-    if (_isPremium || !_canRequestAds || _loading || _rewarded != null) return;
+    if (adsSuppressed || !_canRequestAds || _loading || _rewarded != null) {
+      return;
+    }
     _loading = true;
     RewardedAd.load(
       adUnitId: _unitId,
@@ -112,6 +127,7 @@ class AdService {
 
   /// Shows the rewarded ad. [onReward] runs only if the user watched it.
   static void showRewarded({required VoidCallback onReward}) {
+    if (adsSuppressed) return;
     final ad = _rewarded;
     if (ad == null) return;
     ad.fullScreenContentCallback = FullScreenContentCallback(

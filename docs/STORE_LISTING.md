@@ -237,3 +237,23 @@ Dashboard went from **3 of 12** to **8 of 12** complete. Confirmed saved:
 Not saved yet: Target audience, Data safety final, Health (requires a detailed ACTIVITY_RECOGNITION declaration because walks use that permission), store listing screenshots/review.
 
 The "Health" form was opened and inspected: it requires a per-permission use-case declaration for `ACTIVITY_RECOGNITION`. It was deliberately left unanswered rather than guessed; the evidence for the permission is `docs/PLAY_COMPLIANCE.md`.
+
+### Third Console pass (2026-11-30)
+
+- Health declaration **saved**: Activity and fitness + Stress management; the ACTIVITY_RECOGNITION description says steps come from the on-device sensor, stay on device, are used only to turn real walks into pet walks, are optional, and are not used for health diagnosis or ads. Dashboard went **8/12 → 9/12**.
+- Monetize with Play refuses to open product/subscription pages until the dashboard setup is complete. Both product IDs are passed as GitHub secrets `RAFIQ_PREMIUM_PRODUCT_ID` / `RAFIQ_MONTHLY_PRODUCT_ID`, and `gh secret list` shows **neither secret is set**. The shipped APK therefore has empty product IDs; in-app purchase creation is blocked on finishing setup and on supplying these secrets.
+- Target audience wizard still cannot advance from "App details" after the Families confirmation and compliance checkbox; no browser event (Playwright click, trusted CDP click, keyboard Space/Enter, Angular fill) advances it. Not saved.
+- Data safety remains a saved draft; final submission is blocked on Target audience.
+- Store screenshots still missing.
+
+### On-device pass (latest installed APK, `abc95a6`)
+
+Captured logcat-free UI evidence with `uiautomator dump` and screenshots on Realme RMX3910 / Android 16:
+
+- Home tab reachable; pet `gatto`, Baby stage, 190/400 XP, six vitals, six care buttons, five-tab bar.
+- More tab reachable: Settings, Pet brain (on-device model), wardrobe, AnimAi+, Memory pairs, Show and tell, Letters.
+- Settings reachable: store link card with "Copy link" and "Open store page", kids mode, sensory settings, voice settings, Pet brain, privacy policy.
+- **Defect found and fixed in source**: a row written before `zTouchDelayMs` existed reads back as Isar's minimum int, so Settings showed `Tap response delay … -9223372036854776.0s`. `settings_screen.dart` now clamps it to 0…2000 ms.
+- Additional hardening: kids mode now actively suppresses ads (`AdService.setKidsMode`), matching the privacy policy and store claims, with `test/ad_kids_gate_test.dart` (2 tests).
+
+Inspection was cut short because another inspector took the shared device (Facebook login became foreground). My app was closed; no foreign process was touched.

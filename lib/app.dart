@@ -18,7 +18,9 @@ import 'features/onboarding/onboarding_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/app_language.dart';
 import 'providers/pet_provider.dart';
+import 'services/ad_service.dart';
 import 'services/floating_service.dart';
+import 'services/purchase_service.dart';
 import 'services/notification_service.dart';
 
 /// Lets notification taps open a screen from outside the widget tree.
@@ -81,6 +83,23 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
     _kidsTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (_foreground) ref.read(kidsModeProvider).tickMinute();
     });
+    // Kids mode is read from the database after the ad SDK may already have
+    // been initialized. Mirror it as soon as it is known and on every parent
+    // toggle so no ad is requested or shown while the child profile is on.
+    final kids = ref.read(kidsModeProvider);
+    kids.addListener(_syncAdGate);
+    _syncAdGate();
+  }
+
+  void _syncAdGate() {
+    final kids = ref.read(kidsModeProvider);
+    AdService.setKidsMode(kids.enabled);
+    if (!kids.loaded || PurchaseService.hasAccess) return;
+    // If kids mode was off at cold start, init was a no-op; this call is
+    // idempotent and lets ads load only now that the profile is known.
+    AdService.init().catchError((Object error) {
+      debugPrint('Deferred ads init failed: $error');
+    });
   }
 
   void _openVisit(String link) {
@@ -106,6 +125,7 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
 
   @override
   void dispose() {
+    ref.read(kidsModeProvider).removeListener(_syncAdGate);
     _life?.dispose();
     _kidsTimer?.cancel();
     super.dispose();
