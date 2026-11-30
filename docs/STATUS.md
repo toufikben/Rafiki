@@ -557,3 +557,13 @@ Three items shipped this session, each with a test that fails if it regresses:
 `M-01` keeps `PurchaseService.isPremium` as the store's answer; trial access is
 a separate `hasAccess` used by ads, wardrobe and the golden treat. A wipe
 deletes both the trial clock and the entitlement cache.
+
+### Later in the same session
+
+| Item | What | Evidence |
+|---|---|---|
+| O-05 (wired) | The prepared deterministic hedge now shows after a 900 ms silence, stops the model turn, and never fires in kids mode | `lib/features/chat/chat_screen.dart`, `test/hedge_wiring_test.dart` (4 tests) |
+| M-01 access guard | Every gated surface uses `hasAccess`, not the store-only `isPremium` | `test/premium_access_sources_test.dart` (4 tests) |
+| M-01 paywall | Trial days are visible on the paywall; expired trial shows no countdown | `test/premium_screen_trial_test.dart` (3 tests) |
+
+Green CI for the shipped code: `46337524665` (analyze, 42+ tests, debug APK, signed release APK/AAB).
