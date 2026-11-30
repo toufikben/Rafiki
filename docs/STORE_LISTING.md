@@ -169,3 +169,53 @@ before it is used — a screenshot of a broken state is worse than no screenshot
 5. IARC questionnaire answered — **not done**.
 
 This document is a draft. It is not evidence that the store page exists.
+
+---
+
+## 7. What was actually entered in Play Console (2026-11-30)
+
+App: `AnimAi` / `com.animai.rafiq`, app id `4972590184395313221`.
+
+| Field | Value entered | State |
+|---|---|---|
+| Default (en-US) app name | `AnimAi: Smart Virtual Pet` (25 chars) | Saved as draft |
+| Default (en-US) short description | `A pet that remembers your day, talks in Arabic and grows with you. No sign-up.` (78 chars) | Saved as draft |
+| Default (en-US) full description | 1,342 chars, name replaced with AnimAi | Saved as draft |
+| Arabic app name | `AnimAi: حيوانك الأليف الذكي` (27 chars) | Saved as draft |
+| Arabic short description | `حيوان أليف يتذكر يومك، يتحدث بالعربية وينمو معك. بلا حساب.` (58 chars) | Saved as draft |
+| Arabic full description | 1,040 chars | Saved as draft |
+| App category | Entertainment (App) | Saved |
+| Tags | Communication, Early childhood education, Entertainment, Humor, Personal assistant | Already set |
+| Store contact website | privacy policy raw URL (GitHub gist) | Saved and published |
+| Privacy policy | `https://gist.githubusercontent.com/toufikben/4c8ccf583a2297253c664d9a7d814ac0/raw/05c22fa4ce26c55e2445eac9342ac9c0dbd6c90d/privacy_policy.md` | Set (task checked) |
+| Trader status | previously completed | Checked |
+| Icon | `icon_512.png` already present | Present |
+| Feature graphic | `feature_graphic_1024x500.png` already present | Present |
+| Phone screenshots | **none** | **Blocking the store listing task** |
+| Sign in details | answered Yes, reviewer note drafted, **Save never enabled** | **Incomplete — do manually** |
+| Ads declaration | not filled | Open |
+| Content rating (IARC) | not filled | Open |
+| Target audience | not filled | Open |
+| Data safety | not filled | Open |
+| Government apps | not filled | Open |
+| Financial features | not filled | Open |
+| Health | not filled | Open |
+
+Console progress: **3 of 12** tasks complete at the time of this record. The
+listing itself remains a **Draft** and is not submitted for review.
+
+### Sign in details note (paste this into Console)
+
+> No account is required. All content, including AnimAi+ premium features, is
+> open during the 21-day free trial from first launch; reviewers do not need to
+> purchase or enter a code. The optional kids-mode PIN is only set by a parent
+> after installation and is not needed for review. QR codes only share a friend
+> card, not app access.
+
+### Why the remaining declarations are not auto-filled
+
+The Play Console declarations are legal answers about a shipped artifact. They
+must be answered against the exact bundle that will be reviewed, and several
+(IARC content rating, data safety) are auditable statements with penalty
+exposure if wrong. They were left for a deliberate pass with the signed bundle
+in hand rather than guessed from code.

@@ -543,3 +543,17 @@ Still open, in order of what they cost the user: **I-05** (the pet now recalls
 by shared Arabic root, but true meaning still needs an embedding model), then
 **I-06** (intent still costs a full model). `E-08` (`dart format` as a hard
 gate) is done.
+
+## Session additions — onboarding, store link, trial
+
+Three items shipped this session, each with a test that fails if it regresses:
+
+| Item | What | Evidence |
+|---|---|---|
+| AT-18 | Four static first-run pages before the pet picker, re-openable from Settings | `lib/features/onboarding/intro_screen.dart`, `test/intro_screen_test.dart` (4 tests) |
+| N-15 | Copyable Play Store link and a QR of the same URL in Settings | `lib/features/settings/store_link_card.dart`, `test/store_link_card_test.dart` |
+| M-01 | 21-day local trial that opens AnimAi+ surfaces without touching the store answer | `lib/services/trial_store.dart`, `test/trial_store_test.dart` (6 tests) |
+
+`M-01` keeps `PurchaseService.isPremium` as the store's answer; trial access is
+a separate `hasAccess` used by ads, wardrobe and the golden treat. A wipe
+deletes both the trial clock and the entitlement cache.
