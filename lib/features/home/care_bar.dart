@@ -25,6 +25,25 @@ const kCareActions = <CareAction>[
   CareAction('sleep', Icons.bedtime_rounded, Color(0xFF8C9EFF)),
 ];
 
+/// The same bar, for an adult.
+///
+/// Feeding and watering stay, because they are the animal's actual needs and
+/// hiding them behind a menu would be a worse app, not a more grown-up one.
+/// What changes is the rest of the row: three of the six slots go to the things
+/// an adult opens this app to do — read a file, write the diary page, sit down
+/// to focus — instead of to play, pet and wash.
+///
+/// The ids are handled by the same `_perform` switch on the home screen, so a
+/// button here is a destination, not a second implementation of one.
+const kAdultActions = <CareAction>[
+  CareAction('feed', Icons.restaurant_rounded, Color(0xFFFFB25B)),
+  CareAction('drink', Icons.water_drop_rounded, Color(0xFF6EC6FF)),
+  CareAction('documents', Icons.menu_book_rounded, Color(0xFF8AB4F8)),
+  CareAction('diary', Icons.auto_stories_rounded, Color(0xFFFFC94A)),
+  CareAction('focus', Icons.timer_outlined, Color(0xFF9BE15D)),
+  CareAction('sleep', Icons.bedtime_rounded, Color(0xFF8C9EFF)),
+];
+
 /// The row of care buttons under the pet.
 ///
 /// Moved out of the 2,600-line home screen: it draws icons and calls back with
@@ -48,6 +67,9 @@ class CareBar extends StatelessWidget {
         'play' => l10n.play,
         'pet' => l10n.pet,
         'clean' => l10n.clean,
+        'documents' => l10n.documents,
+        'diary' => l10n.careDiary,
+        'focus' => l10n.careFocus,
         _ => l10n.sleep,
       };
 

@@ -80,6 +80,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   bool _cuesEnabled = true;
   bool _bodyLoopEnabled = true;
   bool _spontaneousSounds = true;
+  bool _adultRow = false;
   String _companionMode = 'companion';
   int? _roomHour;
 
@@ -146,6 +147,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         _bodyLoopEnabled = settings.bodyLoopEnabled;
         _spontaneousSounds = settings.spontaneousSounds;
         _companionMode = settings.companionMode;
+        _adultRow = settings.adultRow;
         _roomHour = settings.roomHour >= 0 ? settings.roomHour : null;
       });
     } catch (error) {
@@ -793,6 +795,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                 unawaited(_update((s) => s.companionMode = value));
               },
             ),
+          ),
+          const Divider(),
+          // The grown-up row. Separate from the companion/work switch above
+          // because the two answer different questions: that one is what the
+          // animal does unasked, this is what the person sees when they open
+          // the app. Tying them together would mean a parent who wants a quiet
+          // pet could not get the file-and-diary row, and an adult who wants
+          // the row would lose the pet's own greetings.
+          SwitchListTile(
+            secondary: const Icon(Icons.person_outline_rounded),
+            title: Text(l10n.companionModeAdult),
+            subtitle: Text(l10n.companionModeAdultDesc),
+            value: _adultRow,
+            onChanged: (on) {
+              setState(() => _adultRow = on);
+              unawaited(_update((s) => s.adultRow = on));
+            },
           ),
           const Divider(),
           // The sensory block, in one place and phrased as comfort rather than

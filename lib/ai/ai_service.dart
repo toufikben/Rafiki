@@ -7,15 +7,16 @@ import '../l10n/app_localizations.dart';
 import 'chat_context.dart';
 import 'chat_fallback_policy.dart';
 import 'chat_fast_path.dart';
-import 'chat_recall.dart';
 import 'chat_language.dart';
 import 'chat_memory.dart';
+import 'hybrid_recall.dart';
 import 'intent_gate.dart';
 import 'joke_book.dart';
 import 'learning_profile.dart';
 import 'local_chat_service.dart';
 import 'pet_action.dart';
 import 'riddle_game.dart';
+import 'semantic_memory.dart';
 
 /// Lightweight on-device pet intelligence.
 ///
@@ -23,14 +24,23 @@ import 'riddle_game.dart';
 /// model when there is one; long-term memory and AI-written jokes sit on top.
 /// Nothing here talks to a server.
 class AIService {
-  AIService({ChatMemory? memory, LocalChatService? chat, JokeBook? jokes})
-      : memory = memory ?? ChatMemory(),
+  AIService({
+    ChatMemory? memory,
+    LocalChatService? chat,
+    JokeBook? jokes,
+    SemanticMemory? semantic,
+  })  : memory = memory ?? ChatMemory(),
         jokes = jokes ?? JokeBook(),
+        semantic = semantic ?? SemanticMemory(),
         _localChat = chat ?? LocalChatService();
 
   final Random _random = Random();
   final LocalChatService _localChat;
   final ChatMemory memory;
+
+  /// Meaning-based memory. Inert until an embedding brain is installed: it
+  /// answers "no" rather than throwing, and recall falls back to words.
+  final SemanticMemory semantic;
 
   /// Every joke told, so none is told twice.
   final JokeBook jokes;
@@ -179,14 +189,23 @@ class AIService {
     final moodHint =
         ChatContext.moodHint(ChatContext.moodOf(text), english: english);
     if (moodHint != null) notes.add(moodHint);
-    final recalled = ChatRecall.related(memory, text);
-    if (recalled.isNotEmpty) {
-      final lines =
-          recalled.map((m) => '"${m.text}"').join(english ? ', ' : '، ');
+    final recalled = await HybridRecall(memory: memory, semantic: semantic)
+        .related(text);
+    if (recalled.messages.isNotEmpty) {
+      final lines = recalled.messages
+          .map((m) => '"${m.text}"')
+          .join(english ? ', ' : '، ');
       notes.add(english
           ? 'earlier your person told you: $lines'
           : 'سبق أن قال لك صاحبك: $lines');
+      if (recalled.usedSemantic) {
+        DiagLog.event('chat: recall used meaning');
+      }
     }
+    // Every line the person writes becomes a searchable memory once an
+    // embedding brain is installed. Queued, never awaited here: the reply must
+    // not wait for a forward pass.
+    semantic.remember(text);
     var last = '';
     await for (final value in _localChat.stream(
       pet: pet,

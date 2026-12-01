@@ -540,7 +540,19 @@ class LocalChatService {
     int maxOutputTokens = 512,
     int maxChars = 1600,
     int contextTokens = 2048,
+    bool longForm = false,
   }) async {
+    // A document is the one caller that can honestly say "this deserves the
+    // biggest installed brain": three pages of a contract do not fit the small
+    // model's attention, and the answer is checked against page numbers, so a
+    // worse model is not merely less fluent — it cites pages it invented.
+    //
+    // The swap happens here, before the throwaway session opens, and nowhere
+    // mid-generation: a model cannot be changed under a running session, and a
+    // document run has no history to lose in the first place.
+    if (longForm && !_generating) {
+      await _promoteForLongForm();
+    }
     final raw = await _throwaway(
       instruction: instruction,
       preferGpu: preferGpu,

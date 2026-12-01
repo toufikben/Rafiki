@@ -3302,4 +3302,82 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get premiumFreeForever => 'Pet, chat and diary stay free';
+
+  @override
+  String get careDiary => 'Diary';
+
+  @override
+  String get careFocus => 'Focus';
+
+  @override
+  String get companionModeAdult => 'Adult';
+
+  @override
+  String get companionModeAdultDesc =>
+      'A grown-up row: food and water first, then your files, the diary page and a focus timer.';
+
+  @override
+  String get documentListen => 'Read aloud';
+
+  @override
+  String get documentListenStop => 'Stop reading';
+
+  @override
+  String get brainWhereUsed => 'Where the app uses it';
+
+  @override
+  String get brainWhereUsedBody =>
+      'Chat replies, one-line reactions, and the wording of daily summaries. Nothing here runs on a server.';
+
+  @override
+  String get brainWhereUsedLongForm =>
+      'Also writes diary pages and bedtime stories, which need sentences that still refer to each other by the last one.';
+
+  @override
+  String brainRuntime(String runtime, String params) {
+    return 'Runtime: $runtime · $params parameters';
+  }
+
+  @override
+  String get brainMemoryTitle => 'Memory brain';
+
+  @override
+  String get brainMemoryBody =>
+      'A second kind of brain. It does not write sentences; it turns them into points, so it can find what you meant even when you use different words. Runs fully on this phone.';
+
+  @override
+  String get brainMemoryNotInstalled =>
+      'Not installed. Until it is, the pet remembers by matching words, which misses paraphrases.';
+
+  @override
+  String brainMemoryInstalled(int lines, int dimensions) {
+    return 'Working: $lines remembered lines, $dimensions dimensions.';
+  }
+
+  @override
+  String get brainMemoryInstall => 'Install memory brain';
+
+  @override
+  String get brainMemoryDelete => 'Remove memory brain';
+
+  @override
+  String get brainMemoryDeleteConfirm =>
+      'Remove the memory brain? Remembered lines stay on the device but stop being searchable by meaning.';
+
+  @override
+  String get brainMemoryTokenTitle => 'Hugging Face token needed';
+
+  @override
+  String get brainMemoryTokenBody =>
+      'EmbeddingGemma is a gated model: the download needs a free Hugging Face account and an access token with the Gemma licence accepted. The token is used for this download only and is not stored.';
+
+  @override
+  String get brainMemoryTokenField => 'Access token (hf_…)';
+
+  @override
+  String get brainMemoryUse => 'Download';
+
+  @override
+  String get brainMemoryUnavailable =>
+      'This brain could not be loaded on this device.';
 }

@@ -5605,6 +5605,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pet, chat and diary stay free'**
   String get premiumFreeForever;
+
+  /// No description provided for @careDiary.
+  ///
+  /// In en, this message translates to:
+  /// **'Diary'**
+  String get careDiary;
+
+  /// No description provided for @careFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get careFocus;
+
+  /// No description provided for @companionModeAdult.
+  ///
+  /// In en, this message translates to:
+  /// **'Adult'**
+  String get companionModeAdult;
+
+  /// No description provided for @companionModeAdultDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A grown-up row: food and water first, then your files, the diary page and a focus timer.'**
+  String get companionModeAdultDesc;
+
+  /// No description provided for @documentListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud'**
+  String get documentListen;
+
+  /// No description provided for @documentListenStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reading'**
+  String get documentListenStop;
+
+  /// No description provided for @brainWhereUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the app uses it'**
+  String get brainWhereUsed;
+
+  /// No description provided for @brainWhereUsedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat replies, one-line reactions, and the wording of daily summaries. Nothing here runs on a server.'**
+  String get brainWhereUsedBody;
+
+  /// No description provided for @brainWhereUsedLongForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Also writes diary pages and bedtime stories, which need sentences that still refer to each other by the last one.'**
+  String get brainWhereUsedLongForm;
+
+  /// No description provided for @brainRuntime.
+  ///
+  /// In en, this message translates to:
+  /// **'Runtime: {runtime} · {params} parameters'**
+  String brainRuntime(String runtime, String params);
+
+  /// No description provided for @brainMemoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory brain'**
+  String get brainMemoryTitle;
+
+  /// No description provided for @brainMemoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A second kind of brain. It does not write sentences; it turns them into points, so it can find what you meant even when you use different words. Runs fully on this phone.'**
+  String get brainMemoryBody;
+
+  /// No description provided for @brainMemoryNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed. Until it is, the pet remembers by matching words, which misses paraphrases.'**
+  String get brainMemoryNotInstalled;
+
+  /// No description provided for @brainMemoryInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Working: {lines} remembered lines, {dimensions} dimensions.'**
+  String brainMemoryInstalled(int lines, int dimensions);
+
+  /// No description provided for @brainMemoryInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install memory brain'**
+  String get brainMemoryInstall;
+
+  /// No description provided for @brainMemoryDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove memory brain'**
+  String get brainMemoryDelete;
+
+  /// No description provided for @brainMemoryDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the memory brain? Remembered lines stay on the device but stop being searchable by meaning.'**
+  String get brainMemoryDeleteConfirm;
+
+  /// No description provided for @brainMemoryTokenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hugging Face token needed'**
+  String get brainMemoryTokenTitle;
+
+  /// No description provided for @brainMemoryTokenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'EmbeddingGemma is a gated model: the download needs a free Hugging Face account and an access token with the Gemma licence accepted. The token is used for this download only and is not stored.'**
+  String get brainMemoryTokenBody;
+
+  /// No description provided for @brainMemoryTokenField.
+  ///
+  /// In en, this message translates to:
+  /// **'Access token (hf_…)'**
+  String get brainMemoryTokenField;
+
+  /// No description provided for @brainMemoryUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get brainMemoryUse;
+
+  /// No description provided for @brainMemoryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This brain could not be loaded on this device.'**
+  String get brainMemoryUnavailable;
 }
 
 class _AppLocalizationsDelegate

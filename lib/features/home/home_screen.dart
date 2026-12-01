@@ -13,6 +13,7 @@ import '../../ai/noticing.dart';
 import '../../ai/pet_remarks.dart';
 import '../../core/constants/pet_species.dart';
 import '../../core/models/behavior_type.dart';
+import '../../core/models/app_settings.dart';
 import '../../core/models/pet_state.dart';
 import '../../core/utils/background_pause.dart';
 import '../../data/database.dart';
@@ -50,6 +51,9 @@ import 'manual_test_controls.dart';
 import 'pet_status_hud.dart';
 import '../../services/world_sense.dart';
 import '../../core/kids_mode.dart';
+import '../diary/diary_screen.dart';
+import '../documents/documents_screen.dart';
+import '../wellbeing/focus_screen.dart';
 import '../kids/emotion_words.dart';
 import '../kids/play_clock.dart';
 import '../kids/play_clock_widgets.dart';
@@ -267,44 +271,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _widgetClicks = HomeWidgetService.clicks.listen((uri) {
       if (uri?.host == HomeWidgetService.feedHost) _perform('feed');
     });
-    Database.getSettings().then((s) {
-      if (!mounted) return;
-      setState(() {
-        _ramadan = s.ramadanMode;
-        _rain = s.windowRain;
-        _roomHour = s.roomHour >= 0 ? s.roomHour : null;
-        _listenForName = s.listenForName;
-        VoiceService.instance.voiceLanguage =
-            s.voiceLanguage.isEmpty ? 'auto' : s.voiceLanguage;
-      });
-      // `N-14`: which language the pet speaks is a separate preference from
-      // which language the recogniser listens for. Read outside `setState`
-      // because nothing in this build reads it — the voice service does.
-      unawaited(VoiceLanguageStore().read().then((code) {
-        VoiceService.instance.speakLanguage = code;
-      }));
-      // The sensory settings are not `setState` state: nothing in the build
-      // reads them, the brain does. Applied after the frame so the first paint
-      // is not held up by a database read that is already async.
-      //
-      // `AT-03`: the slider is the source of truth now, but a row saved by the
-      // previous build has `motionScale` at its default 1.0 and `reduceMotion`
-      // at whatever the old switch was set to. Taking the smaller of the two
-      // honours both: a person who turned motion fully off before the slider
-      // existed must not be given full motion back on upgrade.
-      _brain.stillBody = s.reduceMotion;
-      _brain.motionScale = s.reduceMotion ? 0.0 : s.motionScale;
-      _brain.particles.flashing = !s.dimFlashing;
-      // `AT-05`: no sound the child did not ask for. Distinct from the sound
-      // switches, which decide whether sound is allowed at all — this decides
-      // whether it may arrive unannounced.
-      _brain.spontaneousSounds = s.spontaneousSounds;
-      // `PLAN_SCREENSHOTS_AR.md` §2.4: work mode. Read on every settings
-      // change rather than at startup, so switching it takes effect on the
-      // animal that is already on screen instead of on the next launch.
-      _brain.initiates = s.animalInitiates;
-      if (_listenForName) _startNameLoop();
-    }).catchError((_) {});
+    Database.getSettings().then(_applySettings).catchError((_) {});
+    // The settings screen writes the same single row. Without this the row's
+    // buttons only changed on the next launch, which reads as a broken switch.
+    Database.settingsRevision.addListener(_applySettingsRevision);
     unawaited(_dream());
     // Leaving this tab is not an app-lifecycle event, so it needs its own
     // hook: the shell keeps the screen alive and only `Offstage`s it.
@@ -320,6 +290,61 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         }
       },
     );
+  }
+
+  // --- Settings ------------------------------------------------------------
+
+  /// Re-reads the settings row after any screen saves it.
+  void _applySettingsRevision() {
+    Database.getSettings().then(_applySettings).catchError((_) {});
+  }
+
+  /// Applies one loaded settings row to the screen and the brain.
+  ///
+  /// Called at startup and again on every save, so the two paths cannot drift:
+  /// a value that only works after a restart is a value the person will toggle
+  /// four times trying to make it work.
+  void _applySettings(AppSettings s) {
+    if (!mounted) return;
+    setState(() {
+      _ramadan = s.ramadanMode;
+      _rain = s.windowRain;
+      _roomHour = s.roomHour >= 0 ? s.roomHour : null;
+      _listenForName = s.listenForName;
+      // Inside `setState` on purpose: this decides which six buttons are
+      // drawn, so a value applied outside the rebuild would be read by the
+      // next frame's build only by accident.
+      _adultRow = s.adultRow;
+      VoiceService.instance.voiceLanguage =
+          s.voiceLanguage.isEmpty ? 'auto' : s.voiceLanguage;
+    });
+    // `N-14`: which language the pet speaks is a separate preference from
+    // which language the recogniser listens for. Read outside `setState`
+    // because nothing in this build reads it — the voice service does.
+    unawaited(VoiceLanguageStore().read().then((code) {
+      VoiceService.instance.speakLanguage = code;
+    }));
+    // The sensory settings are not `setState` state: nothing in the build
+    // reads them, the brain does. Applied after the frame so the first paint
+    // is not held up by a database read that is already async.
+    //
+    // `AT-03`: the slider is the source of truth now, but a row saved by the
+    // previous build has `motionScale` at its default 1.0 and `reduceMotion`
+    // at whatever the old switch was set to. Taking the smaller of the two
+    // honours both: a person who turned motion fully off before the slider
+    // existed must not be given full motion back on upgrade.
+    _brain.stillBody = s.reduceMotion;
+    _brain.motionScale = s.reduceMotion ? 0.0 : s.motionScale;
+    _brain.particles.flashing = !s.dimFlashing;
+    // `AT-05`: no sound the child did not ask for. Distinct from the sound
+    // switches, which decide whether sound is allowed at all — this decides
+    // whether it may arrive unannounced.
+    _brain.spontaneousSounds = s.spontaneousSounds;
+    // `PLAN_SCREENSHOTS_AR.md` §2.4: work mode. Read on every settings
+    // change rather than at startup, so switching it takes effect on the
+    // animal that is already on screen instead of on the next launch.
+    _brain.initiates = s.animalInitiates;
+    if (_listenForName) _startNameLoop();
   }
 
   // --- The dream -----------------------------------------------------------
@@ -380,6 +405,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// The home screen listens for the dog's name while it is open.
   bool _listenForName = false;
   bool _nameLoopRunning = false;
+
+  /// Whether the row under the pet is the grown-up one.
+  ///
+  /// Loaded from settings at startup and re-read whenever the row can change.
+  /// Held here rather than watched through a provider because the home screen
+  /// already reads settings once for a dozen other fields, and a second
+  /// subscription to the same single row would be a second thing to keep in
+  /// step for no benefit.
+  bool _adultRow = false;
 
   /// After hearing its name the dog keeps listening for a few seconds, so
   /// "Rafiq… jump!" with a pause in the middle still works.
@@ -1281,6 +1315,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _legacyClock.dispose();
     _remarks.stop();
     _tabWatch?.close();
+    Database.settingsRevision.removeListener(_applySettingsRevision);
     _motion.dispose();
     _ballTick.dispose();
     _petHitRegion.dispose();
@@ -1803,7 +1838,63 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         await notifier.clean();
       case 'sleep':
         await notifier.sleep();
+      case 'documents':
+        await _openDestination(const DocumentsScreen());
+      case 'diary':
+        await _openDestination(const DiaryScreen());
+      case 'focus':
+        await _pickFocusLength();
     }
+  }
+
+  /// Pushes a grown-up destination from the home row.
+  ///
+  /// Awaited so a refused navigation does not leave a half-built route behind,
+  /// and guarded by `mounted` because the screen may be gone by the time the
+  /// import/scan behind it finishes.
+  Future<void> _openDestination(Widget screen) async {
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => screen),
+    );
+  }
+
+  /// Asks how long to focus, because the row has one button and the screen
+  /// wants a number.
+  ///
+  /// The three lengths are the ones the My day tab already offers. Duplicating
+  /// them here rather than inventing a fourth set keeps the two entry points
+  /// saying the same thing: a person who started 25 minutes from the tab and 25
+  /// from the home row got the same session.
+  Future<void> _pickFocusLength() async {
+    final l10n = AppLocalizations.of(context)!;
+    final minutes = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                l10n.focusTitle,
+                style: Theme.of(ctx).textTheme.titleMedium,
+              ),
+            ),
+            for (final length in const [15, 25, 45])
+              ListTile(
+                leading: const Icon(Icons.timer_outlined),
+                title: Text(l10n.focusStart(length)),
+                onTap: () => Navigator.pop(ctx, length),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (minutes == null || !mounted) return;
+    await _openDestination(FocusScreen(minutes: minutes));
   }
 
   /// Golden treat: free once a day with AnimAi+, otherwise for a rewarded
@@ -1887,7 +1978,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           children: [
             PetStatsRow(pet: pet, l10n: l10n),
             Expanded(child: _buildViewport(pet, stage.scaleFactor)),
-            CareBar(onAction: _perform, l10n: l10n),
+            CareBar(
+              onAction: _perform,
+              l10n: l10n,
+              actions: _adultRow ? kAdultActions : kCareActions,
+            ),
           ],
         ),
       ),

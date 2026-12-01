@@ -1024,5 +1024,47 @@
   "premiumNoAds": "بلا إعلانات",
   "premiumTreats": "هدايا ذهبية كل يوم",
   "premiumCompanions": "دعم لحيوانات جديدة",
-  "premiumFreeForever": "الحيوان والمحادثة والمفكرة مجانية دائماً"
+  "premiumFreeForever": "الحيوان والمحادثة والمفكرة مجانية دائماً",
+  "careDiary": "المفكرة",
+  "careFocus": "تركيز",
+  "companionModeAdult": "بالغ",
+  "companionModeAdultDesc": "شريط الكبار: الأكل والماء أولاً، ثم ملفاتك وصفحة المفكرة ومؤقت تركيز.",
+  "documentListen": "اقرأ بصوت",
+  "documentListenStop": "أوقف القراءة",
+  "brainWhereUsed": "أين يستعمله التطبيق",
+  "brainWhereUsedBody": "ردود المحادثة، والتعليقات القصيرة، وصياغة ملخص يومك. لا شيء هنا يعمل على سيرفر.",
+  "brainWhereUsedLongForm": "يكتب أيضاً صفحات المفكرة وحكايات النوم، وهذه تحتاج جملاً ما زالت تشير إلى بعضها حتى آخر سطر.",
+  "brainRuntime": "المحرّك: {runtime} · {params} بارامتر",
+  "@brainRuntime": {
+    "placeholders": {
+      "runtime": {
+        "type": "String"
+      },
+      "params": {
+        "type": "String"
+      }
+    }
+  },
+  "brainMemoryTitle": "دماغ الذاكرة",
+  "brainMemoryBody": "نوع ثانٍ من الأدمغة. لا يكتب جملاً، بل يحوّلها إلى نقاط، فيجد ما قصدته حتى لو استعملت كلمات مختلفة. يعمل كله على هذا الهاتف.",
+  "brainMemoryNotInstalled": "غير مثبّت. حتى يُثبَّت، يتذكر الحيوان بمطابقة الكلمات، وهذا يفوّت إعادة الصياغة.",
+  "brainMemoryInstalled": "يعمل: {lines} سطراً محفوظاً، {dimensions} بُعداً.",
+  "@brainMemoryInstalled": {
+    "placeholders": {
+      "lines": {
+        "type": "int"
+      },
+      "dimensions": {
+        "type": "int"
+      }
+    }
+  },
+  "brainMemoryInstall": "تثبيت دماغ الذاكرة",
+  "brainMemoryDelete": "إزالة دماغ الذاكرة",
+  "brainMemoryDeleteConfirm": "إزالة دماغ الذاكرة؟ السطور المحفوظة تبقى على الجهاز لكنها تتوقف عن البحث بالمعنى.",
+  "brainMemoryTokenTitle": "يلزم رمز Hugging Face",
+  "brainMemoryTokenBody": "EmbeddingGemma نموذج مقيّد: التحميل يحتاج حساب Hugging Face مجاني ورمز وصول بعد قبول رخصة Gemma. الرمز يُستعمل لهذا التحميل فقط ولا يُحفظ.",
+  "brainMemoryTokenField": "رمز الوصول (hf_…)",
+  "brainMemoryUse": "تحميل",
+  "brainMemoryUnavailable": "تعذّر تحميل هذا الدماغ على هذا الجهاز."
 }

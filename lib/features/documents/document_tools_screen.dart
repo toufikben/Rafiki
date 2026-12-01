@@ -9,6 +9,7 @@ import '../../providers/pet_provider.dart';
 import 'document_diff.dart';
 import 'document_ops.dart';
 import 'document_reading.dart';
+import 'document_speech.dart';
 import 'document_store.dart';
 
 /// Turns a stored document into the pages the arithmetic works on.
@@ -32,6 +33,10 @@ RawCompletion localCompletion(WidgetRef ref) {
       maxOutputTokens: prompt.maxOutputTokens,
       maxChars: prompt.maxChars,
       contextTokens: prompt.contextTokens,
+      // Documents are the long-form case in its purest form: the material is
+      // the person's own, it is longer than one turn, and the answer is
+      // checkable. Worth a reload; a chat reply is not.
+      longForm: true,
     );
   };
 }
@@ -337,6 +342,14 @@ class _DocumentRunScreenState extends ConsumerState<DocumentRunScreen> {
       appBar: AppBar(
         title: Text(
             widget.translate ? l10n.documentTranslate : l10n.documentSummarize),
+        actions: [
+          // Reading a summary aloud is the point of a summary for a person
+          // cooking, driving or lying down. Same button as the reader, so the
+          // language rule and the chunking are identical.
+          DocumentSpeakButton(
+            text: () => _outcome?.text ?? '',
+          ),
+        ],
       ),
       body: _running
           ? const Center(child: CircularProgressIndicator())

@@ -5,6 +5,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../ai/embedding_catalog.dart';
+import '../../ai/embedding_runtime.dart';
 import '../../ai/local_model_manager.dart';
 import '../../ai/recommended_models.dart';
 import '../../core/utils/diag_log.dart';
@@ -33,6 +35,11 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
   bool _verifying = false;
   bool _swapModels = true;
   String? _error;
+  bool _memoryInstalled = false;
+  int _memoryLines = 0;
+  int _memoryProgress = 0;
+  bool _memoryBusy = false;
+  String? _memoryError;
 
   @override
   void initState() {
@@ -73,6 +80,8 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
       setState(() {
         _installed = installed;
         _vault = vault;
+        _memoryInstalled = hasInstalledEmbeddingModel();
+        _memoryLines = ref.read(petProvider.notifier).ai.semantic.length;
       });
     } catch (_) {}
   }
@@ -206,6 +215,88 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
     return ok == true;
   }
 
+  Future<void> _installMemory() async {
+    final l10n = AppLocalizations.of(context)!;
+    final model = defaultEmbeddingModel;
+    final tokenController = TextEditingController();
+    final token = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.vpn_key_outlined, size: 40),
+        title: Text(l10n.brainMemoryTokenTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.brainMemoryTokenBody),
+            const SizedBox(height: 12),
+            TextField(
+              controller: tokenController,
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: InputDecoration(
+                labelText: l10n.brainMemoryTokenField,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, tokenController.text.trim()),
+            child: Text(l10n.brainMemoryUse),
+          ),
+        ],
+      ),
+    );
+    tokenController.dispose();
+    if (token == null || token.isEmpty) return;
+    if (!mounted) return;
+
+    setState(() {
+      _memoryBusy = true;
+      _memoryProgress = 0;
+      _memoryError = null;
+    });
+    try {
+      await installEmbeddingModel(
+        model: model,
+        hfToken: token,
+        onModelProgress: (p) {
+          if (mounted) setState(() => _memoryProgress = p);
+        },
+      );
+      // The pet's semantic memory caches "no model" on first use; without this
+      // a 171 MB download would leave it inert until the app restarted.
+      ref.read(petProvider.notifier).ai.semantic.invalidate();
+      DiagLog.event('brain: memory brain installed');
+    } catch (error) {
+      final message = _friendlyError(error, l10n);
+      if (mounted) setState(() => _memoryError = message.isEmpty ? null : message);
+    } finally {
+      if (mounted) setState(() => _memoryBusy = false);
+      await _refresh();
+    }
+  }
+
+  Future<void> _deleteMemory() async {
+    final l10n = AppLocalizations.of(context)!;
+    if (!await _confirm(l10n.brainMemoryDeleteConfirm)) return;
+    setState(() => _memoryBusy = true);
+    try {
+      await uninstallEmbeddingModel();
+      ref.read(petProvider.notifier).ai.semantic.invalidate();
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _memoryBusy = false);
+      await _refresh();
+    }
+  }
+
   Future<void> _pickFile() async {
     final files = await FilePicker.pickFiles(
       type: FileType.custom,
@@ -309,6 +400,20 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
               onActivate: () => _activate(model.fileName),
               onCancel: _manager.cancelInstall,
             ),
+          const SizedBox(height: 8),
+          _MemoryBrainCard(
+            installed: _memoryInstalled,
+            busy: _memoryBusy,
+            progress: _memoryProgress,
+            error: _memoryError,
+            detail: l10n.brainMemoryInstalled(
+              _memoryLines,
+              defaultEmbeddingModel.dimensions,
+            ),
+            l10n: l10n,
+            onInstall: () => _installMemory(),
+            onDelete: () => _deleteMemory(),
+          ),
           const SizedBox(height: 8),
           ExpansionTile(
             title: Text(l10n.brainAdvanced),
@@ -415,6 +520,110 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
   }
 }
 
+/// The second kind of brain, shown apart from the chat models.
+///
+/// Kept out of the [_ModelCard] list on purpose: an embedding model cannot
+/// answer a message, so offering it beside "Use this" chat brains would be a
+/// promise it cannot keep. What it buys is the one thing word matching cannot
+/// do — finding "the work is exhausting" from "my manager piles it on".
+class _MemoryBrainCard extends StatelessWidget {
+  const _MemoryBrainCard({
+    required this.installed,
+    required this.busy,
+    required this.progress,
+    required this.error,
+    required this.detail,
+    required this.l10n,
+    required this.onInstall,
+    required this.onDelete,
+  });
+
+  final bool installed;
+  final bool busy;
+  final int progress;
+  final String? error;
+  final String detail;
+  final AppLocalizations l10n;
+  final VoidCallback onInstall;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final model = defaultEmbeddingModel;
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFF8AB4F8), width: 1.2),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.hub_outlined, color: Color(0xFF8AB4F8)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.brainMemoryTitle,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 16),
+                  ),
+                ),
+                Text(
+                  '${model.approxSizeMB} MB',
+                  style:
+                      const TextStyle(fontSize: 12, color: Colors.white70),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(l10n.brainMemoryBody),
+            const SizedBox(height: 4),
+            Text(
+              installed ? detail : l10n.brainMemoryNotInstalled,
+              style: const TextStyle(fontSize: 12, color: Colors.white70),
+            ),
+            if (error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  error!,
+                  style:
+                      const TextStyle(fontSize: 12, color: Colors.redAccent),
+                ),
+              ),
+            const SizedBox(height: 10),
+            if (busy) ...[
+              LinearProgressIndicator(value: progress / 100),
+              const SizedBox(height: 6),
+              Text(l10n.brainDownloading(progress)),
+            ] else
+              Row(
+                children: [
+                  if (installed)
+                    OutlinedButton.icon(
+                      onPressed: onDelete,
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      label: Text(l10n.brainMemoryDelete),
+                    )
+                  else
+                    FilledButton.icon(
+                      onPressed: onInstall,
+                      icon: const Icon(Icons.download_rounded),
+                      label: Text(l10n.brainMemoryInstall),
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ModelCard extends StatelessWidget {
   const _ModelCard({
     required this.model,
@@ -447,6 +656,13 @@ class _ModelCard extends StatelessWidget {
   final VoidCallback onDelete;
   final VoidCallback onActivate;
   final VoidCallback onCancel;
+
+  /// The runtime label shown on each card.
+  ///
+  /// Honest rather than flattering: every catalog entry is a `.litertlm` file
+  /// and the app registers one engine, so the string says so instead of naming
+  /// a backend the file is not built for.
+  String _runtimeOf(ModelRecommendation model) => 'LiteRT-LM';
 
   @override
   Widget build(BuildContext context) {
@@ -482,6 +698,25 @@ class _ModelCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(model.notes),
+            const SizedBox(height: 4),
+            Text(
+              l10n.brainWhereUsed,
+              style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFFFFB870)),
+            ),
+            Text(
+              model.can(ModelCapability.longForm)
+                  ? '${l10n.brainWhereUsedBody} ${l10n.brainWhereUsedLongForm}'
+                  : l10n.brainWhereUsedBody,
+              style: const TextStyle(fontSize: 12, color: Colors.white70),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.brainRuntime(_runtimeOf(model), model.params),
+              style: const TextStyle(fontSize: 12, color: Colors.white70),
+            ),
             const SizedBox(height: 4),
             Text(
               l10n.brainSize(model.approxSizeMB, model.minRamGB),

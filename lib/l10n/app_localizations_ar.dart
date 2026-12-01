@@ -3329,4 +3329,81 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get premiumFreeForever => 'الحيوان والمحادثة والمفكرة مجانية دائماً';
+
+  @override
+  String get careDiary => 'المفكرة';
+
+  @override
+  String get careFocus => 'تركيز';
+
+  @override
+  String get companionModeAdult => 'بالغ';
+
+  @override
+  String get companionModeAdultDesc =>
+      'شريط الكبار: الأكل والماء أولاً، ثم ملفاتك وصفحة المفكرة ومؤقت تركيز.';
+
+  @override
+  String get documentListen => 'اقرأ بصوت';
+
+  @override
+  String get documentListenStop => 'أوقف القراءة';
+
+  @override
+  String get brainWhereUsed => 'أين يستعمله التطبيق';
+
+  @override
+  String get brainWhereUsedBody =>
+      'ردود المحادثة، والتعليقات القصيرة، وصياغة ملخص يومك. لا شيء هنا يعمل على سيرفر.';
+
+  @override
+  String get brainWhereUsedLongForm =>
+      'يكتب أيضاً صفحات المفكرة وحكايات النوم، وهذه تحتاج جملاً ما زالت تشير إلى بعضها حتى آخر سطر.';
+
+  @override
+  String brainRuntime(String runtime, String params) {
+    return 'المحرّك: $runtime · $params بارامتر';
+  }
+
+  @override
+  String get brainMemoryTitle => 'دماغ الذاكرة';
+
+  @override
+  String get brainMemoryBody =>
+      'نوع ثانٍ من الأدمغة. لا يكتب جملاً، بل يحوّلها إلى نقاط، فيجد ما قصدته حتى لو استعملت كلمات مختلفة. يعمل كله على هذا الهاتف.';
+
+  @override
+  String get brainMemoryNotInstalled =>
+      'غير مثبّت. حتى يُثبَّت، يتذكر الحيوان بمطابقة الكلمات، وهذا يفوّت إعادة الصياغة.';
+
+  @override
+  String brainMemoryInstalled(int lines, int dimensions) {
+    return 'يعمل: $lines سطراً محفوظاً، $dimensions بُعداً.';
+  }
+
+  @override
+  String get brainMemoryInstall => 'تثبيت دماغ الذاكرة';
+
+  @override
+  String get brainMemoryDelete => 'إزالة دماغ الذاكرة';
+
+  @override
+  String get brainMemoryDeleteConfirm =>
+      'إزالة دماغ الذاكرة؟ السطور المحفوظة تبقى على الجهاز لكنها تتوقف عن البحث بالمعنى.';
+
+  @override
+  String get brainMemoryTokenTitle => 'يلزم رمز Hugging Face';
+
+  @override
+  String get brainMemoryTokenBody =>
+      'EmbeddingGemma نموذج مقيّد: التحميل يحتاج حساب Hugging Face مجاني ورمز وصول بعد قبول رخصة Gemma. الرمز يُستعمل لهذا التحميل فقط ولا يُحفظ.';
+
+  @override
+  String get brainMemoryTokenField => 'رمز الوصول (hf_…)';
+
+  @override
+  String get brainMemoryUse => 'تحميل';
+
+  @override
+  String get brainMemoryUnavailable => 'تعذّر تحميل هذا الدماغ على هذا الجهاز.';
 }

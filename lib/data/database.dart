@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:isar/isar.dart';
 import 'package:path_provider/path_provider.dart';
 import '../core/models/app_settings.dart';
@@ -78,7 +79,17 @@ class Database {
     await db.writeTxn(() async {
       await db.appSettings.put(settings);
     });
+    settingsRevision.value++;
   }
+
+  /// Bumped on every [saveSettings].
+  ///
+  /// The settings row is one document, and screens keep their own copies of
+  /// the fields they draw. Without a signal, a switch flipped on the settings
+  /// screen only reaches the home screen on the next launch — which is exactly
+  /// the "it does not work until I restart" complaint. Cheap to publish, and
+  /// much smaller than handing every screen the whole row to watch.
+  static final ValueNotifier<int> settingsRevision = ValueNotifier<int>(0);
 
   /// Closes the store so integration tests can reopen it from a clean path.
   /// Production callers normally keep the singleton open for the app lifetime.

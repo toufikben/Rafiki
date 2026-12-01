@@ -241,4 +241,18 @@ class AppSettings {
   /// `app_settings.g.dart` showed exactly that before this line was added.
   @ignore
   bool get animalInitiates => companionMode != 'work';
+
+  /// Whether the home screen's row of buttons is the grown-up one.
+  ///
+  /// Kept apart from [companionMode] on purpose: that field is about what the
+  /// *animal* does unasked, and this is about what the *person* reaches for.
+  /// Folding them together would mean a parent who likes a quiet pet could not
+  /// get the file-and-diary row, and an adult who wants the grown-up row would
+  /// silently lose the pet's self-initiated greetings.
+  ///
+  /// **Eight `z`s, one more than [companionMode].** Same rule as every appended
+  /// field above: Isar orders properties by database name, so a longer prefix
+  /// is the only way to add a field without shifting an existing offset.
+  @Name('zzzzzzzzAdultRow')
+  bool adultRow = false;
 }

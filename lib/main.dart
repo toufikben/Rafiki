@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
 import 'package:flutter_gemma_litertlm/flutter_gemma_litertlm.dart';
 import 'app.dart';
+import 'ai/embedding_engine.dart';
+import 'ai/embedding_runtime.dart';
 import 'core/utils/crash_guard.dart';
 import 'core/utils/diag_log.dart';
 import 'core/utils/error_log.dart';
@@ -95,8 +97,14 @@ Future<void> _initializeAiEngine() async {
   try {
     await FlutterGemma.initialize(
       inferenceEngines: [const LiteRtLmEngine()],
+      embeddingBackends: [const LiteRtEmbeddingBackend()],
     );
-    DiagLog.event('engine-init: LiteRT-LM registered');
+    // The embedding engine is built lazily on first use, so the plugin is
+    // registered above but no 171 MB graph is touched until semantic recall is
+    // actually asked for something. Binding the factory here is what lets
+    // `SemanticMemory` stay plugin-free and testable.
+    defaultEmbeddingEngineFactory = buildDefaultEmbeddingEngine;
+    DiagLog.event('engine-init: LiteRT-LM + embedding registered');
   } catch (error) {
     // The conversational fallback remains available if native LLM loading
     // is unavailable on an older or low-memory Android device.

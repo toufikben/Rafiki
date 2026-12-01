@@ -2026,5 +2026,47 @@
   "premiumNoAds": "No ads",
   "premiumTreats": "Golden treats every day",
   "premiumCompanions": "Support for new companions",
-  "premiumFreeForever": "Pet, chat and diary stay free"
+  "premiumFreeForever": "Pet, chat and diary stay free",
+  "careDiary": "Diary",
+  "careFocus": "Focus",
+  "companionModeAdult": "Adult",
+  "companionModeAdultDesc": "A grown-up row: food and water first, then your files, the diary page and a focus timer.",
+  "documentListen": "Read aloud",
+  "documentListenStop": "Stop reading",
+  "brainWhereUsed": "Where the app uses it",
+  "brainWhereUsedBody": "Chat replies, one-line reactions, and the wording of daily summaries. Nothing here runs on a server.",
+  "brainWhereUsedLongForm": "Also writes diary pages and bedtime stories, which need sentences that still refer to each other by the last one.",
+  "brainRuntime": "Runtime: {runtime} · {params} parameters",
+  "@brainRuntime": {
+    "placeholders": {
+      "runtime": {
+        "type": "String"
+      },
+      "params": {
+        "type": "String"
+      }
+    }
+  },
+  "brainMemoryTitle": "Memory brain",
+  "brainMemoryBody": "A second kind of brain. It does not write sentences; it turns them into points, so it can find what you meant even when you use different words. Runs fully on this phone.",
+  "brainMemoryNotInstalled": "Not installed. Until it is, the pet remembers by matching words, which misses paraphrases.",
+  "brainMemoryInstalled": "Working: {lines} remembered lines, {dimensions} dimensions.",
+  "@brainMemoryInstalled": {
+    "placeholders": {
+      "lines": {
+        "type": "int"
+      },
+      "dimensions": {
+        "type": "int"
+      }
+    }
+  },
+  "brainMemoryInstall": "Install memory brain",
+  "brainMemoryDelete": "Remove memory brain",
+  "brainMemoryDeleteConfirm": "Remove the memory brain? Remembered lines stay on the device but stop being searchable by meaning.",
+  "brainMemoryTokenTitle": "Hugging Face token needed",
+  "brainMemoryTokenBody": "EmbeddingGemma is a gated model: the download needs a free Hugging Face account and an access token with the Gemma licence accepted. The token is used for this download only and is not stored.",
+  "brainMemoryTokenField": "Access token (hf_…)",
+  "brainMemoryUse": "Download",
+  "brainMemoryUnavailable": "This brain could not be loaded on this device."
 }

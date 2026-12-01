@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/models/document.dart';
 import '../../core/services/optical_reader.dart';
 import '../../l10n/app_localizations.dart';
+import 'document_speech.dart';
 import 'document_store.dart';
 import 'document_tools_screen.dart';
 
@@ -583,6 +584,12 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen> {
       appBar: AppBar(
         title: Text(_document.displayTitle),
         actions: [
+          // Reads what is on screen, not the whole file: the list above may be
+          // filtered by the search box, and reading pages the person filtered
+          // out would be the app ignoring its own search.
+          DocumentSpeakButton(
+            text: () => matches.map((p) => p.text).join('\n\n'),
+          ),
           PopupMenuButton<String>(
             tooltip: l10n.documentMore,
             onSelected: (value) {
