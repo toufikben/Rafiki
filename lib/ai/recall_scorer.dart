@@ -83,12 +83,23 @@ class RecallTokenizer {
 ///
 /// An embedding model fixes exactly that, and the failure it fixes is the one
 /// users notice: the pet forgets something they said two days ago in different
-/// words. But swapping the scorer must not mean rewriting recall, the chat
-/// service, or the prompt. So the ranking is behind this interface, and
-/// [LexicalScorer] is the default implementation.
+/// words. So the ranking is behind this interface, and [LexicalScorer] and
+/// [RootScorer] are the implementations.
 ///
-/// A future `EmbeddingScorer` implements the same three members. Nothing else
-/// in the app changes.
+/// ## Where meaning actually lives
+///
+/// Meaning-based recall is **not** a [Scorer]. It is `SemanticMemory`, which
+/// owns a vector index and an asynchronous forward pass, and `HybridRecall`,
+/// which merges its hits with the word scorer's. That is the code the chat
+/// path calls.
+///
+/// A previous version of this file carried an `EmbeddingScorer` whose
+/// [Scorer.isReady] was hard-coded to false: it was never constructed by any
+/// caller, never returned a vector, and existed only to make the seam look
+/// complete. It has been removed rather than filled in, because filling it in
+/// would have created a second, competing embedding path next to the one that
+/// already works. A seam that is documented and never used is a claim about
+/// the code that is not true.
 
 /// One older line, judged relevant to the current message.
 class RecallHit {
@@ -340,42 +351,6 @@ class LexicalScorer implements Scorer {
   }
 }
 
-/// Ranks by meaning rather than by word, once an embedding model is installed.
-///
-/// This is the seam the product needs and the code could not previously
-/// express: two ways of saying the same thing share no token, so the lexical
-/// scorer finds nothing and the pet appears to have forgotten. A shared vector
-/// space finds them.
-///
-/// It is not implemented yet, and it says so rather than pretending: [isReady]
-/// is false, so the caller keeps using [LexicalScorer] and the pet keeps
-/// working. When the embedding model ships, this becomes the only file that
-/// changes.
-class EmbeddingScorer implements Scorer {
-  const EmbeddingScorer();
-
-  @override
-  bool get isReady => false;
-
-  @override
-  Future<List<RecallHit>> rank(
-    List<({String text, bool fromUser})> candidates,
-    String query, {
-    int limit = 2,
-    double minimumScore = 0.18,
-  }) async {
-    // Deliberately the lexical answer, not an exception. A caller that forgets
-    // to check [isReady] gets today's behaviour instead of a crash in the chat
-    // path, which is the worst possible place to fail.
-    return const LexicalScorer().rank(
-      candidates,
-      query,
-      limit: limit,
-      minimumScore: minimumScore,
-    );
-  }
-}
-
 /// Picks the best scorer that is actually available.
 ///
 /// One place decides, so the chat path never has to know which scorer ran: if
@@ -383,10 +358,7 @@ class EmbeddingScorer implements Scorer {
 /// [RootScorer] answers, which relates Arabic words that share a root
 /// without any download at all; and if even that produces no vectors (a line
 /// of two-letter words), [LexicalScorer] is the floor.
-Scorer bestScorer({Scorer? embeddings}) {
-  if (embeddings != null && embeddings.isReady) return embeddings;
-  return const RootScorer();
-}
+Scorer bestScorer() => const RootScorer();
 
 /// The language a recalled line is in, so the prompt can quote it correctly.
 ChatLanguage languageOfLine(String text) => ChatLanguageDetector.detect(text);
@@ -396,10 +368,10 @@ ChatLanguage languageOfLine(String text) => ChatLanguageDetector.detect(text);
 /// It names the scorer that actually ran, in the same words the person would
 /// use. "Ranked by meaning" would be a lie until an embedding model is
 /// installed, so the root scorer says what it is.
+///
+/// Meaning is described separately, by `describeRecall` in `hybrid_recall.dart`,
+/// because meaning is not a [Scorer] and this file must not pretend it is.
 String describeScorer(Scorer scorer) {
-  if (scorer is EmbeddingScorer) {
-    return 'ranked by meaning (embeddings)';
-  }
   if (scorer is RootScorer) {
     return 'ranked by shared word parts (Arabic roots)';
   }

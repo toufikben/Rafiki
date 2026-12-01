@@ -103,6 +103,27 @@ class HybridRecall {
   }
 }
 
+/// The honest answer to "is meaning being used right now", for diagnostics.
+///
+/// Both halves are named, because they are different mechanisms that fail
+/// differently and a person debugging recall needs to know which one answered:
+///
+/// - **words**: the root/lexical scorer. Always available, no download.
+/// - **meaning**: `SemanticMemory`. Needs an installed embedding brain *and*
+///   at least one embedded line. An installed brain with an empty index is
+///   reported as empty rather than as working, because a download that has not
+///   been used yet looks identical to one that is broken.
+String describeRecall({SemanticMemory? semantic}) {
+  final words = describeScorer(bestScorer());
+  if (semantic == null) {
+    return '$words\nmeaning: unavailable (no memory in scope)';
+  }
+  if (semantic.isReady) {
+    return '$words\nmeaning: active (${semantic.description})';
+  }
+  return '$words\nmeaning: off (no embedding brain installed)';
+}
+
 /// What recall found, and whether meaning was involved.
 class HybridRecallResult {
   const HybridRecallResult({

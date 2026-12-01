@@ -2,13 +2,7 @@ import 'chat_memory.dart';
 import 'recall_scorer.dart';
 import 'root_scorer.dart';
 export 'recall_scorer.dart'
-    show
-        RecallHit,
-        Scorer,
-        LexicalScorer,
-        EmbeddingScorer,
-        bestScorer,
-        describeScorer;
+    show RecallHit, Scorer, LexicalScorer, bestScorer, describeScorer;
 export 'root_scorer.dart' show RootScorer, ArabicRoot;
 
 /// Finds the older lines of a conversation that relate to what was just said.
@@ -45,12 +39,12 @@ class ChatRecall {
   /// it, but the arithmetic lives in a [Scorer] now: two copies of a scoring
   /// rule drift, and the one nobody reads wins.
   ///
-  /// The best available scorer is asked first. It is the [SubwordScorer] until
+  /// The best available scorer is asked first. It is the [RootScorer] until
   /// an embedding model is installed, which is why a paraphrase that shares
   /// only the root of a word is found rather than missed. The ranking stays
-  /// synchronous because the chat path ranks before it generates anything and
-  /// an embedding scorer, when there is one, will have to offer a synchronous
-  /// path or run behind this one.
+  /// synchronous because the chat path ranks before it generates anything;
+  /// meaning-based recall is asynchronous and lives in `HybridRecall`, not
+  /// here.
   static List<RecallHit> rank(
     List<({String text, bool fromUser})> candidates,
     String query, {

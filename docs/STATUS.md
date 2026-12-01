@@ -567,3 +567,16 @@ deletes both the trial clock and the entitlement cache.
 | M-01 paywall | Trial days are visible on the paywall; expired trial shows no countdown | `test/premium_screen_trial_test.dart` (3 tests) |
 
 Green CI for the shipped code: `46337524665` (analyze, 42+ tests, debug APK, signed release APK/AAB).
+
+## Adult feature plan - pointer
+
+The 18 adult-priority features, their verified feasibility, the six slices, the
+zero-download wins, and the explicit rejections live in
+`docs/PLAN_ADULT_FEATURES_AR.md` (Arabic).
+
+Status: **proposed, nothing implemented.** No code was written and no build was
+run for it. Decisions locked by the user: the digital mirror is removed, the
+screen-explainer is deferred, and slice F is deferred.
+
+The plan's first slice (A) is debt closure around `recall_scorer.dart` and ships
+`424990c`; it needs no further decision.

@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ai/chat_fast_path.dart';
-import '../../ai/chat_recall.dart';
+import '../../ai/hybrid_recall.dart';
 import '../../ai/local_model_manager.dart';
 import '../../core/utils/crash_guard.dart';
 import '../../core/utils/diag_log.dart';
 import '../../core/utils/error_log.dart';
 import '../../l10n/app_localizations.dart';
+import '../../providers/pet_provider.dart';
 
 /// CI build identifier, same source as Settings > Version.
 const _buildTag =
@@ -22,18 +24,19 @@ const _appVersion =
 /// Reach it from Settings > Diagnostics. The error file survives red
 /// screens (only uninstall wipes it), so reproduce a crash, relaunch,
 /// open this screen, copy, paste.
-class DiagnosticsScreen extends StatefulWidget {
+class DiagnosticsScreen extends ConsumerStatefulWidget {
   const DiagnosticsScreen({super.key});
 
   @override
-  State<DiagnosticsScreen> createState() => _DiagnosticsScreenState();
+  ConsumerState<DiagnosticsScreen> createState() => _DiagnosticsScreenState();
 }
 
-class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
+class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
   final LocalModelManager _modelManager = LocalModelManager();
   String? _errorReport;
   String? _asyncReport;
   String _modelSummary = 'Loading…';
+  String _recallSummary = 'Loading…';
   bool _loading = true;
 
   @override
@@ -45,6 +48,13 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   Future<void> _load() async {
     final error = await readLastFrameworkError();
     final asyncError = await readLastAsyncError();
+    // The semantic memory is the half of recall that is not a scorer, so it is
+    // read from the live service rather than guessed. Reading it here also
+    // triggers its lazy load, which is what makes the line say "active" only
+    // once a vector actually exists.
+    final recall = describeRecall(
+      semantic: ref.read(petProvider.notifier).ai.semantic,
+    );
     var modelSummary =
         'Active model: ${_modelManager.activeModelName ?? 'none'}';
     try {
@@ -62,6 +72,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       _errorReport = error;
       _asyncReport = asyncError;
       _modelSummary = modelSummary;
+      _recallSummary = recall;
       _loading = false;
     });
   }
@@ -79,7 +90,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
           'answered without inference: ${ChatFastPath.answered} of ${ChatFastPath.seen} message(s)')
       ..writeln()
       ..writeln('--- recall ---')
-      ..writeln(describeScorer(bestScorer()))
+      ..writeln(_recallSummary)
       ..writeln()
       ..writeln('--- events (oldest first) ---');
     final events = DiagLog.snapshot();
@@ -165,7 +176,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                 const SizedBox(height: 12),
                 const Text('Recall',
                     style: TextStyle(fontWeight: FontWeight.bold)),
-                SelectableText(describeScorer(bestScorer())),
+                SelectableText(_recallSummary),
                 const SizedBox(height: 12),
                 Text(l10n.diagnosticsEvents(events.length),
                     style: const TextStyle(fontWeight: FontWeight.bold)),

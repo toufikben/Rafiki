@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rafiq/ai/chat_recall.dart';
+import 'package:rafiq/ai/hybrid_recall.dart';
 
 /// `I-05`: the pet should find a line the person said in different words when
 /// the words share an Arabic root. This is the test that says whether the
@@ -140,8 +141,20 @@ void main() {
       expect(describeScorer(bestScorer()), contains('root'));
     });
 
-    test('an installed embedding scorer wins', () {
-      expect(bestScorer(embeddings: _ReadyScorer()), isA<_ReadyScorer>());
+    test('the word scorer is never named as meaning', () {
+      // The removed `EmbeddingScorer` reported "ranked by meaning" while
+      // returning the lexical answer. Nothing the word scorer produces may
+      // claim to be meaning-based, because that is the sentence a person
+      // reads when deciding whether their download worked.
+      expect(describeScorer(bestScorer()), isNot(contains('meaning')));
+    });
+  });
+
+  group('describeRecall', () {
+    test('says meaning is unavailable when no memory is in scope', () {
+      final text = describeRecall();
+      expect(text, contains('root'));
+      expect(text, contains('unavailable'));
     });
   });
 
@@ -159,17 +172,3 @@ void main() {
   });
 }
 
-/// A scorer that claims to be ready, to prove [bestScorer] prefers it.
-class _ReadyScorer extends Scorer {
-  @override
-  bool get isReady => true;
-
-  @override
-  Future<List<RecallHit>> rank(
-    List<({String text, bool fromUser})> candidates,
-    String query, {
-    int limit = 2,
-    double minimumScore = 0.18,
-  }) async =>
-      const <RecallHit>[];
-}
