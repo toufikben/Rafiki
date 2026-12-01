@@ -13,6 +13,7 @@ import '../ai/natural_voice_engine.dart';
 import '../ai/natural_voice_manifest.dart';
 import '../ai/voice_language.dart';
 import '../ai/voice_tone.dart';
+import '../ai/voice_turn.dart';
 import 'silence_detector.dart';
 
 /// Talking with the pet out loud: the phone's own speech recognizer for the
@@ -135,9 +136,58 @@ class VoiceService {
         _ => _voiceArabic(uiArabic),
       };
 
+  /// The last language the detector was confident about, this session.
+  ///
+  /// Evidence, never a lever: [recognizerLocale] consults it only when the
+  /// person has not pinned a language, and only when it is decisive. Held here
+  /// rather than in the screen so a second listening window in the same
+  /// conversation does not have to be told again.
+  SpeechLanguageGuess? _detectedLanguage;
+
+  /// Called with the recogniser's own language verdict, when it offers one.
+  ///
+  /// Android's `SpeechRecognizer` does not report a language for a single
+  /// short utterance, so this is normally fed by whatever the caller has
+  /// (a `SpokenLanguageIdentification` result, or a transcript that is plainly
+  /// one script). It is deliberately cheap and forgiving: a weak guess is
+  /// recorded and then ignored by the policy.
+  void noteDetectedLanguage(String tag, double confidence) {
+    _detectedLanguage = SpeechLanguageGuess(
+      tag: SpokenLanguage.primary(tag),
+      confidence: confidence.clamp(0.0, 1.0),
+    );
+  }
+
+  /// Forgets the detected language, for a new conversation or a wipe.
+  void forgetDetectedLanguage() => _detectedLanguage = null;
+
+  /// What the policy says to listen for, given the settings and the evidence.
+  ///
+  /// Exposed so the diagnostics screen and the tests can ask the same question
+  /// the recogniser asks, instead of re-deriving it.
+  String plannedListeningLanguage({required bool uiArabic}) {
+    final pinned = switch (voiceLanguage) {
+      'ar' => 'ar',
+      'en' => 'en',
+      _ => null,
+    };
+    return nextListeningLanguage(
+      pinned: pinned,
+      guess: _detectedLanguage,
+      fallback: SpokenLanguage.forArabicFlag(_voiceArabic(uiArabic)),
+    );
+  }
+
   /// The recogniser locale for the next listening window.
+  ///
+  /// In `auto` mode a decisive language guess wins over the app's own language.
+  /// That is the case the old rule got wrong: an Arabic phone whose owner says
+  /// "open the camera" in English heard nothing, because the recogniser was
+  /// listening for Arabic and the sentence had no Arabic in it. A pinned choice
+  /// still wins over any guess — see `nextListeningLanguage`.
   Future<String> recognizerLocale(bool uiArabic) async {
-    final arabic = _primaryArabic(uiArabic);
+    final planned = plannedListeningLanguage(uiArabic: uiArabic);
+    final arabic = planned == 'ar';
     return await _localeFor(arabic) ?? (arabic ? 'ar-SA' : 'en-US');
   }
 

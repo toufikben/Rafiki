@@ -1,0 +1,184 @@
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rafiq/ai/voice_turn.dart';
+
+/// Builds a frame of 16-bit PCM that looks like voiced speech: a low-frequency
+/// wave with harmonics, which is what makes it cross zero at a moderate rate.
+List<int> _voiced({int samples = 320, double amplitude = 0.25}) {
+  return List<int>.generate(samples, (i) {
+    final t = i / 16000.0;
+    final wave = math.sin(2 * math.pi * 140 * t) +
+        0.5 * math.sin(2 * math.pi * 280 * t) +
+        0.25 * math.sin(2 * math.pi * 420 * t);
+    return (wave / 1.75 * amplitude * 32767).round();
+  });
+}
+
+/// A hiss: white noise at a comparable level. High zero-crossing rate, which is
+/// the property that must keep it from counting as speech.
+List<int> _noise({int samples = 320, double amplitude = 0.25, int seed = 7}) {
+  final random = math.Random(seed);
+  return List<int>.generate(
+    samples,
+    (_) => ((random.nextDouble() * 2 - 1) * amplitude * 32767).round(),
+  );
+}
+
+/// Near-silence: a quiet room.
+List<int> _quiet({int samples = 320}) => List<int>.filled(samples, 0);
+
+void main() {
+  group('VoiceTurn', () {
+    test('a quiet room is not speech', () {
+      final turn = VoiceTurn();
+      for (var i = 0; i < 50; i++) {
+        expect(turn.feed(_quiet()), isFalse);
+      }
+      expect(turn.isSpeaking, isFalse);
+      expect(turn.shouldYield, isFalse);
+    });
+
+    test('voiced frames are recognised as speech', () {
+      final turn = VoiceTurn();
+      // Enough frames to pass both the minimum duration and the hangover.
+      for (var i = 0; i < 20; i++) {
+        turn.feed(_voiced());
+      }
+      expect(turn.isSpeaking, isTrue);
+      expect(turn.shouldYield, isTrue);
+    });
+
+    test('noise at the same loudness is not speech', () {
+      // This is the whole reason the score is not a loudness gate: a fan or a
+      // hiss has the energy of a voice and must not silence the pet.
+      final turn = VoiceTurn();
+      for (var i = 0; i < 40; i++) {
+        turn.feed(_noise());
+      }
+      expect(turn.isSpeaking, isFalse);
+    });
+
+    test('one loud frame cannot start a turn', () {
+      final turn = VoiceTurn();
+      turn.feed(_voiced());
+      // minSpeechMs is 120 and one frame is 20 ms, so a single frame is not
+      // enough. A door slam must not count as the person taking the floor.
+      expect(turn.isSpeaking, isFalse);
+    });
+
+    test('a short gap between words does not end the turn', () {
+      final turn = VoiceTurn();
+      for (var i = 0; i < 20; i++) {
+        turn.feed(_voiced());
+      }
+      expect(turn.isSpeaking, isTrue);
+      // Two quiet frames = 40 ms, well inside the 600 ms hangover.
+      turn.feed(_quiet());
+      turn.feed(_quiet());
+      expect(turn.isSpeaking, isTrue);
+    });
+
+    test('a long silence ends the turn', () {
+      final turn = VoiceTurn();
+      for (var i = 0; i < 20; i++) {
+        turn.feed(_voiced());
+      }
+      expect(turn.isSpeaking, isTrue);
+      // 600 ms hangover at 20 ms per frame is 30 frames.
+      for (var i = 0; i < 35; i++) {
+        turn.feed(_quiet());
+      }
+      expect(turn.isSpeaking, isFalse);
+    });
+
+    test('reset returns to the idle state', () {
+      final turn = VoiceTurn();
+      for (var i = 0; i < 20; i++) {
+        turn.feed(_voiced());
+      }
+      expect(turn.isSpeaking, isTrue);
+      turn.reset();
+      expect(turn.isSpeaking, isFalse);
+      expect(turn.level, 0);
+    });
+
+    test('a frame too short to judge scores zero', () {
+      final turn = VoiceTurn();
+      expect(turn.scoreFrame(const <int>[1, 2, 3]), 0);
+    });
+
+    test('the score stays inside 0..1', () {
+      final turn = VoiceTurn();
+      for (final frame in [_voiced(), _noise(), _quiet()]) {
+        final score = turn.scoreFrame(frame);
+        expect(score, greaterThanOrEqualTo(0.0));
+        expect(score, lessThanOrEqualTo(1.0));
+      }
+    });
+  });
+
+  group('nextListeningLanguage', () {
+    test('a pinned language is never overridden by a strong guess', () {
+      expect(
+        nextListeningLanguage(
+          pinned: 'ar',
+          guess: const SpeechLanguageGuess(tag: 'en', confidence: 0.99),
+          fallback: 'ar',
+        ),
+        'ar',
+      );
+    });
+
+    test('a decisive guess is followed when nothing is pinned', () {
+      expect(
+        nextListeningLanguage(
+          pinned: null,
+          guess: const SpeechLanguageGuess(tag: 'en', confidence: 0.9),
+          fallback: 'ar',
+        ),
+        'en',
+      );
+    });
+
+    test('a weak guess is ignored', () {
+      expect(
+        nextListeningLanguage(
+          pinned: null,
+          guess: const SpeechLanguageGuess(tag: 'en', confidence: 0.51),
+          fallback: 'ar',
+        ),
+        'ar',
+      );
+    });
+
+    test('no guess at all keeps the fallback', () {
+      expect(
+        nextListeningLanguage(pinned: null, guess: null, fallback: 'ar'),
+        'ar',
+      );
+    });
+
+    test('an empty pinned value counts as auto', () {
+      expect(
+        nextListeningLanguage(
+          pinned: '',
+          guess: const SpeechLanguageGuess(tag: 'en', confidence: 0.9),
+          fallback: 'ar',
+        ),
+        'en',
+      );
+    });
+
+    test('the decisive threshold is 0.8, not 0.5', () {
+      expect(
+        const SpeechLanguageGuess(tag: 'en', confidence: 0.79).isDecisive,
+        isFalse,
+      );
+      expect(
+        const SpeechLanguageGuess(tag: 'en', confidence: 0.8).isDecisive,
+        isTrue,
+      );
+    });
+  });
+}

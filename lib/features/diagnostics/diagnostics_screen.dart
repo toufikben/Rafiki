@@ -10,6 +10,7 @@ import '../../core/utils/diag_log.dart';
 import '../../core/utils/error_log.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
+import '../../services/voice_service.dart';
 
 /// CI build identifier, same source as Settings > Version.
 const _buildTag =
@@ -37,6 +38,7 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
   String? _asyncReport;
   String _modelSummary = 'Loading…';
   String _recallSummary = 'Loading…';
+  String _voiceSummary = 'Loading…';
   bool _loading = true;
 
   @override
@@ -55,6 +57,11 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
     final recall = describeRecall(
       semantic: ref.read(petProvider.notifier).ai.semantic,
     );
+    // The listening language is the other half of "why does the mic not hear
+    // me": it is a policy decision, not a setting the person can see, so the
+    // diagnostics screen is where it becomes visible.
+    final voice = VoiceService.instance;
+    final language = voice.plannedListeningLanguage(uiArabic: true);
     var modelSummary =
         'Active model: ${_modelManager.activeModelName ?? 'none'}';
     try {
@@ -73,6 +80,8 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
       _asyncReport = asyncError;
       _modelSummary = modelSummary;
       _recallSummary = recall;
+      _voiceSummary = 'listening for: $language\n'
+          'spoken command language: ${voice.voiceLanguage}';
       _loading = false;
     });
   }
@@ -91,6 +100,9 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
       ..writeln()
       ..writeln('--- recall ---')
       ..writeln(_recallSummary)
+      ..writeln()
+      ..writeln('--- voice ---')
+      ..writeln(_voiceSummary)
       ..writeln()
       ..writeln('--- events (oldest first) ---');
     final events = DiagLog.snapshot();
@@ -177,6 +189,10 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
                 const Text('Recall',
                     style: TextStyle(fontWeight: FontWeight.bold)),
                 SelectableText(_recallSummary),
+                const SizedBox(height: 12),
+                const Text('Voice',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                SelectableText(_voiceSummary),
                 const SizedBox(height: 12),
                 Text(l10n.diagnosticsEvents(events.length),
                     style: const TextStyle(fontWeight: FontWeight.bold)),
