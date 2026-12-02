@@ -5396,6 +5396,12 @@ abstract class AppLocalizations {
   /// **'The numbers you recorded this week.'**
   String get moreWeeklyDesc;
 
+  /// No description provided for @moreMedicineDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Your medicine times, and whether you took each dose.'**
+  String get moreMedicineDesc;
+
   /// No description provided for @settingsSubtitle.
   ///
   /// In en, this message translates to:
@@ -5737,6 +5743,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This brain could not be loaded on this device.'**
   String get brainMemoryUnavailable;
+
+  /// No description provided for @medicineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicines'**
+  String get medicineTitle;
+
+  /// No description provided for @medicineIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'The times you entered. The app only reminds: it does not suggest a dose and does not know what the medicine is.'**
+  String get medicineIntro;
+
+  /// No description provided for @medicineEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No medicines yet.'**
+  String get medicineEmpty;
+
+  /// No description provided for @medicineAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a medicine'**
+  String get medicineAdd;
+
+  /// No description provided for @medicineName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get medicineName;
+
+  /// No description provided for @medicineNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: blood pressure pill'**
+  String get medicineNameHint;
+
+  /// No description provided for @medicineTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Times'**
+  String get medicineTimes;
+
+  /// No description provided for @medicineAddTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a time'**
+  String get medicineAddTime;
+
+  /// No description provided for @medicineEveryHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Every how many hours'**
+  String get medicineEveryHours;
+
+  /// No description provided for @medicineRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount left'**
+  String get medicineRemaining;
+
+  /// No description provided for @medicineRemainingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty if you do not track it'**
+  String get medicineRemainingHint;
+
+  /// No description provided for @medicineNextDose.
+  ///
+  /// In en, this message translates to:
+  /// **'Next dose'**
+  String get medicineNextDose;
+
+  /// No description provided for @medicineNoDose.
+  ///
+  /// In en, this message translates to:
+  /// **'No time'**
+  String get medicineNoDose;
+
+  /// No description provided for @medicineTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Took it'**
+  String get medicineTaken;
+
+  /// No description provided for @medicineUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get medicineUndo;
+
+  /// No description provided for @medicineTakenAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken'**
+  String get medicineTakenAt;
+
+  /// No description provided for @medicineMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Doses missed in 24 hours'**
+  String get medicineMissed;
+
+  /// No description provided for @medicineNoneMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'No dose missed in 24 hours.'**
+  String get medicineNoneMissed;
+
+  /// No description provided for @medicineSupplyLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Running low'**
+  String get medicineSupplyLow;
+
+  /// No description provided for @medicineRunsOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs out on'**
+  String get medicineRunsOut;
+
+  /// No description provided for @medicineDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get medicineDelete;
+
+  /// No description provided for @medicineDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this medicine and its schedule?'**
+  String get medicineDeleteConfirm;
+
+  /// No description provided for @medicineSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get medicineSave;
+
+  /// No description provided for @medicineCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get medicineCancel;
+
+  /// No description provided for @medicineNeedsTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one time.'**
+  String get medicineNeedsTime;
+
+  /// No description provided for @medicineNeedsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name.'**
+  String get medicineNeedsName;
+
+  /// No description provided for @medicineScheduleDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'At fixed times'**
+  String get medicineScheduleDaily;
+
+  /// No description provided for @medicineScheduleHourly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every number of hours'**
+  String get medicineScheduleHourly;
+
+  /// No description provided for @medicineDisclosure.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a reminder, not a medical device. Follow your prescription.'**
+  String get medicineDisclosure;
+
+  /// No description provided for @medicineNotifTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine time: {name}'**
+  String medicineNotifTitle(Object name);
+
+  /// No description provided for @medicineNotifBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your dose is due. Open the app to record it.'**
+  String get medicineNotifBody;
 }
 
 class _AppLocalizationsDelegate

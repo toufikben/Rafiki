@@ -3215,6 +3215,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get moreWeeklyDesc => 'الأرقام التي سجّلتها هذا الأسبوع.';
 
   @override
+  String get moreMedicineDesc => 'مواعيد دوائك، وهل أخذت كل جرعة.';
+
+  @override
   String get settingsSubtitle =>
       'اللغة، الصوت، وضع الأطفال، البيانات، ورمز الوالدين.';
 
@@ -3406,4 +3409,101 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get brainMemoryUnavailable => 'تعذّر تحميل هذا الدماغ على هذا الجهاز.';
+
+  @override
+  String get medicineTitle => 'الدواء';
+
+  @override
+  String get medicineIntro =>
+      'المواعيد التي أدخلتها أنت. التطبيق يذكّر فقط، ولا يقترح جرعة ولا يعرف الدواء.';
+
+  @override
+  String get medicineEmpty => 'لا يوجد دواء بعد.';
+
+  @override
+  String get medicineAdd => 'إضافة دواء';
+
+  @override
+  String get medicineName => 'الاسم';
+
+  @override
+  String get medicineNameHint => 'مثال: دواء الضغط';
+
+  @override
+  String get medicineTimes => 'المواعيد';
+
+  @override
+  String get medicineAddTime => 'إضافة موعد';
+
+  @override
+  String get medicineEveryHours => 'كل كم ساعة';
+
+  @override
+  String get medicineRemaining => 'الكمية المتبقية';
+
+  @override
+  String get medicineRemainingHint => 'اتركه فارغاً إن لم تكن تتابعها';
+
+  @override
+  String get medicineNextDose => 'الجرعة القادمة';
+
+  @override
+  String get medicineNoDose => 'لا موعد';
+
+  @override
+  String get medicineTaken => 'أخذتها';
+
+  @override
+  String get medicineUndo => 'تراجع';
+
+  @override
+  String get medicineTakenAt => 'أُخذت';
+
+  @override
+  String get medicineMissed => 'جرعات فائتة خلال ٢٤ ساعة';
+
+  @override
+  String get medicineNoneMissed => 'لا جرعة فائتة خلال ٢٤ ساعة.';
+
+  @override
+  String get medicineSupplyLow => 'الكمية على وشك الانتهاء';
+
+  @override
+  String get medicineRunsOut => 'تنتهي في';
+
+  @override
+  String get medicineDelete => 'حذف';
+
+  @override
+  String get medicineDeleteConfirm => 'حذف هذا الدواء وجدوله؟';
+
+  @override
+  String get medicineSave => 'حفظ';
+
+  @override
+  String get medicineCancel => 'إلغاء';
+
+  @override
+  String get medicineNeedsTime => 'أضف موعداً واحداً على الأقل.';
+
+  @override
+  String get medicineNeedsName => 'أدخل اسماً.';
+
+  @override
+  String get medicineScheduleDaily => 'في مواعيد ثابتة';
+
+  @override
+  String get medicineScheduleHourly => 'كل عدد من الساعات';
+
+  @override
+  String get medicineDisclosure =>
+      'هذا تذكير وليس جهازاً طبياً. اتبع وصفة طبيبك.';
+
+  @override
+  String medicineNotifTitle(Object name) {
+    return 'وقت الدواء: $name';
+  }
+
+  @override
+  String get medicineNotifBody => 'حان موعد جرعتك. افتح التطبيق لتسجيلها.';
 }

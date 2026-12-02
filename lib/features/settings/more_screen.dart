@@ -10,6 +10,7 @@ import '../../services/purchase_service.dart';
 import '../brain/brain_screen.dart';
 import '../diagnostics/diagnostics_screen.dart';
 import '../kids/parent_pin.dart';
+import '../medicine/medicine_screen.dart';
 import '../play/growing_up_screen.dart';
 import '../play/letters_screen.dart';
 import '../play/show_tell_screen.dart';
@@ -150,6 +151,14 @@ class MoreScreen extends ConsumerWidget {
           _Group(
             title: l10n.moreInfoSection,
             rows: [
+              if (!kidsMode)
+                _MoreRow(
+                  icon: Icons.medication_outlined,
+                  color: const Color(0xFF8FD3B6),
+                  title: l10n.medicineTitle,
+                  subtitle: l10n.moreMedicineDesc,
+                  onTap: () => _push(context, const MedicineScreen()),
+                ),
               _MoreRow(
                 icon: Icons.insights_rounded,
                 color: const Color(0xFF6EC6FF),

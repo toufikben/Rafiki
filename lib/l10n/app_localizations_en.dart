@@ -3188,6 +3188,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moreWeeklyDesc => 'The numbers you recorded this week.';
 
   @override
+  String get moreMedicineDesc =>
+      'Your medicine times, and whether you took each dose.';
+
+  @override
   String get settingsSubtitle =>
       'Language, sound, kids mode, data and the parent PIN.';
 
@@ -3380,4 +3384,102 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get brainMemoryUnavailable =>
       'This brain could not be loaded on this device.';
+
+  @override
+  String get medicineTitle => 'Medicines';
+
+  @override
+  String get medicineIntro =>
+      'The times you entered. The app only reminds: it does not suggest a dose and does not know what the medicine is.';
+
+  @override
+  String get medicineEmpty => 'No medicines yet.';
+
+  @override
+  String get medicineAdd => 'Add a medicine';
+
+  @override
+  String get medicineName => 'Name';
+
+  @override
+  String get medicineNameHint => 'For example: blood pressure pill';
+
+  @override
+  String get medicineTimes => 'Times';
+
+  @override
+  String get medicineAddTime => 'Add a time';
+
+  @override
+  String get medicineEveryHours => 'Every how many hours';
+
+  @override
+  String get medicineRemaining => 'Amount left';
+
+  @override
+  String get medicineRemainingHint => 'Leave empty if you do not track it';
+
+  @override
+  String get medicineNextDose => 'Next dose';
+
+  @override
+  String get medicineNoDose => 'No time';
+
+  @override
+  String get medicineTaken => 'Took it';
+
+  @override
+  String get medicineUndo => 'Undo';
+
+  @override
+  String get medicineTakenAt => 'Taken';
+
+  @override
+  String get medicineMissed => 'Doses missed in 24 hours';
+
+  @override
+  String get medicineNoneMissed => 'No dose missed in 24 hours.';
+
+  @override
+  String get medicineSupplyLow => 'Running low';
+
+  @override
+  String get medicineRunsOut => 'Runs out on';
+
+  @override
+  String get medicineDelete => 'Delete';
+
+  @override
+  String get medicineDeleteConfirm => 'Delete this medicine and its schedule?';
+
+  @override
+  String get medicineSave => 'Save';
+
+  @override
+  String get medicineCancel => 'Cancel';
+
+  @override
+  String get medicineNeedsTime => 'Add at least one time.';
+
+  @override
+  String get medicineNeedsName => 'Enter a name.';
+
+  @override
+  String get medicineScheduleDaily => 'At fixed times';
+
+  @override
+  String get medicineScheduleHourly => 'Every number of hours';
+
+  @override
+  String get medicineDisclosure =>
+      'This is a reminder, not a medical device. Follow your prescription.';
+
+  @override
+  String medicineNotifTitle(Object name) {
+    return 'Medicine time: $name';
+  }
+
+  @override
+  String get medicineNotifBody =>
+      'Your dose is due. Open the app to record it.';
 }
