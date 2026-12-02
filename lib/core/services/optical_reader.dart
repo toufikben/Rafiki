@@ -32,6 +32,7 @@ import 'package:tesseract_ocr/ocr_engine_config.dart';
 import 'package:tesseract_ocr/tesseract_ocr.dart';
 
 import '../models/extracted_document.dart';
+import 'ocr_text.dart';
 
 /// One language this app can read.
 ///
@@ -237,7 +238,7 @@ class OpticalReader {
           },
         ),
       );
-      final cleaned = _tidy(text);
+      final cleaned = _tidy(OcrText.readable(text));
       if (cleaned.trim().isEmpty) {
         // Either a blank image or a language the model cannot read. Reported,
         // never silently turned into an empty document.
@@ -251,7 +252,10 @@ class OpticalReader {
               number: 1,
               text: cleaned,
               kind: ExtractionKind.optical,
-              confidence: pageConfidence,
+              // A reading that needed shaped-letter repair is slightly less
+              // exact than one that came back as base letters, and the footer
+              // says so rather than reporting one number for both.
+              confidence: OcrText.adjustConfidence(pageConfidence, text),
             ),
           ],
         ),
