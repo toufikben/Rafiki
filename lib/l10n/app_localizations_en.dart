@@ -3482,4 +3482,110 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get medicineNotifBody =>
       'Your dose is due. Open the app to record it.';
+
+  @override
+  String get invoiceConfirmTitle => 'Check the numbers';
+
+  @override
+  String get invoiceConfirmIntro =>
+      'These numbers were read from a photo, so each one may be wrong. Fix anything that does not match the paper before confirming.';
+
+  @override
+  String get invoiceLines => 'Lines';
+
+  @override
+  String get invoiceAddLine => 'Add a line';
+
+  @override
+  String get invoiceLineLabel => 'What it says';
+
+  @override
+  String get invoiceLineAmount => 'Amount';
+
+  @override
+  String get invoiceLineKind => 'What this line is';
+
+  @override
+  String get invoiceLineDelete => 'Remove this line';
+
+  @override
+  String get invoiceCurrency => 'Currency (optional)';
+
+  @override
+  String get invoicePrintedTotal => 'Total on the receipt';
+
+  @override
+  String get invoicePrintedTotalHint =>
+      'Leave empty if the receipt has no total';
+
+  @override
+  String get invoiceItemsSum => 'Items';
+
+  @override
+  String get invoiceTaxSum => 'Tax';
+
+  @override
+  String get invoiceDiscountSum => 'Discount';
+
+  @override
+  String get invoiceExpectedTotal => 'Adds up to';
+
+  @override
+  String get invoiceDeclaredTotal => 'Printed total';
+
+  @override
+  String get invoiceMatches => 'The lines agree with the printed total.';
+
+  @override
+  String invoiceOverBy(Object amount) {
+    return 'The receipt charges $amount more than its lines add up to.';
+  }
+
+  @override
+  String invoiceUnderBy(Object amount) {
+    return 'The receipt charges $amount less than its lines add up to.';
+  }
+
+  @override
+  String get invoiceNoTotal =>
+      'No total was found, so there is nothing to check against. Add it above if the receipt has one.';
+
+  @override
+  String get invoiceCannotKnow =>
+      'The app only adds what you confirmed. It does not know tax rates, prices, or whether a discount was meant.';
+
+  @override
+  String get invoiceDiscard => 'Discard';
+
+  @override
+  String get invoiceConfirmAction => 'Confirm these numbers';
+
+  @override
+  String get invoiceKindItem => 'Purchase';
+
+  @override
+  String get invoiceKindSubtotal => 'Subtotal';
+
+  @override
+  String get invoiceKindTax => 'Tax';
+
+  @override
+  String get invoiceKindDiscount => 'Discount';
+
+  @override
+  String get invoiceKindTotal => 'Total';
+
+  @override
+  String get invoiceKindOther => 'Not part of the sum';
+
+  @override
+  String get invoiceRowAction => 'Check a receipt';
+
+  @override
+  String get invoiceRowDesc =>
+      'Photograph a receipt and check its arithmetic. Every number is confirmed by you first.';
+
+  @override
+  String get invoiceCameraFailed =>
+      'The camera did not return a photo. Try again, or check that the app may use the camera.';
 }

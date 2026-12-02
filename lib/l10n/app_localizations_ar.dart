@@ -3506,4 +3506,110 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get medicineNotifBody => 'حان موعد جرعتك. افتح التطبيق لتسجيلها.';
+
+  @override
+  String get invoiceConfirmTitle => 'راجع الأرقام';
+
+  @override
+  String get invoiceConfirmIntro =>
+      'هذه الأرقام قُرئت من صورة، وكل واحد منها قد يكون خاطئاً. صحّح ما لا يطابق الورقة قبل التأكيد.';
+
+  @override
+  String get invoiceLines => 'الأسطر';
+
+  @override
+  String get invoiceAddLine => 'إضافة سطر';
+
+  @override
+  String get invoiceLineLabel => 'ما هو مكتوب';
+
+  @override
+  String get invoiceLineAmount => 'المبلغ';
+
+  @override
+  String get invoiceLineKind => 'ما يمثله هذا السطر';
+
+  @override
+  String get invoiceLineDelete => 'حذف هذا السطر';
+
+  @override
+  String get invoiceCurrency => 'العملة (اختياري)';
+
+  @override
+  String get invoicePrintedTotal => 'الإجمالي المطبوع على الفاتورة';
+
+  @override
+  String get invoicePrintedTotalHint =>
+      'اتركه فارغاً إن لم يكن للفاتورة إجمالي';
+
+  @override
+  String get invoiceItemsSum => 'المشتريات';
+
+  @override
+  String get invoiceTaxSum => 'الضريبة';
+
+  @override
+  String get invoiceDiscountSum => 'الخصم';
+
+  @override
+  String get invoiceExpectedTotal => 'مجموع الأسطر';
+
+  @override
+  String get invoiceDeclaredTotal => 'الإجمالي المطبوع';
+
+  @override
+  String get invoiceMatches => 'الأسطر تطابق الإجمالي المطبوع.';
+
+  @override
+  String invoiceOverBy(Object amount) {
+    return 'الفاتورة تطلب $amount أكثر مما تجمعه أسطرها.';
+  }
+
+  @override
+  String invoiceUnderBy(Object amount) {
+    return 'الفاتورة تطلب $amount أقل مما تجمعه أسطرها.';
+  }
+
+  @override
+  String get invoiceNoTotal =>
+      'لم يُعثر على إجمالي، فلا يوجد ما يُقارن به. أضفه أعلاه إن كان للفاتورة إجمالي.';
+
+  @override
+  String get invoiceCannotKnow =>
+      'التطبيق يجمع فقط ما أكّدته أنت. لا يعرف نسب الضريبة ولا الأسعار ولا إن كان الخصم مقصوداً.';
+
+  @override
+  String get invoiceDiscard => 'تجاهل';
+
+  @override
+  String get invoiceConfirmAction => 'تأكيد هذه الأرقام';
+
+  @override
+  String get invoiceKindItem => 'مشترى';
+
+  @override
+  String get invoiceKindSubtotal => 'مجموع فرعي';
+
+  @override
+  String get invoiceKindTax => 'ضريبة';
+
+  @override
+  String get invoiceKindDiscount => 'خصم';
+
+  @override
+  String get invoiceKindTotal => 'إجمالي';
+
+  @override
+  String get invoiceKindOther => 'خارج المجموع';
+
+  @override
+  String get invoiceRowAction => 'راجع فاتورة';
+
+  @override
+  String get invoiceRowDesc =>
+      'صوّر فاتورة وتحقّق من حسابها. كل رقم تؤكّده أنت أولاً.';
+
+  @override
+  String get invoiceCameraFailed =>
+      'لم تُرجع الكاميرا صورة. حاول مرة أخرى، أو تأكّد أن التطبيق مسموح له بالكاميرا.';
 }

@@ -4,14 +4,17 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/models/document.dart';
 import '../../core/services/optical_reader.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ai/invoice_parser.dart';
 import 'document_speech.dart';
 import 'document_store.dart';
 import 'document_tools_screen.dart';
+import 'invoice_confirm_screen.dart';
 
 /// The list of imported documents.
 ///
@@ -94,6 +97,55 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     }
   }
 
+  /// Takes a photo of a receipt and routes it to the confirmation screen.
+  ///
+  /// The photo is wanted rather than a file, because a receipt is captured in
+  /// the hand at the till, not saved to disk first. The camera is asked for the
+  /// image without a gallery alternative: picking a screenshot of a receipt
+  /// works through the same path, but a gallery picker in front of a button
+  /// that says "check a receipt" invites the wrong file.
+  ///
+  /// Nothing is written to the document store. A bill is not a document to read
+  /// later; it is a set of numbers to check once, and keeping the photograph
+  /// would be keeping a picture of what someone bought.
+  Future<void> _checkReceipt() async {
+    final l10n = AppLocalizations.of(context)!;
+    final picker = ImagePicker();
+    XFile? shot;
+    try {
+      shot = await picker.pickImage(
+        source: ImageSource.camera,
+        // Bounded on purpose: a 12 MP bill is several megabytes of JPEG that
+        // Tesseract downsamples anyway, and the phone has to hold the decode.
+        maxWidth: 2400,
+        imageQuality: 92,
+      );
+    } catch (error) {
+      debugPrint('Receipt capture failed: $error');
+      if (mounted) _say(l10n.invoiceCameraFailed);
+      return;
+    }
+    if (shot == null || !mounted) return;
+
+    final file = File(shot.path);
+    if (!await file.exists()) {
+      if (mounted) _say(l10n.invoiceCameraFailed);
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await _offerOptical(file, asInvoice: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+      // The capture is a temporary file the camera plugin made. It is deleted
+      // whether or not the person confirmed, so a photo of a receipt does not
+      // outlive the check that used it.
+      try {
+        if (await file.exists()) await file.delete();
+      } catch (_) {}
+    }
+  }
+
   /// Offers to read a scan, asks which language, and says what that means.
   ///
   /// The confirmation is not ceremony: the result is a guess, it takes seconds
@@ -104,7 +156,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   /// produces plausible-looking garbage, and the person would not know why —
   /// worse than not reading it at all. The default is the app's own language,
   /// which is right most of the time and is one tap away from wrong.
-  Future<void> _offerOptical(File file) async {
+  Future<void> _offerOptical(File file, {bool asInvoice = false}) async {
     final l10n = AppLocalizations.of(context)!;
     final appLanguage = Localizations.localeOf(context).languageCode;
     var selected = OpticalReader.defaultFor(appLanguage);
@@ -177,6 +229,25 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       _say(_problemText(l10n, result.problem));
       return;
     }
+
+    // A receipt is not saved as a document. Saving it would put a photo of a
+    // bill in the same list as books and PDFs, where its numbers are the point
+    // and its prose is not. Instead it goes to the confirmation screen, where
+    // every number is corrected before anything is recorded.
+    if (asInvoice) {
+      final page = result.document!.readable.isEmpty
+          ? ''
+          : result.document!.readable.first.text;
+      final reading = const InvoiceParser().read(page);
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => InvoiceConfirmScreen(reading: reading),
+        ),
+      );
+      return;
+    }
+
     final saved = await _store.saveFile(file, result.document!);
     if (!mounted) return;
     await _load();
@@ -304,7 +375,20 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.documents)),
+      appBar: AppBar(
+        title: Text(l10n.documents),
+        actions: [
+          // The receipt path is separate from Import on purpose. Import takes a
+          // PDF or a text file; this takes a photograph of a bill and ends at a
+          // confirmation screen rather than in the document list. One button
+          // that silently changed meaning by file type would be a surprise.
+          IconButton(
+            tooltip: l10n.invoiceRowAction,
+            icon: const Icon(Icons.receipt_long_outlined),
+            onPressed: _busy ? null : _checkReceipt,
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _busy ? null : _import,
         icon: _busy

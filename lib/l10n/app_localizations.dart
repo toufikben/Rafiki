@@ -5929,6 +5929,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your dose is due. Open the app to record it.'**
   String get medicineNotifBody;
+
+  /// No description provided for @invoiceConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the numbers'**
+  String get invoiceConfirmTitle;
+
+  /// No description provided for @invoiceConfirmIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'These numbers were read from a photo, so each one may be wrong. Fix anything that does not match the paper before confirming.'**
+  String get invoiceConfirmIntro;
+
+  /// No description provided for @invoiceLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines'**
+  String get invoiceLines;
+
+  /// No description provided for @invoiceAddLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a line'**
+  String get invoiceAddLine;
+
+  /// No description provided for @invoiceLineLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What it says'**
+  String get invoiceLineLabel;
+
+  /// No description provided for @invoiceLineAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get invoiceLineAmount;
+
+  /// No description provided for @invoiceLineKind.
+  ///
+  /// In en, this message translates to:
+  /// **'What this line is'**
+  String get invoiceLineKind;
+
+  /// No description provided for @invoiceLineDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this line'**
+  String get invoiceLineDelete;
+
+  /// No description provided for @invoiceCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency (optional)'**
+  String get invoiceCurrency;
+
+  /// No description provided for @invoicePrintedTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total on the receipt'**
+  String get invoicePrintedTotal;
+
+  /// No description provided for @invoicePrintedTotalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty if the receipt has no total'**
+  String get invoicePrintedTotalHint;
+
+  /// No description provided for @invoiceItemsSum.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get invoiceItemsSum;
+
+  /// No description provided for @invoiceTaxSum.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax'**
+  String get invoiceTaxSum;
+
+  /// No description provided for @invoiceDiscountSum.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount'**
+  String get invoiceDiscountSum;
+
+  /// No description provided for @invoiceExpectedTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds up to'**
+  String get invoiceExpectedTotal;
+
+  /// No description provided for @invoiceDeclaredTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed total'**
+  String get invoiceDeclaredTotal;
+
+  /// No description provided for @invoiceMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'The lines agree with the printed total.'**
+  String get invoiceMatches;
+
+  /// No description provided for @invoiceOverBy.
+  ///
+  /// In en, this message translates to:
+  /// **'The receipt charges {amount} more than its lines add up to.'**
+  String invoiceOverBy(Object amount);
+
+  /// No description provided for @invoiceUnderBy.
+  ///
+  /// In en, this message translates to:
+  /// **'The receipt charges {amount} less than its lines add up to.'**
+  String invoiceUnderBy(Object amount);
+
+  /// No description provided for @invoiceNoTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'No total was found, so there is nothing to check against. Add it above if the receipt has one.'**
+  String get invoiceNoTotal;
+
+  /// No description provided for @invoiceCannotKnow.
+  ///
+  /// In en, this message translates to:
+  /// **'The app only adds what you confirmed. It does not know tax rates, prices, or whether a discount was meant.'**
+  String get invoiceCannotKnow;
+
+  /// No description provided for @invoiceDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get invoiceDiscard;
+
+  /// No description provided for @invoiceConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm these numbers'**
+  String get invoiceConfirmAction;
+
+  /// No description provided for @invoiceKindItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase'**
+  String get invoiceKindItem;
+
+  /// No description provided for @invoiceKindSubtotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtotal'**
+  String get invoiceKindSubtotal;
+
+  /// No description provided for @invoiceKindTax.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax'**
+  String get invoiceKindTax;
+
+  /// No description provided for @invoiceKindDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount'**
+  String get invoiceKindDiscount;
+
+  /// No description provided for @invoiceKindTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get invoiceKindTotal;
+
+  /// No description provided for @invoiceKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Not part of the sum'**
+  String get invoiceKindOther;
+
+  /// No description provided for @invoiceRowAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Check a receipt'**
+  String get invoiceRowAction;
+
+  /// No description provided for @invoiceRowDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Photograph a receipt and check its arithmetic. Every number is confirmed by you first.'**
+  String get invoiceRowDesc;
+
+  /// No description provided for @invoiceCameraFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera did not return a photo. Try again, or check that the app may use the camera.'**
+  String get invoiceCameraFailed;
 }
 
 class _AppLocalizationsDelegate
