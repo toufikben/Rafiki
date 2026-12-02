@@ -4,11 +4,11 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/models/document.dart';
 import '../../core/services/optical_reader.dart';
+import '../../core/services/page_scanner.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ai/invoice_parser.dart';
 import 'document_speech.dart';
@@ -100,48 +100,33 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   /// Takes a photo of a receipt and routes it to the confirmation screen.
   ///
   /// The photo is wanted rather than a file, because a receipt is captured in
-  /// the hand at the till, not saved to disk first. The camera is asked for the
-  /// image without a gallery alternative: picking a screenshot of a receipt
-  /// works through the same path, but a gallery picker in front of a button
-  /// that says "check a receipt" invites the wrong file.
+  /// the hand at the till, not saved to disk first.
   ///
   /// Nothing is written to the document store. A bill is not a document to read
   /// later; it is a set of numbers to check once, and keeping the photograph
   /// would be keeping a picture of what someone bought.
   Future<void> _checkReceipt() async {
-    final l10n = AppLocalizations.of(context)!;
-    final picker = ImagePicker();
-    XFile? shot;
-    try {
-      shot = await picker.pickImage(
-        source: ImageSource.camera,
-        // Bounded on purpose: a 12 MP bill is several megabytes of JPEG that
-        // Tesseract downsamples anyway, and the phone has to hold the decode.
-        maxWidth: 2400,
-        imageQuality: 92,
-      );
-    } catch (error) {
-      debugPrint('Receipt capture failed: $error');
-      if (mounted) _say(l10n.invoiceCameraFailed);
-      return;
-    }
-    if (shot == null || !mounted) return;
-
-    final file = File(shot.path);
-    if (!await file.exists()) {
-      if (mounted) _say(l10n.invoiceCameraFailed);
-      return;
-    }
     setState(() => _busy = true);
+    ScannedPage? page;
     try {
-      await _offerOptical(file, asInvoice: true);
+      page = await const PageScanner().scan();
     } finally {
       if (mounted) setState(() => _busy = false);
-      // The capture is a temporary file the camera plugin made. It is deleted
-      // whether or not the person confirmed, so a photo of a receipt does not
-      // outlive the check that used it.
+    }
+    if (!mounted) return;
+    // Null is a cancelled scan, which is not an error and says nothing. A camera
+    // that failed outright is indistinguishable from a cancel at this layer, and
+    // an apology for a cancellation is worse than silence.
+    if (page == null) return;
+
+    try {
+      await _offerOptical(page.file, asInvoice: true);
+    } finally {
+      // The scan is a temporary file the camera or Play services made. It is
+      // deleted whether or not the person confirmed, so a photo of a receipt
+      // does not outlive the check that used it.
       try {
-        if (await file.exists()) await file.delete();
+        if (await page.file.exists()) await page.file.delete();
       } catch (_) {}
     }
   }

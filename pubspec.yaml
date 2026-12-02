@@ -31,6 +31,12 @@ dependencies:
   file_picker: ^13.1.0
   # N-13: the camera button. The photo stays on the device; no upload path.
   image_picker: ^1.2.0
+  # Perspective correction for a photographed page. The scanner UI and its models
+  # are delivered through Google Play services, so the APK does not grow and the
+  # app needs no camera permission for it - Play services owns the camera and the
+  # person chooses which files come back. Android only and still Beta, so every
+  # call site falls back to image_picker when the scanner is unavailable.
+  google_mlkit_document_scanner: ^0.7.2
   crypto: ^3.0.6
   flutter_tts: ^4.2.5
   speech_to_text: ^7.4.0
