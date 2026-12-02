@@ -83,6 +83,8 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
       _recallSummary = recall;
       _voiceSummary = 'listening for: $language\n'
           'spoken command language: ${voice.voiceLanguage}\n'
+          'speech gate last turn: ${voice.lastSpeechGate.value.toStringAsFixed(3)} '
+          '(room ${voice.lastNoiseFloor.value.toStringAsFixed(3)})\n'
           'page reading: ${OcrLanguageStats.describe()}';
       _loading = false;
     });

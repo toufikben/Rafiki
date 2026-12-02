@@ -55,6 +55,17 @@ class VoiceService {
   /// than for them to finish.
   final ValueNotifier<double> silenceProgress = ValueNotifier<double>(0);
 
+  /// The speech gate the last turn actually used, 0..1.
+  ///
+  /// Exposed because a fixed 0.10 was the defect: in a noisy room every sample
+  /// cleared it and the turn ran to the thirty-second ceiling. The gate now rises
+  /// with the room, and this is the number it rose to — without it, "it works in
+  /// a noisy room" is a claim rather than a measurement.
+  final ValueNotifier<double> lastSpeechGate = ValueNotifier<double>(0);
+
+  /// The room level the last turn learned, 0..1.
+  final ValueNotifier<double> lastNoiseFloor = ValueNotifier<double>(0);
+
   /// True when the recogniser is closing because the person stopped talking
   /// rather than because they tapped the mic again.
   final ValueNotifier<bool> endedBySilence = ValueNotifier<bool>(false);
@@ -341,12 +352,16 @@ class VoiceService {
         if (silence.feed(normalised, DateTime.now())) {
           silenceProgress.value = 1;
           endedBySilence.value = true;
+          lastSpeechGate.value = silence.threshold;
+          lastNoiseFloor.value = silence.noiseFloor;
           // Ending the recogniser makes it deliver its final result, which
           // carries whatever it did hear. Nothing is invented here: an empty
           // final result stays empty and the caller sends nothing.
           unawaited(stopListening());
         } else {
           silenceProgress.value = silence.progress;
+          lastSpeechGate.value = silence.threshold;
+          lastNoiseFloor.value = silence.noiseFloor;
         }
       },
       // Short commands ("Rafiq, jump!") are recognised far better in the

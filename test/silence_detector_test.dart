@@ -126,6 +126,55 @@ void main() {
     });
   });
 
+  group('a noisy room', () {
+    test('a fan does not hold the microphone open for the whole ceiling', () {
+      // The defect this replaced: the ambient level sits above the fixed 0.10
+      // threshold, so every sample counted as speech and no sample was ever
+      // quiet. The turn ran to maxTurn - thirty seconds with the mic open -
+      // which is why the talk screen was unusable in a noisy place.
+      final detector = SilenceDetector(
+        silenceFor: const Duration(seconds: 2),
+      );
+      // Five seconds of steady 0.18: above the quiet threshold, below speech.
+      // Two seconds to understand the room, then the silence count, so the turn
+      // ends well inside five seconds - not at the thirty-second ceiling.
+      final fired = run(detector, [(0.18, 50)]);
+      expect(fired, hasLength(1));
+      expect(detector.finished, isTrue);
+    });
+
+    test('a raised floor lets the voice through and still ends the turn', () {
+      final detector = SilenceDetector(
+        silenceFor: const Duration(milliseconds: 800),
+      );
+      // Room noise first, long enough to be understood as room.
+      run(detector, [(0.18, 25)]);
+      expect(detector.noiseFloor, greaterThan(0.1));
+      // Then a person speaks clearly above it.
+      run(detector, [(0.45, 6)]);
+      expect(detector.speechHeard, isTrue);
+      final fired = run(detector, [(0.18, 12)]);
+      expect(fired, hasLength(1));
+    });
+
+    test('the raised threshold is above the room and below a voice', () {
+      final detector = SilenceDetector();
+      run(detector, [(0.18, 30)]);
+      expect(detector.threshold, greaterThan(0.18));
+      expect(detector.threshold, lessThan(0.45));
+    });
+
+    test('ordinary speech with its natural dips is never mistaken for room', () {
+      // Speech is full of dips; a fan is not. Without the dip requirement the
+      // floor would climb onto the speaker and swallow their own voice.
+      final detector = SilenceDetector();
+      // Alternating loud and quiet: every syllable a dip.
+      run(detector, [(0.45, 3), (0.05, 1), (0.45, 3), (0.05, 1), (0.45, 3)]);
+      expect(detector.noiseFloor, 0);
+      expect(detector.threshold, 0.10);
+    });
+  });
+
   group('the ceiling', () {
     test('a stuck loud stream still ends at maxTurn', () {
       // If the level stream never drops (a fan, a car) the turn cannot be

@@ -41,13 +41,14 @@ class SilenceDetector {
     this.maxTurn = const Duration(seconds: 30),
   });
 
-  /// Level at or below which the room is considered quiet. `VoiceService`
-  /// normalises Android's roughly -2..10 dB into 0..1, and a quiet room sits
-  /// near 0.03 while normal speech crosses 0.2, so 0.10 separates them with
-  /// room on both sides.
+  /// The level at which a *quiet* room is assumed to sit, when nothing has been
+  /// heard yet. `VoiceService` normalises Android's roughly -2..10 dB into 0..1,
+  /// and a quiet room sits near 0.03 while normal speech crosses 0.2.
+  ///
+  /// This is a floor on the threshold, not the threshold: see [threshold].
   final double speechLevel;
 
-  /// How long the level must stay above [speechLevel] before this counts as
+  /// How long the level must stay above [threshold] before this counts as
   /// speech rather than as a door closing.
   final Duration speechFor;
 
@@ -57,6 +58,59 @@ class SilenceDetector {
   /// Hard ceiling for one turn, so a stuck level stream cannot hold the
   /// microphone open forever.
   final Duration maxTurn;
+
+  /// The room's own loudness, learned when the room turns out not to be quiet.
+  ///
+  /// ## Why a fixed threshold was the wrong instrument
+  ///
+  /// The original version compared every sample against [speechLevel] alone. In a
+  /// quiet room that works. In a room with a fan, a television, a car outside or
+  /// a busy shop, the ambient level sits *above* 0.10 permanently, and the
+  /// consequences run in both directions at once: the room is counted as speech
+  /// the instant the turn opens, so [speechHeard] goes true without anybody
+  /// speaking, and then no sample is ever quiet again, so the silence timer never
+  /// accumulates. The turn does not end early or late — it runs to [maxTurn] with
+  /// the microphone open for thirty seconds, which is the exact symptom that made
+  /// people stop using the talk screen in a noisy place.
+  ///
+  /// ## Why it is learned from a *lack of dips*, not from the first sample
+  ///
+  /// Seeding the floor from the first sample is unsound: if the person starts
+  /// speaking immediately, the first sample *is* speech, the floor becomes speech
+  /// level, and the detector then hears nothing at all for the rest of the turn.
+  /// That was tried and the tests caught it.
+  ///
+  /// The reliable signature of a noisy room is not loudness but *continuity*.
+  /// Speech dips between syllables and between words; a fan does not. So the
+  /// floor is raised only when the level has stayed above the gate for
+  /// [_noDipWindow] without a single sample below it. That cannot happen during
+  /// ordinary speech, and it always happens in a noisy room.
+  double _floor = 0;
+
+  /// How long the level must stay continuously above the gate, with no dip at
+  /// all, before the gate is judged to be too low.
+  ///
+  /// Two seconds: long enough that no word, and no gap between two words, stays
+  /// above the gate throughout; short enough that a person in a noisy room is not
+  /// left waiting at the thirty-second ceiling.
+  static const Duration _noDipWindow = Duration(seconds: 2);
+
+  /// True once any sample has been below the gate since speech was heard. A
+  /// single dip means the gate is discriminating and needs no correction.
+  bool _hadQuiet = false;
+
+  /// [_elapsed] at the moment [speechHeard] became true, so the no-dip window is
+  /// measured from speech rather than from the start of the turn.
+  Duration? _speechAt;
+
+  /// The level above which a sample counts as speech right now.
+  ///
+  /// Reported so the diagnostics screen and the tests can see the number that
+  /// was actually used rather than the one that was configured.
+  double get threshold => math.max(speechLevel, _floor * 1.4 + 0.03);
+
+  /// The learned room level, 0..1.
+  double get noiseFloor => _floor;
 
   bool _speechHeard = false;
   Duration _aboveFor = Duration.zero;
@@ -79,6 +133,27 @@ class SilenceDetector {
         .clamp(0.0, 1.0);
   }
 
+  /// Raises the floor to the level that has been continuous for too long.
+  ///
+  /// [speechHeard] deliberately stays true, and the silence count restarts. The
+  /// room is now *below* the raised gate, which means every subsequent sample is
+  /// silence as far as this turn is concerned: the person either speaks over it,
+  /// which clears the count, or they do not, and the turn ends after [silenceFor]
+  /// instead of sitting at [maxTurn] with the microphone open.
+  ///
+  /// Re-arming from scratch here was tried and the test caught it: with the gate
+  /// above the room and speech detection disarmed, nothing could ever satisfy it,
+  /// so the turn still ran to the ceiling. The correction is to accept that the
+  /// samples heard so far were the room, not to go back to waiting.
+  void _raiseFloorTo(double level) {
+    _floor = level.clamp(0.0, 0.5);
+    _quietFor = Duration.zero;
+    // Re-armed so a room that is louder still is corrected again, rather than
+    // raising once and settling on a gate the room already beats.
+    _speechAt = _elapsed;
+    _hadQuiet = false;
+  }
+
   /// Feeds one level sample and the time it arrived.
   ///
   /// [at] is the sample's timestamp; the delta from the previous sample is what
@@ -89,25 +164,40 @@ class SilenceDetector {
   /// Returns true on the single sample that ends the turn.
   bool feed(double level, DateTime at) {
     if (_fired) return false;
+    final gate = threshold;
     if (_lastAt != null) {
       final delta = at.difference(_lastAt!);
       if (!delta.isNegative) {
         _elapsed += delta;
         if (_speechHeard) {
-          if (level > speechLevel) {
+          if (level > gate) {
             _quietFor = Duration.zero;
           } else {
             _quietFor += delta;
+            _hadQuiet = true;
           }
-        } else if (level > speechLevel) {
+        } else if (level > gate) {
           _aboveFor += delta;
-          if (_aboveFor >= speechFor) _speechHeard = true;
+          if (_aboveFor >= speechFor) {
+            _speechHeard = true;
+            _speechAt = _elapsed;
+          }
         } else {
           _aboveFor = Duration.zero;
         }
       }
     }
     _lastAt = at;
+
+    // A gate that has been beaten continuously, with not one dip, is not
+    // discriminating between a voice and the room: it is below the room. Raising
+    // the floor is the correction, and it re-arms the speech test because those
+    // samples were never speech.
+    if (_speechHeard && !_hadQuiet && _speechAt != null) {
+      if (_elapsed - _speechAt! >= _noDipWindow) {
+        _raiseFloorTo(level);
+      }
+    }
 
     if (_speechHeard && _quietFor >= silenceFor) {
       _fired = true;
@@ -133,6 +223,10 @@ class SilenceDetector {
   }
 
   /// Back to the waiting state, for a second turn on the same screen.
+  ///
+  /// The learned floor is kept: it is a fact about the room, not about the turn,
+  /// and the second thing a person says happens in the same room as the first.
+  /// Resetting it would make every turn relearn a noisy room from scratch.
   void reset() {
     _speechHeard = false;
     _aboveFor = Duration.zero;
@@ -140,5 +234,7 @@ class SilenceDetector {
     _elapsed = Duration.zero;
     _fired = false;
     _lastAt = null;
+    _speechAt = null;
+    _hadQuiet = false;
   }
 }
