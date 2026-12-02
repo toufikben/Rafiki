@@ -107,18 +107,23 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   /// would be keeping a picture of what someone bought.
   Future<void> _checkReceipt() async {
     setState(() => _busy = true);
-    ScannedPage? page;
+    ScanAttempt attempt;
     try {
-      page = await const PageScanner().scan();
+      attempt = await const PageScanner().scan();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
     if (!mounted) return;
-    // Null is a cancelled scan, which is not an error and says nothing. A camera
-    // that failed outright is indistinguishable from a cancel at this layer, and
-    // an apology for a cancellation is worse than silence.
-    if (page == null) return;
+    // Cancel is silence: the person pressed back and owes nobody an explanation.
+    // A camera that failed is different, and the sentence names the permission
+    // because that is the usual cause.
+    if (attempt.cancelled) return;
+    if (!attempt.ok || attempt.page == null) {
+      _say(AppLocalizations.of(context)!.invoiceCameraFailed);
+      return;
+    }
 
+    final page = attempt.page!;
     try {
       await _offerOptical(page.file, asInvoice: true);
     } finally {
@@ -141,7 +146,10 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   /// produces plausible-looking garbage, and the person would not know why —
   /// worse than not reading it at all. The default is the app's own language,
   /// which is right most of the time and is one tap away from wrong.
-  Future<void> _offerOptical(File file, {bool asInvoice = false}) async {
+  Future<void> _offerOptical(
+    File file, {
+    bool asInvoice = false,
+  }) async {
     final l10n = AppLocalizations.of(context)!;
     final appLanguage = Localizations.localeOf(context).languageCode;
     var selected = OpticalReader.defaultFor(appLanguage);
@@ -199,7 +207,23 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       ),
     );
     if (agreed != true || !mounted) return;
+    await _readAndRoute(file, l10n, selected, asInvoice: asInvoice);
+  }
 
+  /// Reads the page once in [selected] and routes the result.
+  ///
+  /// Separate from the dialog so the retry the detector suggests does not have to
+  /// walk back through a confirmation the person already gave. [isRetry] stops a
+  /// second suggestion from producing a second retry: a page that genuinely mixes
+  /// scripts would otherwise loop, and looping costs the person minutes to prove
+  /// nothing.
+  Future<void> _readAndRoute(
+    File file,
+    AppLocalizations l10n,
+    String selected, {
+    bool asInvoice = false,
+    bool isRetry = false,
+  }) async {
     final tessData = await _tessDataParent(selected);
     if (!mounted) return;
 
@@ -213,6 +237,48 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     if (!result.ok) {
       _say(_problemText(l10n, result.problem));
       return;
+    }
+
+    // A second script was found on the page. The reading is kept — it is
+    // already in hand — but the person is told before it becomes a saved
+    // document, because a Persian page read by the Arabic model is different
+    // words rather than garbage, and saving it silently is the failure this
+    // check exists to prevent.
+    final hint = result.document!.languageHint;
+    if (hint != null && !isRetry) {
+      final reread = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.documentOtherScript),
+          content: Text(
+            l10n.documentOtherScriptBody(
+              _languageName(l10n, hint.code),
+              _languageName(l10n, selected),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.documentKeepReading),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.documentReadAgain),
+            ),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      if (reread == true) {
+        await _readAndRoute(
+          file,
+          l10n,
+          hint.code,
+          asInvoice: asInvoice,
+          isRetry: true,
+        );
+        return;
+      }
     }
 
     // A receipt is not saved as a document. Saving it would put a photo of a

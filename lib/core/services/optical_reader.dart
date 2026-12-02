@@ -32,6 +32,7 @@ import 'package:tesseract_ocr/ocr_engine_config.dart';
 import 'package:tesseract_ocr/tesseract_ocr.dart';
 
 import '../models/extracted_document.dart';
+import 'ocr_language_detector.dart';
 import 'ocr_text.dart';
 
 /// One language this app can read.
@@ -244,6 +245,15 @@ class OpticalReader {
         // never silently turned into an empty document.
         return const ExtractionResult.failed('noText');
       }
+      // The eight models are already in the APK, and the one that was used may
+      // be the wrong one: a Persian page read as Arabic comes back as different
+      // words rather than as garbage, so nobody notices. The detector reads the
+      // letters that survived and names the script when it can prove it.
+      final guess = const OcrLanguageDetector().guess(cleaned);
+      final disagree = const OcrLanguageDetector().suggestsReread(guess, code);
+      // Counted whether or not it fires, so the diagnostics report can answer
+      // "has this ever done anything" with a number rather than a claim.
+      OcrLanguageStats.record(guess: guess, chosen: code);
       return ExtractionResult.ok(
         ExtractedDocument(
           kind: ExtractionKind.optical,
@@ -258,6 +268,11 @@ class OpticalReader {
               confidence: OcrText.adjustConfidence(pageConfidence, text),
             ),
           ],
+          // The suggestion is carried on the document, not acted on silently.
+          // Reading the page again with another model is the person's call: it
+          // costs seconds, and the wrong guess would replace a reading they
+          // already have.
+          languageHint: disagree ? guess : null,
         ),
       );
     } on ArgumentError {

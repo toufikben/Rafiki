@@ -8,6 +8,8 @@
 /// plan's quality rules exist to prevent.
 library;
 
+import '../services/ocr_language_detector.dart';
+
 /// How a page's text was obtained.
 enum ExtractionKind {
   /// The file carried the characters itself. A PDF with a text layer, a text
@@ -96,10 +98,22 @@ class ExtractedDocument {
   const ExtractedDocument({
     required this.pages,
     required this.kind,
+    this.languageHint,
   });
 
   final List<ExtractedPage> pages;
   final ExtractionKind kind;
+
+  /// A script the reading looks like it was written in, when that is not the one
+  /// that produced it.
+  ///
+  /// Null in the ordinary case. Non-null means the letters on the page belong to
+  /// a different model than the one used, which happens when a Persian or Urdu
+  /// page is read with the Arabic model: the result is not garbage, it is
+  /// different words, so nothing would otherwise tell the person to try again.
+  /// Carried rather than acted on, because re-reading costs seconds and the
+  /// suggestion is a guess.
+  final OcrLanguageGuess? languageHint;
 
   /// Pages that carry characters. What a reader actually scrolls through.
   List<ExtractedPage> get readable =>

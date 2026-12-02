@@ -1130,5 +1130,19 @@
   "invoiceKindOther": "خارج المجموع",
   "invoiceRowAction": "راجع فاتورة",
   "invoiceRowDesc": "صوّر فاتورة وتحقّق من حسابها. كل رقم تؤكّده أنت أولاً.",
-  "invoiceCameraFailed": "لم تُرجع الكاميرا صورة. حاول مرة أخرى، أو تأكّد أن التطبيق مسموح له بالكاميرا."
+  "invoiceCameraFailed": "لم تُرجع الكاميرا صورة. حاول مرة أخرى، أو تأكّد أن التطبيق مسموح له بالكاميرا.",
+  "documentOtherScript": "يبدو أنها بخط آخر",
+  "documentOtherScriptBody": "حروف هذه الصفحة تشبه {found}، لكنها قُرئت على أنها {chosen}. قراءة صفحة بخطأ في الخط لا تُخرج رموزاً ظاهرة، بل كلمات مختلفة تبدو صحيحة. أتريد قراءتها مرة أخرى بـ{found}؟",
+  "@documentOtherScriptBody": {
+    "placeholders": {
+      "found": {
+        "type": "String"
+      },
+      "chosen": {
+        "type": "String"
+      }
+    }
+  },
+  "documentKeepReading": "أبقِ هذه القراءة",
+  "documentReadAgain": "اقرأها مرة أخرى"
 }

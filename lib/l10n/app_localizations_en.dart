@@ -3588,4 +3588,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get invoiceCameraFailed =>
       'The camera did not return a photo. Try again, or check that the app may use the camera.';
+
+  @override
+  String get documentOtherScript => 'This looks like another script';
+
+  @override
+  String documentOtherScriptBody(String found, String chosen) {
+    return 'The letters on this page look like $found, but it was read as $chosen. Reading a page in the wrong script does not produce obvious garbage; it produces different words that look right. Read it again with $found?';
+  }
+
+  @override
+  String get documentKeepReading => 'Keep this reading';
+
+  @override
+  String get documentReadAgain => 'Read it again';
 }

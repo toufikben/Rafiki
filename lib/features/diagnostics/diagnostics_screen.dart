@@ -8,6 +8,7 @@ import '../../ai/local_model_manager.dart';
 import '../../core/utils/crash_guard.dart';
 import '../../core/utils/diag_log.dart';
 import '../../core/utils/error_log.dart';
+import '../../core/services/ocr_language_detector.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
 import '../../services/voice_service.dart';
@@ -81,7 +82,8 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
       _modelSummary = modelSummary;
       _recallSummary = recall;
       _voiceSummary = 'listening for: $language\n'
-          'spoken command language: ${voice.voiceLanguage}';
+          'spoken command language: ${voice.voiceLanguage}\n'
+          'page reading: ${OcrLanguageStats.describe()}';
       _loading = false;
     });
   }

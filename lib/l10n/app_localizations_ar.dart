@@ -3612,4 +3612,18 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get invoiceCameraFailed =>
       'لم تُرجع الكاميرا صورة. حاول مرة أخرى، أو تأكّد أن التطبيق مسموح له بالكاميرا.';
+
+  @override
+  String get documentOtherScript => 'يبدو أنها بخط آخر';
+
+  @override
+  String documentOtherScriptBody(String found, String chosen) {
+    return 'حروف هذه الصفحة تشبه $found، لكنها قُرئت على أنها $chosen. قراءة صفحة بخطأ في الخط لا تُخرج رموزاً ظاهرة، بل كلمات مختلفة تبدو صحيحة. أتريد قراءتها مرة أخرى بـ$found؟';
+  }
+
+  @override
+  String get documentKeepReading => 'أبقِ هذه القراءة';
+
+  @override
+  String get documentReadAgain => 'اقرأها مرة أخرى';
 }

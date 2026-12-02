@@ -2132,5 +2132,19 @@
   "invoiceKindOther": "Not part of the sum",
   "invoiceRowAction": "Check a receipt",
   "invoiceRowDesc": "Photograph a receipt and check its arithmetic. Every number is confirmed by you first.",
-  "invoiceCameraFailed": "The camera did not return a photo. Try again, or check that the app may use the camera."
+  "invoiceCameraFailed": "The camera did not return a photo. Try again, or check that the app may use the camera.",
+  "documentOtherScript": "This looks like another script",
+  "documentOtherScriptBody": "The letters on this page look like {found}, but it was read as {chosen}. Reading a page in the wrong script does not produce obvious garbage; it produces different words that look right. Read it again with {found}?",
+  "@documentOtherScriptBody": {
+    "placeholders": {
+      "found": {
+        "type": "String"
+      },
+      "chosen": {
+        "type": "String"
+      }
+    }
+  },
+  "documentKeepReading": "Keep this reading",
+  "documentReadAgain": "Read it again"
 }

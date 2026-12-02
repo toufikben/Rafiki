@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:google_mlkit_document_scanner/google_mlkit_document_scanner.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -25,6 +26,46 @@ class ScannedPage {
   final File file;
 
   final ScanSource source;
+}
+
+/// Why a scan produced no page.
+enum ScanStatus {
+  /// A page was photographed. [ScanAttempt.page] is not null.
+  scanned,
+
+  /// The person pressed back. Not a failure: nothing should be said.
+  cancelled,
+
+  /// No scanner and no camera produced anything. Worth telling the person,
+  /// because the usual cause is a permission they can grant.
+  failed,
+}
+
+/// The outcome of asking for a page, with cancellation kept distinct from
+/// failure.
+///
+/// ## Why this is not a nullable [ScannedPage]
+///
+/// Google's scanner reports a cancel by *throwing* — `Operation cancelled`
+/// arrives as a `PlatformException`, indistinguishable in a plain `catch` from
+/// the module being missing. Collapsing both into `null` made the person's back
+/// gesture fall through to the fallback camera, so cancelling the scanner opened
+/// a second camera behind it. Naming the three outcomes is the whole fix.
+class ScanAttempt {
+  const ScanAttempt._({required this.status, this.page});
+
+  const ScanAttempt.scanned(ScannedPage page)
+      : this._(status: ScanStatus.scanned, page: page);
+
+  const ScanAttempt.cancelled() : this._(status: ScanStatus.cancelled);
+
+  const ScanAttempt.failed() : this._(status: ScanStatus.failed);
+
+  final ScanStatus status;
+  final ScannedPage? page;
+
+  bool get ok => status == ScanStatus.scanned && page != null;
+  bool get cancelled => status == ScanStatus.cancelled;
 }
 
 /// Takes a photograph of a page, with perspective correction where possible.
@@ -54,7 +95,12 @@ class ScannedPage {
 /// never holds the camera itself. The fallback path uses `image_picker`, which
 /// does need the permission, and that request belongs to that path.
 class PageScanner {
-  const PageScanner();
+  const PageScanner({this.correctedAvailable});
+
+  /// Override for tests. Null means "ask the platform", which is the only
+  /// answer that matters in production; a test host is not Android and would
+  /// otherwise never reach the corrected path at all.
+  final bool? correctedAvailable;
 
   /// Whether the corrected path might work on this build.
   ///
@@ -62,17 +108,21 @@ class PageScanner {
   /// the UI can word the button honestly on a platform that has no scanner.
   static bool get maybeAvailable => !kIsWeb && Platform.isAndroid;
 
-  /// Scans one page. Returns null when the person cancelled, which is not a
-  /// failure and must not be reported as one.
-  Future<ScannedPage?> scan() async {
-    if (maybeAvailable) {
+  bool get _canCorrect => correctedAvailable ?? maybeAvailable;
+
+  /// Scans one page, saying whether nothing happened because the person
+  /// cancelled or because the camera could not be had.
+  Future<ScanAttempt> scan() async {
+    if (_canCorrect) {
       final corrected = await _scanCorrected();
-      if (corrected != null) return corrected;
+      // A cancel from Google's UI is final. Falling through to the phone camera
+      // here would open a second camera after the person already backed out.
+      if (corrected.status != ScanStatus.failed) return corrected;
     }
     return _scanRaw();
   }
 
-  Future<ScannedPage?> _scanCorrected() async {
+  Future<ScanAttempt> _scanCorrected() async {
     DocumentScanner? scanner;
     try {
       scanner = DocumentScanner(
@@ -91,26 +141,35 @@ class PageScanner {
       );
       final result = await scanner.scanDocument();
       final images = result.images;
-      if (images == null || images.isEmpty) return null;
+      if (images == null || images.isEmpty) return const ScanAttempt.cancelled();
       final path = images.first;
-      if (path.isEmpty) return null;
+      if (path.isEmpty) return const ScanAttempt.cancelled();
       final file = File(path);
-      if (!await file.exists()) return null;
-      return ScannedPage(file: file, source: ScanSource.corrected);
-    } catch (error) {
-      // Every reason the scanner can be missing lands here: no Play services,
-      // module not downloaded, unsupported device, Beta API change. None of them
-      // is worth a dialog; the camera is right there.
+      if (!await file.exists()) return const ScanAttempt.failed();
+      return ScanAttempt.scanned(
+        ScannedPage(file: file, source: ScanSource.corrected),
+      );
+    } on PlatformException catch (error) {
+      // The plugin signals a cancel by throwing, with this exact message. Every
+      // other PlatformException is the scanner being unavailable — no Play
+      // services, module not downloaded, Beta API change — which is the one case
+      // that should fall through to the phone camera.
+      if (error.message == 'Operation cancelled') {
+        return const ScanAttempt.cancelled();
+      }
       debugPrint('Document scanner unavailable: $error');
-      return null;
+      return const ScanAttempt.failed();
+    } catch (error) {
+      debugPrint('Document scanner unavailable: $error');
+      return const ScanAttempt.failed();
     } finally {
       try {
-        scanner?.close();
+        await scanner?.close();
       } catch (_) {}
     }
   }
 
-  Future<ScannedPage?> _scanRaw() async {
+  Future<ScanAttempt> _scanRaw() async {
     XFile? shot;
     try {
       shot = await ImagePicker().pickImage(
@@ -122,11 +181,12 @@ class PageScanner {
       );
     } catch (error) {
       debugPrint('Camera capture failed: $error');
-      return null;
+      return const ScanAttempt.failed();
     }
-    if (shot == null) return null;
+    // image_picker's null is a real cancel, and it means what it says.
+    if (shot == null) return const ScanAttempt.cancelled();
     final file = File(shot.path);
-    if (!await file.exists()) return null;
-    return ScannedPage(file: file, source: ScanSource.raw);
+    if (!await file.exists()) return const ScanAttempt.failed();
+    return ScanAttempt.scanned(ScannedPage(file: file, source: ScanSource.raw));
   }
 }

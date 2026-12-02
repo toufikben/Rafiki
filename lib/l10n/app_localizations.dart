@@ -6121,6 +6121,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The camera did not return a photo. Try again, or check that the app may use the camera.'**
   String get invoiceCameraFailed;
+
+  /// No description provided for @documentOtherScript.
+  ///
+  /// In en, this message translates to:
+  /// **'This looks like another script'**
+  String get documentOtherScript;
+
+  /// No description provided for @documentOtherScriptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The letters on this page look like {found}, but it was read as {chosen}. Reading a page in the wrong script does not produce obvious garbage; it produces different words that look right. Read it again with {found}?'**
+  String documentOtherScriptBody(String found, String chosen);
+
+  /// No description provided for @documentKeepReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this reading'**
+  String get documentKeepReading;
+
+  /// No description provided for @documentReadAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Read it again'**
+  String get documentReadAgain;
 }
 
 class _AppLocalizationsDelegate
