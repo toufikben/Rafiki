@@ -2702,6 +2702,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'No score, no streak. This is only a map of the day.';
 
   @override
+  String get routineEdit => 'Edit the day';
+
+  @override
+  String get routineEditExplain =>
+      'Set what time each part of the day starts. The strip shows the three steps around the current time. Turning a step off hides it without losing the time you picked, so you can turn it back on later.';
+
+  @override
+  String get routineNeedsOneStep =>
+      'Keep at least one step. An empty day makes the strip say the day is over, even in the morning.';
+
+  @override
+  String get routineResetDefault => 'Back to the suggested day';
+
+  @override
+  String get routineResetExplain =>
+      'Puts the day back to the one the app suggests. It is a suggestion, not a rule, and you can edit it again at any time.';
+
+  @override
   String get helpTitle => 'Help me say it';
 
   @override

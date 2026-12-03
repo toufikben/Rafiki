@@ -1760,6 +1760,11 @@
     }
   },
   "routineNoScore": "No score, no streak. This is only a map of the day.",
+  "routineEdit": "Edit the day",
+  "routineEditExplain": "Set what time each part of the day starts. The strip shows the three steps around the current time. Turning a step off hides it without losing the time you picked, so you can turn it back on later.",
+  "routineNeedsOneStep": "Keep at least one step. An empty day makes the strip say the day is over, even in the morning.",
+  "routineResetDefault": "Back to the suggested day",
+  "routineResetExplain": "Puts the day back to the one the app suggests. It is a suggestion, not a rule, and you can edit it again at any time.",
   "helpTitle": "Help me say it",
   "documentScanLanguage": "Which language is the page in?",
   "languageArabic": "Arabic",

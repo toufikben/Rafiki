@@ -2740,6 +2740,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String get routineNoScore => 'لا نقاط ولا سلسلة. هذه خريطة اليوم فقط.';
 
   @override
+  String get routineEdit => 'عدّل اليوم';
+
+  @override
+  String get routineEditExplain =>
+      'حدّد وقت بداية كل جزء من اليوم. يعرض الشريط الخطوات الثلاث المحيطة بالوقت الحالي. إيقاف خطوة يخفيها دون أن يفقد الوقت الذي اخترته، فتعيد تشغيلها متى شئت.';
+
+  @override
+  String get routineNeedsOneStep =>
+      'أبقِ خطوة واحدة على الأقل. اليوم الفارغ يجعل الشريط يقول إن اليوم انتهى، حتى في الصباح.';
+
+  @override
+  String get routineResetDefault => 'عودة إلى اليوم المقترح';
+
+  @override
+  String get routineResetExplain =>
+      'يعيد اليوم إلى المقترح في التطبيق. الاقتراح ليس قاعدة، ويمكنك تعديله متى شئت.';
+
+  @override
   String get helpTitle => 'ساعدني أن أقولها';
 
   @override

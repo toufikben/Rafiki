@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/kids_mode.dart';
 import '../../core/models/app_settings.dart';
 import '../kids/parent_pin.dart';
+import '../kids/routine_editor_screen.dart';
 import '../play/show_tell_store.dart';
 import '../learn/learn_screen.dart';
 import '../social/play_date_screens.dart';
@@ -1051,6 +1052,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => const WeeklySummaryScreen(),
+              ),
+            ),
+          ),
+          // `AT-09`, parent-editability half. The editor is also reachable from
+          // the strip's own screen in Calm, but a parent setting the day up does
+          // not necessarily start from the child's screen, and a setting that
+          // exists in only one place is a setting half the parents never find.
+          ListTile(
+            leading: const Icon(Icons.event_note_rounded),
+            title: Text(l10n.routineEdit),
+            subtitle: Text(l10n.routineEditExplain, maxLines: 2),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const RoutineEditorScreen(),
               ),
             ),
           ),

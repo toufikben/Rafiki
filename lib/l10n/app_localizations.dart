@@ -4562,6 +4562,36 @@ abstract class AppLocalizations {
   /// **'No score, no streak. This is only a map of the day.'**
   String get routineNoScore;
 
+  /// No description provided for @routineEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the day'**
+  String get routineEdit;
+
+  /// No description provided for @routineEditExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Set what time each part of the day starts. The strip shows the three steps around the current time. Turning a step off hides it without losing the time you picked, so you can turn it back on later.'**
+  String get routineEditExplain;
+
+  /// No description provided for @routineNeedsOneStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep at least one step. An empty day makes the strip say the day is over, even in the morning.'**
+  String get routineNeedsOneStep;
+
+  /// No description provided for @routineResetDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the suggested day'**
+  String get routineResetDefault;
+
+  /// No description provided for @routineResetExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Puts the day back to the one the app suggests. It is a suggestion, not a rule, and you can edit it again at any time.'**
+  String get routineResetExplain;
+
   /// No description provided for @helpTitle.
   ///
   /// In en, this message translates to:

@@ -57,6 +57,10 @@ const _shippedOffsets = <String, int>{
   // `PLAN_SCREENSHOTS_AR.md` §2.4: the Work/Companion mode, in the release
   // that lets the animal act on it.
   'zzzzzzzCompanionMode': 26,
+  // The adult home row, in the release that shipped it.
+  'zzzzzzzzAdultRow': 27,
+  // `AUTISM.md` `AT-09`, parent-editability half: the stored day.
+  'zzzzzzzzzRoutine': 28,
 };
 
 /// Dart field name to the name Isar stores it under.
@@ -80,6 +84,8 @@ const _fieldToDbName = <String, String>{
   'emotionQuizDay': 'zzzzzEmotionQuizDay',
   'swapModels': 'zzzzzzSwapModels',
   'companionMode': 'zzzzzzzCompanionMode',
+  'adultRow': 'zzzzzzzzAdultRow',
+  'routineSpec': 'zzzzzzzzzRoutine',
 };
 
 void main() {

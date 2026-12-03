@@ -255,4 +255,37 @@ class AppSettings {
   /// is the only way to add a field without shifting an existing offset.
   @Name('zzzzzzzzAdultRow')
   bool adultRow = false;
+
+  /// The parent's own day, as minutes from midnight, or empty for the default.
+  ///
+  /// `AUTISM.md` `AT-09`, the half of that row that was never built. The strip
+  /// itself exists (`routine_screen.dart`) and reads [DefaultRoutine.day]; there
+  /// was no way to change it, so a family whose day does not start at 06:30 with
+  /// a wash was looking at somebody else's morning.
+  ///
+  /// ## The encoding, and why it is a string
+  ///
+  /// `'id@start:length@start:length…'` — for example
+  /// `'wake@390:15@wash@405:20@bed@1230:20'`. One string field rather than a
+  /// list of embedded objects, because Isar has no migrations and every new
+  /// property must be *appended* at a stable offset; a nested collection would
+  /// be a second collection with its own id lifecycle, its own delete cascade
+  /// and its own chance to be orphaned. A string at offset 28 costs nothing and
+  /// cannot be half-written.
+  ///
+  /// It is deliberately **not** free text in the UI. The id must be one of the
+  /// seven the app has a word and a picture for (`_stepLabel` in
+  /// `routine_screen.dart`), so the editor picks ids from a list and only
+  /// supplies times. [RoutineStore] rejects anything else on read.
+  ///
+  /// ## Why an empty string means "the default"
+  ///
+  /// A stored copy of `DefaultRoutine.day` would freeze today's default forever:
+  /// improving the default would then only reach new installs, and a family who
+  /// never opened the editor would keep the old morning. Empty means "whatever
+  /// the app thinks a day is", and that is the thing worth inheriting.
+  ///
+  /// **Nine `z`s, one more than [adultRow]**, for the reason on [swapModels].
+  @Name('zzzzzzzzzRoutine')
+  String routineSpec = '';
 }

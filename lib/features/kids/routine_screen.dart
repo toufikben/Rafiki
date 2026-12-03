@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
+import 'routine_editor_screen.dart';
+import 'routine_store.dart';
 import 'visual_routine.dart';
 
 /// The day as a strip of pictures.
@@ -32,7 +34,15 @@ class _RoutineScreenState extends ConsumerState<RoutineScreen> {
   Timer? _ticker;
   int _nowMinutes = 0;
 
-  Routine get _routine => widget.routine ?? DefaultRoutine.day;
+  /// The parent's day, once loaded; null before the first read finishes.
+  ///
+  /// Null is not a loading state here: [_routine] falls through to
+  /// [DefaultRoutine.day], so the first frame draws a schedule instead of a
+  /// spinner. The strip's whole point is that it is always there, and a routine
+  /// that arrives 200 ms late is a routine that flickered.
+  Routine? _stored;
+
+  Routine get _routine => widget.routine ?? _stored ?? DefaultRoutine.day;
 
   int _readClock() {
     final injected = widget.clock;
@@ -45,6 +55,12 @@ class _RoutineScreenState extends ConsumerState<RoutineScreen> {
   void initState() {
     super.initState();
     _nowMinutes = _readClock();
+
+    // Only read the stored day when the caller did not supply one. A test that
+    // injects a routine is testing what gets drawn for a minute, and reaching
+    // for the database underneath it would make that test depend on a store it
+    // never set up.
+    if (widget.routine == null) _loadStored();
     // Only start a real timer when time is real.
     //
     // An injected clock is driven by the caller — in tests, by the test — and a
@@ -68,6 +84,27 @@ class _RoutineScreenState extends ConsumerState<RoutineScreen> {
     super.dispose();
   }
 
+  /// Reads the parent's edited day.
+  ///
+  /// Called on mount and again after the editor pops. **Not** a
+  /// [Database.settingsRevision] listener: this screen pushes the editor itself,
+  /// so it always knows when the day may have changed, and a listener would also
+  /// fire for the sensory switches and the PIN, none of which the strip draws.
+  Future<void> _loadStored() async {
+    final stored = await RoutineStore.load();
+    if (!mounted) return;
+    setState(() => _stored = stored);
+  }
+
+  /// Opens the editor, then re-reads whatever it saved.
+  Future<void> _edit() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const RoutineEditorScreen()),
+    );
+    if (!mounted) return;
+    await _loadStored();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -76,7 +113,19 @@ class _RoutineScreenState extends ConsumerState<RoutineScreen> {
     final strip = _routine.around(_nowMinutes);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.routineTitle)),
+      appBar: AppBar(
+        title: Text(l10n.routineTitle),
+        actions: [
+          // `AT-09`: the half of the row that was missing. The strip was
+          // readable and not changeable, so a family whose morning starts at
+          // nine was looking at somebody else's.
+          IconButton(
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: l10n.routineEdit,
+            onPressed: _edit,
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),

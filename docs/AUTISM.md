@@ -300,7 +300,7 @@ it is not, and the difference is a commit.
   is how the two drift apart. The audit of the existing screen's strings is in
   the row below.
 
-**Still open: none of `AT-01`…`AT-18` as a screen. One gap inside `AT-09`:**
+**Still open: none of `AT-01`…`AT-18` as a screen. `AT-09` editability is now built.**
 
 `AT-18` is **built and wired**: `intro_screen.dart` has the four cards, and
 `app.dart:166` shows it as the first-run gate (`_introDone`) and Settings
@@ -308,11 +308,38 @@ re-opens it (`introReopen`). `test/intro_screen_test.dart` covers it. This
 heading said "Still open: `AT-18` alone" and was stale — `AT-18` shipped in
 `89014fd` and the row above was never updated.
 
-The one real remaining gap is **parent editability of the routine**. The strip
-exists, is correct, and cannot be changed. Closing it means adding a routine
-list to `AppSettings` and an editor screen, which is a new persisted collection
-— see the note on Isar offsets on `swapModels` for why that is not a
-five-minute change.
+**`AT-09`'s editability half, built `2026-12-03`.** The row says "editable by the
+parent"; the strip shipped without it, so the day was a fixed timetable the app
+happened to have. Now:
+
+| Piece | Where |
+|---|---|
+| Storage: one appended string field, offset 28 | `app_settings.dart` (`routineSpec`, `@Name('zzzzzzzzzRoutine')`) |
+| The codec, with every refusal path | `routine_store.dart` (18 tests) |
+| The editor: seven rows, a switch and a time each, reset | `routine_editor_screen.dart` (6 tests) |
+| The strip reads it, and the edit button opens the editor | `routine_screen.dart` (`_loadStored`, `_edit`) |
+| Reachable from Settings as well as the strip | `settings_screen.dart` |
+
+Deliberate limits, each with a reason in the file:
+
+- **The vocabulary is closed to seven ids.** `_stepLabel` resolves a word per id
+  and falls back to the raw id, so an eighth step would draw a machine string in
+  front of a child. `routine_store_test.dart` reads `routine_screen.dart` and
+  fails if the two lists drift.
+- **No reordering by drag.** The order is the times; a step moved earlier than
+  the one above it is re-sorted on save, which is the only order `around()` knows.
+- **No empty day.** An empty `Routine` is valid and would make the strip say the
+  day is over at breakfast. The editor refuses; "back to the suggested day"
+  exists instead.
+- **The length is stored, not inferred from the gap to the next step.** The
+  default day has real gaps (`wash` ends 07:05, breakfast starts 07:10), and
+  inference would have stretched wash by five minutes — the app rewriting a day
+  nobody touched. This was caught by a test, not by reading the code.
+
+One bug worth recording: the codec's first version joined steps with `@` as well
+as separating the id from its numbers, so `wake@390:15@bed@1230:20` split into
+four pieces and **every step after the first vanished**. Three distinct
+separators now, with a test that pins the exact string.
 
 **Built but not verified in CI, and why:** the GitHub Actions runs for
 `f16d096`, `14ead9c` and `3481a8e` all failed in 2–3 seconds with "The job was
