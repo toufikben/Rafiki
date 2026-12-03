@@ -262,8 +262,27 @@ it is not, and the difference is a commit.
 
 **Already existed, checked rather than rebuilt:**
 
-- `AT-09` — `Routine.around()` returns exactly three steps and `_Strip` renders
-  them. A second strip would have been a duplicate.
+- `AT-09` — **`RoutineScreen` (reachable from Calm), with `visual_routine.dart`
+  behind it.** This is not a stub that happened to be close: `Routine.around()`
+  returns the three steps around now, `_CurrentStep` draws the current one
+  largest with a shrinking bar and "min later", `_Strip` draws the three, and
+  `RoutineMoment` handles the gap between steps and the end of the day. It is
+  *richer* than the row asked for, because the row wanted three static pictures
+  and what exists also answers "how much is left".
+
+  **A second strip was built this session and then deleted.** The row appeared
+  to have no file behind it — the grep was for `next_then_strip.dart`, and the
+  implementation is called `routine_screen.dart`. Two strips would have meant
+  two definitions of "now" on the same phone, and the child's screen showing a
+  schedule the Calm screen disagreed with. Recorded here because the near-miss
+  matters: the failure mode was a plan document whose wording ("three icons")
+  did not name the file that already did it.
+
+  **What was genuinely missing and is still missing:** the routine is not
+  editable by the parent. `DefaultRoutine.day` is a `const` list and no screen
+  writes one. `AT-09`'s row says "editable by the parent", so this is the one
+  part of the row that is unbuilt — see "Still open" below.
+
 - `AT-17` — `legal_information_screen.dart` already does this and does it
   better than the row asked for. The row wanted one screen saying "not a
   therapist, not a diagnosis, no data leaves the phone". What exists says the
@@ -273,9 +292,27 @@ it is not, and the difference is a commit.
   the difference between a reassuring sentence and a true one — an app that
   says "no data leaves the phone" while shipping AdMob and speech recognition
   is not being honest, it is being confident. Reachable from both settings and
-  the onboarding screen. Nothing to build.
+  the onboarding screen.
 
-**Still open:** `AT-18` alone.
+  A dedicated `not_claimed_screen.dart` was also written this session and then
+  deleted, for the same reason as the strip: it restated six of those seven
+  lines in a second place, and two screens that both claim to be the honest one
+  is how the two drift apart. The audit of the existing screen's strings is in
+  the row below.
+
+**Still open: none of `AT-01`…`AT-18` as a screen. One gap inside `AT-09`:**
+
+`AT-18` is **built and wired**: `intro_screen.dart` has the four cards, and
+`app.dart:166` shows it as the first-run gate (`_introDone`) and Settings
+re-opens it (`introReopen`). `test/intro_screen_test.dart` covers it. This
+heading said "Still open: `AT-18` alone" and was stale — `AT-18` shipped in
+`89014fd` and the row above was never updated.
+
+The one real remaining gap is **parent editability of the routine**. The strip
+exists, is correct, and cannot be changed. Closing it means adding a routine
+list to `AppSettings` and an editor screen, which is a new persisted collection
+— see the note on Isar offsets on `swapModels` for why that is not a
+five-minute change.
 
 **Built but not verified in CI, and why:** the GitHub Actions runs for
 `f16d096`, `14ead9c` and `3481a8e` all failed in 2–3 seconds with "The job was

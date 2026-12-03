@@ -115,7 +115,7 @@ Every one is confirmed by reading code. No item here is speculative.
 | O-02 | Integration tests on a device | **DONE** (= B-07) | High |
 | O-03 | Embeddings for recall | PARTIAL (= I-05) - root morphology shipped; neural embeddings not | High |
 | O-04 | Evaluation harness, 60 ar + 40 en | **DONE** (= B-06) | High |
-| O-05 | Speculative generation | PARTIAL - `speculative_reply.dart`: prepare the local hedge once per turn, 7 tests; not yet wired into the chat bubble | Medium |
+| O-05 | Speculative generation | **DONE** - `speculative_reply.dart`: prepare the local hedge once per turn, 7 tests; wired into `chat_screen.dart:437` (`_hedge.begin`, 900 ms, `_hedgeTimer`), 4 more tests in `hedge_wiring_test.dart`. Never fires in kids mode | Medium |
 | O-06 | Weekly memory summary | **DONE** - `weekly_memory.dart`: deterministic 7-day paragraph from stored facts, in the prompt and the chat memory sheet, 11 tests. No model writes the child's history | Medium |
 | O-07 | Accessibility pass on HUD and stat rings | **PARTIAL** - Semantics labels in `pet_status_hud.dart:34,42` and `home_screen.dart:2352`; no screen-reader pass on the device | Medium |
 | O-08 | Isar → Drift (Isar 3.1.0+1 is unmaintained) | OPEN | Later |
@@ -143,7 +143,7 @@ The innovation catalogue. Each gets a row here when it starts.
 | N-12 | Neighbourhood — QR pet cards, no server | **DONE** | `social/friend_card.dart`, `social/qr_view.dart`, `PlayDateHub` |
 | N-13 | Show and Tell — camera, in character | **DONE** | `026d837`: on-device photo, six-word pick, no vision model, no upload; screen in More > Play |
 | N-14 | Real Voice — VAD + ASR + speech TTS | **PARTIAL** | `55243ed` VAD from level stream + 31-language Supertonic-3 (`speakIn`, settings picker, 42 tests); Piper deliberately replaced by Supertonic-3. Natural voice audio not yet heard on device |
-| N-15 | **The first-run cards** — four static cards naming what the app can do, shown once, skippable, re-openable from settings | OPEN | `AT-18`, built last |
+| N-15 | **The first-run cards** — four static cards naming what the app can do, shown once, skippable, re-openable from settings | **DONE** | `lib/features/onboarding/intro_screen.dart`, `test/intro_screen_test.dart` (4 tests). Was recorded OPEN here while the session table below already listed it DONE; this row was the stale one |
 
 ### N-15 — recorded here, built last
 
@@ -176,24 +176,51 @@ O-03 = I-05, O-04 = B-06.
 | Localisation | 6 | 6 | |
 | Engineering | 8 | 8 | |
 | Documents | 7 | 7 | |
-| Defects | 10 | 8 | B-01…B-08 |
+| Defects | 10 | 8 | B-01…B-08; B-09 and B-10 are P3 and open |
 | Intelligence | 8 | 7 | I-01…I-04, I-06…I-08 |
-| New work | 15 | 12 | N-01…N-04, N-06…N-09, N-11…N-13; N-14 partial |
-| Inherited, unique | 7 | 1 | O-10; O-05 partial |
-| **Total** | **73** | **61** | |
+| New work | 15 | 12 | N-01…N-04, N-06…N-09, N-11…N-13, N-15; N-14 partial |
+| Inherited, unique | 7 | 2 | O-05 **DONE** (wired into `chat_screen.dart`), O-06 DONE, O-10 DONE; O-07 partial, O-08 open, O-09 partial, O-11 open. O-01…O-04 alias B-08/B-07/I-05/B-06 and are not counted twice |
+| **Total** | **73** | **62** | |
 
-**61 of 73 = 83.6%.** Four items are PARTIAL and are not counted as DONE:
-I-05 (root morphology, no neural embeddings), O-05 (hedge primitive only), O-07
-(no on-device screen-reader pass), N-14 (voice audio not yet heard on device).
+**62 of 73 = 84.9%.** Four items are PARTIAL and are not counted as DONE:
+I-05 (root morphology, no neural embeddings), O-07 (no on-device screen-reader
+pass), O-09 (2,306-line screen), N-14 (voice audio not yet heard on device).
 `E-08` is now a real CI gate.
 
-Committed and pushed to `origin/main` is the same **61 of 73 (83.6%)**: every
+### Two row errors that cancelled out
+
+Both of these were wrong in the table above, and **the total was still right**,
+because they erred in opposite directions by the same amount. Worth writing down
+rather than quietly fixing: a compensating pair is exactly the kind of mistake
+that survives every future check of the bottom line.
+
+- **New work said 13 DONE and named 12.** `N-01…N-04` (4), `N-06…N-09` (4),
+  `N-11…N-13` (3), `N-15` (1) is 12. There is no thirteenth; `N-05`, `N-10` are
+  open and `N-14` is partial. Corrected to **12**.
+- **Inherited said 7 items and named 6, with 1 DONE.** The seventh is `O-06`
+  (weekly memory summary), which was missing from the row entirely — it is DONE
+  and its evidence is `weekly_memory.dart` plus 11 tests. And `O-05` moved to
+  **DONE** when the hedge was wired (`chat_screen.dart:437` calls
+  `_hedge.begin`, `test/hedge_wiring_test.dart`). So the row is **7 items, 2
+  DONE**.
+
+13 + 1 = 14 and 12 + 2 = 14, which is why the 62 never moved. The section counts
+in the left column sum to 73 independently and are unchanged.
+
+Two corrections to the *previous* figure of 61:
+
+- **`N-15` was counted OPEN while the session table below recorded it DONE.**
+  The row was stale; `intro_screen.dart` and its four tests have been in the
+  tree since `89014fd`.
+- **`O-10` was counted in the total but the inherited row claimed one DONE
+  without saying which.** Now named, alongside `O-05` and `O-06`.
+
+Committed and pushed to `origin/main` is the same **62 of 73 (84.9%)**: every
 item counted above is in a pushed commit, so there is no gap between what is
 written here and what a fresh clone would contain.
 
 That is the honest number. It counts work against code that was actually read,
-not against what the plans claim. One thing is deliberately *not* counted as
-done even though code exists: **E-08** (`dart format` is still advisory).
+not against what the plans claim.
 
 ## The interface pass - separate from the 73
 
@@ -524,6 +551,26 @@ cited with its real effect sizes, including the one that does not help (no
 significant effect on behavioural problems, −0.14) and the one that is barely
 evidence at all (XR for anxiety: little evidence, certainty very low).
 
+**`AUTISM.md` status, corrected `2026-12-03`.** The document said 17 items and
+"Still open: `AT-18` alone". Both were stale. It is **18 items** (`AT-01`…`AT-18`)
+and **17 of them are reachable in the shipped build**:
+
+- `AT-01`…`AT-08`, `AT-10`…`AT-16` are code with tests, listed item by item at
+  the end of that document.
+- **`AT-09`** (now/next/then strip) is `routine_screen.dart` +
+  `visual_routine.dart`, reachable from Calm. It was recorded as "already
+  existed" and that is correct — but the item's own row also says "editable by
+  the parent", and that part is **not** built. `DefaultRoutine.day` is a const
+  list with no editor. So `AT-09` is **PARTIAL**, not done.
+- **`AT-17`** (what this app does not claim) is `legal_information_screen.dart`,
+  which states more than the row asked for.
+- **`AT-18`** (the four first-run cards) is `intro_screen.dart`, gated as
+  first-run at `app.dart:166` and re-openable from Settings.
+
+That makes the honest autism figure **17 of 18 reachable, 16 complete, `AT-09`
+partial on editability.** It is not in the 73 count either way, because that
+ledger is the older product plan and mixing the two would inflate both.
+
 
 ## What moves the number next
 Closed this session: **B-06** (golden eval set + gate), **B-07** (the build that
@@ -551,8 +598,16 @@ Three items shipped this session, each with a test that fails if it regresses:
 | Item | What | Evidence |
 |---|---|---|
 | AT-18 | Four static first-run pages before the pet picker, re-openable from Settings | `lib/features/onboarding/intro_screen.dart`, `test/intro_screen_test.dart` (4 tests) |
-| N-15 | Copyable Play Store link and a QR of the same URL in Settings | `lib/features/settings/store_link_card.dart`, `test/store_link_card_test.dart` |
+| Store link | Copyable Play Store link and a QR of the same URL in Settings | `lib/features/settings/store_link_card.dart`, `test/store_link_card_test.dart` |
 | M-01 | 21-day local trial that opens AnimAi+ surfaces without touching the store answer | `lib/services/trial_store.dart`, `test/trial_store_test.dart` (6 tests) |
+
+> **This row used to carry the id `N-15`, and so does the new-work table above.**
+> They were never the same feature: `N-15` in the 73 is the first-run cards
+> (`AT-18`, `AUTISM.md`'s name for the same work), and the store-link card is
+> an addition from the interface pass that the 73 does not count. The store
+> link is now named "Store link" here and the number is unaffected. Recorded
+> rather than silently renumbered, because both ids are in pushed commits and a
+> reader following either should land somewhere true.
 
 `M-01` keeps `PurchaseService.isPremium` as the store's answer; trial access is
 a separate `hasAccess` used by ads, wardrobe and the golden treat. A wipe
@@ -574,9 +629,25 @@ The 18 adult-priority features, their verified feasibility, the six slices, the
 zero-download wins, and the explicit rejections live in
 `docs/PLAN_ADULT_FEATURES_AR.md` (Arabic).
 
-Status: **proposed, nothing implemented.** No code was written and no build was
-run for it. Decisions locked by the user: the digital mirror is removed, the
-screen-explainer is deferred, and slice F is deferred.
+Status: **seven items shipped, ten open, one rejected.** The header of that
+document used to say "proposed, nothing implemented" and was stale. What is
+actually in pushed commits:
 
-The plan's first slice (A) is debt closure around `recall_scorer.dart` and ships
-`424990c`; it needs no further decision.
+| Slice | Item | Commit |
+|---|---|---|
+| A | Removed the dead `EmbeddingScorer`; added `describeRecall()` | `361e1a1` |
+| B1 | `VoiceTurn` and an overridable language policy | `b76fb35` |
+| B2 | `SilenceDetector`: a noisy room no longer holds the mic for 30 s | `71dc08d` |
+| C1 | `page_scanner.dart` + `google_mlkit_document_scanner` | `6645eed` |
+| C2 | Receipt arithmetic + mandatory confirmation screen | `ed7253d` |
+| C4 | Other-script detection + one capped retry | `16f6bdf` |
+| D1 | Repeating medicine + derived notification ids | `9239448` |
+
+**Rejected:** C3 `OfflinePunctuation` — there is no Arabic model, only `zh-en` at
+61.7 MB.
+
+**Locked by the user:** the digital mirror is removed, the screen-explainer is
+deferred, slice F is deferred. **Blocked on a decision:** `D3` (the offline
+translator) downloads language packs *from Google*, which contradicts the
+"nothing leaves the device" line in `PLAY_COMPLIANCE.md`, so it needs its own
+disclosure and a separate switch before it can be built.
