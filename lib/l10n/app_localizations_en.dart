@@ -3620,4 +3620,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get documentReadAgain => 'Read it again';
+
+  @override
+  String get translateTitle => 'Translate';
+
+  @override
+  String get translateSubtitle =>
+      'Paste or type text and translate it on the phone.';
+
+  @override
+  String get translateFrom => 'From';
+
+  @override
+  String get translateTo => 'To';
+
+  @override
+  String get translateSameLanguage =>
+      'Both sides are the same language. Pick a different one.';
+
+  @override
+  String get translateAction => 'Translate';
+
+  @override
+  String get translateClear => 'Clear';
+
+  @override
+  String get translateInputHint => 'Text to translate';
+
+  @override
+  String get translatePackNote =>
+      'Your words are translated on the phone and never sent anywhere. The first time you use a language, Google\'s language pack is downloaded once, about 30 MB each way.';
+
+  @override
+  String get translatePackAskTitle => 'Download the language pack?';
+
+  @override
+  String translatePackAskBody(String from, String to) {
+    return 'Translating $from to $to needs Google\'s on-device pack for one or both languages, about 30 MB each. It is downloaded once and then used offline. Your text is not sent.';
+  }
+
+  @override
+  String get translatePackDownload => 'Download';
+
+  @override
+  String get translatePackWait => 'Waiting for a connection';
+
+  @override
+  String get translatePackMissing =>
+      'No translation yet: a language pack still has to be downloaded.';
+
+  @override
+  String get translatePackFailed =>
+      'The pack could not be downloaded. Check your connection and try again.';
+
+  @override
+  String get translateUnchanged =>
+      'The phone returned the text unchanged, which means it could not translate this. Try a shorter piece.';
+
+  @override
+  String get translateUnsupported => 'One of those languages is not offered.';
+
+  @override
+  String get translateFailed =>
+      'The translation did not finish. Try again, or a shorter piece.';
+
+  @override
+  String translatePartial(int done, int total) {
+    return '$done of $total parts translated. The rest could not be.';
+  }
+
+  @override
+  String get translateEmptyInput => 'There is nothing to translate yet.';
+
+  @override
+  String get translateResultTitle => 'Translation';
+
+  @override
+  String get translateRowAction => 'Translate text';
+
+  @override
+  String translateRowDesc(int count) {
+    return 'Between $count languages, on the phone, with no text leaving it.';
+  }
 }

@@ -3644,4 +3644,84 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get documentReadAgain => 'اقرأها مرة أخرى';
+
+  @override
+  String get translateTitle => 'الترجمة';
+
+  @override
+  String get translateSubtitle => 'الصق نصاً أو اكتبه وترجمه على الهاتف.';
+
+  @override
+  String get translateFrom => 'من';
+
+  @override
+  String get translateTo => 'إلى';
+
+  @override
+  String get translateSameLanguage => 'اللغتان واحدة. اختر لغة أخرى.';
+
+  @override
+  String get translateAction => 'ترجم';
+
+  @override
+  String get translateClear => 'مسح';
+
+  @override
+  String get translateInputHint => 'النص المراد ترجمته';
+
+  @override
+  String get translatePackNote =>
+      'كلماتك تُترجم على الهاتف ولا تُرسل إلى أي مكان. أول مرة تستعمل فيها لغة، تُنزَّل حزمة Google لتلك اللغة مرة واحدة، نحو ٣٠ ميغابايت لكل لغة.';
+
+  @override
+  String get translatePackAskTitle => 'أننزّل حزمة اللغة؟';
+
+  @override
+  String translatePackAskBody(String from, String to) {
+    return 'الترجمة من $from إلى $to تحتاج حزمة Google على الجهاز لواحدة من اللغتين أو لكلتيهما، نحو ٣٠ ميغابايت لكل واحدة. تُنزَّل مرة واحدة ثم تعمل بلا اتصال. نصّك لا يُرسل.';
+  }
+
+  @override
+  String get translatePackDownload => 'تنزيل';
+
+  @override
+  String get translatePackWait => 'بانتظار اتصال';
+
+  @override
+  String get translatePackMissing =>
+      'لا ترجمة بعد: ما زال يلزم تنزيل حزمة اللغة.';
+
+  @override
+  String get translatePackFailed =>
+      'تعذّر تنزيل الحزمة. تحقّق من الاتصال وحاول مرة أخرى.';
+
+  @override
+  String get translateUnchanged =>
+      'أعاد الهاتف النص كما هو، أي أنه لم يستطع ترجمته. جرّب جزءاً أقصر.';
+
+  @override
+  String get translateUnsupported => 'إحدى اللغتين غير متاحة.';
+
+  @override
+  String get translateFailed =>
+      'لم تكتمل الترجمة. حاول مرة أخرى، أو جرّب جزءاً أقصر.';
+
+  @override
+  String translatePartial(int done, int total) {
+    return 'تُرجم $done من $total أجزاء. الباقي تعذّر.';
+  }
+
+  @override
+  String get translateEmptyInput => 'لا يوجد نص للترجمة بعد.';
+
+  @override
+  String get translateResultTitle => 'الترجمة';
+
+  @override
+  String get translateRowAction => 'ترجمة نص';
+
+  @override
+  String translateRowDesc(int count) {
+    return 'بين $count لغة، على الهاتف، دون أن يخرج النص منه.';
+  }
 }

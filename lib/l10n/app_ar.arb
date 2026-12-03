@@ -1149,5 +1149,55 @@
     }
   },
   "documentKeepReading": "أبقِ هذه القراءة",
-  "documentReadAgain": "اقرأها مرة أخرى"
+  "documentReadAgain": "اقرأها مرة أخرى",
+  "translateTitle": "الترجمة",
+  "translateSubtitle": "الصق نصاً أو اكتبه وترجمه على الهاتف.",
+  "translateFrom": "من",
+  "translateTo": "إلى",
+  "translateSameLanguage": "اللغتان واحدة. اختر لغة أخرى.",
+  "translateAction": "ترجم",
+  "translateClear": "مسح",
+  "translateInputHint": "النص المراد ترجمته",
+  "translatePackNote": "كلماتك تُترجم على الهاتف ولا تُرسل إلى أي مكان. أول مرة تستعمل فيها لغة، تُنزَّل حزمة Google لتلك اللغة مرة واحدة، نحو ٣٠ ميغابايت لكل لغة.",
+  "translatePackAskTitle": "أننزّل حزمة اللغة؟",
+  "translatePackAskBody": "الترجمة من {from} إلى {to} تحتاج حزمة Google على الجهاز لواحدة من اللغتين أو لكلتيهما، نحو ٣٠ ميغابايت لكل واحدة. تُنزَّل مرة واحدة ثم تعمل بلا اتصال. نصّك لا يُرسل.",
+  "@translatePackAskBody": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "translatePackDownload": "تنزيل",
+  "translatePackWait": "بانتظار اتصال",
+  "translatePackMissing": "لا ترجمة بعد: ما زال يلزم تنزيل حزمة اللغة.",
+  "translatePackFailed": "تعذّر تنزيل الحزمة. تحقّق من الاتصال وحاول مرة أخرى.",
+  "translateUnchanged": "أعاد الهاتف النص كما هو، أي أنه لم يستطع ترجمته. جرّب جزءاً أقصر.",
+  "translateUnsupported": "إحدى اللغتين غير متاحة.",
+  "translateFailed": "لم تكتمل الترجمة. حاول مرة أخرى، أو جرّب جزءاً أقصر.",
+  "translatePartial": "تُرجم {done} من {total} أجزاء. الباقي تعذّر.",
+  "@translatePartial": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "translateEmptyInput": "لا يوجد نص للترجمة بعد.",
+  "translateResultTitle": "الترجمة",
+  "translateRowAction": "ترجمة نص",
+  "translateRowDesc": "بين {count} لغة، على الهاتف، دون أن يخرج النص منه.",
+  "@translateRowDesc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

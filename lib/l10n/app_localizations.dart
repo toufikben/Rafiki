@@ -6175,6 +6175,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Read it again'**
   String get documentReadAgain;
+
+  /// No description provided for @translateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate'**
+  String get translateTitle;
+
+  /// No description provided for @translateSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste or type text and translate it on the phone.'**
+  String get translateSubtitle;
+
+  /// No description provided for @translateFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get translateFrom;
+
+  /// No description provided for @translateTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get translateTo;
+
+  /// No description provided for @translateSameLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Both sides are the same language. Pick a different one.'**
+  String get translateSameLanguage;
+
+  /// No description provided for @translateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate'**
+  String get translateAction;
+
+  /// No description provided for @translateClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get translateClear;
+
+  /// No description provided for @translateInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Text to translate'**
+  String get translateInputHint;
+
+  /// No description provided for @translatePackNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your words are translated on the phone and never sent anywhere. The first time you use a language, Google\'s language pack is downloaded once, about 30 MB each way.'**
+  String get translatePackNote;
+
+  /// No description provided for @translatePackAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the language pack?'**
+  String get translatePackAskTitle;
+
+  /// No description provided for @translatePackAskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Translating {from} to {to} needs Google\'s on-device pack for one or both languages, about 30 MB each. It is downloaded once and then used offline. Your text is not sent.'**
+  String translatePackAskBody(String from, String to);
+
+  /// No description provided for @translatePackDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get translatePackDownload;
+
+  /// No description provided for @translatePackWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a connection'**
+  String get translatePackWait;
+
+  /// No description provided for @translatePackMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No translation yet: a language pack still has to be downloaded.'**
+  String get translatePackMissing;
+
+  /// No description provided for @translatePackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The pack could not be downloaded. Check your connection and try again.'**
+  String get translatePackFailed;
+
+  /// No description provided for @translateUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone returned the text unchanged, which means it could not translate this. Try a shorter piece.'**
+  String get translateUnchanged;
+
+  /// No description provided for @translateUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'One of those languages is not offered.'**
+  String get translateUnsupported;
+
+  /// No description provided for @translateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The translation did not finish. Try again, or a shorter piece.'**
+  String get translateFailed;
+
+  /// No description provided for @translatePartial.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} parts translated. The rest could not be.'**
+  String translatePartial(int done, int total);
+
+  /// No description provided for @translateEmptyInput.
+  ///
+  /// In en, this message translates to:
+  /// **'There is nothing to translate yet.'**
+  String get translateEmptyInput;
+
+  /// No description provided for @translateResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get translateResultTitle;
+
+  /// No description provided for @translateRowAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate text'**
+  String get translateRowAction;
+
+  /// No description provided for @translateRowDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Between {count} languages, on the phone, with no text leaving it.'**
+  String translateRowDesc(int count);
 }
 
 class _AppLocalizationsDelegate

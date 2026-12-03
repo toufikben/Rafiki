@@ -2151,5 +2151,55 @@
     }
   },
   "documentKeepReading": "Keep this reading",
-  "documentReadAgain": "Read it again"
+  "documentReadAgain": "Read it again",
+  "translateTitle": "Translate",
+  "translateSubtitle": "Paste or type text and translate it on the phone.",
+  "translateFrom": "From",
+  "translateTo": "To",
+  "translateSameLanguage": "Both sides are the same language. Pick a different one.",
+  "translateAction": "Translate",
+  "translateClear": "Clear",
+  "translateInputHint": "Text to translate",
+  "translatePackNote": "Your words are translated on the phone and never sent anywhere. The first time you use a language, Google's language pack is downloaded once, about 30 MB each way.",
+  "translatePackAskTitle": "Download the language pack?",
+  "translatePackAskBody": "Translating {from} to {to} needs Google's on-device pack for one or both languages, about 30 MB each. It is downloaded once and then used offline. Your text is not sent.",
+  "@translatePackAskBody": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "translatePackDownload": "Download",
+  "translatePackWait": "Waiting for a connection",
+  "translatePackMissing": "No translation yet: a language pack still has to be downloaded.",
+  "translatePackFailed": "The pack could not be downloaded. Check your connection and try again.",
+  "translateUnchanged": "The phone returned the text unchanged, which means it could not translate this. Try a shorter piece.",
+  "translateUnsupported": "One of those languages is not offered.",
+  "translateFailed": "The translation did not finish. Try again, or a shorter piece.",
+  "translatePartial": "{done} of {total} parts translated. The rest could not be.",
+  "@translatePartial": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "translateEmptyInput": "There is nothing to translate yet.",
+  "translateResultTitle": "Translation",
+  "translateRowAction": "Translate text",
+  "translateRowDesc": "Between {count} languages, on the phone, with no text leaving it.",
+  "@translateRowDesc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

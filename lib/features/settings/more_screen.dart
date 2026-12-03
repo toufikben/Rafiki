@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/kids_mode.dart';
+import '../../core/services/offline_translator.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
 import '../../services/purchase_service.dart';
 import '../brain/brain_screen.dart';
 import '../diagnostics/diagnostics_screen.dart';
+import '../documents/translate_screen.dart';
 import '../kids/parent_pin.dart';
 import '../medicine/medicine_screen.dart';
 import '../play/growing_up_screen.dart';
@@ -123,6 +125,13 @@ class MoreScreen extends ConsumerWidget {
                 title: l10n.memoryTitle,
                 subtitle: l10n.moreMemoryDesc,
                 onTap: () => _push(context, const MemoryPairsScreen()),
+              ),
+              _MoreRow(
+                icon: Icons.translate_rounded,
+                color: const Color(0xFF6EC6FF),
+                title: l10n.translateRowAction,
+                subtitle: l10n.translateRowDesc(kTranslationLanguages.length),
+                onTap: () => _push(context, const TranslateScreen()),
               ),
               _MoreRow(
                 icon: Icons.photo_camera_outlined,

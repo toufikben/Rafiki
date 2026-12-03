@@ -49,9 +49,27 @@ wipe itself was not exercised on a device in this session.
 - In-app purchases / Play Billing (`in_app_purchase` 3.3.0) — purchase token.
 - Firebase is **not** in `pubspec.yaml`; there is no crash-report SDK in this
   tree despite the roadmap's crash-reporting item.
-- Model files are downloaded over HTTPS with a SHA-256 preflight
-  (`lib/ai/model_install_preflight.dart`); no other network upload path exists
-  in the app code.
+## Network: what is downloaded, and what never leaves
+
+The `INTERNET` permission is used for three things and nothing else:
+
+1. **Model files** — downloaded over HTTPS with a SHA-256 preflight
+   (`lib/ai/model_install_preflight.dart`).
+2. **Ad delivery** — Google Mobile Ads.
+3. **Language packs** — `google_mlkit_translation`, about 30 MB per language,
+   for the Translate screen (`lib/core/services/offline_translator.dart`).
+
+For (3) the distinction that matters: the *text* is translated by a model on the
+phone and is never uploaded, but the *model* is fetched from Google. The app does
+not download a pack until the person presses the download button in a dialog that
+names the languages and the size (`OfflineTranslator.translate` refuses with
+`TranslationStatus.packMissing` when `allowDownload` is false, so the automatic
+download inside Google's `translateText` is never the first thing that happens).
+If that is unacceptable to a person, the screen is simply not used; no other
+feature depends on it.
+
+The Play Data Safety form should therefore say: **no user text is transmitted.**
+The language pack is app content, not user data.
 
 ## Restricted-permission declaration forms
 
