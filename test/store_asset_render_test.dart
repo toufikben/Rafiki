@@ -58,8 +58,7 @@ void main() {
     final bytes = await tester
         .runAsync(() => image!.toByteData(format: ui.ImageByteFormat.png));
     final dir = Directory('build/store_assets')..createSync(recursive: true);
-    File('${dir.path}/$name.png')
-        .writeAsBytesSync(bytes!.buffer.asUint8List());
+    File('${dir.path}/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
   }
 
   /// One settled animal, drawn at [size], with a soft floor shadow.
