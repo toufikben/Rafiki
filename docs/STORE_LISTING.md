@@ -80,10 +80,13 @@ A PIN-gated kids mode with no ads, where conversation never reaches the language
 model. All chat, memories, photos and letters stay on the device.
 
 TOOLS FOR EVERYDAY LIFE
-Translate text between 15 languages on the phone. Photograph a receipt and check
-its arithmetic — every number is confirmed by you before it is used, and the app
-only adds what you confirmed. Keep medicine reminders, with the reminder text
-saying plainly that this is not a medical device.
+Translate text between 15 languages on the phone. Import a PDF or a text file
+and ask what it says. Photograph or scan a page and the app reads it with OCR
+— Arabic, Persian, Urdu, English, French, German, Spanish or Turkish, all on the
+device, all marked as a guess rather than a quote. Photograph a receipt and
+check its arithmetic: every number is confirmed by you before it is used, and
+the app only adds what you confirmed. Keep medicine reminders, with the reminder
+text saying plainly that this is not a medical device.
 
 PRIVACY, PLAINLY
 No account, no login, no chat server. The on-device model is an optional
@@ -129,9 +132,12 @@ AnimAi حيوان أليف يعيش على هاتفك. يسمعك، ويتذكّ
 المحادثات والذكريات والصور والرسائل تبقى على الجهاز.
 
 أدوات للحياة اليومية
-ترجمة نص بين ١٥ لغة على الهاتف. صوّر إيصالاً وتحقّق من حسابه — كل رقم تؤكّده
-أنت قبل استخدامه، والتطبيق لا يجمع إلا ما أكّدته. تذكيرات دواء، ونصّ التذكير
-يقول صراحةً إن هذا ليس جهازاً طبياً.
+ترجمة نص بين ١٥ لغة على الهاتف. استورد ملف PDF أو نصاً واسأل عمّا يقوله. صوّر
+صفحة أو امسحها ضوئياً فيقرأها التطبيق بتقنية OCR — العربية والفارسية والأردية
+والإنجليزية والفرنسية والألمانية والإسبانية والتركية، كلها على الجهاز، ومعلَّمة
+كتخمين لا كنقل حرفي. صوّر إيصالاً وتحقّق من حسابه — كل رقم تؤكّده أنت قبل
+استخدامه، والتطبيق لا يجمع إلا ما أكّدته. تذكيرات دواء، ونصّ التذكير يقول
+صراحةً إن هذا ليس جهازاً طبياً.
 
 الخصوصية بصراحة
 لا حساب، ولا تسجيل دخول، ولا خادم محادثة. النموذج على الجهاز تنزيل اختياري.
@@ -156,6 +162,7 @@ AnimAi+ ثلاثة أشياء ولا شيء غيرها: الدماغ القاب�
 | 20 free + 7 paid wardrobe | `lib/services/premium_limits.dart`, asserted by `test/premium_limits_test.dart` |
 | 21-day trial | `lib/services/trial_store.dart` `days = 21` |
 | Receipt numbers confirmed by you | `lib/features/documents/invoice_confirm_screen.dart` |
+| OCR, 8 languages, on device | `lib/core/services/optical_reader.dart`, `assets/tessdata/*.traineddata` |
 | Not a medical device | `medicine_screen.dart` copy, both locales |
 | Kids mode stops ads | `AdService.setKidsMode`, `test/ad_kids_gate_test.dart` |
 | No chat server | all chat paths local; only model download and ads use `INTERNET` |
@@ -182,9 +189,17 @@ Personal assistant. Not Education (no curriculum) and not Parenting as primary
 (the app is used by the person, not managed by a parent).
 
 **Words that must never appear in metadata:** `ChatGPT`, `therapy`,
-`therapist`, `autism treatment`, `medical`, `diagnosis`, `OCR`, `doctor`.
+`therapist`, `autism treatment`, `medical`, `diagnosis`, `doctor`.
 The app has a crisis guard and autism-informed design rules; it is not a
 clinical product and claiming so is both a Play risk and a lie.
+
+**`OCR` is allowed and belongs in the listing.** It was wrongly on the
+forbidden list in an earlier draft. The app ships Tesseract models for Arabic,
+Persian, Urdu, French, English, Turkish, Spanish and German inside the APK
+(`lib/core/services/optical_reader.dart`, ~59 MB of `traineddata`), reads
+photographed pages entirely on the device, and labels the result as a guess with
+confidence capped below 1.0. Use the words `OCR` and `Arabic OCR` plainly — they
+are searched for and they are true.
 
 ## 5. Screenshots — 720 × 1600 phone, real captures only
 
@@ -223,7 +238,7 @@ of Arabic. No price, no "download now", no device mockup. **Icon:** existing
 | Short + full descriptions | §2, §3 above | Needs refresh — the saved drafts predate translate, receipt, medicine and the premium split |
 | Category | Entertainment | Saved |
 | Tags | Virtual pets, Communication, Kids, Personal assistant | Saved |
-| Privacy policy URL | GitHub gist raw URL | Published |
+| Privacy policy URL | GitHub gist raw URL — **update to the new revision, see below** | Published (old revision) |
 | Trader status | completed | Saved |
 | Sign in details | "No account required" + reviewer note | Saved |
 | Ads | Yes — rewarded, user-initiated | Saved |
@@ -261,6 +276,22 @@ Dashboard: **9 of 12** tasks complete.
 
 Do not submit before 1–4 are cleared. A listing that promises a purchase the
 build cannot complete is the fastest route to a rejection.
+
+### Privacy policy: the URL in Console is stale
+
+The policy text was rewritten on 2026-12-04 to cover translate packs, OCR,
+receipt photos, imported documents and medicine reminders, none of which the
+published version mentioned. The gist is updated, but Play stores the **pinned
+revision** URL, which still serves the old text:
+
+```
+old (in Console): .../raw/05c22fa4ce26c55e2445eac9342ac9c0dbd6c90d/privacy_policy.md
+new (correct):    .../raw/f79a1db2e4f7c056e9a74f0fcbf178f90e04331b/privacy_policy.md
+```
+
+Paste the new URL into Console → Store presence → Store settings → Privacy
+policy. Verified live: the new URL contains the ML Kit, OCR and medicine
+sections and carries an effective date of 2026-12-04.
 
 ---
 
