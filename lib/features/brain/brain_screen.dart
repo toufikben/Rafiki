@@ -276,8 +276,9 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
       DiagLog.event('brain: memory brain installed');
     } catch (error) {
       final message = _friendlyError(error, l10n);
-      if (mounted)
+      if (mounted) {
         setState(() => _memoryError = message.isEmpty ? null : message);
+      }
     } finally {
       if (mounted) setState(() => _memoryBusy = false);
       await _refresh();
