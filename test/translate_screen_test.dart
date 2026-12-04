@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rafiq/core/services/offline_translator.dart';
@@ -9,10 +11,16 @@ class _FakeBackend implements TranslateBackend {
   _FakeBackend({
     Set<String> installed = const {'ar', 'en'},
     this.output = 'bonjour',
+    this.stallDownload = false,
   }) : installed = {...installed};
 
   final Set<String> installed;
   final String output;
+
+  /// When true, [downloadPack] never completes: what a phone with no connection
+  /// does. ML Kit has no timeout of its own, so the screen has to speak during
+  /// the wait instead of relying on the download to end.
+  final bool stallDownload;
   final List<String> downloadCalls = [];
 
   @override
@@ -22,6 +30,7 @@ class _FakeBackend implements TranslateBackend {
   @override
   Future<bool> downloadPack(String code, {required bool wifiOnly}) async {
     downloadCalls.add(code);
+    if (stallDownload) return Completer<bool>().future;
     installed.add(code);
     return true;
   }
@@ -185,5 +194,28 @@ void main() {
     // "English" appears as the source label and is absent from the target
     // menu, so the excluded entry never appears twice.
     expect(find.text('English'), findsOneWidget);
+  });
+
+  testWidgets('a stalling pack download says what it is waiting for',
+      (tester) async {
+    // No connection, which is the case the spinner used to cover silently: the
+    // download never finished, nothing was written, and the only feedback was a
+    // circle that never stopped turning.
+    final backend = _FakeBackend(installed: {'en'}, stallDownload: true);
+    await _pumpScreen(
+      tester,
+      _app(translator: OfflineTranslator(backend: backend)),
+    );
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Translate'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text('Download'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Waiting for a connection'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 }

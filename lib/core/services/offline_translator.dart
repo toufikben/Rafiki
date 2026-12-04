@@ -224,10 +224,18 @@ class MlKitTranslateBackend implements TranslateBackend {
     final language = _languageFor(code);
     if (language == null) return false;
     try {
-      return await OnDeviceTranslatorModelManager().downloadModel(
-        language.bcpCode,
-        isWifiRequired: wifiOnly,
-      );
+      // ML Kit's downloadModel has no timeout of its own. With no connection it
+      // never completes and never fails, so the caller waits forever with no
+      // way to tell a stalled download from a slow one. Two minutes is far past
+      // a 30 MB fetch on any usable connection, and returning false turns the
+      // stall into the sentence the screen already knows how to show.
+      return await OnDeviceTranslatorModelManager()
+          .downloadModel(language.bcpCode, isWifiRequired: wifiOnly)
+          .timeout(const Duration(minutes: 2))
+          .catchError((Object error) {
+        debugPrint('Translate: pack download gave up for $code: $error');
+        return false;
+      });
     } catch (error) {
       debugPrint('Translate: pack download failed for $code: $error');
       return false;

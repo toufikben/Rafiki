@@ -69,6 +69,12 @@ class _TranslateScreenState extends State<TranslateScreen> {
   TranslationResult? _result;
   bool _running = false;
 
+  /// True while a language pack is being fetched. The spinner alone was the
+  /// whole feedback on a phone with no connection: it turned forever, and
+  /// nothing on screen said what it waited for. `translatePackWait` existed as a
+  /// string with no one using it, which is how that got missed.
+  bool _downloadingPack = false;
+
   @override
   void initState() {
     super.initState();
@@ -124,12 +130,16 @@ class _TranslateScreenState extends State<TranslateScreen> {
     if (result.status == TranslationStatus.packMissing && mounted) {
       final agreed = await _askDownload(l10n: l10n, arabic: arabic);
       if (agreed) {
+        // Name the wait before entering it: the download is the only step here
+        // that can take a minute, and it is the only one that needs a network.
+        if (mounted) setState(() => _downloadingPack = true);
         result = await _translator.translate(
           text: text,
           from: _from,
           to: _to,
           allowDownload: true,
         );
+        if (mounted) setState(() => _downloadingPack = false);
       }
     }
 
@@ -256,6 +266,16 @@ class _TranslateScreenState extends State<TranslateScreen> {
           if (_running) ...[
             const SizedBox(height: 20),
             const Center(child: CircularProgressIndicator()),
+            if (_downloadingPack) ...[
+              const SizedBox(height: 12),
+              Center(
+                child: Text(
+                  l10n.translatePackWait,
+                  style: theme.textTheme.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
           ],
           if (result != null) ...[
             const SizedBox(height: 20),
