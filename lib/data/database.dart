@@ -62,7 +62,14 @@ class Database {
   static Future<void> deleteAll() async {
     final db = await _ready();
     await db.writeTxn(() async {
+      // Every collection, not only the pet. The settings row holds the person's
+      // language, kids-mode PIN and sensory choices; the document table holds
+      // text extracted from files they imported. A wipe that leaves either is
+      // not a wipe, and both were left behind by an earlier version of this
+      // method that cleared `petStates` alone.
       await db.petStates.clear();
+      await db.appSettings.clear();
+      await db.documents.clear();
     });
   }
 

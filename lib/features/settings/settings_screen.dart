@@ -34,12 +34,14 @@ import 'spoken_language_picker.dart';
 import '../../providers/habits_provider.dart';
 import '../brain/brain_screen.dart';
 import '../diagnostics/diagnostics_screen.dart';
+import '../documents/document_store.dart';
 import '../premium/premium_screen.dart';
 import '../onboarding/intro_screen.dart';
 import 'legal_information_screen.dart';
 import 'sensory_profile_screen.dart';
 import 'store_link_card.dart';
 import '../wellbeing/weekly_summary_screen.dart';
+import '../../wellbeing/medicine_store.dart';
 
 /// CI build identifier shown in Settings > Version.
 const _buildTag =
@@ -595,6 +597,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       await ref.read(learnGameProvider).clear();
       await ref.read(friendsProvider).clear();
       await notifier.ai.jokes.clear();
+      // The meaning index lived in its own file and was never wiped here,
+      // although `SemanticMemory.clear` has always said it is called by this
+      // button. A recall index left behind remembers what the chat does not.
+      await notifier.ai.semantic.clear();
+      // Medicines are a file, not a row. A reminder that survives a wipe keeps
+      // a notification arriving for a person who asked to be forgotten.
+      await MedicineStore().clear();
+      // Imported documents hold their extracted text in the app's storage, so
+      // "delete all data" has to reach the files, not only the pet row.
+      await const DocumentStore().clearAll();
       // Commerce state lives beside the chat files, not inside the pet row.
       // A real wipe removes both the cached store answer and the trial clock.
       await TrialStore.clear();
