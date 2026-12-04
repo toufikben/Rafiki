@@ -193,7 +193,8 @@ Total 8.80
 
     test('prose with prices in it is not a receipt', () {
       // Offering the invoice screen for a page of text is noise.
-      expect(parser.looksLikeReceipt('The book costs 12.50 and is good.'), isFalse);
+      expect(parser.looksLikeReceipt('The book costs 12.50 and is good.'),
+          isFalse);
     });
 
     test('empty text is not a receipt', () {
@@ -204,7 +205,8 @@ Total 8.80
   group('InvoiceLine.display', () {
     test('minor units render with two decimals', () {
       expect(
-        const InvoiceLine(label: 'x', amountMinor: 1250, kind: InvoiceLineKind.item)
+        const InvoiceLine(
+                label: 'x', amountMinor: 1250, kind: InvoiceLineKind.item)
             .display,
         '12.50',
       );
@@ -212,7 +214,8 @@ Total 8.80
 
     test('a whole amount keeps its two decimals', () {
       expect(
-        const InvoiceLine(label: 'x', amountMinor: 1000, kind: InvoiceLineKind.item)
+        const InvoiceLine(
+                label: 'x', amountMinor: 1000, kind: InvoiceLineKind.item)
             .display,
         '10.00',
       );
@@ -231,7 +234,8 @@ Total 8.80
 
     test('a small amount pads the cents', () {
       expect(
-        const InvoiceLine(label: 'x', amountMinor: 5, kind: InvoiceLineKind.item)
+        const InvoiceLine(
+                label: 'x', amountMinor: 5, kind: InvoiceLineKind.item)
             .display,
         '0.05',
       );

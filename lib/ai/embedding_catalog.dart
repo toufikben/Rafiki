@@ -72,7 +72,8 @@ class EmbeddingRecommendation {
   final String? tokenizerUrl;
 
   String get fileName => Uri.parse(downloadUrl ?? '').pathSegments.last;
-  String get tokenizerFileName => Uri.parse(tokenizerUrl ?? '').pathSegments.last;
+  String get tokenizerFileName =>
+      Uri.parse(tokenizerUrl ?? '').pathSegments.last;
 }
 
 /// The embedding brains this app can install. One entry, deliberately.

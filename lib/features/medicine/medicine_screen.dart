@@ -145,8 +145,8 @@ class _MedicineScreenState extends State<MedicineScreen> {
     if (medicine.times.isEmpty) return now;
     var best = now;
     for (final minute in medicine.times) {
-      final candidate = DateTime(now.year, now.month, now.day)
-          .add(Duration(minutes: minute));
+      final candidate =
+          DateTime(now.year, now.month, now.day).add(Duration(minutes: minute));
       if (candidate.isAfter(now)) continue;
       if (best == now || candidate.isAfter(best)) best = candidate;
     }
@@ -314,8 +314,8 @@ class _MedicineCard extends StatelessWidget {
     if (medicine.times.isEmpty) return now;
     var best = now;
     for (final minute in medicine.times) {
-      final candidate = DateTime(now.year, now.month, now.day)
-          .add(Duration(minutes: minute));
+      final candidate =
+          DateTime(now.year, now.month, now.day).add(Duration(minutes: minute));
       if (candidate.isAfter(now)) continue;
       if (best == now || candidate.isAfter(best)) best = candidate;
     }
@@ -371,8 +371,10 @@ class _MedicineEditorState extends State<_MedicineEditor> {
             const SizedBox(height: 12),
             SegmentedButton<bool>(
               segments: [
-                ButtonSegment(value: false, label: Text(l10n.medicineScheduleDaily)),
-                ButtonSegment(value: true, label: Text(l10n.medicineScheduleHourly)),
+                ButtonSegment(
+                    value: false, label: Text(l10n.medicineScheduleDaily)),
+                ButtonSegment(
+                    value: true, label: Text(l10n.medicineScheduleHourly)),
               ],
               selected: {_hourly},
               onSelectionChanged: (set) => setState(() => _hourly = set.first),
@@ -442,11 +444,13 @@ class _MedicineEditorState extends State<_MedicineEditor> {
 
   DateTime _timeOf(int minute) {
     final now = widget.clock();
-    return DateTime(now.year, now.month, now.day).add(Duration(minutes: minute));
+    return DateTime(now.year, now.month, now.day)
+        .add(Duration(minutes: minute));
   }
 
   Future<void> _pickTime(int? existing) async {
-    final initial = existing == null ? const TimeOfDay(hour: 8, minute: 0)
+    final initial = existing == null
+        ? const TimeOfDay(hour: 8, minute: 0)
         : TimeOfDay(hour: existing ~/ 60, minute: existing % 60);
     final picked = await showTimePicker(context: context, initialTime: initial);
     if (picked == null) return;
@@ -506,4 +510,3 @@ String _dateLabel(BuildContext context, DateTime at) {
   final localizations = MaterialLocalizations.of(context);
   return localizations.formatShortMonthDay(at);
 }
-

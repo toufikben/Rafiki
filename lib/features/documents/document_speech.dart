@@ -146,9 +146,8 @@ class _DocumentSpeakButtonState extends State<DocumentSpeakButton> {
     if (label == null) {
       return IconButton(
         tooltip: _speaking ? l10n.documentListenStop : l10n.documentListen,
-        icon: Icon(_speaking
-            ? Icons.stop_circle_outlined
-            : Icons.volume_up_rounded),
+        icon: Icon(
+            _speaking ? Icons.stop_circle_outlined : Icons.volume_up_rounded),
         onPressed: _speak,
       );
     }

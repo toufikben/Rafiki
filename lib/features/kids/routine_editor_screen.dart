@@ -187,53 +187,53 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
       ),
       body: SafeArea(
         child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                children: [
-                  Text(
-                    l10n.routineEditExplain,
-                    style: const TextStyle(height: 1.5),
-                  ),
-                  const SizedBox(height: 16),
-                  // One row per id the app knows, in time order, switched on or
-                  // off. Showing the switched-off ones is the point: a parent
-                  // should be able to see the whole vocabulary rather than guess
-                  // what the app is able to say.
-                  for (final id in _orderedIds())
-                    _StepRow(
-                      id: id,
-                      label: _label(l10n, id),
-                      symbol: DefaultRoutine.symbolFor(id),
-                      enabled: _enabled.contains(id),
-                      time: _clock(_times[id] ?? 0),
-                      onToggle: (on) => setState(() {
-                        _touched = true;
-                        if (on) {
-                          _enabled.add(id);
-                        } else {
-                          _enabled.remove(id);
-                        }
-                      }),
-                      onPickTime: () => _pickTime(id),
-                    ),
-                  const SizedBox(height: 20),
-                  OutlinedButton.icon(
-                    onPressed: _reset,
-                    icon: const Icon(Icons.restart_alt_rounded),
-                    label: Text(l10n.routineResetDefault),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.routineResetExplain,
-                    style: TextStyle(
-                      height: 1.4,
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.66),
-                    ),
-                  ),
-                ],
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          children: [
+            Text(
+              l10n.routineEditExplain,
+              style: const TextStyle(height: 1.5),
+            ),
+            const SizedBox(height: 16),
+            // One row per id the app knows, in time order, switched on or
+            // off. Showing the switched-off ones is the point: a parent
+            // should be able to see the whole vocabulary rather than guess
+            // what the app is able to say.
+            for (final id in _orderedIds())
+              _StepRow(
+                id: id,
+                label: _label(l10n, id),
+                symbol: DefaultRoutine.symbolFor(id),
+                enabled: _enabled.contains(id),
+                time: _clock(_times[id] ?? 0),
+                onToggle: (on) => setState(() {
+                  _touched = true;
+                  if (on) {
+                    _enabled.add(id);
+                  } else {
+                    _enabled.remove(id);
+                  }
+                }),
+                onPickTime: () => _pickTime(id),
               ),
+            const SizedBox(height: 20),
+            OutlinedButton.icon(
+              onPressed: _reset,
+              icon: const Icon(Icons.restart_alt_rounded),
+              label: Text(l10n.routineResetDefault),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.routineResetExplain,
+              style: TextStyle(
+                height: 1.4,
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.66),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

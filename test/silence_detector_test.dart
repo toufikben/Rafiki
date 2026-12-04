@@ -164,7 +164,8 @@ void main() {
       expect(detector.threshold, lessThan(0.45));
     });
 
-    test('ordinary speech with its natural dips is never mistaken for room', () {
+    test('ordinary speech with its natural dips is never mistaken for room',
+        () {
       // Speech is full of dips; a fan is not. Without the dip requirement the
       // floor would climb onto the speaker and swallow their own voice.
       final detector = SilenceDetector();

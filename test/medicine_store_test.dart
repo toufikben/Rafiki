@@ -44,7 +44,8 @@ void main() {
     });
 
     test('an empty schedule has no next dose', () {
-      expect(_medicine(times: const []).nextDose(DateTime(2026, 12, 2)), isNull);
+      expect(
+          _medicine(times: const []).nextDose(DateTime(2026, 12, 2)), isNull);
     });
 
     test('the last day of a month rolls over correctly', () {
@@ -57,8 +58,8 @@ void main() {
     test('counts from the last taken dose', () {
       final now = DateTime(2026, 12, 2, 9);
       final taken = [Medicine.keyForMoment(DateTime(2026, 12, 2, 8))];
-      final next = _medicine(times: const [], everyHours: 8, taken: taken)
-          .nextDose(now);
+      final next =
+          _medicine(times: const [], everyHours: 8, taken: taken).nextDose(now);
       expect(next, DateTime(2026, 12, 2, 16));
     });
 
@@ -66,8 +67,8 @@ void main() {
       // Reporting a time in the past would show "due 3 hours ago" forever.
       final now = DateTime(2026, 12, 2, 20);
       final taken = [Medicine.keyForMoment(DateTime(2026, 12, 2, 8))];
-      final next = _medicine(times: const [], everyHours: 8, taken: taken)
-          .nextDose(now);
+      final next =
+          _medicine(times: const [], everyHours: 8, taken: taken).nextDose(now);
       expect(next, now);
     });
 
@@ -102,8 +103,7 @@ void main() {
 
     test('an untaken dose is reported as missed', () {
       final now = DateTime(2026, 12, 2, 9);
-      final missed =
-          _medicine().missedSince(DateTime(2026, 12, 2, 7), now);
+      final missed = _medicine().missedSince(DateTime(2026, 12, 2, 7), now);
       expect(missed, [DateTime(2026, 12, 2, 8)]);
     });
 
@@ -116,8 +116,8 @@ void main() {
     test('the log is bounded so the file cannot grow forever', () {
       var medicine = _medicine(times: const []);
       for (var i = 0; i < 500; i++) {
-        medicine = medicine.markTaken(DateTime(2026, 1, 1, 0, i % 60)
-            .add(Duration(days: i ~/ 60)));
+        medicine = medicine.markTaken(
+            DateTime(2026, 1, 1, 0, i % 60).add(Duration(days: i ~/ 60)));
       }
       expect(medicine.takenLog.length, lessThanOrEqualTo(400));
     });
@@ -148,8 +148,8 @@ void main() {
     });
 
     test('the window spans midnight without double counting', () {
-      final missed =
-          _medicine().missedSince(DateTime(2026, 12, 1, 21), DateTime(2026, 12, 2, 9));
+      final missed = _medicine()
+          .missedSince(DateTime(2026, 12, 1, 21), DateTime(2026, 12, 2, 9));
       expect(missed, [DateTime(2026, 12, 2, 8)]);
     });
   });
@@ -218,7 +218,11 @@ void main() {
 
     test('an entry with no name is rejected', () {
       expect(
-        Medicine.fromJson({'id': 'x', 'name': '  ', 'times': [480]}),
+        Medicine.fromJson({
+          'id': 'x',
+          'name': '  ',
+          'times': [480]
+        }),
         isNull,
       );
     });
@@ -241,8 +245,16 @@ void main() {
 
     test('one bad entry does not lose the good ones', () {
       final raw = jsonEncode([
-        {'id': 'a', 'name': 'Good', 'times': [480]},
-        {'id': '', 'name': 'Bad', 'times': [480]},
+        {
+          'id': 'a',
+          'name': 'Good',
+          'times': [480]
+        },
+        {
+          'id': '',
+          'name': 'Bad',
+          'times': [480]
+        },
       ]);
       final decoded = Medicine.decodeList(raw);
       expect(decoded, hasLength(1));

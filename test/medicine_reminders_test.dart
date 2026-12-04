@@ -16,14 +16,18 @@ void main() {
     });
 
     test('slots of one medicine never collide', () {
-      final ids = {for (var s = 0; s < MedicineReminders.maxSlots; s++) reminders.idFor('pill', s)};
+      final ids = {
+        for (var s = 0; s < MedicineReminders.maxSlots; s++)
+          reminders.idFor('pill', s)
+      };
       expect(ids, hasLength(MedicineReminders.maxSlots));
     });
 
     test('two different medicines do not share a slot id', () {
       // A collision here means cancelling one medicine silences another.
       expect(reminders.idFor('bp', 0), isNot(reminders.idFor('sugar', 0)));
-      expect(reminders.idFor('vitamin-d', 1), isNot(reminders.idFor('iron', 1)));
+      expect(
+          reminders.idFor('vitamin-d', 1), isNot(reminders.idFor('iron', 1)));
     });
 
     test('the slot is the low bits, so a same-hash pair still differs', () {
@@ -41,7 +45,8 @@ void main() {
           expect(value, greaterThanOrEqualTo(MedicineReminders.idBase));
           expect(
             value,
-            lessThan(MedicineReminders.idBase + 20000 * MedicineReminders.maxSlots),
+            lessThan(
+                MedicineReminders.idBase + 20000 * MedicineReminders.maxSlots),
           );
         }
       }
@@ -94,7 +99,8 @@ void main() {
     });
 
     test('an empty list says so without inventing a schedule', () {
-      expect(reminders.describe(const []), '0 daily reminder(s), 0 interval reminder(s)');
+      expect(reminders.describe(const []),
+          '0 daily reminder(s), 0 interval reminder(s)');
     });
   });
 }

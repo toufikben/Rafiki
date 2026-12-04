@@ -60,8 +60,7 @@ class GemmaEmbeddingEngine implements EmbeddingEngine {
     }
     return native.generateEmbedding(
       text,
-      taskType:
-          asQuery ? TaskType.retrievalQuery : TaskType.retrievalDocument,
+      taskType: asQuery ? TaskType.retrievalQuery : TaskType.retrievalDocument,
     );
   }
 

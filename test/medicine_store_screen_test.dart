@@ -80,8 +80,7 @@ void main() {
 
   final fixed = DateTime(2026, 12, 2, 9);
 
-  Medicine make({int? remaining, List<String> taken = const []}) =>
-      Medicine(
+  Medicine make({int? remaining, List<String> taken = const []}) => Medicine(
         id: 'bp',
         name: 'Blood pressure',
         times: const [480, 1200],

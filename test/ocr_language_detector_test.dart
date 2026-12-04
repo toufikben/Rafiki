@@ -83,7 +83,8 @@ void main() {
     });
 
     test('a weak Latin guess never suggests a re-read', () {
-      final guess = detector.guess('bonjour le monde voici une phrase assez longue');
+      final guess =
+          detector.guess('bonjour le monde voici une phrase assez longue');
       expect(detector.suggestsReread(guess, 'fra'), isFalse);
     });
   });

@@ -417,8 +417,9 @@ class OfflineTranslator {
     }
 
     return TranslationResult(
-      status:
-          failed == 0 ? TranslationStatus.translated : TranslationStatus.partial,
+      status: failed == 0
+          ? TranslationStatus.translated
+          : TranslationStatus.partial,
       text: joined,
       from: source,
       to: target,

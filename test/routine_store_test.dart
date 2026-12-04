@@ -54,7 +54,8 @@ void main() {
       final edited = Routine.from(const [
         RoutineStep(id: 'wake', symbol: '🌅', minutes: 9 * 60, length: 30),
         RoutineStep(id: 'bed', symbol: '🌙', minutes: 21 * 60, length: 15),
-      ]);      final back = RoutineStore.decode(RoutineStore.encode(edited))!;
+      ]);
+      final back = RoutineStore.decode(RoutineStore.encode(edited))!;
 
       expect(back.steps.map((s) => s.id), <String>['wake', 'bed']);
       expect(back.steps.first.minutes, 540);
@@ -82,7 +83,8 @@ void main() {
       expect(spec.contains('🌅'), isFalse);
     });
 
-    test('the three separators are distinct, so steps cannot be split wrong', () {
+    test('the three separators are distinct, so steps cannot be split wrong',
+        () {
       // The bug this pins: an earlier version joined steps with `@` as well as
       // the id, so `wake@390:15@bed@1230:20` split on `@` into four pieces and
       // every step after the first silently disappeared. Two steps, three
@@ -140,8 +142,8 @@ void main() {
     test('an absurd length is refused', () {
       // A typo turning 30 into 3000 would draw a bar that never moves.
       expect(RoutineStore.decode('wake@390:3000'), isNull);
-      expect(RoutineStore.decode('wake@390:${RoutineStore.maxLength}'),
-          isNotNull);
+      expect(
+          RoutineStore.decode('wake@390:${RoutineStore.maxLength}'), isNotNull);
     });
 
     test('the same id twice keeps the first and drops the second', () {
@@ -162,7 +164,8 @@ void main() {
     // id. If the two lists drift, a child sees a machine string — so the source
     // of `_stepLabel` is read and checked against the vocabulary.
     test('knownIds matches the switch in routine_screen.dart', () {
-      final source = File('lib/features/kids/routine_screen.dart').readAsStringSync();
+      final source =
+          File('lib/features/kids/routine_screen.dart').readAsStringSync();
       for (final id in RoutineStore.knownIds) {
         expect(
           source.contains("'$id'"),
@@ -181,7 +184,8 @@ void main() {
       expect(
         RoutineStore.knownIds.toSet(),
         defaultIds,
-        reason: 'the editor vocabulary and the default day must be the same set',
+        reason:
+            'the editor vocabulary and the default day must be the same set',
       );
     });
   });

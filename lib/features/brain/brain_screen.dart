@@ -276,7 +276,8 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
       DiagLog.event('brain: memory brain installed');
     } catch (error) {
       final message = _friendlyError(error, l10n);
-      if (mounted) setState(() => _memoryError = message.isEmpty ? null : message);
+      if (mounted)
+        setState(() => _memoryError = message.isEmpty ? null : message);
     } finally {
       if (mounted) setState(() => _memoryBusy = false);
       await _refresh();
@@ -574,8 +575,7 @@ class _MemoryBrainCard extends StatelessWidget {
                 ),
                 Text(
                   '${model.approxSizeMB} MB',
-                  style:
-                      const TextStyle(fontSize: 12, color: Colors.white70),
+                  style: const TextStyle(fontSize: 12, color: Colors.white70),
                 ),
               ],
             ),
@@ -591,8 +591,7 @@ class _MemoryBrainCard extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   error!,
-                  style:
-                      const TextStyle(fontSize: 12, color: Colors.redAccent),
+                  style: const TextStyle(fontSize: 12, color: Colors.redAccent),
                 ),
               ),
             const SizedBox(height: 10),

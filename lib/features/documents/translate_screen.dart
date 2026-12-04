@@ -72,9 +72,8 @@ class _TranslateScreenState extends State<TranslateScreen> {
   @override
   void initState() {
     super.initState();
-    final appIsArabic = WidgetsBinding.instance.platformDispatcher.locale
-            .languageCode ==
-        'ar';
+    final appIsArabic =
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'ar';
     final fallbackFrom = widget.initialFrom ?? (appIsArabic ? 'ar' : 'en');
     _from = OfflineTranslator.offers(fallbackFrom) ? fallbackFrom : 'en';
     final fallbackTo = widget.initialTo ?? (_from == 'ar' ? 'en' : 'ar');
@@ -218,7 +217,8 @@ class _TranslateScreenState extends State<TranslateScreen> {
                 ),
               ),
               const SizedBox(width: 12),
-              Icon(Icons.arrow_forward_rounded, color: theme.colorScheme.primary),
+              Icon(Icons.arrow_forward_rounded,
+                  color: theme.colorScheme.primary),
               const SizedBox(width: 12),
               Expanded(
                 child: _LanguageField(
@@ -259,7 +259,8 @@ class _TranslateScreenState extends State<TranslateScreen> {
           ],
           if (result != null) ...[
             const SizedBox(height: 20),
-            _ResultCard(result: result, l10n: l10n, direction: _directionFor(_to)),
+            _ResultCard(
+                result: result, l10n: l10n, direction: _directionFor(_to)),
           ],
         ],
       ),
@@ -299,7 +300,8 @@ class _LanguageField extends StatelessWidget {
         .where((language) => language.code != exclude)
         .toList(growable: false);
     return DropdownButtonFormField<String>(
-      initialValue: options.any((l) => l.code == value) ? value : options.first.code,
+      initialValue:
+          options.any((l) => l.code == value) ? value : options.first.code,
       isExpanded: true,
       decoration: InputDecoration(
         labelText: label,

@@ -9,8 +9,7 @@ import 'package:rafiq/ai/semantic_index.dart';
 /// hand-written vectors so a failure means arithmetic, not hardware.
 void main() {
   /// A unit vector at [angle] in two dimensions.
-  List<double> unit(double angle) =>
-      <double>[math.cos(angle), math.sin(angle)];
+  List<double> unit(double angle) => <double>[math.cos(angle), math.sin(angle)];
 
   SemanticIndex index({int maxEntries = 400}) => SemanticIndex(
         modelId: 'test-model',
@@ -115,8 +114,7 @@ void main() {
       );
       expect(restored, isNotNull);
       expect(restored!.length, 2);
-      final hits =
-          restored.search(unit(0.0), limit: 2, minimumScore: -1.0);
+      final hits = restored.search(unit(0.0), limit: 2, minimumScore: -1.0);
       expect(hits.first.text, 'same');
       expect(hits.last.fromUser, isFalse);
     });
@@ -152,7 +150,8 @@ void main() {
       final i = index();
       i.put('a', unit(0.0));
       expect(
-        SemanticIndex.fromJson(i.toJson(), modelId: 'test-model', dimensions: 4),
+        SemanticIndex.fromJson(i.toJson(),
+            modelId: 'test-model', dimensions: 4),
         isNull,
       );
     });

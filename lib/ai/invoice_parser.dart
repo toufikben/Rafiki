@@ -133,7 +133,8 @@ class InvoiceParser {
 
       final label = _labelOf(line, amount.text);
       final kind = _classify(OcrText.forSearch(label));
-      lines.add(InvoiceLine(label: label, amountMinor: amount.minor, kind: kind));
+      lines.add(
+          InvoiceLine(label: label, amountMinor: amount.minor, kind: kind));
     }
 
     if (lines.isEmpty) {
@@ -247,7 +248,8 @@ class InvoiceParser {
 
   static bool _negativeBefore(String line, int start) {
     var i = start - 1;
-    while (i >= 0 && (line.codeUnitAt(i) == 0x20 || line.codeUnitAt(i) == 0x09)) {
+    while (
+        i >= 0 && (line.codeUnitAt(i) == 0x20 || line.codeUnitAt(i) == 0x09)) {
       i--;
     }
     if (i < 0) return false;

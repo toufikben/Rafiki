@@ -107,14 +107,13 @@ class InvoiceReading {
   int get itemsSumMinor =>
       items.fold<int>(0, (sum, line) => sum + line.amountMinor);
 
-  int get taxSumMinor =>
-      _ofKind(InvoiceLineKind.tax).fold<int>(0, (sum, line) => sum + line.amountMinor);
+  int get taxSumMinor => _ofKind(InvoiceLineKind.tax)
+      .fold<int>(0, (sum, line) => sum + line.amountMinor);
 
   /// Discounts as a positive number. A receipt prints them negative, and adding
   /// a negative to a sum is the arithmetic mistake this normalises away.
-  int get discountSumMinor =>
-      _ofKind(InvoiceLineKind.discount)
-          .fold<int>(0, (sum, line) => sum + line.amountMinor.abs());
+  int get discountSumMinor => _ofKind(InvoiceLineKind.discount)
+      .fold<int>(0, (sum, line) => sum + line.amountMinor.abs());
 
   /// The total the lines imply, when the receipt printed a subtotal.
   ///

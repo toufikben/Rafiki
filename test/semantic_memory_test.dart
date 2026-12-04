@@ -200,7 +200,8 @@ void main() {
       await first.dispose();
 
       final second = memory(_FakeEngine());
-      expect(await second.search('my manager keeps piling on work'), isNotEmpty);
+      expect(
+          await second.search('my manager keeps piling on work'), isNotEmpty);
       expect(second.length, 1);
     });
 
@@ -239,7 +240,9 @@ void main() {
           'work is exhausting': <double>[1.0, 0.0],
           'the cat is asleep': <double>[0.0, 1.0],
         },
-        queryVectors: {'work': <double>[1.0, 0.0]},
+        queryVectors: {
+          'work': <double>[1.0, 0.0]
+        },
       );
       final m = memory(engine);
       m.remember('work is exhausting');

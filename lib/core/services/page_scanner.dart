@@ -141,7 +141,8 @@ class PageScanner {
       );
       final result = await scanner.scanDocument();
       final images = result.images;
-      if (images == null || images.isEmpty) return const ScanAttempt.cancelled();
+      if (images == null || images.isEmpty)
+        return const ScanAttempt.cancelled();
       final path = images.first;
       if (path.isEmpty) return const ScanAttempt.cancelled();
       final file = File(path);

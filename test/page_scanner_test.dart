@@ -37,7 +37,8 @@ void main() {
       expect(scanner.correctedAvailable, isFalse);
     });
 
-    test('the hint is overridable so the corrected path is reachable at all', () {
+    test('the hint is overridable so the corrected path is reachable at all',
+        () {
       // On a test host maybeAvailable is false, so without this seam the
       // corrected branch would never run in any test.
       const scanner = PageScanner(correctedAvailable: true);

@@ -9,7 +9,8 @@ void main() {
       // English, or the letters are read with Arabic phonetics.
       expect(documentSpeakLang('The rent is due on the first.', uiArabic: true),
           'en');
-      expect(documentSpeakLang('الإيجار مستحق أول الشهر.', uiArabic: false), 'ar');
+      expect(
+          documentSpeakLang('الإيجار مستحق أول الشهر.', uiArabic: false), 'ar');
     });
 
     test('falls back to the interface for text with no letters', () {

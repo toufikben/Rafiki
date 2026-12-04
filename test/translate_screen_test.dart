@@ -74,7 +74,8 @@ Future<void> _pumpScreen(WidgetTester tester, Widget app) async {
 void main() {
   testWidgets('translates and shows the result', (tester) async {
     final backend = _FakeBackend(installed: {'en', 'fr'});
-    await _pumpScreen(tester, _app(translator: OfflineTranslator(backend: backend)));
+    await _pumpScreen(
+        tester, _app(translator: OfflineTranslator(backend: backend)));
 
     await tester.tap(find.widgetWithText(FilledButton, 'Translate'));
     await tester.pumpAndSettle();
@@ -85,7 +86,8 @@ void main() {
   testWidgets('the disclosure is on the screen before anything is translated',
       (tester) async {
     final backend = _FakeBackend();
-    await _pumpScreen(tester, _app(translator: OfflineTranslator(backend: backend)));
+    await _pumpScreen(
+        tester, _app(translator: OfflineTranslator(backend: backend)));
 
     // The one sentence that must be true even on first use: words stay on the
     // phone, the pack is a download.
@@ -96,7 +98,8 @@ void main() {
   testWidgets('a missing pack asks before downloading, and says no to a cancel',
       (tester) async {
     final backend = _FakeBackend(installed: {'en'});
-    await _pumpScreen(tester, _app(translator: OfflineTranslator(backend: backend)));
+    await _pumpScreen(
+        tester, _app(translator: OfflineTranslator(backend: backend)));
 
     await tester.tap(find.widgetWithText(FilledButton, 'Translate'));
     // A spinner runs while the dialog is open, so pumpAndSettle never settles.
@@ -124,7 +127,8 @@ void main() {
   testWidgets('agreeing to the dialog downloads and then translates',
       (tester) async {
     final backend = _FakeBackend(installed: {'en'});
-    await _pumpScreen(tester, _app(translator: OfflineTranslator(backend: backend)));
+    await _pumpScreen(
+        tester, _app(translator: OfflineTranslator(backend: backend)));
 
     await tester.tap(find.widgetWithText(FilledButton, 'Translate'));
     await tester.pump();
@@ -141,7 +145,8 @@ void main() {
   testWidgets('an unchanged result is not presented as a translation',
       (tester) async {
     final backend = _FakeBackend(installed: {'en', 'fr'}, output: 'hello');
-    await _pumpScreen(tester, _app(translator: OfflineTranslator(backend: backend)));
+    await _pumpScreen(
+        tester, _app(translator: OfflineTranslator(backend: backend)));
 
     await tester.tap(find.widgetWithText(FilledButton, 'Translate'));
     await tester.pumpAndSettle();
@@ -171,7 +176,8 @@ void main() {
   testWidgets('the target picker cannot be set to the source language',
       (tester) async {
     final backend = _FakeBackend();
-    await _pumpScreen(tester, _app(translator: OfflineTranslator(backend: backend)));
+    await _pumpScreen(
+        tester, _app(translator: OfflineTranslator(backend: backend)));
 
     await tester.tap(find.byType(DropdownButtonFormField<String>).last);
     await tester.pumpAndSettle();

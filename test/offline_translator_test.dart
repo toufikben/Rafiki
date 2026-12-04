@@ -83,7 +83,9 @@ void main() {
       expect(backend.packStateCalls, isEmpty);
     });
 
-    test('the same language on both sides translates nothing and fetches nothing', () async {
+    test(
+        'the same language on both sides translates nothing and fetches nothing',
+        () async {
       final backend = _FakeBackend(installed: const {});
       final translator = OfflineTranslator(backend: backend);
 
@@ -115,7 +117,8 @@ void main() {
       expect(backend.translateCalls, isEmpty);
     });
 
-    test('a missing pack is reported, not downloaded, without permission', () async {
+    test('a missing pack is reported, not downloaded, without permission',
+        () async {
       final backend = _FakeBackend(installed: const {'en'});
       final translator = OfflineTranslator(backend: backend);
 
@@ -131,7 +134,8 @@ void main() {
       expect(result.downloadedPacks, isEmpty);
     });
 
-    test('a download that fails is its own outcome, not a generic failure', () async {
+    test('a download that fails is its own outcome, not a generic failure',
+        () async {
       final backend = _FakeBackend(
         installed: const {'en'},
         downloadSucceeds: false,
@@ -185,7 +189,8 @@ void main() {
   });
 
   group('an echo is not a translation', () {
-    test('input returned unchanged is reported as unchanged, not translated', () async {
+    test('input returned unchanged is reported as unchanged, not translated',
+        () async {
       final backend = _FakeBackend(echo: true);
       final translator = OfflineTranslator(backend: backend);
 
@@ -235,7 +240,8 @@ void main() {
     });
 
     test('one failing chunk makes the result partial, not whole', () async {
-      final backend = _FakeBackend(installed: const {'en', 'fr'}, failOn: const {1});
+      final backend =
+          _FakeBackend(installed: const {'en', 'fr'}, failOn: const {1});
       final translator = OfflineTranslator(backend: backend);
       final paragraph = 'y' * 700;
 
@@ -251,8 +257,10 @@ void main() {
       expect(result.status.ok, isFalse);
     });
 
-    test('an empty reply counts as a failure, not as a translated paragraph', () async {
-      final backend = _FakeBackend(installed: const {'en', 'fr'}, emptyOn: const {1});
+    test('an empty reply counts as a failure, not as a translated paragraph',
+        () async {
+      final backend =
+          _FakeBackend(installed: const {'en', 'fr'}, emptyOn: const {1});
       final translator = OfflineTranslator(backend: backend);
       final paragraph = 'z' * 700;
 
@@ -267,7 +275,8 @@ void main() {
     });
 
     test('every chunk failing is a failure with the reason kept', () async {
-      final backend = _FakeBackend(installed: const {'en', 'fr'}, failOn: const {0, 1, 2});
+      final backend =
+          _FakeBackend(installed: const {'en', 'fr'}, failOn: const {0, 1, 2});
       final translator = OfflineTranslator(backend: backend);
       final paragraph = 'w' * 700;
 
@@ -316,7 +325,9 @@ void main() {
       expect(OfflineTranslator.offers('sw'), isFalse);
     });
 
-    test('every offered code exists in the plugin, so an upgrade cannot ship a dead row', () {
+    test(
+        'every offered code exists in the plugin, so an upgrade cannot ship a dead row',
+        () {
       final bcpCodes = TranslateLanguage.values.map((l) => l.bcpCode).toSet();
       for (final language in kTranslationLanguages) {
         expect(
@@ -342,7 +353,8 @@ class _EchoWithNewlines implements TranslateBackend {
   Future<PackState> packState(String code) async => PackState.installed;
 
   @override
-  Future<bool> downloadPack(String code, {required bool wifiOnly}) async => true;
+  Future<bool> downloadPack(String code, {required bool wifiOnly}) async =>
+      true;
 
   @override
   Future<String> translate({

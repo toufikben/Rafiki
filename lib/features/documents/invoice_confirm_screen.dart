@@ -173,7 +173,8 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
                   const SizedBox(height: AppSpacing.md),
                   TextField(
                     controller: _currencyController,
-                    decoration: InputDecoration(labelText: l10n.invoiceCurrency),
+                    decoration:
+                        InputDecoration(labelText: l10n.invoiceCurrency),
                     onChanged: (value) => setState(() => _currency = value),
                   ),
                   const SizedBox(height: AppSpacing.lg),
@@ -368,9 +369,13 @@ class _Arithmetic extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Row(label: l10n.invoiceItemsSum, value: _money(reading.itemsSumMinor)),
+            _Row(
+                label: l10n.invoiceItemsSum,
+                value: _money(reading.itemsSumMinor)),
             if (reading.taxSumMinor != 0)
-              _Row(label: l10n.invoiceTaxSum, value: _money(reading.taxSumMinor)),
+              _Row(
+                  label: l10n.invoiceTaxSum,
+                  value: _money(reading.taxSumMinor)),
             if (reading.discountSumMinor != 0)
               _Row(
                 label: l10n.invoiceDiscountSum,
@@ -439,9 +444,10 @@ class _Row extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: Text(label, style: style)),
-          Text(value, style: style?.copyWith(fontFeatures: const [
-            FontFeature.tabularFigures(),
-          ])),
+          Text(value,
+              style: style?.copyWith(fontFeatures: const [
+                FontFeature.tabularFigures(),
+              ])),
         ],
       ),
     );
@@ -498,7 +504,10 @@ int? _parseAmount(String raw) {
       normalised.writeCharCode(0x30 + (rune - 0x0660));
     } else if (rune >= 0x06F0 && rune <= 0x06F9) {
       normalised.writeCharCode(0x30 + (rune - 0x06F0));
-    } else if (rune == 0x2E || rune == 0x2C || rune == 0x066B || rune == 0x066C) {
+    } else if (rune == 0x2E ||
+        rune == 0x2C ||
+        rune == 0x066B ||
+        rune == 0x066C) {
       normalised.write('.');
     } else if (rune == 0x2D || rune == 0x2212) {
       normalised.write('-');

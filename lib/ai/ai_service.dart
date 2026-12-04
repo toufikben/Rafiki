@@ -189,8 +189,8 @@ class AIService {
     final moodHint =
         ChatContext.moodHint(ChatContext.moodOf(text), english: english);
     if (moodHint != null) notes.add(moodHint);
-    final recalled = await HybridRecall(memory: memory, semantic: semantic)
-        .related(text);
+    final recalled =
+        await HybridRecall(memory: memory, semantic: semantic).related(text);
     if (recalled.messages.isNotEmpty) {
       final lines = recalled.messages
           .map((m) => '"${m.text}"')

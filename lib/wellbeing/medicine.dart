@@ -209,7 +209,8 @@ class Medicine {
     times.sort();
 
     final every = raw['every'];
-    final everyHours = (every is int && every > 0 && every <= 48) ? every : null;
+    final everyHours =
+        (every is int && every > 0 && every <= 48) ? every : null;
 
     if (times.isEmpty && everyHours == null) return null;
 

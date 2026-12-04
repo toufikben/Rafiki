@@ -121,12 +121,13 @@ class OcrLanguageDetector {
     final arabicCount =
         text.runes.where((r) => r >= 0x0600 && r <= 0x06FF).length;
     if (arabicCount >= 10) {
-      final hasArabicMarker = _arabicOnly.runes
-          .any((r) => text.contains(String.fromCharCode(r)));
+      final hasArabicMarker =
+          _arabicOnly.runes.any((r) => text.contains(String.fromCharCode(r)));
       return OcrLanguageGuess(
         code: 'ara',
         confidence: hasArabicMarker ? 0.8 : 0.65,
-        evidence: hasArabicMarker ? 'teh marbuta / yeh' : '$arabicCount letters',
+        evidence:
+            hasArabicMarker ? 'teh marbuta / yeh' : '$arabicCount letters',
       );
     }
 

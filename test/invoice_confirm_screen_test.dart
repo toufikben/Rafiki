@@ -11,8 +11,10 @@ InvoiceReading _reading({
     InvoiceReading(
       lines: lines ??
           const [
-            InvoiceLine(label: 'Milk', amountMinor: 400, kind: InvoiceLineKind.item),
-            InvoiceLine(label: 'Bread', amountMinor: 600, kind: InvoiceLineKind.item),
+            InvoiceLine(
+                label: 'Milk', amountMinor: 400, kind: InvoiceLineKind.item),
+            InvoiceLine(
+                label: 'Bread', amountMinor: 600, kind: InvoiceLineKind.item),
           ],
       declaredTotalMinor: total,
       currency: 'SAR',
@@ -39,7 +41,8 @@ void main() {
     expect(find.text('Items'), findsOneWidget);
     expect(find.text('Adds up to'), findsOneWidget);
     expect(find.text('Printed total'), findsOneWidget);
-    expect(find.text('The lines agree with the printed total.'), findsOneWidget);
+    expect(
+        find.text('The lines agree with the printed total.'), findsOneWidget);
   });
 
   testWidgets('a receipt that overcharges says by how much', (tester) async {
@@ -82,7 +85,8 @@ void main() {
     await _pump(tester, _reading(total: 1000),
         onConfirm: (reading) => confirmed = reading);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Confirm these numbers'));
+    await tester
+        .tap(find.widgetWithText(FilledButton, 'Confirm these numbers'));
     await tester.pumpAndSettle();
 
     expect(confirmed, isNotNull);
@@ -111,7 +115,8 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Confirm these numbers'));
+    await tester
+        .tap(find.widgetWithText(FilledButton, 'Confirm these numbers'));
     await tester.pumpAndSettle();
     expect(confirmed!.itemsSumMinor, 1100);
     // Printed 10.00 minus an implied 11.00.
@@ -120,8 +125,7 @@ void main() {
 
   testWidgets('discarding records nothing', (tester) async {
     var called = false;
-    await _pump(tester, _reading(total: 1000),
-        onConfirm: (_) => called = true);
+    await _pump(tester, _reading(total: 1000), onConfirm: (_) => called = true);
     await tester.tap(find.widgetWithText(OutlinedButton, 'Discard'));
     await tester.pumpAndSettle();
     expect(called, isFalse);
@@ -155,7 +159,8 @@ void main() {
     );
   });
 
-  testWidgets('Arabic-Indic digits typed by the person are read', (tester) async {
+  testWidgets('Arabic-Indic digits typed by the person are read',
+      (tester) async {
     await _pump(tester, _reading(total: 1000));
     final field = find.widgetWithText(TextField, '4.00');
     await tester.enterText(field, '٤.٠٠');

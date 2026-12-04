@@ -74,7 +74,8 @@ class SemanticIndex {
     }
     final unit = _normalise(vector);
     _entries.removeWhere((e) => e.text == trimmed);
-    _entries.add(SemanticEntry(text: trimmed, vector: unit, fromUser: fromUser));
+    _entries
+        .add(SemanticEntry(text: trimmed, vector: unit, fromUser: fromUser));
     if (_entries.length > _maxEntries) {
       // Oldest first: the list is in insertion order, so the head is the
       // memory that has survived the most turns and is the one to forget.

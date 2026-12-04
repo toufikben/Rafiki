@@ -113,7 +113,8 @@ class VoiceTurn {
 
     // A log energy curve gives the loudness term, compressed so a shout does
     // not saturate and a normal voice still scores well above silence.
-    final loudness = (math.log(1 + rms * 60) / math.log(1 + 60)).clamp(0.0, 1.0);
+    final loudness =
+        (math.log(1 + rms * 60) / math.log(1 + 60)).clamp(0.0, 1.0);
 
     // Voiced frames cross zero at a moderate rate. Too few means a steady tone
     // (a hum, a whistle), too many means noise. The window is what rejects
