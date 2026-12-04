@@ -1,0 +1,7 @@
+{
+  "_comment": "Copy for the Play Store feature graphic. Kept out of the PowerShell script because PowerShell 5.1 reads a .ps1 as ANSI unless it carries a UTF-8 BOM, and this repo's encoding gate refuses BOMs. JSON is read as UTF-8 explicitly, so the Arabic survives without the BOM.",
+  "brand": "AnimAi",
+  "tagline": "حيوانك الأليف الذكي",
+  "line1": "يتذكّر يومك",
+  "line2": "يتحدّث معك ويكبر معك"
+}
