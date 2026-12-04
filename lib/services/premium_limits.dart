@@ -24,12 +24,18 @@
 class PremiumLimits {
   PremiumLimits._();
 
-  /// P-01. Free keeps the species chosen at first launch; AnimAi+ may add more.
+  /// P-01 is **not** shipped as a limit either, and this is the second time the
+  /// same trap was walked into.
   ///
-  /// One, not zero: the free app is a complete experience with one animal, and
-  /// a second animal is a companion for the one you have, not a fix for a
-  /// missing one.
-  static const int freeCompanions = 1;
+  /// The paywall line "more than one companion" was written before the feature.
+  /// `petProvider` holds a single `PetState`, the home screen binds one pet and
+  /// the database stores one row, so there is no second companion to sell and no
+  /// screen on which to add one. Selling it would be the identical mistake the
+  /// letters line made: a paywall entry for something the app does not do.
+  ///
+  /// A named null records that the absence is a decision. `freeCompanions`
+  /// becomes an int again on the day a second companion can actually be added.
+  static const int? freeCompanions = null;
 
   /// P-02. The downloaded brain. On/off rather than counted: the free app answers
   /// from the phone, and the tier adds the model that answers better.
@@ -48,18 +54,21 @@ class PremiumLimits {
   /// the same tables: 1 crown, 1 sunglasses, 4 beds, 1 collar.
   static const int premiumWardrobeItems = 1 + 1 + 4 + 1;
 
-  /// P-04 and P-05 are **not** shipped as limits. Letters and the diary are
-  /// unlimited for everyone. They stay in this file as named zeroes so the next
-  /// person reading it knows the absence was a decision, not an oversight.
+  /// P-04, P-05, P-01 are **not** shipped as limits. Letters and the diary are
+  /// unlimited for everyone, and a second companion does not exist to be sold.
+  /// They stay in this file as named nulls so the next person reading it knows
+  /// the absence was a decision, not an oversight.
   static const int? freeOpenLetters = null;
   static const int? freeHistoryDays = null;
 
   /// Whether [used] fits inside [free] for a non-paying user.
   ///
   /// Written as a function so a screen cannot get the comparison backwards, and
-  /// so the test reads the same expression the app does.
-  static bool fits(int used, int free, {required bool unlocked}) =>
-      unlocked || used < free;
+  /// so the test reads the same expression the app does. [free] is nullable
+  /// because a limit that is not sold has no number; passing null means the
+  /// thing is unlimited for everyone.
+  static bool fits(int used, int? free, {required bool unlocked}) =>
+      unlocked || free == null || used < free;
 }
 
 /// One gate, described once, so a screen cannot disagree with the paywall about

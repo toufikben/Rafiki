@@ -5648,12 +5648,6 @@ abstract class AppLocalizations {
   /// **'What AnimAi+ adds'**
   String get premiumLimitsTitle;
 
-  /// No description provided for @premiumLimitCompanions.
-  ///
-  /// In en, this message translates to:
-  /// **'More than one companion'**
-  String get premiumLimitCompanions;
-
   /// No description provided for @premiumLimitBrain.
   ///
   /// In en, this message translates to:

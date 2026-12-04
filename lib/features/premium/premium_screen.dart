@@ -6,10 +6,16 @@ import '../../services/purchase_service.dart';
 
 /// AnimAi+ paywall: what the tier adds, two plans, restore, honest errors.
 ///
-/// The list is six *quantities* of things the free app already has, never
-/// access to something that was working before. `PremiumLimits` holds the
-/// numbers; this screen only reads them, so the page and the gate cannot
-/// disagree about what a limit is.
+/// The list is *quantities* of things the free app already has, never access to
+/// something that was working before. `PremiumLimits` holds the numbers; this
+/// screen only reads them, so the page and the gate cannot disagree about what a
+/// limit is.
+///
+/// The list is three lines, not six. An earlier version also sold "more than one
+/// companion" and "unlimited letters"; neither exists as a limit in the code,
+/// and a paywall that sells something free is worse than one that sells less.
+/// The absences are recorded as named nulls in `PremiumLimits` and asserted by
+/// `test/premium_limits_test.dart`.
 ///
 /// No countdown, no struck-through price, no glowing locked row. Someone who
 /// does not pay should not be reminded of it on every screen they open, and
@@ -76,14 +82,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
                 style: theme.textTheme.titleSmall,
               ),
               const SizedBox(height: 8),
-              // Six lines, each one a quantity. The free column is stated in the
-              // same sentence as the paid one, because "unlimited" alone tells a
-              // reader nothing about what they have now.
-              _LimitLine(
-                icon: Icons.pets,
-                text: l10n.premiumLimitCompanions,
-                free: PremiumLimits.freeCompanions,
-              ),
+              // Four lines, each one a quantity that exists. The free column is
+              // stated in the same sentence as the paid one, because "unlimited"
+              // alone tells a reader nothing about what they have now.
               _LimitLine(
                 icon: Icons.smart_toy_outlined,
                 text: l10n.premiumLimitBrain,

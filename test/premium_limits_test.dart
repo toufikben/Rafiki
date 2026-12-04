@@ -14,21 +14,20 @@ Widget _wrap(Widget child) => MaterialApp(
 
 void main() {
   group('PremiumLimits', () {
-    test('a free user fits below the limit and not at it', () {
-      // Used 0 of 1 companion: still fits. Used 1: at the limit.
-      expect(
-          PremiumLimits.fits(0, PremiumLimits.freeCompanions, unlocked: false),
-          isTrue);
-      expect(
-          PremiumLimits.fits(1, PremiumLimits.freeCompanions, unlocked: false),
-          isFalse);
+    test('a non-paying user at the limit does not fit', () {
+      expect(PremiumLimits.fits(0, 20, unlocked: false), isTrue);
+      expect(PremiumLimits.fits(19, 20, unlocked: false), isTrue);
+      expect(PremiumLimits.fits(20, 20, unlocked: false), isFalse);
     });
 
-    test('many companions always fit once the tier is open', () {
-      expect(
-        PremiumLimits.fits(99, PremiumLimits.freeCompanions, unlocked: true),
-        isTrue,
-      );
+    test('a limit the tier does not sell is unlimited for everyone', () {
+      // Null means "no number", not "zero". Someone on their tenth companion
+      // still fits, because a companion count is not one of the limits.
+      expect(PremiumLimits.fits(99, null, unlocked: false), isTrue);
+    });
+
+    test('nothing is held back once the tier is open', () {
+      expect(PremiumLimits.fits(999, 20, unlocked: true), isTrue);
     });
 
     test('the wardrobe split adds up to the real closet', () {
@@ -36,6 +35,13 @@ void main() {
       expect(PremiumLimits.freeWardrobeItems, 20);
       // 1 crown + 1 sunglasses + 4 beds + 1 collar = 7.
       expect(PremiumLimits.premiumWardrobeItems, 7);
+    });
+
+    test('no companion line, because no second companion exists', () {
+      // `petProvider` holds one `PetState`; there is no screen that adds a
+      // second animal. Selling "more than one companion" would be the same
+      // mistake the letters line made.
+      expect(PremiumLimits.freeCompanions, isNull);
     });
 
     test('letters and the diary are not limits at all', () {
@@ -78,10 +84,12 @@ void main() {
       await tester.pump();
 
       // Letters and history were on an early draft of this page and are not
-      // limits in the code. A paywall that sells something free is worse than
-      // one that sells less.
+      // limits in the code. So was "more than one companion": `petProvider`
+      // holds a single pet, so no second one can be added. A paywall that sells
+      // something free or something absent is worse than one that sells less.
       expect(find.textContaining('Unlimited open letters'), findsNothing);
       expect(find.textContaining('not thirty days'), findsNothing);
+      expect(find.textContaining('More than one companion'), findsNothing);
     });
   });
 

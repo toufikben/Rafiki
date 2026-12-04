@@ -92,10 +92,10 @@ kids mode turns them off entirely.
 
 FREE AND ANIMAI+
 Everything above is free. A 21-day trial from first launch opens the whole app.
-After it, AnimAi+ adds four things and nothing else: more than one companion,
-the downloadable brain, 7 more wardrobe items on top of the 20 free ones, and no
-ads. Nothing that was free becomes locked. Letters, the diary, the chat, memory,
-the natural voice, kids mode, calm, and every reminder are never behind it.
+After it, AnimAi+ adds three things and nothing else: the downloadable brain,
+7 more wardrobe items on top of the 20 free ones, and no ads. Nothing that was
+free becomes locked. Letters, the diary, the chat, memory, the natural voice,
+kids mode, calm, and every reminder are never behind it.
 ```
 
 ### ar
@@ -139,10 +139,10 @@ AnimAi حيوان أليف يعيش على هاتفك. يسمعك، ويتذكّ
 
 مجاناً وAnimAi+
 كل ما سبق مجاني. تجربة ٢١ يوماً من أول تشغيل تفتح التطبيق كله. بعدها يضيف
-AnimAi+ أربعة أشياء ولا شيء غيرها: أكثر من رفيق واحد، والدماغ القابل للتنزيل،
-و٧ قطع إضافية في الخزانة فوق ٢٠ مجانية، وبلا إعلانات. ولا يُقفل شيء كان
-مجانياً. الرسائل والمفكرة والمحادثة والذاكرة والصوت الطبيعي ووضع الأطفال
-والهدوء وكل تذكير لا يقف خلفه أبداً.
+AnimAi+ ثلاثة أشياء ولا شيء غيرها: الدماغ القابل للتنزيل، و٧ قطع إضافية في
+الخزانة فوق ٢٠ مجانية، وبلا إعلانات. ولا يُقفل شيء كان مجانياً. الرسائل
+والمفكرة والمحادثة والذاكرة والصوت الطبيعي ووضع الأطفال والهدوء وكل تذكير
+لا يقف خلفه أبداً.
 ```
 
 ### Claims and where each one lives

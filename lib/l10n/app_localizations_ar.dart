@@ -3355,9 +3355,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get premiumLimitsTitle => 'ما يضيفه AnimAi+';
 
   @override
-  String get premiumLimitCompanions => 'أكثر من رفيق واحد';
-
-  @override
   String get premiumLimitBrain => 'الدماغ المنزَّل، بإجابات أفضل';
 
   @override
