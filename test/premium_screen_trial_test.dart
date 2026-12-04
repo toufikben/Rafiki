@@ -34,8 +34,12 @@ void main() {
     PurchaseService.debugSetTrial(active: true, daysLeft: 3);
     await boot(tester);
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
-    expect(find.text(l10n.premiumFreeForever), findsOneWidget);
-    expect(find.text(l10n.premiumNoAds), findsOneWidget);
+    // The paywall names the one thing the tier adds about ads, and then says
+    // outright what is never behind it. The earlier draft of this test checked
+    // three separate positive lines that no longer exist; the sentence that
+    // matters is the reassurance, so that is what is asserted now.
+    expect(find.text(l10n.premiumLimitAds), findsOneWidget);
+    expect(find.text(l10n.premiumNeverLocked), findsOneWidget);
   });
 
   testWidgets('an expired trial shows no countdown', (tester) async {

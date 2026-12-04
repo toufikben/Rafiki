@@ -5618,30 +5618,6 @@ abstract class AppLocalizations {
   /// **'Trial ended'**
   String get trialEnded;
 
-  /// No description provided for @premiumNoAds.
-  ///
-  /// In en, this message translates to:
-  /// **'No ads'**
-  String get premiumNoAds;
-
-  /// No description provided for @premiumTreats.
-  ///
-  /// In en, this message translates to:
-  /// **'Golden treats every day'**
-  String get premiumTreats;
-
-  /// No description provided for @premiumCompanions.
-  ///
-  /// In en, this message translates to:
-  /// **'Support for new companions'**
-  String get premiumCompanions;
-
-  /// No description provided for @premiumFreeForever.
-  ///
-  /// In en, this message translates to:
-  /// **'Pet, chat and diary stay free'**
-  String get premiumFreeForever;
-
   /// No description provided for @premiumLimitsTitle.
   ///
   /// In en, this message translates to:

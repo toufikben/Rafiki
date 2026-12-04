@@ -3340,18 +3340,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get trialEnded => 'انتهت التجربة';
 
   @override
-  String get premiumNoAds => 'بلا إعلانات';
-
-  @override
-  String get premiumTreats => 'هدايا ذهبية كل يوم';
-
-  @override
-  String get premiumCompanions => 'دعم لحيوانات جديدة';
-
-  @override
-  String get premiumFreeForever => 'الحيوان والمحادثة والمفكرة مجانية دائماً';
-
-  @override
   String get premiumLimitsTitle => 'ما يضيفه AnimAi+';
 
   @override
