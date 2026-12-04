@@ -5642,6 +5642,66 @@ abstract class AppLocalizations {
   /// **'Pet, chat and diary stay free'**
   String get premiumFreeForever;
 
+  /// No description provided for @premiumLimitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What AnimAi+ adds'**
+  String get premiumLimitsTitle;
+
+  /// No description provided for @premiumLimitCompanions.
+  ///
+  /// In en, this message translates to:
+  /// **'More than one companion'**
+  String get premiumLimitCompanions;
+
+  /// No description provided for @premiumLimitBrain.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded brain, with better answers'**
+  String get premiumLimitBrain;
+
+  /// No description provided for @premiumLimitWardrobe.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole wardrobe, not a few pieces'**
+  String get premiumLimitWardrobe;
+
+  /// No description provided for @premiumLimitAds.
+  ///
+  /// In en, this message translates to:
+  /// **'No ads at all'**
+  String get premiumLimitAds;
+
+  /// No description provided for @premiumNeverLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Never behind this: the pet, chat, memory, letters, the diary, the natural voice, kids mode, calm, and every reminder.'**
+  String get premiumNeverLocked;
+
+  /// No description provided for @premiumNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get premiumNotNow;
+
+  /// No description provided for @premiumSeePlans.
+  ///
+  /// In en, this message translates to:
+  /// **'See the plans'**
+  String get premiumSeePlans;
+
+  /// No description provided for @premiumLimitSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'That needs AnimAi+'**
+  String get premiumLimitSheetTitle;
+
+  /// No description provided for @premiumLimitSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{feature} is part of AnimAi+. Everything you already have stays exactly as it is.'**
+  String premiumLimitSheetBody(String feature);
+
   /// No description provided for @careDiary.
   ///
   /// In en, this message translates to:

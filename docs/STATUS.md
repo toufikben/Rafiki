@@ -629,9 +629,9 @@ The 18 adult-priority features, their verified feasibility, the six slices, the
 zero-download wins, and the explicit rejections live in
 `docs/PLAN_ADULT_FEATURES_AR.md` (Arabic).
 
-Status: **seven items shipped, ten open, one rejected.** The header of that
-document used to say "proposed, nothing implemented" and was stale. What is
-actually in pushed commits:
+Status: **eight items shipped, eight open, one rejected, one deferred.** The
+header of that document used to say "proposed, nothing implemented" and was
+stale. What is actually in pushed commits:
 
 | Slice | Item | Commit |
 |---|---|---|
@@ -642,12 +642,32 @@ actually in pushed commits:
 | C2 | Receipt arithmetic + mandatory confirmation screen | `ed7253d` |
 | C4 | Other-script detection + one capped retry | `16f6bdf` |
 | D1 | Repeating medicine + derived notification ids | `9239448` |
+| D3 | On-device translator + language-pack disclosure | `5279fe8`, `2799360` |
 
 **Rejected:** C3 `OfflinePunctuation` — there is no Arabic model, only `zh-en` at
 61.7 MB.
 
 **Locked by the user:** the digital mirror is removed, the screen-explainer is
-deferred, slice F is deferred. **Blocked on a decision:** `D3` (the offline
-translator) downloads language packs *from Google*, which contradicts the
-"nothing leaves the device" line in `PLAY_COMPLIANCE.md`, so it needs its own
-disclosure and a separate switch before it can be built.
+deferred, slice F is deferred.
+
+**`D3` was blocked on a decision and is now shipped.** ML Kit translates the
+*text* on the phone but downloads a ~30 MB *language pack* per language from
+Google, so "nothing is downloaded" was false while "your words never leave the
+phone" is true. `OfflineTranslator.translate` therefore refuses with
+`packMissing` unless `allowDownload` is explicit, which stops Google's
+`translateText()` from fetching a pack unannounced. The screen names both
+languages and the size in the dialog.
+
+**`2799360` fixed a defect found only on a phone with wifi off**, which is why
+device testing is not ceremony: pressing Translate with no connection left a
+spinner turning forever and said nothing at all. Two causes — `translatePackWait`
+("Waiting for a connection") had been generated into both locales and wired to
+nothing, and `downloadModel` has no timeout of its own, so with no connection it
+neither completed nor failed. Two minutes now turns the stall into
+`packDownloadFailed`, whose sentence the screen already had.
+
+**Still open from that plan:** B4 (speaker embedding, needs a 25–28 MB model), the
+whole of slice E (visual understanding — blocked on model downloads), and the
+deferred F. Every remaining item needs a download or a store action; nothing left
+is pure code.
+

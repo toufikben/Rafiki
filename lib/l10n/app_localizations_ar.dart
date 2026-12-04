@@ -3352,6 +3352,39 @@ class AppLocalizationsAr extends AppLocalizations {
   String get premiumFreeForever => 'الحيوان والمحادثة والمفكرة مجانية دائماً';
 
   @override
+  String get premiumLimitsTitle => 'ما يضيفه AnimAi+';
+
+  @override
+  String get premiumLimitCompanions => 'أكثر من رفيق واحد';
+
+  @override
+  String get premiumLimitBrain => 'الدماغ المنزَّل، بإجابات أفضل';
+
+  @override
+  String get premiumLimitWardrobe => 'الخزانة كاملة، لا بضع قطع';
+
+  @override
+  String get premiumLimitAds => 'بلا إعلانات إطلاقاً';
+
+  @override
+  String get premiumNeverLocked =>
+      'لا يقف خلف هذا أبداً: الحيوان، والمحادثة، والذاكرة، والرسائل، والمفكرة، والصوت الطبيعي، ووضع الأطفال، والهدوء، وكل تذكير.';
+
+  @override
+  String get premiumNotNow => 'ليس الآن';
+
+  @override
+  String get premiumSeePlans => 'انظر الخطط';
+
+  @override
+  String get premiumLimitSheetTitle => 'هذا يحتاج AnimAi+';
+
+  @override
+  String premiumLimitSheetBody(String feature) {
+    return '$feature من AnimAi+. كل ما لديك الآن يبقى كما هو تماماً.';
+  }
+
+  @override
   String get careDiary => 'المفكرة';
 
   @override

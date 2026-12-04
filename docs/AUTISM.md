@@ -344,11 +344,16 @@ separators now, with a test that pins the exact string.
 **Built but not verified in CI, and why:** the GitHub Actions runs for
 `f16d096`, `14ead9c` and `3481a8e` all failed in 2–3 seconds with "The job was
 not started because recent account payments have failed or your spending limit
-needs to be increased". That is a billing state on the account, not a defect in
-these commits — the last run that actually executed (`45952261485`, 23m39s) was
-green. Until the account is settled, verification is `flutter analyze lib test`
-plus the full local suite, and the ledger marks the affected items accordingly
-rather than calling them green.
+needs to be increased". That was a billing state on the account, not a defect in
+those commits.
+
+**That block is gone.** Runs from 2026-12-04 execute normally again — run
+`47292085244` (SHA `d2355ff`) took the full path through analyze, formatting,
+the whole suite, the coverage gate, the OSV scan and the signed release build
+without a billing error. So the ledger no longer needs the "verified locally
+only" caveat, and CI is once again the evidence of record rather than
+`flutter analyze lib test` on one machine.
+
 
 `AT-15` is built: `weekly_summary.dart` (the arithmetic, as a value) and
 `weekly_summary_screen.dart` (reachable from settings, not from the calm

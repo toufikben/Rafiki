@@ -13,6 +13,7 @@ import '../../render/dog/dog_stage.dart';
 import '../../render/dog/pet_look.dart';
 import '../../services/purchase_service.dart';
 import '../home/pet_vitals_header.dart' show stageName;
+import '../premium/limit_sheet.dart';
 import '../../services/haptics.dart';
 
 /// A bed drawn small and alive for the wardrobe; premium ones twinkle.
@@ -199,11 +200,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
     final premium = unlock.premium;
     const gold = Color(0xFFFFC94A);
     return GestureDetector(
-      onTap: open
-          ? () => _setBed(outfit, bed)
-          : () => ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(_lockText(l10n, unlock)))),
+      onTap: open ? () => _setBed(outfit, bed) : () => _refuse(unlock, l10n),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         width: 104,
@@ -293,6 +290,22 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
     return l10n.unlockInteractions(u.interactions);
   }
 
+  /// What a tap on a locked item does.
+  ///
+  /// A stage- or play-locked item gets a snackbar, because the answer is "keep
+  /// going" and there is nothing to decide. An AnimAi+ item gets the quiet
+  /// dialog instead - the person has to make an actual choice there, and a
+  /// snackbar that vanishes in four seconds is not a place to make one.
+  void _refuse(Unlock unlock, AppLocalizations l10n) {
+    if (unlock.premium) {
+      offerPremium(context, feature: l10n.premiumLimitWardrobe);
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(_lockText(l10n, unlock))));
+  }
+
   Widget _chip({
     required String label,
     required bool selected,
@@ -309,11 +322,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
         avatar: open ? avatar : const Icon(Icons.lock_rounded, size: 16),
         label: Text(open ? label : '$label · ${_lockText(l10n, unlock)}'),
         selected: selected,
-        onSelected: open
-            ? (_) => onTap()
-            : (_) => ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(_lockText(l10n, unlock)))),
+        onSelected: open ? (_) => onTap() : (_) => _refuse(unlock, l10n),
       ),
     );
   }

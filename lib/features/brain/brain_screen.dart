@@ -14,6 +14,8 @@ import '../../data/database.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
 import '../../services/model_vault_service.dart';
+import '../../services/purchase_service.dart';
+import '../premium/limit_sheet.dart';
 
 /// "Pet brain": the friendly face of local model management. One card per
 /// curated model, one button each; file/URL/vault tools live under
@@ -129,6 +131,14 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
 
   Future<void> _install(ModelRecommendation model) async {
     final l10n = AppLocalizations.of(context)!;
+    // P-02: the downloaded brain is AnimAi+. The screen stays fully readable
+    // and the free app keeps answering from the phone, so this gate is checked
+    // at the moment of download rather than at the door - hiding the page would
+    // take away the explanation of what the brain does.
+    if (!PurchaseService.hasAccess) {
+      await offerPremium(context, feature: l10n.premiumLimitBrain);
+      return;
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(

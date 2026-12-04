@@ -3326,6 +3326,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumFreeForever => 'Pet, chat and diary stay free';
 
   @override
+  String get premiumLimitsTitle => 'What AnimAi+ adds';
+
+  @override
+  String get premiumLimitCompanions => 'More than one companion';
+
+  @override
+  String get premiumLimitBrain => 'The downloaded brain, with better answers';
+
+  @override
+  String get premiumLimitWardrobe => 'The whole wardrobe, not a few pieces';
+
+  @override
+  String get premiumLimitAds => 'No ads at all';
+
+  @override
+  String get premiumNeverLocked =>
+      'Never behind this: the pet, chat, memory, letters, the diary, the natural voice, kids mode, calm, and every reminder.';
+
+  @override
+  String get premiumNotNow => 'Not now';
+
+  @override
+  String get premiumSeePlans => 'See the plans';
+
+  @override
+  String get premiumLimitSheetTitle => 'That needs AnimAi+';
+
+  @override
+  String premiumLimitSheetBody(String feature) {
+    return '$feature is part of AnimAi+. Everything you already have stays exactly as it is.';
+  }
+
+  @override
   String get careDiary => 'Diary';
 
   @override

@@ -2033,6 +2033,23 @@
   "premiumTreats": "Golden treats every day",
   "premiumCompanions": "Support for new companions",
   "premiumFreeForever": "Pet, chat and diary stay free",
+  "premiumLimitsTitle": "What AnimAi+ adds",
+  "premiumLimitCompanions": "More than one companion",
+  "premiumLimitBrain": "The downloaded brain, with better answers",
+  "premiumLimitWardrobe": "The whole wardrobe, not a few pieces",
+  "premiumLimitAds": "No ads at all",
+  "premiumNeverLocked": "Never behind this: the pet, chat, memory, letters, the diary, the natural voice, kids mode, calm, and every reminder.",
+  "premiumNotNow": "Not now",
+  "premiumSeePlans": "See the plans",
+  "premiumLimitSheetTitle": "That needs AnimAi+",
+  "premiumLimitSheetBody": "{feature} is part of AnimAi+. Everything you already have stays exactly as it is.",
+  "@premiumLimitSheetBody": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
   "careDiary": "Diary",
   "careFocus": "Focus",
   "companionModeAdult": "Adult",
