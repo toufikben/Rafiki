@@ -68,18 +68,6 @@ class DocumentStore {
     await isar.writeTxn(() => isar.documents.delete(id));
   }
 
-  /// Forgets every imported document.
-  ///
-  /// Exists for "delete all data": an imported document keeps its extracted
-  /// text in the app's own storage, so wiping the pet row alone would leave a
-  /// readable copy of a letter the person asked to be forgotten. The source
-  /// files the user picked are theirs and are never touched - only what this
-  /// app copied out of them.
-  Future<void> clearAll() async {
-    final isar = await _isar();
-    await isar.writeTxn(() => isar.documents.clear());
-  }
-
   Future<void> rename(int id, String title) async {
     final isar = await _isar();
     await isar.writeTxn(() async {

@@ -26,17 +26,24 @@ void main() {
     if (await dir.exists()) await dir.delete(recursive: true);
   });
 
-  test('the settings row does not survive a wipe', () async {
+  test('the settings row does not survive the full wipe', () async {
     final settings = AppSettings()..languageMode = 'ar';
     await Database.saveSettings(settings);
     expect((await Database.getSettings()).languageMode, 'ar');
 
-    await Database.deleteAll();
+    await Database.deleteEverything();
 
     // A fresh row is returned rather than the saved one, so the language,
     // sensory profile and kids-mode PIN are all gone.
     final after = await Database.getSettings();
     expect(after.languageMode, isNot('ar'));
+  });
+
+  test('deleting only the pet keeps the person\'s settings', () async {
+    // The narrower contract: removing a pet must not reset the language.
+    await Database.saveSettings(AppSettings()..languageMode = 'ar');
+    await Database.deleteAll();
+    expect((await Database.getSettings()).languageMode, 'ar');
   });
 
   test('imported documents do not survive a wipe', () async {
@@ -99,7 +106,7 @@ void main() {
       );
     });
 
-    await Database.deleteAll();
+    await Database.deleteEverything();
 
     expect(await Database.isar.petStates.count(), 0);
     expect(await Database.isar.appSettings.count(), 0);

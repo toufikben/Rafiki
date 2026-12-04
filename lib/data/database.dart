@@ -59,14 +59,31 @@ class Database {
     });
   }
 
+  /// Clears pet data and imported documents, and leaves app settings alone.
+  ///
+  /// Settings survive on purpose: a person who deletes their pet should not
+  /// also lose the language they chose or the sensory profile they tuned. Use
+  /// [deleteEverything] for the "delete all data" button, which is a different
+  /// promise.
   static Future<void> deleteAll() async {
     final db = await _ready();
     await db.writeTxn(() async {
-      // Every collection, not only the pet. The settings row holds the person's
-      // language, kids-mode PIN and sensory choices; the document table holds
-      // text extracted from files they imported. A wipe that leaves either is
-      // not a wipe, and both were left behind by an earlier version of this
-      // method that cleared `petStates` alone.
+      await db.petStates.clear();
+      // Imported documents hold text copied out of the person's own files, so
+      // they go with the pet. An earlier version cleared `petStates` alone and
+      // left a readable copy of every imported letter behind.
+      await db.documents.clear();
+    });
+  }
+
+  /// Clears everything this app stored, including settings.
+  ///
+  /// This is what the "delete all data" button promises. It is separate from
+  /// [deleteAll] because that method has a narrower, tested contract: removing
+  /// the pet must not reset the person's language or their kids-mode PIN.
+  static Future<void> deleteEverything() async {
+    final db = await _ready();
+    await db.writeTxn(() async {
       await db.petStates.clear();
       await db.appSettings.clear();
       await db.documents.clear();

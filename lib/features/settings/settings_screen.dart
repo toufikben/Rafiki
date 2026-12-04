@@ -34,7 +34,6 @@ import 'spoken_language_picker.dart';
 import '../../providers/habits_provider.dart';
 import '../brain/brain_screen.dart';
 import '../diagnostics/diagnostics_screen.dart';
-import '../documents/document_store.dart';
 import '../premium/premium_screen.dart';
 import '../onboarding/intro_screen.dart';
 import 'legal_information_screen.dart';
@@ -604,13 +603,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       // Medicines are a file, not a row. A reminder that survives a wipe keeps
       // a notification arriving for a person who asked to be forgotten.
       await MedicineStore().clear();
-      // Imported documents hold their extracted text in the app's storage, so
-      // "delete all data" has to reach the files, not only the pet row.
-      await const DocumentStore().clearAll();
       // Commerce state lives beside the chat files, not inside the pet row.
       // A real wipe removes both the cached store answer and the trial clock.
       await TrialStore.clear();
       await EntitlementStore.clear();
+      // Imported documents and the settings row are cleared inside
+      // `deleteEverything`, in one transaction with the pet, so there is no
+      // window where half the wipe has landed.
       await notifier.deleteAllData();
       if (context.mounted) {
         Navigator.of(context).popUntil((route) => route.isFirst);

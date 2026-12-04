@@ -608,7 +608,9 @@ class PetNotifier extends StateNotifier<PetState?> {
     _tickTimer = null;
     _recent.clear();
     try {
-      await Database.deleteAll();
+      // The full wipe, not `deleteAll`: this is the settings button, and it
+      // promises the language, the PIN and the sensory profile are gone too.
+      await Database.deleteEverything();
     } catch (error) {
       debugPrint('Delete all data failed: $error');
     }
