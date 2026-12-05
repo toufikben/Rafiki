@@ -1,6 +1,8 @@
 # AnimAi privacy policy
 
-AnimAi (`com.animai.rafiq`) is a virtual pet app for children and families.
+AnimAi (`com.animai.rafiq`) is a virtual pet and companion app for a general
+audience of 13 and over. It carries a parent-set kids mode for when a phone is
+handed to a child.
 
 ## What stays on your device
 

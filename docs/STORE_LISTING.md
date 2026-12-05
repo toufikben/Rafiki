@@ -177,16 +177,21 @@ Play indexes title, short description and full description. Repetition beyond
 that reads as stuffing and gains nothing.
 
 **ar primary keywords, each used once or twice at most:**
-`حيوان أليف` · `حيوان افتراضي` · `رفيق رقمي` · `تطبيق أطفال` · `مفكرة` ·
+`حيوان أليف` · `حيوان افتراضي` · `رفيق رقمي` · `مفكرة` ·
 `تهدئة` · `ترجمة` · `تذكير دواء`
 
+`تطبيق أطفال` is deliberately absent: the target audience declared to Play is
+13 and over, and a "kids app" keyword would contradict that declaration.
+
 **en secondary:**
-`virtual pet` · `AI pet` · `Arabic chat` · `kids` · `diary` · `calm` ·
+`virtual pet` · `AI pet` · `Arabic chat` · `diary` · `calm` ·
 `translate` · `medicine reminder`
 
-**Category:** Entertainment. **Tags:** Virtual pets, Communication, Kids,
-Personal assistant. Not Education (no curriculum) and not Parenting as primary
-(the app is used by the person, not managed by a parent).
+**Category:** Entertainment. **Tags:** Virtual pets, Communication,
+Personal assistant. Not Kids (the declared audience is 13 and over, and a Kids
+tag routes the listing into the Families rules), not Education (no curriculum)
+and not Parenting as primary (the app is used by the person, not managed by a
+parent).
 
 **Words that must never appear in metadata:** `ChatGPT`, `therapy`,
 `therapist`, `autism treatment`, `medical`, `diagnosis`, `doctor`.
@@ -207,19 +212,18 @@ Six shots, in this order. Each must be a live capture from the signed build; a
 screenshot of a spinner or a broken state is worse than none.
 
 1. **Home** — pet on the floor, five labelled tabs visible, one vital row.
-   Headline overlay: "يعيش على هاتفك" / "Lives on your phone".
 2. **Talk** — a real Arabic exchange, mic ring visible.
-   "يتحدّث معك بالعربية" / "Talks back in Arabic".
 3. **Calm** — the tool list top-to-bottom, nothing truncated.
-   "هدوء في مكان واحد" / "Calm, in one place".
 4. **My day** — diary card or the weekly report numbers.
-   "يتذكّر يومك" / "Remembers your day".
 5. **Translate or receipt** — translate screen with the permanent on-device
    disclosure visible, or the invoice confirm screen with editable numbers.
-   "ترجمة على الجهاز" / "Translation on the device".
 6. **More → AnimAi+** — the paywall showing the three lines and the
    "never behind this" reassurance card.
-   "مجاناً، وتجربة ٢١ يوماً" / "Free, with a 21-day trial".
+
+No caption overlays are shipped. The earlier plan composited Arabic headlines
+onto each shot, but Arabic text composited by a PowerShell script is a rendering
+risk (shape and direction depend on the shaper), and a clean capture of the real
+screen is honest on its own. Play allows caption-free screenshots.
 
 Capture rules: never below y≈1500 (gesture bar), never with a notification
 shade, never while a `CircularProgressIndicator` is on screen. Verify each on
@@ -240,8 +244,8 @@ no device mockup. **Icon:** `docs/store_assets/icon_512.png`, same pipeline.
 | Arabic app name | `AnimAi: حيوانك الأليف الذكي` | Draft saved |
 | Short + full descriptions | §2, §3 above | Needs refresh — the saved drafts predate translate, receipt, medicine and the premium split |
 | Category | Entertainment | Saved |
-| Tags | Virtual pets, Communication, Kids, Personal assistant | Saved |
-| Privacy policy URL | GitHub gist raw URL — **update to the new revision, see below** | Published (old revision) |
+| Tags | Virtual pets, Communication, Kids, Personal assistant | Saved — **remove `Kids` in Console** to match the 13+ audience |
+| Privacy policy URL | `https://toufikben.github.io/privacy-policies/rafiq/` | Live page rewritten 2026-12-04 (see below) |
 | Trader status | completed | Saved |
 | Sign in details | "No account required" + reviewer note | Saved |
 | Ads | Yes — rewarded, user-initiated | Saved |
@@ -249,12 +253,13 @@ no device mockup. **Icon:** `docs/store_assets/icon_512.png`, same pipeline.
 | Financial features | none | Saved |
 | Content rating | IARC — ESRB Everyone / PEGI 3 / IARC 3+ | Saved |
 | Health | Activity and fitness + Stress management, `ACTIVITY_RECOGNITION` explained | Saved |
-| Data safety | Purchase history + device IDs, encrypted in transit, no account | **Draft — final save blocked on Target audience** |
-| Target audience | Ages 6-8, 9-12, 13-15 + Families checkbox | **Wizard will not advance past App details** |
+| Data safety | Device or other IDs only (collected and shared, purpose Advertising, optional) | Saved |
+| Target audience | Ages 13-15, 16-17 and 18 and over only | Saved (change saved) |
 | Store screenshots | none | **Blocking** |
 | In-app products | `rafiq_premium_lifetime`, `rafiq_monthly` | **Not created — dashboard gate + no GitHub secrets** |
 
-Dashboard: **9 of 12** tasks complete.
+Dashboard: **11 of 12** tasks complete. The only remaining task is the store
+listing itself (screenshots and the refreshed description).
 
 ### Reviewer note (paste as-is)
 
@@ -269,32 +274,30 @@ Dashboard: **9 of 12** tasks complete.
 ## 7. What still blocks submission
 
 1. **Screenshots** — none captured. Blocks the store listing task itself.
-2. **Target audience** — wizard is stuck; needs a manual Console session.
-3. **Data safety final save** — blocked by #2.
-4. **In-app products** — not created. Until they exist, `premiumProductId` is
+2. **Data safety final save** — form answered through Preview; needs the final
+   Save in Console.
+3. **In-app products** — not created. Until they exist, `premiumProductId` is
    empty in the release build and the paywall has no purchasable item. The
    listing can be reviewed without this, but the trial-to-paid path cannot.
-5. **Description refresh** — the saved Console drafts do not mention translate,
+4. **Description refresh** — the saved Console drafts do not mention translate,
    receipt checking, medicine reminders, or the free/paid split.
+5. **Tags** — Console has `Kids` saved; remove it to match the 13+ audience.
 
 Do not submit before 1–4 are cleared. A listing that promises a purchase the
 build cannot complete is the fastest route to a rejection.
 
-### Privacy policy: the URL in Console is stale
+### Privacy policy: the Console URL is right, the page behind it was stale
 
-The policy text was rewritten on 2026-12-04 to cover translate packs, OCR,
-receipt photos, imported documents and medicine reminders, none of which the
-published version mentioned. The gist is updated, but Play stores the **pinned
-revision** URL, which still serves the old text:
+Console points at `https://toufikben.github.io/privacy-policies/rafiq/`. That
+page still served the 2026-10-14 text, which said nothing about ML Kit
+translation packs, OCR, receipt photos, imported documents or medicine
+reminders, and which opened by calling the app "a virtual pet app for children
+and families" while Play's target audience is now 13 and over.
 
-```
-old (in Console): .../raw/05c22fa4ce26c55e2445eac9342ac9c0dbd6c90d/privacy_policy.md
-new (correct):    .../raw/f79a1db2e4f7c056e9a74f0fcbf178f90e04331b/privacy_policy.md
-```
-
-Paste the new URL into Console → Store presence → Store settings → Privacy
-policy. Verified live: the new URL contains the ML Kit, OCR and medicine
-sections and carries an effective date of 2026-12-04.
+The page was rewritten and pushed on 2026-12-04 (bilingual, dated 2026-12-04,
+general audience with a parent-set kids mode). The URL in Console does not need
+to change; the content behind it was fixed. `docs/PRIVACY_POLICY.md` carries the
+same rewritten text.
 
 ---
 

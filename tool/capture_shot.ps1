@@ -46,6 +46,10 @@ if ($targetW -lt $srcW) {
   $targetW = $srcW
   $targetH = $srcW * 2
 }
+# An odd width cannot be split into two equal side bars, and the leftover column
+# would come out transparent at the seam. Round up to the next even number; at
+# 1604px tall that is still inside the 2:1 limit.
+if ($targetW % 2 -ne 0) { $targetW++ }
 
 $dst = New-Object System.Drawing.Bitmap $targetW, $targetH
 $g = [System.Drawing.Graphics]::FromImage($dst)
