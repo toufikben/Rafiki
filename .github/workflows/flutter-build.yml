@@ -66,11 +66,17 @@ jobs:
       - name: Coverage gate
         # A floor, not a target: it stops the number sliding backwards while
         # the suite grows. Raise it as tests land; never lower it to go green.
+        #
+        # Measured 47.5% on run 47458756167. The floor sat at 20 for months,
+        # which is not a gate: it would allow the suite to lose more than half
+        # of its coverage without failing anything. 45 is the level the code has
+        # already held, with two and a half points of slack so one deleted test
+        # file does not fail an unrelated pull request.
         run: |
           set -euo pipefail
           pct=$(awk -F: '/^LF:/{lf+=$2} /^LH:/{lh+=$2} END{if(lf>0) printf "%.1f", lh*100/lf; else print "0"}' coverage/lcov.info)
           echo "Line coverage: ${pct}%"
-          floor=20
+          floor=45
           if awk -v p="$pct" -v f="$floor" 'BEGIN{exit !(p<f)}'; then
             echo "::error::Coverage ${pct}% is below the ${floor}% floor."
             exit 1
