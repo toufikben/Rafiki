@@ -76,19 +76,39 @@ class TrialStore {
     return now;
   }
 
+  /// How far a start time may sit in the future before it is read as a clock
+  /// that was moved backwards rather than as ordinary skew.
+  ///
+  /// A phone whose clock is a few minutes ahead when the trial starts will show
+  /// a start time slightly in the future once NTP corrects it. One day is far
+  /// more than that skew and far less than the 21 days a rollback would hand
+  /// back, so the two cases cannot be confused.
+  static const _futureTolerance = Duration(days: 1);
+
   /// True while the 21 days have not elapsed.
+  ///
+  /// A start time in the future means the clock moved backwards, and the trial
+  /// is treated as over rather than reopened. Without this, expired trials came
+  /// back for free by setting the phone's date back: `difference` goes
+  /// negative, `left` is larger than the full 21 days, and `isActive` answered
+  /// true. The file already refuses to be rewritten ([ensureStarted]), so the
+  /// only way to extend a trial offline is the clock — which is what this
+  /// closes.
   static Future<bool> isActive() async {
     final start = await startedAt();
     if (start == null) return false;
-    final left = duration - DateTime.now().difference(start);
-    return left > Duration.zero;
+    final elapsed = DateTime.now().difference(start);
+    if (elapsed < -_futureTolerance) return false;
+    return duration - elapsed > Duration.zero;
   }
 
   /// Whole days left, clamped to 0..21, for the paywall countdown.
   static Future<int> daysLeft() async {
     final start = await startedAt();
     if (start == null) return 0;
-    final left = duration - DateTime.now().difference(start);
+    final elapsed = DateTime.now().difference(start);
+    if (elapsed < -_futureTolerance) return 0;
+    final left = duration - elapsed;
     if (left <= Duration.zero) return 0;
     return (left.inHours / 24).ceil().clamp(0, days);
   }
