@@ -92,6 +92,26 @@ is collected **on the device only** — "collected" in Play's wording includes
 on-device storage. No child's words are sent to a server, and no model API is
 called: chat runs against local model files.
 
+### Where the kids-mode promise is actually enforced
+
+The listing says a PIN-gated kids mode exists "where conversation never reaches
+the language model". That is a claim a reviewer can check, so here is the code
+that makes it true:
+
+- `LocalChatService._throwaway` returns `null` when `useModel` is false, and it
+  is the single point every one-shot generation passes through. That covers
+  document ask/summarise/translate, the bedtime story, the diary page and the
+  prepared joke.
+- `LocalChatService._run` short-circuits to `ChatFallbackPolicy.respond` for
+  chat, which is the path `chat_screen.dart` drives.
+- `app.dart` mirrors `kidsModeProvider.enabled` into
+  `LocalChatService.useModel` from the same listener that calls
+  `AdService.setKidsMode`, so the two gates cannot drift.
+
+Before 2026-12-05 only the chat path was gated: the four side features reached
+the model with kids mode on. That is recorded in the commit that fixed it rather
+than quietly dropped, because the listing made the promise anyway.
+
 ## Not verified in this session
 
 - No Play Console form was submitted or reviewed. Store work is blocked by
