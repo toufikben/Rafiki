@@ -609,7 +609,11 @@ class LocalChatService {
     //
     // Returning null is the shape every caller already handles: they fall back
     // to their own template, which is what they do when no model is installed.
-    if (!useModel) return null;
+    //
+    // The field, not the getter: this method takes no `useModel` argument, so
+    // the bare name happens to resolve correctly today, but a future parameter
+    // of that name would silently shadow the gate and reopen the hole.
+    if (!_useModel) return null;
     final previous = _lock;
     final done = Completer<void>();
     _lock = done.future;
