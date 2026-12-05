@@ -1103,6 +1103,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumUnavailable => 'The store is not available right now.';
 
   @override
+  String get premiumNoProducts =>
+      'The store is reachable, but this version has no plan on sale yet. Nothing is charged, and everything the free app does keeps working.';
+
+  @override
   String get notifications => 'Care reminders';
 
   @override

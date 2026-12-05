@@ -715,6 +715,7 @@
   "premiumRestore": "Restore purchases",
   "premiumActive": "AnimAi+ is active. Thank you!",
   "premiumUnavailable": "The store is not available right now.",
+  "premiumNoProducts": "The store is reachable, but this version has no plan on sale yet. Nothing is charged, and everything the free app does keeps working.",
   "notifications": "Care reminders",
   "notificationsDesc": "A gentle note when your pet needs you. Never at night.",
   "ramadanMode": "Ramadan mode",

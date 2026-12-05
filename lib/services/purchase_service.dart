@@ -216,6 +216,17 @@ class PurchaseService {
     busy.value = false;
   }
 
+  /// Test seam: makes the store reachable without a billing client.
+  ///
+  /// This is what lets a test exercise the two states that need no purchase:
+  /// a store that answered but is selling nothing, and a store that answered
+  /// with no plans in this version's track. It grants nothing — [isPremium]
+  /// is untouched, and only [_record] may set that.
+  @visibleForTesting
+  static void debugSetAvailable({required bool available}) {
+    _available = available;
+  }
+
   static Future<void> _onPurchaseUpdate(List<PurchaseDetails> purchases) async {
     for (final p in purchases) {
       final ours = p.productID == premiumId || p.productID == monthlyId;

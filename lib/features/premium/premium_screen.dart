@@ -134,6 +134,13 @@ class _PremiumScreenState extends State<PremiumScreen> {
                 )
               else if (!PurchaseService.isAvailable)
                 Text(l10n.premiumUnavailable, textAlign: TextAlign.center)
+              // The store answered, but neither plan came back: the billing
+              // product ids are not selling on this version's track yet. Left
+              // to the branches above, the paywall renders an empty gap where
+              // the prices should be, which reads as a broken screen. Say what
+              // is actually true instead, and say that nothing is charged.
+              else if (lifetime == null && monthly == null)
+                Text(l10n.premiumNoProducts, textAlign: TextAlign.center)
               else ...[
                 if (lifetime != null)
                   _PlanTile(

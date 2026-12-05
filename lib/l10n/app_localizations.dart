@@ -1856,6 +1856,12 @@ abstract class AppLocalizations {
   /// **'The store is not available right now.'**
   String get premiumUnavailable;
 
+  /// No description provided for @premiumNoProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'The store is reachable, but this version has no plan on sale yet. Nothing is charged, and everything the free app does keeps working.'**
+  String get premiumNoProducts;
+
   /// No description provided for @notifications.
   ///
   /// In en, this message translates to:

@@ -48,4 +48,34 @@ void main() {
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
     expect(find.text(l10n.trialTitle), findsNothing);
   });
+
+  testWidgets('a store with no plan on sale says so instead of showing a gap',
+      (tester) async {
+    // This is the shipped state of the release build until the two in-app
+    // products exist in Play Console: billing connects, and both product ids
+    // come back empty. An empty price list with no sentence around it reads
+    // as a broken screen, so the paywall must say what is happening.
+    PurchaseService.debugSetTrial(active: true, daysLeft: 21);
+    PurchaseService.debugSetAvailable(available: true);
+    await boot(tester);
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    // The trial card sits above the price list, so the sentence is below the
+    // fold on the test surface; a lazy ListView does not build it until asked.
+    await tester.scrollUntilVisible(
+      find.text(l10n.premiumNoProducts),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text(l10n.premiumNoProducts), findsOneWidget);
+    // It must not claim the store is down: the store answered.
+    expect(find.text(l10n.premiumUnavailable), findsNothing);
+  });
+
+  testWidgets('an unreachable store keeps its own wording', (tester) async {
+    PurchaseService.debugSetTrial(active: false, daysLeft: 0);
+    await boot(tester);
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    expect(find.text(l10n.premiumUnavailable), findsOneWidget);
+    expect(find.text(l10n.premiumNoProducts), findsNothing);
+  });
 }

@@ -1146,6 +1146,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get premiumUnavailable => 'المتجر غير متاح حالياً.';
 
   @override
+  String get premiumNoProducts =>
+      'المتجر متاح، لكن هذه النسخة لا تعرض أي خطة للشراء بعد. لن يُخصم منك شيء، وكل ما يفعله التطبيق مجاناً يبقى يعمل.';
+
+  @override
   String get notifications => 'تذكيرات الرعاية';
 
   @override
