@@ -73,6 +73,18 @@ jobs:
         # Coverage is collected so the gate below has something to read.
         run: flutter test -j 1 --exclude-tags preview --coverage
 
+      - name: Golden-set eval gate
+        # `flutter test` above already fails on a broken case, but a prompt
+        # change can fix one case and break two that were never in the set, and
+        # still go green. This reads the committed baseline and fails when the
+        # total drops below it, which is the check a prompt change has to clear.
+        #
+        # The harness existed and was never wired in, so a regression was
+        # invisible: `tool/eval_baseline.json` sat at 164/164 with nothing
+        # reading it. Raising the baseline is now a visible `--update` commit
+        # rather than a silent one.
+        run: dart run tool/eval.dart
+
       - name: Coverage gate
         # A floor, not a target: it stops the number sliding backwards while
         # the suite grows. Raise it as tests land; never lower it to go green.
