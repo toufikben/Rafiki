@@ -174,6 +174,42 @@ class ChatFallbackPolicy {
       }
     }
 
+    // How the user sounds comes before topics: a sad message gets comfort,
+    // not a canned answer about food.
+    //
+    // This has to run before the three need branches below, not after them.
+    // "I felt tired today but the rain helped" was read as a request about
+    // sleep, because the sleep branch matches the word "tired", and the pet
+    // answered "No way, let us play!" to a person who had just said they were
+    // worn out. The pet's own hunger, thirst and tiredness can wait one turn;
+    // a person's feeling cannot, and a companion that talks over it is not
+    // listening.
+    final mood = ChatContext.moodOf(text);
+    switch (mood) {
+      case UserMood.sad:
+        return en
+            ? 'Oh no… come here, I\'m right next to you. 🐾 Do you want to tell me what happened?'
+            : 'أوه… تعال، أنا بجانبك. 🐾 هل تريد أن تحكي لي ما حدث؟';
+      case UserMood.anxious:
+        return en
+            ? 'It\'s okay, I\'m here. Let\'s take one slow breath together… in… and out. What is worrying you?'
+            : 'لا بأس، أنا هنا. لنأخذ نفساً بطيئاً معاً… شهيق… وزفير. ما الذي يقلقك؟';
+      case UserMood.angry:
+        return en
+            ? 'That sounds really annoying. I\'m listening, tell me everything.'
+            : 'يبدو هذا مزعجاً حقاً. أنا أستمع إليك، احكِ لي كل شيء.';
+      case UserMood.tired:
+        return en
+            ? 'You sound tired… maybe a little rest? I\'ll curl up next to you. 💤'
+            : 'تبدو متعباً… ما رأيك ببعض الراحة؟ ${ar('سأتكوّر', 'سأتكوّر')} بجانبك. 💤';
+      case UserMood.happy:
+        return en
+            ? 'Yay! That makes my tail wag so fast! 🎉 Tell me more!'
+            : 'رائع! هذا يجعل ذيلي يهتز بسرعة! 🎉 احكِ لي أكثر!';
+      case UserMood.neutral:
+        break;
+    }
+
     final asksHunger = _has(lower, ['hungry', 'eat', 'food']) ||
         _has(text, ['جوع', 'جائع', 'تاكل', 'تأكل', 'أكل', 'اكل']);
     if (asksHunger || pet.hunger < 0.22) {
@@ -208,34 +244,6 @@ class ChatFallbackPolicy {
               ? 'Yaaawn… I could use a little nap.'
               : ar('آآه… أحتاج قيلولة صغيرة.', 'آآه… أحتاج قيلولة صغيرة.'))
           : (en ? 'Sleep? No way, let us play!' : 'نوم؟ لا لا، هيا نلعب!');
-    }
-
-    // How the user sounds comes before topics: a sad message gets comfort,
-    // not a canned answer about food.
-    final mood = ChatContext.moodOf(text);
-    switch (mood) {
-      case UserMood.sad:
-        return en
-            ? 'Oh no… come here, I\'m right next to you. 🐾 Do you want to tell me what happened?'
-            : 'أوه… تعال، أنا بجانبك. 🐾 هل تريد أن تحكي لي ما حدث؟';
-      case UserMood.anxious:
-        return en
-            ? 'It\'s okay, I\'m here. Let\'s take one slow breath together… in… and out. What is worrying you?'
-            : 'لا بأس، أنا هنا. لنأخذ نفساً بطيئاً معاً… شهيق… وزفير. ما الذي يقلقك؟';
-      case UserMood.angry:
-        return en
-            ? 'That sounds really annoying. I\'m listening, tell me everything.'
-            : 'يبدو هذا مزعجاً حقاً. أنا أستمع إليك، احكِ لي كل شيء.';
-      case UserMood.tired:
-        return en
-            ? 'You sound tired… maybe a little rest? I\'ll curl up next to you. 💤'
-            : 'تبدو متعباً… ما رأيك ببعض الراحة؟ ${ar('سأتكوّر', 'سأتكوّر')} بجانبك. 💤';
-      case UserMood.happy:
-        return en
-            ? 'Yay! That makes my tail wag so fast! 🎉 Tell me more!'
-            : 'رائع! هذا يجعل ذيلي يهتز بسرعة! 🎉 احكِ لي أكثر!';
-      case UserMood.neutral:
-        break;
     }
 
     final asksFeeling =
