@@ -185,6 +185,57 @@ void main() {
       expect(reply, isNot(contains('model text')));
       expect(engine.openCount, 0);
     });
+
+    test('the service-wide switch stops a one-shot call too', () async {
+      // The gap this closes: `useModel: false` on `send` covered chat, but the
+      // four side features (a document summary, a bedtime story, a diary page,
+      // a prepared joke) call `oneShot`/`readOut` instead, and neither of them
+      // consulted kids mode. A parent who turned the mode on still had their
+      // child's imported paper run through the model.
+      final engine = _FakeEngine()
+        ..scripts = <List<EngineReply>>[_says('model text')];
+      final service = LocalChatService(engine: engine)..useModel = false;
+
+      final reply = await service.oneShot(
+        instruction: 'Summarise this.',
+        language: ChatLanguage.english,
+      );
+
+      expect(reply, isNull);
+      expect(engine.openCount, 0);
+    });
+
+    test('the switch reaches readOut, which documents use', () async {
+      final engine = _FakeEngine()
+        ..scripts = <List<EngineReply>>[_says('model text')];
+      final service = LocalChatService(engine: engine)..useModel = false;
+
+      final text = await service.readOut(instruction: 'Summarise this.');
+
+      expect(text, isNull);
+      expect(engine.openCount, 0);
+    });
+
+    test('turning the switch back on restores the model', () async {
+      // A parent who turns kids mode off must get the brain back without a
+      // restart, and the guard must not latch.
+      final engine = _FakeEngine()
+        ..scripts = <List<EngineReply>>[_says('model text')];
+      final service = LocalChatService(engine: engine)..useModel = false;
+      expect(
+        await service.oneShot(
+          instruction: 'hello',
+          language: ChatLanguage.english,
+        ),
+        isNull,
+      );
+
+      service.useModel = true;
+      final text = await service.readOut(instruction: 'hello');
+
+      expect(text, contains('model text'));
+      expect(engine.openCount, 1);
+    });
   });
 
   group('LocalChatService session lifecycle', () {

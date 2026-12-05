@@ -94,6 +94,13 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
   void _syncAdGate() {
     final kids = ref.read(kidsModeProvider);
     AdService.setKidsMode(kids.enabled);
+    // The same switch has to reach the model, not only the ads. Kids mode is
+    // documented as "conversation never reaches the language model", and the
+    // chat screen enforces that per call — but a document summary, a bedtime
+    // story, a diary page and a prepared joke do not go through the chat
+    // screen. Mirroring it here covers every path at once, exactly as the ad
+    // gate does for ads.
+    ref.read(petProvider.notifier).ai.localChat.useModel = !kids.enabled;
     if (!kids.loaded || PurchaseService.hasAccess) return;
     // If kids mode was off at cold start, init was a no-op; this call is
     // idempotent and lets ads load only now that the profile is known.

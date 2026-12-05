@@ -111,8 +111,26 @@ class LocalChatService {
   bool _generating = false;
   Future<void> _lock = Future.value();
 
+  /// True unless kids mode is on. Mirrored app-wide the way the ad gate is
+  /// (`app.dart` calls [AdService.setKidsMode] from the same listener), because
+  /// the side features that generate text — a document summary, a bedtime
+  /// story, a diary page, a prepared joke — do not go through the chat screen
+  /// and must not each remember to ask.
+  bool _useModel = true;
+
   bool get isModelAvailable => _modelAvailable;
   bool get isGenerating => _generating;
+
+  /// Whether the model may be used at all.
+  ///
+  /// `false` under kids mode. Read by [_throwaway], which is the single point
+  /// every one-shot generation passes through, so the four side features are
+  /// covered without each of them asking.
+  bool get useModel => _useModel;
+  set useModel(bool value) {
+    if (_useModel == value) return;
+    _useModel = value;
+  }
 
   /// The action menu handed to the model on every session.
   ///
@@ -344,7 +362,7 @@ class LocalChatService {
     Future<void> Function(PetAction action)? onAction,
   }) async {
     // Kids mode: the simple built-in brain only, never the model.
-    if (!useModel) {
+    if (!useModel || !_useModel) {
       controller.add(
         // `AT-10`: the same words give the same answer. `useModel: false` is
         // exactly the kids-mode signal — it is set from
@@ -578,6 +596,20 @@ class LocalChatService {
     int contextTokens = 768,
   }) async {
     if (!hasActiveModel || _generating) return null;
+    // Kids mode: the model is not used at all, by any caller.
+    //
+    // `stream()` has passed `useModel` down since kids mode existed, but this
+    // path had no such gate, and it is the one the four side features use: a
+    // document summarised on the phone, a bedtime story, a diary page, a joke
+    // fetched ahead of time. The store listing promises that in kids mode
+    // "conversation never reaches the language model", and a parent who turns
+    // the mode on has not consented to their child's imported paper being sent
+    // through it either. Checking here, once, is what makes that promise true
+    // for every path including ones added later.
+    //
+    // Returning null is the shape every caller already handles: they fall back
+    // to their own template, which is what they do when no model is installed.
+    if (!useModel) return null;
     final previous = _lock;
     final done = Completer<void>();
     _lock = done.future;
