@@ -148,10 +148,13 @@ Ordered by value, not by effort.
    gap is not code: `EmbeddingGemma-300M` is gated on Hugging Face, so no
    shipped build has a vector to compute and recall is still word-based on
    every install.
-4. **The evaluation harness exists and has never been read.** `test/eval/`
-   carries 164 cases and `tool/eval.dart` runs them, so a prompt change is no
-   longer unmeasurable. What is missing is the part that makes it useful: no
-   recorded acceptance threshold, and nothing in CI fails when a score drops.
+4. **The evaluation harness is a gate now, not a file.** `test/eval/` carries
+   164 cases, `tool/eval.dart` runs them, `tool/eval_baseline.json` records
+   the acceptance threshold, and CI fails when the total drops below it
+   (step "Golden-set eval gate", added 2026-12-05). Verified locally:
+   164/164 across all nine stages. What remains is the set itself: 164 cases
+   cannot cover every prompt surface, so a regression outside it is still
+   invisible — the fix is more cases, not more wiring.
 
 ### Medium
 
