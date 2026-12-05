@@ -9,6 +9,16 @@ on:
 permissions:
   contents: read
 
+# Two pushes in quick succession both build and both publish to the same two
+# release tags. Without this, the slower of the two can finish last and
+# `--clobber` its older artifacts over the newer ones, so the release named
+# after the latest commit ends up holding a binary from the commit before it.
+# Cancelling the superseded run costs nothing: the artifacts it would have
+# written are already replaced by the run that superseded it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   analyze-and-test:
     name: Analyze and test
