@@ -215,7 +215,7 @@ jobs:
           apk=build/app/outputs/flutter-apk/app-debug.apk
           if gh release view ci-debug-latest >/dev/null 2>&1; then
             gh release upload ci-debug-latest "$apk" --clobber
-            gh release edit ci-debug-latest --notes "Debug APK from ${RAFIQ_SOURCE_SHA::7} — CI run $GITHUB_RUN_ID."
+            gh release edit ci-debug-latest --title "AnimAi debug APK (latest CI build)" --notes "Debug APK from ${RAFIQ_SOURCE_SHA::7} - CI run $GITHUB_RUN_ID."
             # `gh release edit` cannot move the tag, so a release created once
             # stays pinned to the commit it was born on while the asset beside it
             # is rebuilt on every push. Anyone reading the tag then gets a commit
@@ -364,7 +364,7 @@ jobs:
           aab=build/app/outputs/bundle/release/app-release.aab
           if gh release view release-latest >/dev/null 2>&1; then
             gh release upload release-latest "$apk" "$aab" --clobber
-            gh release edit release-latest --notes "Signed release from ${RAFIQ_SOURCE_SHA::7} — CI run $GITHUB_RUN_ID. The AAB is the file Play accepts."
+            gh release edit release-latest --title "AnimAi signed release (latest CI build)" --notes "Signed release from ${RAFIQ_SOURCE_SHA::7} - CI run $GITHUB_RUN_ID. The AAB is the file Play accepts."
             # Same reason as the debug release: the tag was pinned to the commit
             # the release was created on, while the AAB beside it is rebuilt every
             # push. docs/RELEASE_BUILD.md says the tag names the build, so it has
