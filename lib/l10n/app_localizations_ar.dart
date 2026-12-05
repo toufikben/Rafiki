@@ -1128,7 +1128,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get premiumSubtitle =>
-      'بدون إعلانات، مكافآت ذهبية يومياً، ودعم رفاق جدد.';
+      'بلا إعلانات، والدماغ المنزَّل، والخزانة كاملة.';
 
   @override
   String get premiumLifetime => 'مدى الحياة';
@@ -3326,7 +3326,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get trialBody =>
-      'كل المزايا مفتوحة خلال التجربة. بعد ٢١ يوماً يحتفظ AnimAi+ بلا إعلانات وهدايا ذهبية يومية ودعم لحيوانات جديدة. الحيوان والمحادثة والمفكرة تبقى مجانية.';
+      'كل المزايا مفتوحة خلال التجربة. بعد ٢١ يوماً يحتفظ AnimAi+ بلا إعلانات والدماغ المنزَّل والخزانة كاملة. الحيوان والمحادثة والمفكرة تبقى مجانية.';
 
   @override
   String get trialBadge => 'تجربة مجانية · ٢١ يوماً';

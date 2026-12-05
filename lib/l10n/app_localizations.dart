@@ -1823,7 +1823,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'No ads, golden treats every day, and support for new companions.'**
+  /// **'No ads, the downloaded brain, and the whole wardrobe.'**
   String get premiumSubtitle;
 
   /// No description provided for @premiumLifetime.
@@ -5597,7 +5597,7 @@ abstract class AppLocalizations {
   /// No description provided for @trialBody.
   ///
   /// In en, this message translates to:
-  /// **'Every feature is open during the trial. After 21 days, AnimAi+ keeps no ads, daily golden treats and new companions. The pet, chat and diary stay free.'**
+  /// **'Every feature is open during the trial. After 21 days, AnimAi+ keeps no ads, the downloaded brain and the whole wardrobe. The pet, chat and diary stay free.'**
   String get trialBody;
 
   /// No description provided for @trialBadge.

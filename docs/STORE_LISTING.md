@@ -217,7 +217,7 @@ screenshot of a spinner or a broken state is worse than none.
 5. **Translate or receipt** — translate screen with the permanent on-device
    disclosure visible, or the invoice confirm screen with editable numbers.
    "ترجمة على الجهاز" / "Translation on the device".
-6. **More → AnimAi+** — the paywall showing the four lines and the
+6. **More → AnimAi+** — the paywall showing the three lines and the
    "never behind this" reassurance card.
    "مجاناً، وتجربة ٢١ يوماً" / "Free, with a 21-day trial".
 
@@ -225,9 +225,12 @@ Capture rules: never below y≈1500 (gesture bar), never with a notification
 shade, never while a `CircularProgressIndicator` is on screen. Verify each on
 the device before upload.
 
-**Feature graphic** 1024×500: pet on the left, `AnimAi` wordmark right, one line
-of Arabic. No price, no "download now", no device mockup. **Icon:** existing
-`icon_512.png`. **Promo video:** none; do not ship a placeholder.
+**Feature graphic** 1024×500: `docs/store_assets/feature_graphic_1024x500.png`,
+generated from the app's own painter by
+`test/store_asset_render_test.dart` + `tool/make_store_assets.ps1`. Pet on the
+left, `AnimAi` wordmark right, one line of Arabic. No price, no "download now",
+no device mockup. **Icon:** `docs/store_assets/icon_512.png`, same pipeline.
+**Promo video:** none; do not ship a placeholder.
 
 ## 6. Console fields — state as of this pass
 

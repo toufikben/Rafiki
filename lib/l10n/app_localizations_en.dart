@@ -1085,7 +1085,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get premiumSubtitle =>
-      'No ads, golden treats every day, and support for new companions.';
+      'No ads, the downloaded brain, and the whole wardrobe.';
 
   @override
   String get premiumLifetime => 'Lifetime';
@@ -3300,7 +3300,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trialBody =>
-      'Every feature is open during the trial. After 21 days, AnimAi+ keeps no ads, daily golden treats and new companions. The pet, chat and diary stay free.';
+      'Every feature is open during the trial. After 21 days, AnimAi+ keeps no ads, the downloaded brain and the whole wardrobe. The pet, chat and diary stay free.';
 
   @override
   String get trialBadge => 'Free trial · 21 days';

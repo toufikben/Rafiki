@@ -709,7 +709,7 @@
   "renamePet": "Rename pet",
   "save": "Save",
   "premiumTitle": "AnimAi+",
-  "premiumSubtitle": "No ads, golden treats every day, and support for new companions.",
+  "premiumSubtitle": "No ads, the downloaded brain, and the whole wardrobe.",
   "premiumLifetime": "Lifetime",
   "premiumMonthly": "Monthly",
   "premiumRestore": "Restore purchases",
@@ -2018,7 +2018,7 @@
   "storeLinkOpen": "Open store page",
   "storeLinkUnavailable": "Store link is not configured yet.",
   "trialTitle": "Try AnimAi+ free for 21 days",
-  "trialBody": "Every feature is open during the trial. After 21 days, AnimAi+ keeps no ads, daily golden treats and new companions. The pet, chat and diary stay free.",
+  "trialBody": "Every feature is open during the trial. After 21 days, AnimAi+ keeps no ads, the downloaded brain and the whole wardrobe. The pet, chat and diary stay free.",
   "trialBadge": "Free trial · 21 days",
   "trialRemaining": "{days} days of trial left",
   "@trialRemaining": {
