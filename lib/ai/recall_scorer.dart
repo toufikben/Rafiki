@@ -42,18 +42,35 @@ class RecallTokenizer {
     'يا', 'قد', 'كل', 'بعد', 'قبل', 'حتى', 'أو', 'او',
   };
 
+  /// How many letters must survive a clitic for it to count as one.
+  ///
+  /// The same boundary `ArabicRoot` measured, and for the same reason: a single
+  /// letter is a preposition in `بالمدرسة` and a root letter in `كتبت`, so four
+  /// survivors (`كتب`) is already a complete root and must not lose its first
+  /// letter. The first version of this tokenizer required only two survivors,
+  /// which turned `كتاب` into `تاب` and `كتبت` into `بت` — measured, both words
+  /// then failed to match the sentences they were taken from.
+  static const int _longCliticSurvivors = 3;
+  static const int _shortCliticSurvivors = 5;
+
   /// One token, without its proclitic and without the definite article.
   static String _stripProclitic(String word) {
     for (final prefix in _proclitics) {
-      if (word.length > prefix.length + 1 && word.startsWith(prefix)) {
-        return word.substring(prefix.length);
-      }
+      final survivors = word.length - prefix.length;
+      final needed =
+          prefix.length == 1 ? _shortCliticSurvivors : _longCliticSurvivors;
+      if (survivors < needed || !word.startsWith(prefix)) continue;
+      return word.substring(prefix.length);
     }
     return word;
   }
 
   /// The comparable words of a message: lower-cased, punctuation removed,
   /// proclitics stripped, stop words dropped, duplicates collapsed.
+  ///
+  /// Stripping is done once, longest prefix first, and both sides of a
+  /// comparison are stripped the same way — so `الكتاب` and `كتاب` meet even
+  /// though neither is reduced to a root.
   static List<String> tokens(String text) {
     final normalised = JokeBook.normalize(text).toLowerCase();
     final raw = normalised.split(RegExp(r'[^\p{L}\p{N}]+', unicode: true));

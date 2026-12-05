@@ -119,10 +119,9 @@ class RootScorer implements Scorer {
 
   /// The set of roots in [text], Latin words excluded.
   ///
-  /// Deliberately not [RecallTokenizer.tokens]: that tokenizer removes an
-  /// ambiguous single-letter proclitic from any word longer than two letters,
-  /// which turns `كتبت` into `تبت`. The root stemmer has a stricter rule (four
-  /// letters must survive), so it must receive the raw word.
+  /// Deliberately not [RecallTokenizer.tokens]: that tokenizer strips a
+  /// single-letter proclitic only when five letters survive it, the same rule
+  /// this stemmer uses, so the two agree on where a word ends.
   static Set<String> _rootsOf(String text) {
     final roots = <String>{};
     for (final token in text.split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))) {
@@ -156,10 +155,10 @@ class RootScorer implements Scorer {
 ///
 /// ## The one subtlety that matters
 ///
-/// A single letter is only a clitic when at least four letters survive it.
-/// `ك` is a preposition in `بالمدرسة` and a root letter in `كتبت`; stripping it
-/// in the second case turns "I wrote" into `تبت` and the word stops matching
-/// anything. Measured: with the loose rule, `كتبت` / `الكتابة` scored zero.
+/// A single letter is only a clitic when at least five letters survive it.
+/// `ك` is a preposition in `بالمدرسة` and a root letter in `كتبت`; four
+/// survivors (`كتب`) is a complete root and must not lose its first letter.
+/// Measured: with the loose rule, `كتبت` / `الكتابة` scored zero.
 class ArabicRoot {
   ArabicRoot._();
 
