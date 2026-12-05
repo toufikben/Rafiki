@@ -155,21 +155,35 @@ AnimAi+ ثلاثة أشياء ولا شيء غيرها: الدماغ القاب�
 
 | Claim | Code |
 |---|---|
-| 31 voice languages | `lib/ai/voice_language.dart` `naturalVoiceLanguages` (31 entries, test-enforced) |
-| 15 translate languages | `kTranslationLanguages` in `lib/core/services/offline_translator.dart` |
-| Letters sealed 30 days | `lib/features/play/letters_screen.dart` |
-| Five stages / 180 days | `lib/engine/evolution_system.dart` `stages` |
-| 20 free + 7 paid wardrobe | `lib/services/premium_limits.dart`, asserted by `test/premium_limits_test.dart` |
-| 21-day trial | `lib/services/trial_store.dart` `days = 21` |
-| Receipt numbers confirmed by you | `lib/features/documents/invoice_confirm_screen.dart` |
-| OCR, 8 languages, on device | `lib/core/services/optical_reader.dart`, `assets/tessdata/*.traineddata` |
-| Not a medical device | `medicine_screen.dart` copy, both locales |
-| Kids mode stops ads | `AdService.setKidsMode`, `test/ad_kids_gate_test.dart` |
-| No chat server | all chat paths local; only model download and ads use `INTERNET` |
+Every row below was re-read from the tree on 2026-12-05, not copied from the
+previous version of this table. The count in the right-hand column is the
+number the code actually produces.
+
+| Claim | Code | Measured |
+|---|---|---|
+| 31 voice languages | `lib/ai/voice_language.dart:39` `naturalVoiceLanguages` | 31 codes: ar bg cs da de el en es et fi fr hi hr hu id it ja ko lt lv nl pl pt ro ru sk sl sv tr uk vi |
+| 15 translate languages | `kTranslationLanguages`, `lib/core/services/offline_translator.dart` | 15: ar en fr es de tr ur fa hi ru it pt zh ja ko |
+| Letters sealed 30 days | `lib/ai/letter_writer.dart:21` `sealFor` | `Duration(days: 30)` |
+| Five stages / 180 days | `lib/engine/evolution_system.dart:27,67` | 5 stages, last `minAgeDays: 180` |
+| 20 free + 7 paid wardrobe | `lib/services/premium_limits.dart:51,55` | `4+4+2+5+5 = 20`, `1+1+4+1 = 7` |
+| 21-day trial | `lib/services/trial_store.dart` | `days = 21` |
+| Receipt numbers confirmed by you | `lib/features/documents/invoice_confirm_screen.dart` | present |
+| OCR, 8 languages, on device | `assets/tessdata/*.traineddata` | 8 packs: ara deu eng fas fra spa tur urd |
+| Not a medical device | `medicine_screen.dart` copy, both locales | present |
+| Kids mode stops ads | `AdService.setKidsMode`, `test/ad_kids_gate_test.dart` | present |
+| Kids mode never reaches the model | `LocalChatService._run` (chat) and `_throwaway` (documents, story, diary, joke) | fixed in `74ec2a5`; see `docs/BRAIN_WIRING.md` |
+| No chat server | all chat paths local; only model download and ads use `INTERNET` | one `ChatEngine`, two entry points |
 
 **Not verified on a device in this pass:** voice audio quality, the purchase
 flow end to end (product IDs still empty in the shipped APK — see §7), and the
 full description as rendered on the store page.
+
+**Not verified at all, and this is the one that matters:** no model reply was
+ever observed on a device. The 230M brain's install and activation were seen
+("Current brain: LFM2.5 230M"), and the chat wiring was read in the code, but
+the middle of that path — a question going in and a generated answer coming
+back — has never been seen working. Until it is, "conversation with an on-phone
+model" is a claim supported by code review, not by evidence.
 
 ## 4. ASO — what to put where
 
