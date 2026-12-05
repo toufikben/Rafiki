@@ -1,8 +1,15 @@
 # Status — the one-number ledger
 
-**Baseline:** `main` at `8a91ffd` (2026-11-17) plus the truth-setting commit.
+**Baseline:** `main` at `5666ffa` (2026-12-05); CI green on `e3c98c3`, the last
+commit that reached CI.
 **Rule:** this is the only document allowed to state a percentage, and every
 number in it names the items that make it up.
+
+Every count below was re-taken from the tree on 2026-12-05, because the
+previous baseline (`8a91ffd`) was three months old and three of its numbers were
+wrong in the direction that understated the work: test cases said 842 against
+2,111, ARB keys said 539 against 1,042, and coverage said ~20% against the
+47.5% the CI gate itself printed.
 
 The previous figure — "29 items, ~55%" — appears in no file, in no commit, and
 in no branch. Its own stages sum to 36 and its "done" list to 17. It is replaced
@@ -45,7 +52,7 @@ An item with no evidence line is not DONE, whatever the code looks like.
 
 | # | Item | Evidence |
 |---|---|---|
-| L-01 | 539 keys in each catalogue, equal | `test/source_encoding_test.dart` asserts the set equality |
+| L-01 | 1,042 keys in each catalogue, equal | `test/source_encoding_test.dart` asserts the set equality; counted from the ARB JSON on 2026-12-05 |
 | L-02 | Full RTL, grammatical gender in Arabic | `app_locale.dart`, ARB `select` arms |
 | L-03 | Dialect-aware voice commands | `lib/engine/voice_commands.dart` |
 | L-04 | Every placeholder survives translation | `source_encoding_test.dart`, new |
@@ -57,8 +64,8 @@ An item with no evidence line is not DONE, whatever the code looks like.
 | # | Item | Status | Evidence |
 |---|---|---|---|
 | E-01 | `flutter analyze` clean | DONE | CI |
-| E-02 | 842 test cases across 71 files | DONE | `test/`, `flutter test` after Wave 2 |
-| E-03 | Coverage floor gate | DONE | CI `Coverage gate` step |
+| E-02 | 2,111 test cases across 174 files | DONE | `test/`, counted 2026-12-05; CI green on `e3c98c3` |
+| E-03 | Coverage floor gate | DONE | CI `Coverage gate` step; measured **47.5%** against a floor of 20 (run `47458756167`) — the floor is stale and should be raised to 45 |
 | E-04 | OSV dependency scan | DONE | CI |
 | E-05 | Pre-commit encoding hook | **DONE (new)** | `.githooks/pre-commit`, proven to refuse a damaged commit |
 | E-06 | CI encoding gate ahead of generation | **DONE (new)** | `.github/workflows/flutter-build.yml:40` |
@@ -99,10 +106,10 @@ Every one is confirmed by reading code. No item here is speculative.
 | # | Item | Status |
 |---|---|---|
 | I-01 | Streaming chat with reply guard | DONE |
-| I-02 | Lexical recall handling Arabic proclitics | DONE |
+| I-02 | Lexical recall handling Arabic proclitics | DONE — `test/recall_scorer_test.dart` (35 cases) now pins the tokenizer, the bounded fuzzy matcher and the ranking; it caught a real defect: the tokenizer stripped a single-letter clitic at two survivors, so `كتاب` became `تاب` |
 | I-03 | Contextual learning per action, time slot, mood | DONE |
 | I-04 | Single-inference chat path | DONE |
-| I-05 | Semantic recall | **PARTIAL** | `root_scorer.dart`: Arabic root morphology, offline, 19 tests. Neural embeddings (100-300 MB) still not shipped; synonyms with different roots still miss |
+| I-05 | Semantic recall | **PARTIAL** | `root_scorer.dart`: Arabic root morphology, offline, 19 tests. `embedding_runtime.dart` + `SemanticMemory` + `HybridRecall` are wired and tested against a fake engine, but no shipped build has an embedding model installed, so on every real install recall is still word-based; synonyms with different roots still miss |
 | I-06 | Intent gate on a specialist model | **DONE** | `intent_gate.dart` + `ai_service.dart`: refusal and stored facts answered before any model load; 21 tests, 7 driving `chatStream` with no model installed |
 | I-07 | **Weekly memory compaction** | **DONE** | `memory_compactor.dart` + `ChatMemory.compactIfDue`, 19 tests |
 | I-08 | **Fast path: greetings answered at zero inference** | **DONE** |
@@ -119,7 +126,7 @@ Every one is confirmed by reading code. No item here is speculative.
 | O-06 | Weekly memory summary | **DONE** - `weekly_memory.dart`: deterministic 7-day paragraph from stored facts, in the prompt and the chat memory sheet, 11 tests. No model writes the child's history | Medium |
 | O-07 | Accessibility pass on HUD and stat rings | **PARTIAL** - Semantics labels in `pet_status_hud.dart:34,42` and `home_screen.dart:2352`; no screen-reader pass on the device | Medium |
 | O-08 | Isar → Drift (Isar 3.1.0+1 is unmaintained) | OPEN | Later |
-| O-09 | Split `home_screen.dart` | PARTIAL - 2,646 → 2,306 lines; care bar, vitals header and toast extracted; 16 source-reading tests kept green | Later |
+| O-09 | Split `home_screen.dart` | PARTIAL - 2,646 → 2,537 lines; care bar, vitals header and toast extracted; 16 source-reading tests kept green | Later |
 | O-10 | Play compliance pack for restricted permissions | **DONE** - `docs/PLAY_COMPLIANCE.md`; evidence pack only, no store submission yet | Later |
 | O-11 | Play Asset Delivery for models | OPEN | Later |
 

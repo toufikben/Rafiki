@@ -1,8 +1,15 @@
 # Rafiq - Roadmap and status
 
-**Last updated:** 2026-11-15
-**Branch:** `main` at `8a91ffd`
-**Code:** 113 Dart files, 25,513 lines in `lib/`; 61 test files, 6,016 lines in `test/`
+**Last updated:** 2026-12-05
+**Branch:** `main` at `5666ffa`
+**Code:** 221 Dart files, 80,460 lines in `lib/`; 174 test files, 30,596 lines
+in `test/`, plus one device integration test in `integration_test/`
+
+The numbers above are counted from the tree, not remembered. The previous
+header said "113 Dart files, 25,513 lines; 61 test files, 6,016 lines" against
+`8a91ffd`, which was three months and roughly 55,000 lines of `lib/` out of
+date, and it made the measurement table below read as if nothing had been
+built.
 
 This document replaces the previous roadmap, which described a 3D scene
 pipeline that was retired and marked batches complete that had since
@@ -26,7 +33,8 @@ refuses things a real animal would refuse.
 
 ## Verified state
 
-Every item below was confirmed by the CI run on `8a91ffd`:
+Every item below was confirmed by CI on the commit this file names at the top,
+and by the tests named beside it:
 
 | Gate | Result |
 |---|---|
@@ -120,39 +128,57 @@ Ordered by value, not by effort.
 
 ### High
 
-1. **Crash reporting.** There is none. A crash on a real device is invisible.
-   The app depends on a native engine that can kill the process on model load
-   failure, and that failure is currently unobservable. Needs an opt-in crash
-   provider that sends a stack trace and device model, never conversation
-   content.
-2. **Integration tests.** `integration_test/` does not exist. Nothing tests the
-   app end to end on a device: startup, adoption, feeding, persistence.
-3. **Embeddings.** `flutter_gemma_embeddings` is available but unused. Recall
-   is lexical; it cannot relate "upset" to "pressure". A small embedding model
-   would close that gap. The seam is already in place: `ChatRecall.rank` takes
-   a candidate list, so an embedding-backed scorer replaces the ranking without
-   touching callers.
-4. **Evaluation harness.** No golden set. Every prompt change is a gamble.
-   Needs 60 Arabic and 40 English cases with acceptance criteria, scored in CI.
+1. **Crash reporting leaves the device.** Local recording is done and wired:
+   `lib/core/utils/crash_guard.dart` installs `PlatformDispatcher.onError` from
+   both `main` entry points, writes `last_async_error.txt`, and the diagnostics
+   screen shows the whole report before the person copies it. What is still
+   missing is the case where the phone is gone: an opt-in remote sink that can
+   receive a stack trace and device model, never conversation content, for the
+   native engine kill that leaves nothing on disk.
+2. **Integration tests are one test deep.** `integration_test/app_boot_test.dart`
+   exists and runs the real app through the real plugins, which closes the
+   "plugin not registered on a real build" hole. It covers boot only. Adoption,
+   feeding, persistence across a cold start, and the kids-mode gate are still
+   untested end to end.
+3. **Embeddings ship, and are inert until a model is installed.**
+   `lib/ai/embedding_runtime.dart` is bound in `main` and
+   `SemanticMemory` merges its hits with the word scorer's through
+   `HybridRecall`; `test/semantic_memory_test.dart` pins the index, the
+   persistence and the quantisation floor against a fake engine. The remaining
+   gap is not code: `EmbeddingGemma-300M` is gated on Hugging Face, so no
+   shipped build has a vector to compute and recall is still word-based on
+   every install.
+4. **The evaluation harness exists and has never been read.** `test/eval/`
+   carries 164 cases and `tool/eval.dart` runs them, so a prompt change is no
+   longer unmeasurable. What is missing is the part that makes it useful: no
+   recorded acceptance threshold, and nothing in CI fails when a score drops.
 
 ### Medium
 
-5. **Speculative generation.** The machinery exists for jokes only
-   (`prepareAiJoke` with an interval). Generalize it: a background queue that
-   produces three idle remarks and a greeting ahead of time, guarded by battery
-   level and thermal state.
-6. **Weekly memory summary.** The model compresses a week of conversation into
-   a paragraph, which becomes the pet's long-term character. This is what makes
-   "it remembers you" true over months rather than days.
+5. **Speculative generation is wired, for one shape only.** `chat_screen.dart`
+   builds a `SpeculativeReply` before asking the model and shows it if the model
+   stays silent past its patience window, so the case it was designed for — the
+   person waits and hears nothing — is covered. What is not: pre-generating
+   three idle remarks and a greeting during idle time. That needs a battery and
+   thermal gate this app does not read yet.
+6. **Weekly memory summary: deliberately not built this way.** `lib/ai/weekly_memory.dart`
+   ships a weekly summary, but as arithmetic over `MemoryFact` records rather
+   than a model-written paragraph, and the file argues the case: a model
+   rewriting a fact can quietly change it ("exam on Tuesday" → "a big test
+   soon" → "something scary at school"), and a pet who remembers the wrong thing
+   is worse than one who remembers less. The open question is whether a
+   *model-written* paragraph is needed at all. Read that file before reopening
+   this.
 7. **Accessibility.** Eight `Semantics` calls exist and the drawn pet now has a
-   label, but the HUD and stat rings need a TalkBack pass on a device.
+   label, but the HUD and stat rings need a TalkBack pass on a device. This one
+   cannot be closed from code alone — see the device checklist.
 
 ### Later
 
 8. **Isar to Drift.** Isar 3.1.0+1 is unmaintained upstream; the project
    already carries a `third_party` override. Every Flutter upgrade risks the
    build.
-9. **Split `home_screen.dart`.** 2,600 lines, twelve responsibilities. Every
+9. **Split `home_screen.dart`.** 2,537 lines, twelve responsibilities. Every
    change risks all of them. The interface pass removed four icons from it;
    the file did not shrink.
 10. **Play compliance pack.** `USE_FULL_SCREEN_INTENT`, `PACKAGE_USAGE_STATS`
@@ -169,19 +195,29 @@ Nothing here is managed without a number.
 
 | Metric | Now | Target |
 |---|---|---|
-| Test files | 61 | 75 |
-| Line coverage | ~20% | 45% |
-| `LocalChatService` tests | 0 | 15 |
-| Crashes visible | 0% | 100% |
-| Golden eval cases | 0 | 100 |
+| Test files | 174 | 75 (passed) |
+| Test cases | 2,111 | — |
+| Line coverage | **47.5%** (CI, run `47458756167` on `e3c98c3`) | 45% (passed) |
+| `LocalChatService` tests | 36 | 15 (passed) |
+| Golden eval cases | 164 | 100 (passed) |
+| Crashes recorded on the device | yes, local file only | 100% (needs a remote sink) |
 | First token, 1.2B on CPU | unmeasured | under 1.2 s |
 | Model load success rate | unmeasured | over 92% |
+
+Four of these crossed their target and the table was never updated, which is
+worse than a low number: it told a reader the project had 20% coverage and no
+evaluation cases while CI was printing 47.5% and 164 cases sat in `test/eval/`.
+The coverage figure is the one the CI gate itself printed; the floor in
+`.github/workflows/flutter-build.yml` is still 20, so it now lags the truth by
+27 points and should be raised deliberately — not to 47.5, which would make the
+gate a ratchet on someone else's bad week, but to 45, the level the code has
+already held.
 
 ---
 
 ## Known defects
 
-- **`home_screen.dart` is 2,600 lines.** Functional, but every edit carries
+- **`home_screen.dart` is 2,537 lines.** Functional, but every edit carries
   risk.
 - **`shouldRepaint` returns true always** in `dog_painter.dart`. Acceptable
   with the ticker architecture, but undocumented.
