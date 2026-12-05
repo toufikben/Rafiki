@@ -71,7 +71,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAllDataDesc =>
-      'This removes the local pet and cannot be undone.';
+      'This removes the pet, the chat and everything saved beside it, including settings. It cannot be undone.';
 
   @override
   String get deleteWarning => 'This cannot be undone';
@@ -3232,7 +3232,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The menus are Arabic and English. The pet can still speak any language in this list.';
 
   @override
-  String get introTitle => 'What Rafiq can do';
+  String get introTitle => 'What AnimAi can do';
 
   @override
   String get introSubtitle => 'Four short pages. Skip any time.';
@@ -3251,7 +3251,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get introCard1Body =>
-      'Speak to Rafiq in Arabic or English. It answers in a natural voice in 31 languages.';
+      'Speak to AnimAi in Arabic or English. It answers in a natural voice in 31 languages.';
 
   @override
   String get introCard2Title => 'It remembers your day';
@@ -3275,10 +3275,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Kids mode is PIN-gated and ad-free. Chat, photos and letters stay on this device. No account.';
 
   @override
-  String get introReopen => 'How Rafiq works';
+  String get introReopen => 'How AnimAi works';
 
   @override
-  String get storeLinkTitle => 'Get Rafiq on Google Play';
+  String get storeLinkTitle => 'Get AnimAi on Google Play';
 
   @override
   String get storeLinkBody => 'Open, copy or scan to share the app link.';

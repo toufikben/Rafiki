@@ -70,7 +70,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get deleteAllDataDesc =>
-      'هذا يحذف الرفيق المحلي ولا يمكن التراجع عنه.';
+      'هذا يحذف الرفيق والمحادثة وكل ما حُفظ معهما، بما في ذلك الإعدادات. ولا يمكن التراجع عنه.';
 
   @override
   String get deleteWarning => 'لا يمكن التراجع';
@@ -3258,7 +3258,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'قوائم التطبيق بالعربية والإنجليزية، ويمكن للحيوان أن يتحدث أي لغة في هذه القائمة.';
 
   @override
-  String get introTitle => 'ما الذي يستطيع رفيق فعله';
+  String get introTitle => 'ما الذي يستطيع AnimAi فعله';
 
   @override
   String get introSubtitle => 'أربع صفحات قصيرة. يمكنك التخطي في أي وقت.';
@@ -3277,7 +3277,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get introCard1Body =>
-      'تحدث إلى رفيق بالعربية أو الإنجليزية. يرد بصوت طبيعي بـ٣١ لغة.';
+      'تحدث إلى AnimAi بالعربية أو الإنجليزية. يرد بصوت طبيعي بـ٣١ لغة.';
 
   @override
   String get introCard2Title => 'يتذكر يومك';
@@ -3301,10 +3301,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'وضع الأطفال بمفتاح PIN وبلا إعلانات. المحادثة والصور والرسائل تبقى على الجهاز. بلا حساب.';
 
   @override
-  String get introReopen => 'كيف يعمل رفيق';
+  String get introReopen => 'كيف يعمل AnimAi';
 
   @override
-  String get storeLinkTitle => 'حمّل رفيق من Google Play';
+  String get storeLinkTitle => 'حمّل AnimAi من Google Play';
 
   @override
   String get storeLinkBody => 'افتح الرابط أو انسخه أو امسح رمز QR للمشاركة.';

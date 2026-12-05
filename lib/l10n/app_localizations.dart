@@ -221,7 +221,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAllDataDesc.
   ///
   /// In en, this message translates to:
-  /// **'This removes the local pet and cannot be undone.'**
+  /// **'This removes the pet, the chat and everything saved beside it, including settings. It cannot be undone.'**
   String get deleteAllDataDesc;
 
   /// No description provided for @deleteWarning.
@@ -5471,7 +5471,7 @@ abstract class AppLocalizations {
   /// No description provided for @introTitle.
   ///
   /// In en, this message translates to:
-  /// **'What Rafiq can do'**
+  /// **'What AnimAi can do'**
   String get introTitle;
 
   /// No description provided for @introSubtitle.
@@ -5507,7 +5507,7 @@ abstract class AppLocalizations {
   /// No description provided for @introCard1Body.
   ///
   /// In en, this message translates to:
-  /// **'Speak to Rafiq in Arabic or English. It answers in a natural voice in 31 languages.'**
+  /// **'Speak to AnimAi in Arabic or English. It answers in a natural voice in 31 languages.'**
   String get introCard1Body;
 
   /// No description provided for @introCard2Title.
@@ -5549,13 +5549,13 @@ abstract class AppLocalizations {
   /// No description provided for @introReopen.
   ///
   /// In en, this message translates to:
-  /// **'How Rafiq works'**
+  /// **'How AnimAi works'**
   String get introReopen;
 
   /// No description provided for @storeLinkTitle.
   ///
   /// In en, this message translates to:
-  /// **'Get Rafiq on Google Play'**
+  /// **'Get AnimAi on Google Play'**
   String get storeLinkTitle;
 
   /// No description provided for @storeLinkBody.
