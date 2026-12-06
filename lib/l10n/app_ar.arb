@@ -1205,5 +1205,9 @@
         "type": "int"
       }
     }
-  }
+  },
+  "translatePackWaitWifi": "حزمة اللغة تنتظر شبكة Wi-Fi. يمكنك السماح بتنزيلها عبر بيانات الجوال بدلاً من ذلك.",
+  "translatePackUseDataTitle": "أننزّلها عبر بيانات الجوال؟",
+  "translatePackUseDataBody": "حجم الحزمة نحو ٣٠ ميغابايت، وهذه بيانات جوالك لا شبكة Wi-Fi. تُنزَّل مرة واحدة.",
+  "translatePackUseData": "استخدم بيانات الجوال"
 }

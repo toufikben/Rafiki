@@ -15,10 +15,14 @@ class _FakeBackend implements TranslateBackend {
     this.failOn = const {},
     this.echo = false,
     this.emptyOn = const {},
+    this.link = LinkKind.unmetered,
   }) : installed = {...installed};
 
   final Set<String> installed;
   final bool downloadSucceeds;
+
+  /// What the fake phone is connected through.
+  final LinkKind link;
 
   /// Chunk indexes (0-based) that throw.
   final Set<int> failOn;
@@ -47,6 +51,9 @@ class _FakeBackend implements TranslateBackend {
     installed.add(code);
     return true;
   }
+
+  @override
+  Future<LinkKind> linkKind() async => link;
 
   @override
   Future<String> translate({
@@ -151,6 +158,75 @@ void main() {
 
       expect(result.status, TranslationStatus.packDownloadFailed);
       expect(backend.translateCalls, isEmpty);
+    });
+
+    test('a Wi-Fi-only download on mobile data is waiting, not failed',
+        () async {
+      // The defect from the phone, photographed: on cellular, Android's
+      // DownloadManager does not fail an isWifiRequired request, it queues it in
+      // WAITING_FOR_WIFI. The screen said "the download failed, check your
+      // connection" every time - to a phone whose connection was fine.
+      final backend = _FakeBackend(
+        installed: const {'en'},
+        downloadSucceeds: false,
+        link: LinkKind.metered,
+      );
+      final translator = OfflineTranslator(backend: backend);
+
+      final result = await translator.translate(
+        text: 'hello',
+        from: 'en',
+        to: 'ar',
+        allowDownload: true,
+      );
+
+      expect(result.status, TranslationStatus.packNeedsWifi);
+      expect(result.needsWifi, isTrue);
+      expect(result.status, isNot(TranslationStatus.packDownloadFailed));
+    });
+
+    test('a Wi-Fi-only download with no connection at all is a failure',
+        () async {
+      // Offline is not "waiting for Wi-Fi": there is no network to wait for, and
+      // offering to spend mobile data would promise something unavailable.
+      final backend = _FakeBackend(
+        installed: const {'en'},
+        downloadSucceeds: false,
+        link: LinkKind.offline,
+      );
+      final translator = OfflineTranslator(backend: backend);
+
+      final result = await translator.translate(
+        text: 'hello',
+        from: 'en',
+        to: 'ar',
+        allowDownload: true,
+      );
+
+      expect(result.status, TranslationStatus.packDownloadFailed);
+      expect(result.needsWifi, isFalse);
+    });
+
+    test('a download allowed on mobile data does not report waiting for Wi-Fi',
+        () async {
+      // With wifiOnly false the request was never constrained, so a failure is a
+      // real failure even on cellular.
+      final backend = _FakeBackend(
+        installed: const {'en'},
+        downloadSucceeds: false,
+        link: LinkKind.metered,
+      );
+      final translator = OfflineTranslator(backend: backend);
+
+      final result = await translator.translate(
+        text: 'hello',
+        from: 'en',
+        to: 'ar',
+        allowDownload: true,
+        wifiOnly: false,
+      );
+
+      expect(result.status, TranslationStatus.packDownloadFailed);
     });
   });
 
@@ -355,6 +431,9 @@ class _EchoWithNewlines implements TranslateBackend {
   @override
   Future<bool> downloadPack(String code, {required bool wifiOnly}) async =>
       true;
+
+  @override
+  Future<LinkKind> linkKind() async => LinkKind.unmetered;
 
   @override
   Future<String> translate({

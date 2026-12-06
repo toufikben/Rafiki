@@ -43,14 +43,28 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
   bool _memoryBusy = false;
   String? _memoryError;
 
+  /// Bumped when the active brain changes, including the plugin's async
+  /// restore after a cold start. This screen used to read
+  /// `activeModelFileName` only when something else happened to rebuild it,
+  /// so opening it early after launch could show "Basic (built in)" while a
+  /// real brain was about to become active a second later.
+  ValueNotifier<int>? _modelRevision;
+
   @override
   void initState() {
     super.initState();
     unawaited(_refresh());
+    _modelRevision = ref.read(petProvider.notifier).ai.localChat.revision
+      ..addListener(_onModelRevision);
+  }
+
+  void _onModelRevision() {
+    if (mounted) unawaited(_refresh());
   }
 
   @override
   void dispose() {
+    _modelRevision?.removeListener(_onModelRevision);
     _url.dispose();
     super.dispose();
   }

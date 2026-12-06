@@ -13,6 +13,7 @@ import '../../ai/weekly_memory.dart';
 import '../../ai/local_model_manager.dart';
 import '../../ai/pet_action.dart';
 import '../../core/kids_mode.dart';
+import '../../core/utils/diag_log.dart';
 import '../../core/constants/pet_species.dart';
 import '../../core/models/behavior_type.dart';
 import '../../render/dog/dog_brain.dart';
@@ -441,15 +442,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         memory: _memory,
         stable: ref.read(kidsModeProvider).enabled,
       ),
+      // With a real brain the reply is worth waiting for: the first turn pays
+      // for loading the model, and cancelling it after 900 ms made every
+      // answer look like the canned fallback. Without a model the fallback is
+      // already the answer, so the default window stays short.
+      patience: ai.localModelAvailable || _brainReady
+          ? const Duration(seconds: 25)
+          : const Duration(seconds: 2),
     );
     _hedgeTimer?.cancel();
-    _hedgeTimer = Timer(_hedge.patience, () {
+    _hedgeTimer = Timer(_hedge.effectivePatience, () {
       // Kids mode answers synchronously from the local brain: there is no
       // silence to fill, and a hedge there would duplicate the reply.
       if (!mounted || !_busy || last.isNotEmpty) return;
       if (ref.read(kidsModeProvider).enabled) return;
       final hedge = _hedge.maybeShow(DateTime.now());
       if (hedge == null) return;
+      DiagLog.event('chat: hedge shown (no token in '
+          '${_hedge.effectivePatience.inSeconds}s)');
       // Stop the model turn: the hedge is a complete answer, not a prefix.
       unawaited(ref.read(petProvider.notifier).cancelChat());
       last = hedge;

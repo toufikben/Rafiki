@@ -2214,5 +2214,9 @@
         "type": "int"
       }
     }
-  }
+  },
+  "translatePackWaitWifi": "The language pack is waiting for Wi-Fi. You can let it download on mobile data instead.",
+  "translatePackUseDataTitle": "Download on mobile data?",
+  "translatePackUseDataBody": "The pack is about 30 MB and this is your mobile data, not Wi-Fi. It is downloaded once.",
+  "translatePackUseData": "Use mobile data"
 }

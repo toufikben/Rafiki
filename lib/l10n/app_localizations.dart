@@ -6349,6 +6349,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Between {count} languages, on the phone, with no text leaving it.'**
   String translateRowDesc(int count);
+
+  /// No description provided for @translatePackWaitWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'The language pack is waiting for Wi-Fi. You can let it download on mobile data instead.'**
+  String get translatePackWaitWifi;
+
+  /// No description provided for @translatePackUseDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download on mobile data?'**
+  String get translatePackUseDataTitle;
+
+  /// No description provided for @translatePackUseDataBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The pack is about 30 MB and this is your mobile data, not Wi-Fi. It is downloaded once.'**
+  String get translatePackUseDataBody;
+
+  /// No description provided for @translatePackUseData.
+  ///
+  /// In en, this message translates to:
+  /// **'Use mobile data'**
+  String get translatePackUseData;
 }
 
 class _AppLocalizationsDelegate

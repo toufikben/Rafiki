@@ -3724,4 +3724,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String translateRowDesc(int count) {
     return 'Between $count languages, on the phone, with no text leaving it.';
   }
+
+  @override
+  String get translatePackWaitWifi =>
+      'The language pack is waiting for Wi-Fi. You can let it download on mobile data instead.';
+
+  @override
+  String get translatePackUseDataTitle => 'Download on mobile data?';
+
+  @override
+  String get translatePackUseDataBody =>
+      'The pack is about 30 MB and this is your mobile data, not Wi-Fi. It is downloaded once.';
+
+  @override
+  String get translatePackUseData => 'Use mobile data';
 }

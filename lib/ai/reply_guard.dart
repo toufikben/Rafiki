@@ -188,11 +188,23 @@ class ReplyGuard {
   }
 
   /// The reply to show, or null when it must be replaced by the offline
-  /// fallback (empty, unsafe, or in the wrong language).
+  /// fallback (empty, unsafe, in the wrong language, or an echo of the
+  /// question).
+  ///
+  /// [userText] is the message being answered, when the caller has it. Small
+  /// models sometimes answer by repeating the question instead of replying to
+  /// it, and a reply that hands the person their own words back is not a
+  /// worse answer — it is not an answer. Without this check such a reply can
+  /// pass every other rule: seen on a device, a 230M brain answered the Arabic
+  /// question "ماهي عاصمة قطر؟" with "Noor!what is the cap يميل رأسه ويستمع
+  /// بإهتمام… أخبرني أكثر!" — an English fragment of the *previous* question
+  /// plus a canned Arabic line. The Arabic tail outnumbered the echo, so the
+  /// language check passed and the echo reached the reader.
   static String? finish(
     String raw,
     ChatLanguage language, {
     int maxChars = defaultMaxChars,
+    String? userText,
   }) {
     final cleaned = clean(raw);
     // Rejected before trimming: a reply that is a tool call has no sentence to
@@ -206,8 +218,53 @@ class ReplyGuard {
     if (looksLikeToolCall(raw) || looksLikeToolCall(cleaned)) return null;
     final text = trimToSentence(cleaned, maxChars: maxChars);
     if (text.isEmpty || isUnsafe(text)) return null;
+    if (userText != null && echoesUser(text, userText)) return null;
     if (language == ChatLanguage.arabic && !mostlyArabic(text)) return null;
     return text;
+  }
+
+  /// True when [reply] opens with a run of [userText]'s own letters.
+  ///
+  /// Deliberately narrow. It looks at the head of the reply only, and asks for
+  /// a run of twelve letters: a real answer may mention a name or a word from
+  /// the question, but it does not *start* by re-typing the question. "What is
+  /// the capital of France?" answered by "Noor!what is the cap ..." matches;
+  /// "The capital of France is Paris." does not.
+  ///
+  /// Twelve rather than the whole question because a model that echoes usually
+  /// stops mid-word ("what is the cap" for a 31-letter question), and the
+  /// punctuation, case and spacing of the copy are not reliable.
+  static bool echoesUser(String reply, String userText) {
+    final user = _lettersOnly(userText);
+    if (user.length < 8) return false;
+    final replyLetters = _lettersOnly(reply);
+    if (replyLetters.isEmpty) return false;
+    final head =
+        replyLetters.length > 48 ? replyLetters.substring(0, 48) : replyLetters;
+    final probe = user.substring(0, user.length < 12 ? user.length : 12);
+    return head.contains(probe);
+  }
+
+  /// Latin and Arabic letters only, lower-cased, in reading order.
+  ///
+  /// Written with explicit ranges instead of a Unicode property class: the
+  /// guard must behave identically on every Dart runtime, and `\p{L}` support
+  /// depends on the regexp engine's Unicode mode.
+  static String _lettersOnly(String text) {
+    final out = StringBuffer();
+    for (final rune in text.runes) {
+      final latin =
+          (rune >= 0x41 && rune <= 0x5A) || (rune >= 0x61 && rune <= 0x7A);
+      final arabic = (rune >= 0x0621 && rune <= 0x063A) ||
+          (rune >= 0x0641 && rune <= 0x064A) ||
+          (rune >= 0x0671 && rune <= 0x06D3) ||
+          (rune >= 0x06FA && rune <= 0x06FF) ||
+          (rune >= 0x0750 && rune <= 0x077F) ||
+          (rune >= 0x08A0 && rune <= 0x08FF);
+      if (!latin && !arabic) continue;
+      out.writeCharCode(latin && rune <= 0x5A ? rune + 0x20 : rune);
+    }
+    return out.toString();
   }
 
   /// True when Arabic letters outnumber Latin ones (digits, emoji and

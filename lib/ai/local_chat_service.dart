@@ -480,6 +480,9 @@ class LocalChatService {
         buffer.toString(),
         language,
         maxChars: profile.maxChars,
+        // A tiny model can answer by repeating the question; that is not an
+        // answer, and the guard is the only place that can tell.
+        userText: text,
       );
       if (finalText == null) {
         DiagLog.event('chat: unusable model reply, fallback used');

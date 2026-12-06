@@ -71,4 +71,27 @@ void main() {
     expect(h.maybeShow(start.add(const Duration(seconds: 5))), isNull);
     expect(h.takeForFailure(), isNull);
   });
+
+  // The device bug this pins: the default 900 ms window was shorter than the
+  // first load of a real brain, so the canned fallback replaced answers the
+  // model was still writing. A model turn must be allowed to take longer.
+  test('a per-turn patience overrides the default window', () {
+    final h = hedge();
+    h.begin(
+      () => 'fallback',
+      patience: const Duration(seconds: 25),
+    );
+    expect(h.effectivePatience, const Duration(seconds: 25));
+    expect(h.maybeShow(start.add(const Duration(seconds: 24))), isNull);
+    expect(h.maybeShow(start.add(const Duration(seconds: 25))), 'fallback');
+  });
+
+  test('clear drops the override so the next turn uses the default', () {
+    final h = hedge();
+    h.begin(() => 'slow', patience: const Duration(seconds: 25));
+    h.clear();
+    expect(h.effectivePatience, const Duration(milliseconds: 900));
+    h.begin(() => 'fast');
+    expect(h.maybeShow(start.add(const Duration(seconds: 1))), 'fast');
+  });
 }

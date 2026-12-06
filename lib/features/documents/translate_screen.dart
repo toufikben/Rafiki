@@ -75,6 +75,11 @@ class _TranslateScreenState extends State<TranslateScreen> {
   /// string with no one using it, which is how that got missed.
   bool _downloadingPack = false;
 
+  /// True when the last attempt ended with a pack queued for Wi-Fi. On cellular
+  /// Android does not fail this download, it waits - so the person needs a way
+  /// to spend their data instead of being told to check a working connection.
+  bool _waitingForWifi = false;
+
   @override
   void initState() {
     super.initState();
@@ -99,7 +104,7 @@ class _TranslateScreenState extends State<TranslateScreen> {
     super.dispose();
   }
 
-  Future<void> _run({bool allowDownload = false}) async {
+  Future<void> _run({bool allowDownload = false, bool wifiOnly = true}) async {
     final l10n = AppLocalizations.of(context)!;
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
     final text = _input.text;
@@ -115,6 +120,7 @@ class _TranslateScreenState extends State<TranslateScreen> {
     setState(() {
       _running = true;
       _result = null;
+      _waitingForWifi = false;
     });
 
     var result = await _translator.translate(
@@ -122,6 +128,7 @@ class _TranslateScreenState extends State<TranslateScreen> {
       from: _from,
       to: _to,
       allowDownload: allowDownload,
+      wifiOnly: wifiOnly,
     );
 
     // A missing pack is a question, not an error. Asking here rather than on
@@ -138,6 +145,30 @@ class _TranslateScreenState extends State<TranslateScreen> {
           from: _from,
           to: _to,
           allowDownload: true,
+          wifiOnly: wifiOnly,
+        );
+        if (mounted) setState(() => _downloadingPack = false);
+      }
+    }
+
+    // The pack is queued for Wi-Fi on cellular. Offer the data option once,
+    // explicitly, rather than leaving a two-minute wait to look like a fault.
+    if (result.status == TranslationStatus.packNeedsWifi && mounted) {
+      if (mounted) setState(() => _waitingForWifi = true);
+      final useData = await _askUseData(l10n: l10n, arabic: arabic);
+      if (useData) {
+        if (mounted) {
+          setState(() {
+            _downloadingPack = true;
+            _waitingForWifi = false;
+          });
+        }
+        result = await _translator.translate(
+          text: text,
+          from: _from,
+          to: _to,
+          allowDownload: true,
+          wifiOnly: false,
         );
         if (mounted) setState(() => _downloadingPack = false);
       }
@@ -148,6 +179,37 @@ class _TranslateScreenState extends State<TranslateScreen> {
       _running = false;
       _result = result;
     });
+  }
+
+  /// Asks whether the pack may be fetched over mobile data.
+  ///
+  /// Google's own guidance is Wi-Fi unless the user says otherwise - this is
+  /// that "otherwise", asked at the moment it costs something rather than buried
+  /// in settings where it would be found only after the wait.
+  Future<bool> _askUseData({
+    required AppLocalizations l10n,
+    required bool arabic,
+  }) async {
+    if (!widget.askBeforeDownload) return true;
+
+    final answer = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.translatePackUseDataTitle),
+        content: Text(l10n.translatePackUseDataBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.translatePackUseData),
+          ),
+        ],
+      ),
+    );
+    return answer ?? false;
   }
 
   Future<bool> _askDownload({
@@ -274,6 +336,14 @@ class _TranslateScreenState extends State<TranslateScreen> {
                   style: theme.textTheme.bodySmall,
                   textAlign: TextAlign.center,
                 ),
+              ),
+            ],
+            if (_waitingForWifi) ...[
+              const SizedBox(height: 12),
+              Text(
+                l10n.translatePackWaitWifi,
+                style: theme.textTheme.bodySmall,
+                textAlign: TextAlign.center,
               ),
             ],
           ],
@@ -425,6 +495,7 @@ class _ResultCard extends StatelessWidget {
       TranslationStatus.unsupported => l10n.translateUnsupported,
       TranslationStatus.packMissing => l10n.translatePackMissing,
       TranslationStatus.packDownloadFailed => l10n.translatePackFailed,
+      TranslationStatus.packNeedsWifi => l10n.translatePackWaitWifi,
       TranslationStatus.failed => l10n.translateFailed,
     };
   }

@@ -12,6 +12,8 @@ class _FakeBackend implements TranslateBackend {
     Set<String> installed = const {'ar', 'en'},
     this.output = 'bonjour',
     this.stallDownload = false,
+    this.downloadSucceeds = true,
+    this.link = LinkKind.unmetered,
   }) : installed = {...installed};
 
   final Set<String> installed;
@@ -21,6 +23,14 @@ class _FakeBackend implements TranslateBackend {
   /// does. ML Kit has no timeout of its own, so the screen has to speak during
   /// the wait instead of relying on the download to end.
   final bool stallDownload;
+
+  /// Whether the pack download reports success. False with [LinkKind.metered] is
+  /// the photographed case: Android queued the request for Wi-Fi.
+  final bool downloadSucceeds;
+
+  /// What the fake phone is connected through.
+  final LinkKind link;
+
   final List<String> downloadCalls = [];
 
   @override
@@ -31,9 +41,13 @@ class _FakeBackend implements TranslateBackend {
   Future<bool> downloadPack(String code, {required bool wifiOnly}) async {
     downloadCalls.add(code);
     if (stallDownload) return Completer<bool>().future;
+    if (!downloadSucceeds) return false;
     installed.add(code);
     return true;
   }
+
+  @override
+  Future<LinkKind> linkKind() async => link;
 
   @override
   Future<String> translate({
@@ -217,5 +231,94 @@ void main() {
 
     expect(find.text('Waiting for a connection'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('on mobile data the screen offers the pack over data', (
+    tester,
+  ) async {
+    // The photographed defect: on cellular, a Wi-Fi-only pack download queues in
+    // DownloadManager instead of failing, so the person on mobile data was told
+    // "the download failed, check your connection" - which was false and sent
+    // them to fix something that worked.
+    final backend = _FakeBackend(
+      installed: {'en'},
+      downloadSucceeds: false,
+      link: LinkKind.metered,
+    );
+    await _pumpScreen(
+      tester,
+      _app(translator: OfflineTranslator(backend: backend)),
+    );
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Translate'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text('Download'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // The wait is named, and the way out is a choice rather than a dead end.
+    expect(find.text('Download on mobile data?'), findsOneWidget);
+    expect(find.textContaining('waiting for Wi-Fi'), findsOneWidget);
+    expect(find.text('Use mobile data'), findsOneWidget);
+  });
+
+  testWidgets('declining mobile data leaves the pack for later, not failed', (
+    tester,
+  ) async {
+    final backend = _FakeBackend(
+      installed: {'en'},
+      downloadSucceeds: false,
+      link: LinkKind.metered,
+    );
+    await _pumpScreen(
+      tester,
+      _app(translator: OfflineTranslator(backend: backend)),
+    );
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Translate'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text('Download'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Saying no to data is a decision, not a fault: the sentence points at the
+    // Wi-Fi wait, and no translation is invented.
+    expect(find.textContaining('waiting for Wi-Fi'), findsOneWidget);
+    expect(find.textContaining('Check your connection'), findsNothing);
+  });
+
+  testWidgets('with no connection at all the data option is not offered', (
+    tester,
+  ) async {
+    // There is no mobile data to spend when the phone is offline, so offering it
+    // would promise the impossible.
+    final backend = _FakeBackend(
+      installed: {'en'},
+      downloadSucceeds: false,
+      link: LinkKind.offline,
+    );
+    await _pumpScreen(
+      tester,
+      _app(translator: OfflineTranslator(backend: backend)),
+    );
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Translate'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text('Download'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Download on mobile data?'), findsNothing);
+    expect(find.textContaining('Check your connection'), findsOneWidget);
   });
 }

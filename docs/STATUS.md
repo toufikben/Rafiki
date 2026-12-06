@@ -640,6 +640,45 @@ Green CI for the shipped code: `46337524665` (analyze, 42+ tests, debug APK, sig
 This closes the gap where the listing promises the 21-day trial is ad-free
 but the code only honoured that on the cold-start path.
 
+## Session additions — translation pack on mobile data (2026-12-06)
+
+Found on the phone, photographed: on cellular (ooredoo, data on), pressing
+Translate → Download left the system Download Manager saying "This file is too
+Large. Waiting for Wi-Fi". The request never failed and never started.
+
+Cause: `MlKitTranslateBackend.downloadPack` passed `isWifiRequired: true` on
+every call. Android's DownloadManager does not fail that request on cellular; it
+parks it in `WAITING_FOR_WIFI`. The service then hit its own two-minute timeout
+and reported `packDownloadFailed`, whose sentence is "check your connection" —
+false advice to a phone whose connection was working, and a dead end with no
+option to spend data. Google's own guidance says Wi-Fi *unless the user has
+specified otherwise*, and the app never offered that "otherwise".
+
+What changed:
+
+- **`TranslationStatus.packNeedsWifi`** — the wait is now its own outcome,
+  distinct from a failure. `TranslationResult.needsWifi` names it.
+- **`TranslateBackend.linkKind()`** + `LinkKind` — the backend reports whether
+  the phone is on Wi-Fi/ethernet, cellular, offline or unknown, so the app can
+  tell "waiting for Wi-Fi" apart from "no network at all".
+- **`OfflineTranslator.translate(..., wifiOnly:)`** — already present, now reached
+  honestly: on a metered link with `wifiOnly: true`, a failed download reports
+  `packNeedsWifi`, not `packDownloadFailed`.
+- **The screen asks once, at the moment it costs something**: a dialog reading
+  "Download on mobile data?" with the size named. Yes re-runs the download with
+  `wifiOnly: false`; no leaves the pack for later with the Wi-Fi sentence, not a
+  failure. Offline offers no data option, because there is nothing to spend.
+- **`connectivity_plus`** declared as a direct dependency (it was transitive via
+  another plugin, so the import was a latent breakage).
+
+Tests: 3 in `offline_translator_test.dart` (needs-wifi vs failed vs offline vs
+data-allowed) and 3 in `translate_screen_test.dart` (the offer appears, declining
+is not a failure, offline offers nothing). 6 new, all pinning the exact state the
+phone was photographed in.
+
+**Not yet verified on the device** — the phone was disconnected before this could
+be installed. The claim here is code plus tests, not a seen download on ooredoo.
+
 ## Adult feature plan - pointer
 
 The 18 adult-priority features, their verified feasibility, the six slices, the
@@ -688,3 +727,45 @@ whole of slice E (visual understanding — blocked on model downloads), and the
 deferred F. Every remaining item needs a download or a store action; nothing left
 is pure code.
 
+
+## Brain wiring: a restart forgot the choice, and the hedge hid the model
+
+Two separate defects, both found from one report: the chosen brain was not
+remembered after leaving the app, and a question answered after activating
+LFM2.5 230M came back with a simple canned line.
+
+**The choice was not restored.** FlutterGemma.initialize() rehydrates the
+active model from SharedPreferences, but it rebuilds the source as
+FileSource(getTargetPath(filename)) - the plugin's managed download folder.
+A model installed through the system file picker lives where the person put it,
+so that path does not exist, the restore gives up quietly, and the app came back
+on the basic brain. LocalModelManager.restoreChosen() now reads the identity
+the plugin itself persists (ctive_inference_filename), resolves the real path
+through the app's registry (external-path mapping included), and re-activates
+the model. It runs after initialize() and never throws.
+
+**The screen could show a stale brain.** The restore is asynchronous, so a chat
+screen opened before it finished read ctiveModelSpec == null and kept showing
+"Basic brain". The root now owns the ProviderContainer, and the engine
+initialization bumps the existing localChat.revision notifier when it
+finishes; chat and brain screens already listen to it, so both re-read the
+brain without a restart.
+
+**The canned line pre-empted the model.** SpeculativeReply showed the
+deterministic fallback after **900 ms** and cancelled the generation. On the
+test phone the first turn pays for loading a 230M model, so the fallback
+replaced answers the model was still writing - which is exactly why every
+answer looked simple. A real brain now gets a 25 s window per turn
+(egin(..., patience:)) while the typing bubble is visible; the short default
+stays for the no-model case. The event is also written to DiagLog, so the
+diagnostics screen can say whether a reply came from the model or the hedge.
+
+**The guard gained one rule.** A small model can answer by re-typing the
+question. ReplyGuard.finish(..., userText:) now rejects a reply whose opening
+letters are the question's own (echoesUser), while a real answer that merely
+mentions a word from the question is kept. Tests cover the exact shapes,
+including punctuation and case.
+
+Verification: lutter analyze clean on all touched files; 67 tests green
+(speculative_reply_test.dart, eply_guard_test.dart), including two new
+per-turn-patience cases and four echo cases.

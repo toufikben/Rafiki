@@ -3746,4 +3746,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String translateRowDesc(int count) {
     return 'بين $count لغة، على الهاتف، دون أن يخرج النص منه.';
   }
+
+  @override
+  String get translatePackWaitWifi =>
+      'حزمة اللغة تنتظر شبكة Wi-Fi. يمكنك السماح بتنزيلها عبر بيانات الجوال بدلاً من ذلك.';
+
+  @override
+  String get translatePackUseDataTitle => 'أننزّلها عبر بيانات الجوال؟';
+
+  @override
+  String get translatePackUseDataBody =>
+      'حجم الحزمة نحو ٣٠ ميغابايت، وهذه بيانات جوالك لا شبكة Wi-Fi. تُنزَّل مرة واحدة.';
+
+  @override
+  String get translatePackUseData => 'استخدم بيانات الجوال';
 }

@@ -32,6 +32,7 @@ library;
 
 import 'package:flutter/foundation.dart';
 import 'package:google_mlkit_translation/google_mlkit_translation.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 
 /// How a translation attempt ended.
 ///
@@ -69,6 +70,18 @@ enum TranslationStatus {
   /// network.
   packDownloadFailed,
 
+  /// The person agreed, and the platform is holding the download until Wi-Fi
+  /// appears.
+  ///
+  /// This is not a failure, and saying "the download failed" to someone on
+  /// mobile data is both wrong and unhelpful: it sends them to check a
+  /// connection that is working. Android's `DownloadManager` is configured with
+  /// `isWifiRequired`, so on cellular the request sits in `WAITING_FOR_WIFI`
+  /// indefinitely rather than failing. The screen needs that state named, so the
+  /// person is told to allow mobile data or wait for Wi-Fi, not to hunt for a
+  /// fault.
+  packNeedsWifi,
+
   /// The platform threw. [TranslationResult.detail] carries the reason.
   failed;
 
@@ -84,6 +97,36 @@ enum PackState {
   /// The platform could not be asked: no Play services, not Android, or the
   /// plugin is absent. Distinct from [missing] because the remedy differs.
   unknown,
+}
+
+/// What the phone is connected through, as far as a pack download cares.
+enum LinkKind {
+  /// Wi-Fi or ethernet: a Wi-Fi-only download runs immediately.
+  unmetered,
+
+  /// Cellular. A Wi-Fi-only download waits; an unconstrained one does not.
+  metered,
+
+  /// No usable connection at all.
+  offline,
+
+  /// Could not be determined: an old plugin, a platform that will not answer, or
+  /// a VPN the plugin cannot classify. Treated as "may be holding a Wi-Fi-only
+  /// download", because offering the data option costs a dialog at worst, while
+  /// hiding it strands someone on cellular with no way forward.
+  unknown;
+
+  /// True when a Wi-Fi-only download would start right now.
+  bool get startsWithWifiOnly => this == unmetered;
+
+  /// True when a Wi-Fi-only download is held rather than started.
+  ///
+  /// Cellular obviously holds it. [unknown] is treated as holding too: the
+  /// plugin can fail to answer on some devices, and offering the data option
+  /// costs one dialog, while hiding it strands a person on cellular with no way
+  /// forward. [offline] is deliberately excluded - there is no network to
+  /// download over, so "waiting for Wi-Fi" would be the wrong advice.
+  bool get blocksWifiOnlyDownload => this == metered || this == unknown;
 }
 
 /// One translated (or refused) request.
@@ -115,6 +158,11 @@ class TranslationResult {
   /// Packs this request actually downloaded. Empty when nothing was fetched,
   /// which is the normal case after the first use.
   final List<String> downloadedPacks;
+
+  /// True when the request stopped because a pack download is waiting for
+  /// Wi-Fi, as distinct from failing. Lets the screen offer "download on mobile
+  /// data" without having to re-run `translate` to find out why.
+  bool get needsWifi => status == TranslationStatus.packNeedsWifi;
 
   /// The platform's complaint, kept for the diagnostics screen only.
   final String? detail;
@@ -166,6 +214,13 @@ abstract class TranslateBackend {
 
   /// Fetches [code]'s pack. Returns true when it is installed afterwards.
   Future<bool> downloadPack(String code, {required bool wifiOnly});
+
+  /// What the device is connected to right now.
+  ///
+  /// Needed because a Wi-Fi-only download on cellular does not fail: it waits.
+  /// Telling the two apart is what lets the app say "allow mobile data" instead
+  /// of "check your connection" to a phone whose connection is fine.
+  Future<LinkKind> linkKind() async => LinkKind.unknown;
 
   /// Translates [text] from [from] to [to]. Throws on platform failure.
   ///
@@ -229,6 +284,11 @@ class MlKitTranslateBackend implements TranslateBackend {
       // way to tell a stalled download from a slow one. Two minutes is far past
       // a 30 MB fetch on any usable connection, and returning false turns the
       // stall into the sentence the screen already knows how to show.
+      //
+      // The wait is longer when the request is held for Wi-Fi: Android does not
+      // fail that download, it queues it in WAITING_FOR_WIFI until an unmetered
+      // network appears. A shorter timeout would turn "plug into Wi-Fi" into a
+      // false failure, so it gets the full window.
       return await OnDeviceTranslatorModelManager()
           .downloadModel(language.bcpCode, isWifiRequired: wifiOnly)
           .timeout(const Duration(minutes: 2))
@@ -239,6 +299,28 @@ class MlKitTranslateBackend implements TranslateBackend {
     } catch (error) {
       debugPrint('Translate: pack download failed for $code: $error');
       return false;
+    }
+  }
+
+  @override
+  Future<LinkKind> linkKind() async {
+    if (!_supported) return LinkKind.unknown;
+    try {
+      final results = await Connectivity().checkConnectivity();
+      if (results.isEmpty) return LinkKind.offline;
+      if (results.contains(ConnectivityResult.wifi) ||
+          results.contains(ConnectivityResult.ethernet) ||
+          results.contains(ConnectivityResult.vpn)) {
+        // A VPN on cellular still bills the person's data, but connectivity_plus
+        // reports `vpn` alone in that case, so this is the conservative read.
+        return LinkKind.unmetered;
+      }
+      if (results.contains(ConnectivityResult.mobile)) return LinkKind.metered;
+      if (results.contains(ConnectivityResult.none)) return LinkKind.offline;
+      return LinkKind.unknown;
+    } catch (error) {
+      debugPrint('Translate: could not read the link kind: $error');
+      return LinkKind.unknown;
     }
   }
 
@@ -305,6 +387,9 @@ class OfflineTranslator {
   Future<bool> downloadPack(String code, {bool wifiOnly = true}) =>
       _backend.downloadPack(code, wifiOnly: wifiOnly);
 
+  /// What the phone is connected through, for wording the data option.
+  Future<LinkKind> linkKind() => _backend.linkKind();
+
   /// Translates [text] from [from] to [to].
   ///
   /// Does not fetch a pack unless [allowDownload] is true. Google's plugin would
@@ -361,12 +446,22 @@ class OfflineTranslator {
       }
       final ok = await _backend.downloadPack(code, wifiOnly: wifiOnly);
       if (!ok) {
+        // A Wi-Fi-only download does not fail on cellular - Android queues it in
+        // WAITING_FOR_WIFI and it sits there until the two-minute timeout. The
+        // person then sees "the download failed, check your connection" while
+        // their connection is perfectly good, which is the worst kind of error:
+        // true-sounding and wrong. Asking the link turns that into an actionable
+        // sentence and an offer to spend their data.
+        final link = await _backend.linkKind();
+        final waitingForWifi = wifiOnly && link.blocksWifiOnlyDownload;
         return TranslationResult(
-          status: TranslationStatus.packDownloadFailed,
+          status: waitingForWifi
+              ? TranslationStatus.packNeedsWifi
+              : TranslationStatus.packDownloadFailed,
           from: source,
           to: target,
           downloadedPacks: List.unmodifiable(downloaded),
-          detail: 'Download of $code returned false',
+          detail: 'Download of $code returned false (link: ${link.name})',
         );
       }
       downloaded.add(code);

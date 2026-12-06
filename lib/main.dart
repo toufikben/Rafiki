@@ -7,11 +7,13 @@ import 'package:flutter_gemma_litertlm/flutter_gemma_litertlm.dart';
 import 'app.dart';
 import 'ai/embedding_engine.dart';
 import 'ai/embedding_runtime.dart';
+import 'ai/local_model_manager.dart';
 import 'core/utils/crash_guard.dart';
 import 'core/utils/diag_log.dart';
 import 'core/utils/error_log.dart';
 import 'data/database.dart';
 import 'features/floating/overlay_pet_app.dart';
+import 'providers/pet_provider.dart';
 import 'services/ad_service.dart';
 import 'services/audio_service.dart';
 import 'services/purchase_service.dart';
@@ -82,12 +84,28 @@ Future<void> main() async {
   } catch (error) {
     debugPrint('Trial init failed: $error');
   }
-  runApp(const ProviderScope(child: RafiqApp()));
+  // The container is created here so what finishes after the first frame can
+  // still tell the UI about itself. The plugin restores the chosen brain
+  // asynchronously, and a chat screen opened meanwhile reads `activeModelSpec`
+  // while it is still null and keeps advertising the basic brain; bumping this
+  // service's revision is the existing signal those screens already listen to.
+  final container = ProviderContainer();
+  runApp(UncontrolledProviderScope(
+    container: container,
+    child: const RafiqApp(),
+  ));
   // The engine registration is awaited by the plugin's model-manager restore
   // (~2.4 s measured on the Realme) and nothing in the first frame needs it.
   // Chat, install and model screens are all interaction-time and degrade to
   // the local fallback if they arrive before this finishes.
-  unawaited(_initializeAiEngine());
+  unawaited(_initializeAiEngine().then((_) {
+    // Bumped even when the restore found nothing: the screens re-stat the
+    // brain file either way, and a stale "basic brain" banner is worse than a
+    // second read.
+    try {
+      container.read(petProvider.notifier).ai.localChat.revision.value++;
+    } catch (_) {}
+  }));
   // Ads and billing are not needed for the first frame; a failure in either
   // SDK must not blank or delay the core pet experience.
   unawaited(_initializeCommerceServices());
@@ -99,6 +117,14 @@ Future<void> _initializeAiEngine() async {
       inferenceEngines: [const LiteRtLmEngine()],
       embeddingBackends: [const LiteRtEmbeddingBackend()],
     );
+    // The plugin's restore only finds a brain in its managed download folder.
+    // A model the person installed from a file or a vault copy lives elsewhere,
+    // so the choice is re-applied here from the identity the plugin persisted;
+    // without this a restart silently went back to the basic brain.
+    final restored = await LocalModelManager().restoreChosen();
+    if (restored != null) {
+      DiagLog.event('engine-init: re-activated chosen brain ($restored)');
+    }
     // The embedding engine is built lazily on first use, so the plugin is
     // registered above but no 171 MB graph is touched until semantic recall is
     // actually asked for something. Binding the factory here is what lets

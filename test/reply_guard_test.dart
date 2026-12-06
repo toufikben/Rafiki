@@ -267,6 +267,45 @@ void main() {
     });
   });
 
+  group('echoesUser', () {
+    // Seen on device: a 230M brain answered by re-typing the question it had
+    // been asked, with the pet's name in front. Every other rule let it
+    // through, because the reply was in the right language and not unsafe.
+    test('a reply that opens with the question is rejected', () {
+      expect(
+        ReplyGuard.finish(
+          'Noor!what is the capital of France?',
+          ChatLanguage.english,
+          userText: 'What is the capital of France?',
+        ),
+        isNull,
+      );
+    });
+
+    test('a real answer that mentions a word from the question is kept', () {
+      expect(
+        ReplyGuard.finish(
+          'The capital of France is Paris.',
+          ChatLanguage.english,
+          userText: 'What is the capital of France?',
+        ),
+        isNotNull,
+      );
+    });
+
+    test('too short a question cannot be echoed by accident', () {
+      expect(ReplyGuard.echoesUser('hello there', 'hello'), isFalse);
+    });
+
+    test('punctuation and case do not hide an echo', () {
+      expect(
+        ReplyGuard.echoesUser(
+            '  NOOR! What, is the capital...', 'what is the capital'),
+        isTrue,
+      );
+    });
+  });
+
   group('mostlyArabic', () {
     test('is true when Arabic letters outnumber Latin ones', () {
       expect(ReplyGuard.mostlyArabic('أنا سعيد يا Max'), isTrue);

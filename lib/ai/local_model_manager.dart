@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'model_install_preflight.dart';
 import 'recommended_models.dart';
@@ -229,6 +230,43 @@ class LocalModelManager {
   }
 
   Future<void> cleanupOrphans() => FlutterGemma.cleanupStorage();
+
+  /// The plugin's own key for "which file was last made active".
+  ///
+  /// Mirrors `PreferencesKeys.activeInferenceFilename` from flutter_gemma, which
+  /// is not exported by the public library. Kept as one constant here so a
+  /// plugin rename fails in one obvious place rather than silently restoring
+  /// nothing.
+  static const String _activeFileNameKey = 'active_inference_filename';
+
+  /// Re-applies the brain the person chose, when the plugin's restore did not.
+  ///
+  /// `FlutterGemma.initialize()` rehydrates the active identity from
+  /// SharedPreferences, but it rebuilds the source as
+  /// `FileSource(getTargetPath(filename))` — the managed download directory.
+  /// A model installed from the file picker (including a vault copy) lives
+  /// wherever the person put it, so that path is empty, the restore gives up
+  /// quietly, and the app comes back on the basic brain even though the person
+  /// had chosen a real one. The plugin persists `active_inference_filename`
+  /// itself on every `setActiveModel`; reading that record and activating
+  /// through [activate] resolves the real path (the external-path mapping
+  /// included) instead of assuming the managed directory.
+  ///
+  /// Returns the file name that was re-activated, or null when there was
+  /// nothing to do. Never throws: startup must not depend on it.
+  Future<String?> restoreChosen() async {
+    if (FlutterGemma.activeModelSpec != null) return null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final name = prefs.getString(_activeFileNameKey);
+      if (name == null || name.isEmpty) return null;
+      if (!await isPresent(name)) return null;
+      await activate(name);
+      return FlutterGemma.activeModelSpec == null ? null : name;
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<void> _install(
     InferenceInstallationBuilder builder, {

@@ -51,9 +51,13 @@ class SpeculativeReply {
 
   /// How long to let the model try before showing the prepared answer.
   ///
-  /// Under a second: the point is to fill silence, not to pre-empt a reply the
-  /// model was about to give. A model that usually answers in 400 ms never
-  /// reaches this window, so the hedge is invisible on a fast phone.
+  /// This is the default for a phone with no model (the fallback is already
+  /// synchronous there, so it is rarely reached). A real brain overrides it
+  /// per turn through [begin]: the 900 ms window was shorter than the first
+  /// model load on the device it was measured on, so the hedge cancelled
+  /// generations the model was still writing and every answer looked like the
+  /// canned line. Waiting is visible as the typing bubble; cancelling a real
+  /// answer is not.
   final Duration patience;
 
   /// The clock, injectable so a test can advance time without sleeping.
@@ -62,6 +66,10 @@ class SpeculativeReply {
   Hedge? _hedge;
   DateTime? _turnStarted;
   bool _shown = false;
+  Duration? _turnPatience;
+
+  /// The window in force for the current turn.
+  Duration get effectivePatience => _turnPatience ?? patience;
 
   /// The prepared answer, if any. Null when no hedge was requested.
   String? get text => _hedge?.text;
@@ -75,9 +83,14 @@ class SpeculativeReply {
   /// succeeds, which is the whole saving. It is a function rather than a string
   /// so the caller does not pay for the fallback on messages the fast path or
   /// the intent gate already answered.
-  void begin(String Function() produce) {
+  ///
+  /// [patience] overrides the constructor default for this turn only. A real
+  /// brain passes a window long enough to cover its first load; the default
+  /// stays short for the no-model case.
+  void begin(String Function() produce, {Duration? patience}) {
     final started = _now();
     _turnStarted = started;
+    _turnPatience = patience;
     _shown = false;
     _hedge = Hedge(produce(), started);
   }
@@ -86,6 +99,7 @@ class SpeculativeReply {
   void clear() {
     _hedge = null;
     _turnStarted = null;
+    _turnPatience = null;
     _shown = false;
   }
 
@@ -97,7 +111,7 @@ class SpeculativeReply {
   /// showing the same hedge twice would look like a stuck UI.
   String? maybeShow(DateTime now) {
     if (_hedge == null || _shown || _turnStarted == null) return null;
-    if (now.difference(_turnStarted!) < patience) return null;
+    if (now.difference(_turnStarted!) < effectivePatience) return null;
     _shown = true;
     return _hedge!.text;
   }
