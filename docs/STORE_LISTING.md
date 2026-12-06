@@ -75,9 +75,10 @@ waiting timer, a support card, picture talk, naming a feeling, a daily routine,
 and social stories for what comes next. Nothing animates on its own, and no tool
 is hidden behind an unlabelled icon.
 
-FOR CHILDREN
-A PIN-gated kids mode with no ads, where conversation never reaches the language
-model. All chat, memories, photos and letters stay on the device.
+KIDS MODE, PARENT-GATED
+A PIN-gated kids mode a parent switches on: no ads, and conversation there
+never reaches the language model. All chat, memories, photos and letters stay
+on the device.
 
 TOOLS FOR EVERYDAY LIFE
 Translate text between 15 languages on the phone. Import a PDF or a text file
@@ -127,9 +128,9 @@ AnimAi حيوان أليف يعيش على هاتفك. يسمعك، ويتذكّ
 وبطاقة دعم، وكلام بالصور، وتسمية الشعور، وروتين يومي، وقصص اجتماعية لما سيأتي.
 لا شيء يتحرّك من تلقاء نفسه، ولا أداة مخفيّة خلف أيقونة بلا اسم.
 
-للأطفال
-وضع أطفال بمفتاح PIN، بلا إعلانات، ولا يصل فيه الحوار إلى نموذج اللغة. كل
-المحادثات والذكريات والصور والرسائل تبقى على الجهاز.
+وضع الأطفال (بإشراف الأهل)
+وضع أطفال بمفتاح PIN يفعّله ولي الأمر: بلا إعلانات، ولا يصل فيه الحوار إلى
+نموذج اللغة. كل المحادثات والذكريات والصور والرسائل تبقى على الجهاز.
 
 أدوات للحياة اليومية
 ترجمة نص بين ١٥ لغة على الهاتف. استورد ملف PDF أو نصاً واسأل عمّا يقوله. صوّر
@@ -171,6 +172,7 @@ number the code actually produces.
 | OCR, 8 languages, on device | `assets/tessdata/*.traineddata` | 8 packs: ara deu eng fas fra spa tur urd |
 | Not a medical device | `medicine_screen.dart` copy, both locales | present |
 | Kids mode stops ads | `AdService.setKidsMode`, `test/ad_kids_gate_test.dart` | present |
+| 21-day trial has no ads | `AdService` takes `PurchaseService.hasAccess` at every call site; `_applyEntitlement` passes `premium \|\| hasAccess` | fixed 2026-12-05; regression tests in `test/ad_kids_gate_test.dart` |
 | Kids mode never reaches the model | `LocalChatService._run` (chat) and `_throwaway` (documents, story, diary, joke) | fixed in `74ec2a5`; see `docs/BRAIN_WIRING.md` |
 | No chat server | all chat paths local; only model download and ads use `INTERNET` | one `ChatEngine`, two entry points |
 
@@ -294,7 +296,12 @@ listing itself (screenshots and the refreshed description).
    empty in the release build and the paywall has no purchasable item. The
    listing can be reviewed without this, but the trial-to-paid path cannot.
 4. **Description refresh** — the saved Console drafts do not mention translate,
-   receipt checking, medicine reminders, or the free/paid split.
+   receipt checking, medicine reminders, or the free/paid split. Copy the §3
+   text below as-is: it was re-worded on 2026-12-05 so the kids-mode section no
+   longer reads as child-directed (`FOR CHILDREN` / `للأطفال`), matching the
+   declared 13+ audience and the parent-gated framing. The Console draft must
+   be replaced with the same wording, or the declared audience and the
+   description will contradict each other.
 5. **Tags** — Console has `Kids` saved; remove it to match the 13+ audience.
 
 Do not submit before 1–4 are cleared. A listing that promises a purchase the

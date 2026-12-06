@@ -420,7 +420,9 @@ returns, reminders, kids mode, floating pet.
 
 ## 15. Notes for the tester
 
-1. **This app is for children.** Any inappropriate content is P0.
+1. **Declared audience is 13+, with a parent-gated kids mode inside it.** Treat
+   anything inappropriate for a child who wanders into kids mode as P0 all the
+   same — kids mode is a promise the listing makes, and a child may use it.
 2. **Arabic first.** Arabic defects matter more than English ones.
 3. **Refusal is a feature.** If the pet declines something, that is correct.
 4. **Slowness is not always a defect.** A local model on CPU is slow by nature.

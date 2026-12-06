@@ -630,6 +630,16 @@ deletes both the trial clock and the entitlement cache.
 
 Green CI for the shipped code: `46337524665` (analyze, 42+ tests, debug APK, signed release APK/AAB).
 
+## Session additions — ad gate reads the trial (2026-12-05)
+
+| Item | What | Evidence |
+|---|---|---|
+| Ad/trial gate | `AdService` took `isPremium` on two paths while `main.dart` skipped its init on `hasAccess`, so ad suppression was two different definitions. `AdService` now takes `hasAccess` (premium or trial) everywhere; `_applyEntitlement` passes `premium \|\| hasAccess` so a revoked subscription during a running trial does not re-enable ads early. Pet-creation path also calls `setPremium(PurchaseService.hasAccess)`. | `lib/services/ad_service.dart`, `lib/providers/pet_provider.dart` |
+| Regression tests | Trial suppresses ads; trial and kids mode are independent switches; ads resume exactly when the trial ends. | `test/ad_kids_gate_test.dart` (5 tests) |
+
+This closes the gap where the listing promises the 21-day trial is ad-free
+but the code only honoured that on the cold-start path.
+
 ## Adult feature plan - pointer
 
 The 18 adult-priority features, their verified feasibility, the six slices, the

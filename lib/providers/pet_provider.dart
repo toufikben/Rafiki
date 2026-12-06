@@ -164,6 +164,14 @@ class PetNotifier extends StateNotifier<PetState?> {
     // PurchaseService.init itself.
     if (PurchaseService.isPremium) {
       _applyEntitlement(true);
+    } else {
+      // No purchase, but the 21-day trial may still be running - and the
+      // listing sells that trial as ad-free. Without this the pet's ad gate
+      // started at false and stayed there until a purchase happened, so a
+      // trial user was shown the rewarded-ad offer the copy says they will not
+      // see. `main.dart` skipping ad init was masking it on the cold-start
+      // path only.
+      AdService.setPremium(PurchaseService.hasAccess);
     }
     await _ai.init();
   }
@@ -171,7 +179,10 @@ class PetNotifier extends StateNotifier<PetState?> {
   /// Applies an entitlement change (purchase, restore, or a revoked
   /// subscription found during restore).
   void _applyEntitlement(bool premium) {
-    AdService.setPremium(premium);
+    // The stream carries the store's answer, but ads follow `hasAccess`: a
+    // revoked subscription on a machine whose trial is still running must not
+    // start showing ads before the trial is over.
+    AdService.setPremium(premium || PurchaseService.hasAccess);
     final pet = state;
     if (pet == null || pet.isPremium == premium) return;
     pet.isPremium = premium;
@@ -588,8 +599,12 @@ class PetNotifier extends StateNotifier<PetState?> {
       if (PurchaseService.isPremium) {
         pet.isPremium = true;
         pet.premiumSince = now;
-        AdService.setPremium(true);
       }
+      // Align with the other call sites: ads follow `hasAccess` (premium or
+      // 21-day trial), not just the store. The store stream would fix this up
+      // moments later, but the frame in between should not show an ad offer to
+      // a trial pet.
+      AdService.setPremium(PurchaseService.hasAccess);
 
       await _persist(pet);
       state = pet;
@@ -623,7 +638,9 @@ class PetNotifier extends StateNotifier<PetState?> {
     // this only removes a lie, never a right.
     await EntitlementStore.clear();
     state = null;
-    AdService.setPremium(PurchaseService.isPremium);
+    // `hasAccess`, not `isPremium`: the next pet starts a fresh trial if this
+    // install has one left, and the listing says that trial has no ads.
+    AdService.setPremium(PurchaseService.hasAccess);
     _setStatus(PetLoadStatus.empty);
   }
 

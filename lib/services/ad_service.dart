@@ -16,7 +16,7 @@ class AdService {
       'ca-app-pub-3940256099942544/5224354917';
 
   static RewardedAd? _rewarded;
-  static bool _isPremium = false;
+  static bool _paidOrTrial = false;
   static bool _kidsMode = false;
   static bool _initialized = false;
   static bool _canRequestAds = false;
@@ -25,15 +25,27 @@ class AdService {
   /// True when a rewarded ad is loaded and can be offered.
   static final ValueNotifier<bool> rewardReady = ValueNotifier<bool>(false);
 
-  static bool get isPremium => _isPremium;
+  /// True while a premium entitlement or an active trial holds. Kept for
+  /// source compatibility; new code should read [adsSuppressed] or the
+  /// `PurchaseService` answer directly rather than this name.
+  static bool get isPremium => _paidOrTrial;
 
-  /// Ads are suppressed for a paying/user-on-trial pet and always in kids
-  /// mode. Kids mode is a promise in the store listing and privacy policy:
+  /// Ads are suppressed for a paying pet, for the 21-day trial, and always in
+  /// kids mode. Kids mode is a promise in the store listing and privacy policy:
   /// a child must never see a rewarded-ad offer, even by accident.
-  static bool get adsSuppressed => _isPremium || _kidsMode;
+  ///
+  /// [setPremium] takes `PurchaseService.hasAccess`, not `isPremium`, because
+  /// the listing sells the trial as "no ads" for its 21 days. Before this was
+  /// named for what it receives, the two disagreed: `main.dart` skipped ad init
+  /// while `hasAccess` was true, but this getter only knew about a real
+  /// purchase. The app was therefore correct by accident on the cold-start path
+  /// and would have shown ads to a trial user the moment init was called
+  /// anywhere else.
+  static bool get adsSuppressed => _paidOrTrial || _kidsMode;
 
+  /// [value] is `PurchaseService.hasAccess` - premium **or** trial.
   static void setPremium(bool value) {
-    _isPremium = value;
+    _paidOrTrial = value;
     if (adsSuppressed) _clearAd();
   }
 
