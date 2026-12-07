@@ -826,3 +826,7 @@ build. When it is: install with `adb install -r -d`, relaunch, ask
 "what is the capital of Japan?", then read Diagnostics — the session must open
 without the menu (230M), and the reply must either answer or be logged with a
 named rejection reason instead of an unexplained fallback.
+
+Note: main is one commit ahead of the APK on `release-latest`. 493a1a8 adds a
+mounted-guard in the shell tab switch (defensive, not a behaviour change) and is
+not in the b625074 build; it will ride in the next CI build.
