@@ -811,3 +811,18 @@ model_router, hedge_wiring, local_chat_service) including the new
 toolUse-gating and honest-"don't know" cases. On-device confirmation pending:
 a fresh build must open the session without the menu for the 230M and the
 diagnostics must show the reply (or a named rejection reason).
+
+## Brain fix shipped: run 47844447508
+
+Commit b625074 (b6250746e7d5e35c9691726f033f25cbe84e17a4) built green on all
+three CI jobs (Analyze/Test, release APK+AAB, debug APK); repo restored to
+PRIVATE after the build. Release assets re-uploaded to tag `release-latest`:
+
+- app-release.apk sha256 a6fe98623f3142c8205e6186fe5644ad5f68dbb44a4c42ac7a3cd796c610442c (285,692,183 bytes)
+- app-release.aab sha256 8f380550822ed04badb74a80864c806c8e4f755c77bd35c6f7a0236b5c1d3710 (286,272,665 bytes)
+
+On-device verification pending: phone not attached to adb at the time of the
+build. When it is: install with `adb install -r -d`, relaunch, ask
+"what is the capital of Japan?", then read Diagnostics — the session must open
+without the menu (230M), and the reply must either answer or be logged with a
+named rejection reason instead of an unexplained fallback.
