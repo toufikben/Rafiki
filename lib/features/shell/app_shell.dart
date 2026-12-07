@@ -53,6 +53,10 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   void _select(int index) {
     if (index == _index) return;
+    // onPopInvokedWithResult can fire while the shell is already being
+    // torn down (kids-mode switch swaps `home`). Reading the container then
+    // either throws or writes state nobody will see.
+    if (!mounted) return;
     setState(() {
       _index = index;
       _visited.add(index);
