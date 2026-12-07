@@ -769,3 +769,45 @@ including punctuation and case.
 Verification: lutter analyze clean on all touched files; 67 tests green
 (speculative_reply_test.dart, eply_guard_test.dart), including two new
 per-turn-patience cases and four echo cases.
+
+## Brain wiring, part 2: the 230M was answering, and being ignored
+
+The 230M brain was invoked and its replies were thrown away, silently.
+Device evidence (diagnostics log): `session open (LFM2.5-230M_int4, cpu,
+tools)` followed 21 s later by `chat: unusable model reply, fallback used` -
+for "what is the capital of Japan?", answered with a hunger template. The reply
+reason was not logged, so the failure looked like "the model cannot answer".
+
+Two defects:
+
+**The menu was handed to a brain that cannot read it.** The session opened with
+`toolsEnabled: true` and a six-tool JSON schema menu, and the system prompt
+explained the menu in the same turn. A 230M given that menu answers an ordinary
+question with tool-call machinery, the guard's leaked-tool-call rule rejects it,
+and the app shows the offline line for every message - indistinguishable, from
+the sofa, from the model never loading. Fix: `ModelCapability.toolUse` added to
+the catalogue; the 230M does not have it, the 1.2B does, an unknown model keeps
+it (removing a working feature from a brain installed by a newer build would be
+worse). `_ensureSession` resolves both the instruction text and the mechanism
+from the model actually being opened (after any long-form promotion), so the
+description never describes a menu the brain was not given.
+
+**The fallback answered a different question than the one asked.** Even with
+the model silenced, the deterministic fallback answered a factual question with
+the pet's body needs ("Noor's tummy is rumbling"). `asksSomething` now detects a
+question (EN + AR incl. `؟`), need-branches stay but are gated on not being a
+question, and a question the pet cannot answer is answered with an honest
+"I do not know" (Arabic: `لا أعرف`) instead of "tell me more".
+
+**Failures are now named, not counted.** `ReplyVerdict` / `ReplyRejection`
+(`empty`, `toolCall`, `unsafe`, `echo`, `wrongLanguage`) with `ReplyGuard
+.inspect()`; `finish()` delegates to `inspect()` so the log and the UI can never
+disagree. The chat log records the rejection reason and the offending text, so
+the next occurrence is diagnosable from the device instead of guessed.
+
+Verification: `flutter analyze` clean on touched files; 171 targeted tests
+green (reply_guard, chat_mood_priority, kids_stable, chat_smarts,
+model_router, hedge_wiring, local_chat_service) including the new
+toolUse-gating and honest-"don't know" cases. On-device confirmation pending:
+a fresh build must open the session without the menu for the 230M and the
+diagnostics must show the reply (or a named rejection reason).

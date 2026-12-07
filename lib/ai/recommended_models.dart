@@ -27,6 +27,19 @@ enum ModelCapability {
   /// story. Needs enough capacity that the sentences still refer to each other
   /// by the last one.
   longForm,
+
+  /// Can be given the action menu — six tools with JSON Schemas — and use it
+  /// without writing the call as prose.
+  ///
+  /// This one is here because its absence was observed, not predicted. A 230M
+  /// brain handed the menu answered "what is the capital of Japan?" with
+  /// tool-call machinery: the session opened fine on the right model, the
+  /// generation ran, and every reply was thrown away by the guard as a leaked
+  /// tool call, so the screen showed the offline line and looked like the model
+  /// had never loaded. The conversation fallback for that model still works, and
+  /// the app's rule-based action parser still sets reminders; only the model's
+  /// own tool use is lost, which for a model this size was never real.
+  toolUse,
 }
 
 /// Curated on-device model catalog.
@@ -120,6 +133,7 @@ const recommendedModels = <ModelRecommendation>[
     capabilities: {
       ModelCapability.conversation,
       ModelCapability.longForm,
+      ModelCapability.toolUse,
     },
     installUrl:
         '$_hf/LFM2.5-1.2B-Instruct/resolve/main/LFM2.5-1.2B-Instruct_int4.litertlm',
@@ -140,6 +154,13 @@ const recommendedModels = <ModelRecommendation>[
     // Conversation only, and deliberately: this is the model for an old phone,
     // and a phone that cannot run anything bigger is better served by the
     // hand-written diary template than by a rambling 230M.
+    //
+    // No [ModelCapability.toolUse]: verified on a Realme device, this brain
+    // handed the six-tool menu answered an ordinary question with tool-call
+    // machinery, every reply was rejected by the guard, and the app fell back to
+    // the offline line — which to the person looked exactly like the model never
+    // loading. Without the menu it holds an ordinary conversation, which is what
+    // this model is for.
     capabilities: {ModelCapability.conversation},
     installUrl: '$_hf/LFM2.5-230M/resolve/main/LFM2.5-230M_int4.litertlm',
   ),

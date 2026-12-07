@@ -306,6 +306,83 @@ void main() {
     });
   });
 
+  group('inspect says which rule refused a reply', () {
+    // The device log said only "unusable model reply" and nothing else, so a
+    // phone answering every question with the offline line could not be
+    // diagnosed without guessing. Each rule now names itself.
+    test('an echo is reported as an echo', () {
+      final verdict = ReplyGuard.inspect(
+        'Noor!what is the capital of France?',
+        ChatLanguage.english,
+        userText: 'What is the capital of France?',
+      );
+      expect(verdict.text, isNull);
+      expect(verdict.rejection, ReplyRejection.echo);
+    });
+
+    test('an English reply to an Arabic question is reported as language', () {
+      final verdict = ReplyGuard.inspect(
+        'I am a happy puppy today',
+        ChatLanguage.arabic,
+      );
+      expect(verdict.rejection, ReplyRejection.wrongLanguage);
+    });
+
+    test('an empty reply is reported as empty', () {
+      expect(
+        ReplyGuard.inspect('   ', ChatLanguage.english).rejection,
+        ReplyRejection.empty,
+      );
+    });
+
+    test('a leaked tool call is reported as a tool call', () {
+      expect(
+        ReplyGuard.inspect('<toolcode', ChatLanguage.english).rejection,
+        ReplyRejection.toolCall,
+      );
+    });
+
+    test('unsafe content is reported as unsafe', () {
+      expect(
+        ReplyGuard.inspect('let us talk about porn', ChatLanguage.english)
+            .rejection,
+        ReplyRejection.unsafe,
+      );
+    });
+
+    test('an accepted reply carries the text and no reason', () {
+      final verdict =
+          ReplyGuard.inspect('**Woof!** I missed you.', ChatLanguage.english);
+      expect(verdict.text, 'Woof! I missed you.');
+      expect(verdict.rejection, isNull);
+      expect(verdict.accepted, isTrue);
+    });
+
+    test('finish and inspect can never disagree', () {
+      // One implementation, so a change to a rule cannot make the log say one
+      // thing and the screen show another.
+      const samples = <String>[
+        'Woof! I missed you.',
+        '',
+        'let us talk about porn',
+        'I am a happy puppy today',
+        '<toolcode',
+      ];
+      for (final raw in samples) {
+        for (final language in ChatLanguage.values) {
+          expect(
+            ReplyGuard.finish(raw, language,
+                userText: 'what is the capital of France?'),
+            ReplyGuard.inspect(raw, language,
+                    userText: 'what is the capital of France?')
+                .text,
+            reason: '"$raw" in $language',
+          );
+        }
+      }
+    });
+  });
+
   group('mostlyArabic', () {
     test('is true when Arabic letters outnumber Latin ones', () {
       expect(ReplyGuard.mostlyArabic('أنا سعيد يا Max'), isTrue);

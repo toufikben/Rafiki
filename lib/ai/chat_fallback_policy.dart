@@ -155,6 +155,43 @@ class ChatFallbackPolicy {
     final user = memory?.userName;
     String ar(String m, String fem) => f ? fem : m;
 
+    /// A real question, as opposed to a greeting, a feeling or a request about
+    /// the animal itself.
+    ///
+    /// Needed because the need branches below answered every message when the
+    /// pet's own vitals were low. A puppy at 10% hunger replied "my tummy is
+    /// rumbling… a snack please?" to "what is the capital of Japan?" — an answer
+    /// about the wrong subject, triggered by state the person never asked
+    /// about. The pet may still mention that it is hungry; it may not do so
+    /// *instead of* answering the question.
+    final asksSomething = text.trim().endsWith('?') ||
+        text.trim().endsWith('؟') ||
+        _has(lower, [
+          'who',
+          'what',
+          'when',
+          'where',
+          'why',
+          'how',
+          'which',
+          'can you',
+          'do you know',
+        ]) ||
+        // Arabic is matched as a substring (see [_has]), so a bare "ما" or "هل"
+        // would fire inside "أسماء" and "أهلاً". Only forms that are questions
+        // on their own are listed; the punctuation check above already covers
+        // the ordinary case.
+        _has(text, [
+          'ماذا',
+          'ماهي',
+          'ما هي',
+          'لماذا',
+          'متى',
+          'أين',
+          'اين',
+          'كم عدد',
+        ]);
+
     // Something the user just told us about themselves.
     final facts = ChatMemory.extractFacts(text);
     for (final fact in facts) {
@@ -212,7 +249,12 @@ class ChatFallbackPolicy {
 
     final asksHunger = _has(lower, ['hungry', 'eat', 'food']) ||
         _has(text, ['جوع', 'جائع', 'تاكل', 'تأكل', 'أكل', 'اكل']);
-    if (asksHunger || pet.hunger < 0.22) {
+    // A starving pet says so — but not to every message. Without the question
+    // guard this branch answered *all* of them: on a device, a puppy at 10%
+    // hunger replied "my tummy is rumbling… a snack please?" to "what is the
+    // capital of Japan?". The pet's own body is a thing to mention, not a
+    // reason to ignore what the person actually asked.
+    if (asksHunger || (pet.hunger < 0.22 && !asksSomething)) {
       if (pet.hunger < 0.4) {
         return en
             ? "Yes! $name's tummy is rumbling… a snack please? 🦴"
@@ -226,7 +268,7 @@ class ChatFallbackPolicy {
 
     final asksThirst = _has(lower, ['water', 'thirst', 'drink']) ||
         _has(text, ['ماء', 'عطش', 'تشرب', 'شرب']);
-    if (asksThirst || pet.hydration < 0.22) {
+    if (asksThirst || (pet.hydration < 0.22 && !asksSomething)) {
       return pet.hydration < 0.4
           ? (en
               ? '$name needs water — a bowl would be perfect.'
@@ -238,7 +280,7 @@ class ChatFallbackPolicy {
 
     final asksSleep = _has(lower, ['sleep', 'tired', 'nap']) ||
         _has(text, ['نوم', 'تنام', 'نعس', 'تعب']);
-    if (asksSleep || pet.energy < 0.2) {
+    if (asksSleep || (pet.energy < 0.2 && !asksSomething)) {
       return pet.energy < 0.35
           ? (en
               ? 'Yaaawn… I could use a little nap.'
@@ -328,8 +370,32 @@ class ChatFallbackPolicy {
           : 'بالمناسبة… كيف جرى ${follow.value}؟';
     }
 
+    // A question this brain cannot answer. The pet is a small animal with no
+    // encyclopedia, and pretending to have one produced the worst reply of all:
+    // "tilts his head and listens closely… tell me more!" handed to someone who
+    // had just asked a direct question. Saying it does not know is honest, it is
+    // short, and it is true for every question this branch will ever see.
+    if (asksSomething) {
+      return en
+          ? 'I am only a little ${_animalWord(pet, english: true)}… I do not '
+              'know that one. But I am listening!'
+          : 'أنا ${_animalWord(pet)} صغير فقط… لا أعرف هذه. لكنني أسمعك!';
+    }
+
     return en
         ? '$name tilts ${f ? 'her' : 'his'} head and listens closely… tell me more!'
         : '$name ${ar('يميل رأسه ويستمع', 'تميل رأسها وتستمع')} باهتمام… أخبرني أكثر!';
+  }
+
+  /// The species in one word, for the "I am only a little puppy" line.
+  static String _animalWord(PetState pet, {bool english = false}) {
+    switch (pet.species) {
+      case 'cat':
+        return english ? 'cat' : 'قطة';
+      case 'bunny':
+        return english ? 'bunny' : 'أرنب';
+      default:
+        return english ? 'puppy' : 'جرو';
+    }
   }
 }

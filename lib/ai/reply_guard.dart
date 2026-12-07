@@ -1,5 +1,48 @@
 import 'chat_language.dart';
 
+/// Which rule refused a reply.
+///
+/// Every one of these is a different bug with a different fix, and the log used
+/// to collapse them all into "unusable": a reply in the wrong language means
+/// the model or the detector is wrong, an echo means the model cannot follow
+/// instructions, and an empty reply means generation died. One line in the
+/// diagnostics report now says which.
+enum ReplyRejection {
+  /// Nothing was produced, or nothing survived cleaning.
+  empty,
+
+  /// The model wrote its tool call as prose instead of calling the tool.
+  toolCall,
+
+  /// A blocked word, in a language this guard checks.
+  unsafe,
+
+  /// The reply opens by re-typing the question.
+  echo,
+
+  /// Arabic was asked for and the reply is not mostly Arabic.
+  wrongLanguage,
+}
+
+/// The outcome of [ReplyGuard.inspect]: the text to show, or the reason it was
+/// refused.
+///
+/// Both fields are final and exactly one is set, which is what makes
+/// `verdict.text ?? fallback` correct by construction rather than by convention.
+class ReplyVerdict {
+  const ReplyVerdict.accepted(String this.text) : rejection = null;
+
+  const ReplyVerdict.rejected(ReplyRejection this.rejection) : text = null;
+
+  /// The reply to show, or null when it was refused.
+  final String? text;
+
+  /// Why it was refused, or null when it was accepted.
+  final ReplyRejection? rejection;
+
+  bool get accepted => text != null;
+}
+
 /// Post-processing for anything a local model writes before the pet "says" it.
 ///
 /// Small models ramble, leak their reasoning, slip into English, or now and
@@ -205,6 +248,28 @@ class ReplyGuard {
     ChatLanguage language, {
     int maxChars = defaultMaxChars,
     String? userText,
+  }) =>
+      inspect(
+        raw,
+        language,
+        maxChars: maxChars,
+        userText: userText,
+      ).text;
+
+  /// The reply to show, or why it had to be replaced.
+  ///
+  /// [finish] answers "what do I show"; this answers "what happened", and they
+  /// are kept as one implementation so the two can never disagree. A null from
+  /// [finish] used to be the only thing a caller could observe, which made a
+  /// rejected reply indistinguishable from an empty one: the device log said
+  /// `chat: unusable model reply, fallback used` and nothing else, so a phone
+  /// answering every question with the offline line could not be diagnosed
+  /// without guessing which of five rules had fired.
+  static ReplyVerdict inspect(
+    String raw,
+    ChatLanguage language, {
+    int maxChars = defaultMaxChars,
+    String? userText,
   }) {
     final cleaned = clean(raw);
     // Rejected before trimming: a reply that is a tool call has no sentence to
@@ -215,12 +280,23 @@ class ReplyGuard {
     // leak (`"happy </toolcode"`) has already been removed by the time the
     // check runs and would have passed as ordinary prose. The first version of
     // this checked `cleaned` alone and a test caught it.
-    if (looksLikeToolCall(raw) || looksLikeToolCall(cleaned)) return null;
+    if (looksLikeToolCall(raw) || looksLikeToolCall(cleaned)) {
+      return const ReplyVerdict.rejected(ReplyRejection.toolCall);
+    }
     final text = trimToSentence(cleaned, maxChars: maxChars);
-    if (text.isEmpty || isUnsafe(text)) return null;
-    if (userText != null && echoesUser(text, userText)) return null;
-    if (language == ChatLanguage.arabic && !mostlyArabic(text)) return null;
-    return text;
+    if (text.isEmpty) {
+      return const ReplyVerdict.rejected(ReplyRejection.empty);
+    }
+    if (isUnsafe(text)) {
+      return const ReplyVerdict.rejected(ReplyRejection.unsafe);
+    }
+    if (userText != null && echoesUser(text, userText)) {
+      return const ReplyVerdict.rejected(ReplyRejection.echo);
+    }
+    if (language == ChatLanguage.arabic && !mostlyArabic(text)) {
+      return const ReplyVerdict.rejected(ReplyRejection.wrongLanguage);
+    }
+    return ReplyVerdict.accepted(text);
   }
 
   /// True when [reply] opens with a run of [userText]'s own letters.

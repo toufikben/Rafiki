@@ -715,6 +715,50 @@ void main() {
     });
   });
 
+  group('the action menu is offered only to a brain that can use it', () {
+    // Verified on device: the 230M, given the six-tool menu, answered an
+    // ordinary question with tool-call machinery; the guard rejected every
+    // reply and the app showed the offline line for every message. From the
+    // sofa that is indistinguishable from the model never loading.
+    test('the 230M is not given the menu', () async {
+      final engine = _FakeEngine(modelId: 'LFM2.5-230M_int4');
+      final service = LocalChatService(engine: engine);
+      engine.scripts = const [
+        [EngineText('hello there')],
+      ];
+
+      await service.send(pet: PetState()..name = 'Rex', text: 'what is up?');
+
+      expect(engine.requests.single.toolsEnabled, isFalse);
+    });
+
+    test('the 1.2B keeps the menu', () async {
+      final engine = _FakeEngine(modelId: 'LFM2.5-1.2B-Instruct_int4');
+      final service = LocalChatService(engine: engine);
+      engine.scripts = const [
+        [EngineText('hello there')],
+      ];
+
+      await service.send(pet: PetState()..name = 'Rex', text: 'what is up?');
+
+      expect(engine.requests.single.toolsEnabled, isTrue);
+    });
+
+    test('a model the catalogue does not know keeps the menu', () async {
+      // Silently removing a working feature from a brain installed by a newer
+      // build would be worse than the bug this fixes.
+      final engine = _FakeEngine(modelId: 'some-future-model');
+      final service = LocalChatService(engine: engine);
+      engine.scripts = const [
+        [EngineText('hello there')],
+      ];
+
+      await service.send(pet: PetState()..name = 'Rex', text: 'what is up?');
+
+      expect(engine.requests.single.toolsEnabled, isTrue);
+    });
+  });
+
   group('LocalChatService oneShot', () {
     test('a one-shot opens and closes its own session', () async {
       final engine = _FakeEngine()

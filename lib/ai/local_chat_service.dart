@@ -184,7 +184,7 @@ class LocalChatService {
   Future<bool> _ensureSession({
     required _Profile profile,
     required bool preferGpu,
-    required String systemInstruction,
+    required String Function(bool toolsEnabled) buildInstruction,
     required ChatLanguage language,
     required TaskKind kind,
   }) async {
@@ -212,6 +212,11 @@ class LocalChatService {
       activeName = _engine.activeModelId;
     }
     if (activeName == null) return false;
+    // Both are resolved from the model that is actually being opened, after any
+    // promotion: the menu and its description are one decision, and a brain
+    // given one without the other writes the call as prose.
+    final toolsEnabled = _modelCanUseTools(activeName);
+    final systemInstruction = buildInstruction(toolsEnabled);
     final failed = _lastFailedInit;
     if (failed != null &&
         DateTime.now().difference(failed) < failedInitCooldown) {
@@ -227,7 +232,14 @@ class LocalChatService {
         tools: _tools,
         // The menu is offered on the conversation session itself so a request
         // and a chat are one generation, not two.
-        toolsEnabled: true,
+        //
+        // Offered only to a brain that declares it can use it. A 230M given the
+        // menu answered an ordinary question with tool-call machinery, the guard
+        // rejected every reply, and the app fell back to the offline line for
+        // every message — indistinguishable, from the sofa, from the model not
+        // loading at all. Declared per model rather than guessed from its size:
+        // `recommended_models.dart` records which models were tried.
+        toolsEnabled: toolsEnabled,
       ));
       _modelAvailable = true;
       _profile = profile;
@@ -247,6 +259,19 @@ class LocalChatService {
   }
 
   bool _sessionGpu = false;
+
+  /// Whether the active brain should be given the action menu.
+  ///
+  /// Unknown models keep the menu: a brain the app cannot identify is more
+  /// likely to be a catalogue model installed by a newer build than a 230M, and
+  /// silently removing a working feature from it would be worse than the
+  /// problem this fixes. Only a model the catalogue says cannot do tool use is
+  /// denied it, and that judgement is written next to the model.
+  static bool _modelCanUseTools(String? activeName) {
+    if (activeName == null) return false;
+    final known = catalogModelFor(activeName);
+    return known?.can(ModelCapability.toolUse) ?? true;
+  }
 
   bool _sessionIsSameBackend(bool preferGpu) => _sessionGpu == preferGpu;
 
@@ -385,10 +410,18 @@ class LocalChatService {
     final kind = ModelRouter.classifyMessage(text);
     final profile =
         kind == TaskKind.longForm ? _Profile.longForm : _Profile.standard;
+    // Passed as a builder, not a finished string: a long-form turn may promote
+    // to a bigger model inside `_ensureSession`, and the instruction has to
+    // match the model that is actually opened.
     final ready = await _ensureSession(
       profile: profile,
       preferGpu: preferGpu,
-      systemInstruction: systemInstruction(pet, memory, language),
+      buildInstruction: (toolsEnabled) => systemInstruction(
+        pet,
+        memory,
+        language,
+        toolsEnabled: toolsEnabled,
+      ),
       language: language,
       kind: kind,
     );
@@ -476,7 +509,7 @@ class LocalChatService {
         return;
       }
       if (actionFired) return;
-      final finalText = ReplyGuard.finish(
+      final verdict = ReplyGuard.inspect(
         buffer.toString(),
         language,
         maxChars: profile.maxChars,
@@ -484,8 +517,19 @@ class LocalChatService {
         // answer, and the guard is the only place that can tell.
         userText: text,
       );
+      final finalText = verdict.text;
       if (finalText == null) {
-        DiagLog.event('chat: unusable model reply, fallback used');
+        // The reason, and the first characters of what the model actually
+        // wrote. Without both, "unusable" was indistinguishable from "the
+        // engine returned nothing" and every one of the five rules below
+        // looked the same in the report.
+        DiagLog.event(
+          'chat: reply rejected (${verdict.rejection?.name}), '
+          '${buffer.length} chars, fallback used',
+        );
+        if (buffer.isNotEmpty) {
+          DiagLog.event('chat: rejected text "$_short(buffer.toString())"');
+        }
         controller.add(
           ChatFallbackPolicy.respond(pet: pet, text: text, memory: memory),
         );
@@ -682,8 +726,9 @@ class LocalChatService {
   static String systemInstruction(
     PetState pet,
     ChatMemory? memory,
-    ChatLanguage language,
-  ) {
+    ChatLanguage language, {
+    bool toolsEnabled = true,
+  }) {
     final english = language != ChatLanguage.arabic;
     final user = memory?.userName;
     final facts = memory?.factsSummary() ?? '';
@@ -744,7 +789,15 @@ class LocalChatService {
       if (recent.isNotEmpty) buffer.write('حديثكما حتى الآن: $recent ');
       buffer.write('الملاحظات بين قوسين معلومات خاصة لك، لا تكررها حرفياً. ');
     }
-    buffer.write(PetAction.instructionFor(english: english));
+    // The menu paragraph only goes to a brain that was given the menu. Told
+    // about six tools it does not have, a 230M writes the call as prose — the
+    // exact `addtask: …` / `{minutes:…}` shape the guard rejects — so the
+    // session opens on the right model and every single reply is thrown away.
+    // Enabling the mechanism without the description, or the reverse, produces
+    // that failure; the two flags are therefore derived from one decision.
+    if (toolsEnabled) {
+      buffer.write(PetAction.instructionFor(english: english));
+    }
     return buffer.toString();
   }
 
