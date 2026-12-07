@@ -39,3 +39,8 @@ third_party/isar_flutter_libs/windows/
 /_apk/
 commitmsg.txt
 
+_dev_now*.png
+_ui_*.xml
+_shot*.png
+_*_crop*.png
+*.log
