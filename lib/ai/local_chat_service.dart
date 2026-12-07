@@ -169,6 +169,22 @@ class LocalChatService {
     return text.length <= 160 ? text : '${text.substring(0, 160)}…';
   }
 
+  /// Whether the error means the engine session is gone rather than the turn
+  /// being bad. Matched loosely on purpose: plugin versions phrase the same
+  /// death as "Session is closed", "Channel closed", "session no longer
+  /// exists". A false positive costs one rebuilt session and one retried turn,
+  /// which is strictly better than answering every follow-up with the offline
+  /// line until the app is restarted.
+  static bool _isDeadSession(Object error) {
+    final text = '$error'.toLowerCase();
+    return (text.contains('session') || text.contains('channel')) &&
+        (text.contains('clos') ||
+            text.contains('dead') ||
+            text.contains('gone') ||
+            text.contains('no longer') ||
+            text.contains('invalid'));
+  }
+
   /// Bumped whenever the active model/session identity changes. UI can listen
   /// to refresh "brain ready" banners after installs/activations from other screens.
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
@@ -410,141 +426,162 @@ class LocalChatService {
     final kind = ModelRouter.classifyMessage(text);
     final profile =
         kind == TaskKind.longForm ? _Profile.longForm : _Profile.standard;
-    // Passed as a builder, not a finished string: a long-form turn may promote
-    // to a bigger model inside `_ensureSession`, and the instruction has to
-    // match the model that is actually opened.
-    final ready = await _ensureSession(
-      profile: profile,
-      preferGpu: preferGpu,
-      buildInstruction: (toolsEnabled) => systemInstruction(
-        pet,
-        memory,
-        language,
-        toolsEnabled: toolsEnabled,
-      ),
-      language: language,
-      kind: kind,
-    );
-    final session = _session;
-    if (!ready || session == null) {
-      DiagLog.event('chat: fallback (no session)');
-      controller.add(
-        ChatFallbackPolicy.respond(pet: pet, text: text, memory: memory),
-      );
-      return;
-    }
-
+    final turn = _turnText(pet, text, language, notes);
     _cancelRequested = false;
     _generating = true;
-    final turn = _turnText(pet, text, language, notes);
-    final buffer = StringBuffer();
-    var shown = '';
-    var actionFired = false;
-    try {
-      await session.addUser(turn);
-      // One turn normally costs one generation. The only case that costs a
-      // second is a tool call the app refused: the model has said nothing
-      // usable yet, so it is given one more chance to answer in prose instead
-      // of the user being handed a canned line. Bounded at two so a model that
-      // keeps inventing tools cannot loop.
-      for (var attempt = 0; attempt < 2; attempt++) {
-        var rejectedCall = false;
-        await for (final reply in session.reply()) {
-          if (_cancelRequested) break;
-          switch (reply) {
-            case EngineToolCall(:final name, :final args):
-              // Every tool call the engine yields has already been committed
-              // to the session's history, so it must be answered even when the
-              // app rejects it — an unanswered call corrupts the next turn.
-              final action = PetAction.parse(name, args, now: DateTime.now());
-              if (action == null) {
-                DiagLog.event('action: rejected $name');
-                await session.addToolResponse(
-                  name: name,
-                  response: const {'status': 'unknown_action'},
-                );
-                rejectedCall = true;
-                break;
-              }
-              DiagLog.event('action: ${action.name}');
-              actionFired = true;
-              // The app owns the words for an action ("Reminder set for …"), so
-              // the model is told it succeeded and its follow-up prose is
-              // dropped below rather than shown twice.
-              await session.addToolResponse(
-                name: name,
-                response: const {'status': 'done'},
-              );
-              // The callback runs the app's own code (a reminder, a task, a
-              // behaviour). If that fails, the model is healthy and must not
-              // pay for it: the session stays, the turn stays, and the screen
-              // decides what to say. Only the side effect is lost.
-              try {
-                await onAction?.call(action);
-              } catch (error) {
-                DiagLog.event('action: callback failed (${_short(error)})');
-              }
-            case EngineText(:final token):
-              if (actionFired) break; // the app already answered
-              buffer.write(token);
-              final cleaned = ReplyGuard.clean(buffer.toString());
-              if (cleaned != shown && cleaned.isNotEmpty) {
-                shown = cleaned;
-                controller.add(shown);
-              }
-              if (ReplyGuard.isTooLong(buffer.toString())) {
-                await _stop(session);
-                break;
-              }
-          }
-        }
-        if (_cancelRequested || actionFired) break;
-        // The refusal is already in the history; ask again so the model can
-        // answer the message rather than the user seeing the offline line.
-        if (!rejectedCall) break;
-      }
-      _sessionChars += turn.length + buffer.length;
-      if (_cancelRequested) {
-        if (shown.isNotEmpty) controller.add(ReplyGuard.trimToSentence(shown));
-        return;
-      }
-      if (actionFired) return;
-      final verdict = ReplyGuard.inspect(
-        buffer.toString(),
-        language,
-        maxChars: profile.maxChars,
-        // A tiny model can answer by repeating the question; that is not an
-        // answer, and the guard is the only place that can tell.
-        userText: text,
+    // A native session can die under us (engine error, memory pressure, a
+    // plugin race). When it does, the honest move is to throw the corpse away
+    // and ask once more on a fresh session before declaring the turn lost;
+    // one retry is enough — a second failure means the real cause is not a
+    // dead session, and showing the fallback then is the honest answer.
+    for (var attempt = 0;; attempt++) {
+      // Passed as a builder, not a finished string: a long-form turn may promote
+      // to a bigger model inside `_ensureSession`, and the instruction has to
+      // match the model that is actually opened.
+      final ready = await _ensureSession(
+        profile: profile,
+        preferGpu: preferGpu,
+        buildInstruction: (toolsEnabled) => systemInstruction(
+          pet,
+          memory,
+          language,
+          toolsEnabled: toolsEnabled,
+        ),
+        language: language,
+        kind: kind,
       );
-      final finalText = verdict.text;
-      if (finalText == null) {
-        // The reason, and the first characters of what the model actually
-        // wrote. Without both, "unusable" was indistinguishable from "the
-        // engine returned nothing" and every one of the five rules below
-        // looked the same in the report.
+      final session = _session;
+      if (!ready || session == null) {
         DiagLog.event(
-          'chat: reply rejected (${verdict.rejection?.name}), '
-          '${buffer.length} chars, fallback used',
+          attempt == 0
+              ? 'chat: fallback (no session)'
+              : 'chat: fallback (no session after rebuild)',
         );
-        if (buffer.isNotEmpty) {
-          DiagLog.event('chat: rejected text "$_short(buffer.toString())"');
-        }
         controller.add(
           ChatFallbackPolicy.respond(pet: pet, text: text, memory: memory),
         );
         return;
       }
-      if (finalText != shown) controller.add(finalText);
-      DiagLog.event('chat: model reply sent');
-    } catch (error) {
-      if (_cancelRequested) return;
-      DiagLog.event('chat: fallback after error (${_short(error)})');
-      // A failed turn may have poisoned the session; rebuild next time.
-      await _closeSession();
-      controller.add(
-        ChatFallbackPolicy.respond(pet: pet, text: text, memory: memory),
-      );
+
+      final buffer = StringBuffer();
+      var shown = '';
+      var actionFired = false;
+      try {
+        await session.addUser(turn);
+        // One turn normally costs one generation. The only case that costs a
+        // second is a tool call the app refused: the model has said nothing
+        // usable yet, so it is given one more chance to answer in prose instead
+        // of the user being handed a canned line. Bounded at two so a model that
+        // keeps inventing tools cannot loop.
+        for (var pass = 0; pass < 2; pass++) {
+          var rejectedCall = false;
+          await for (final reply in session.reply()) {
+            if (_cancelRequested) break;
+            switch (reply) {
+              case EngineToolCall(:final name, :final args):
+                // Every tool call the engine yields has already been committed
+                // to the session's history, so it must be answered even when the
+                // app rejects it — an unanswered call corrupts the next turn.
+                final action = PetAction.parse(name, args, now: DateTime.now());
+                if (action == null) {
+                  DiagLog.event('action: rejected $name');
+                  await session.addToolResponse(
+                    name: name,
+                    response: const {'status': 'unknown_action'},
+                  );
+                  rejectedCall = true;
+                  break;
+                }
+                DiagLog.event('action: ${action.name}');
+                actionFired = true;
+                // The app owns the words for an action ("Reminder set for …"), so
+                // the model is told it succeeded and its follow-up prose is
+                // dropped below rather than shown twice.
+                await session.addToolResponse(
+                  name: name,
+                  response: const {'status': 'done'},
+                );
+                // The callback runs the app's own code (a reminder, a task, a
+                // behaviour). If that fails, the model is healthy and must not
+                // pay for it: the session stays, the turn stays, and the screen
+                // decides what to say. Only the side effect is lost.
+                try {
+                  await onAction?.call(action);
+                } catch (error) {
+                  DiagLog.event('action: callback failed (${_short(error)})');
+                }
+              case EngineText(:final token):
+                if (actionFired) break; // the app already answered
+                buffer.write(token);
+                final cleaned = ReplyGuard.clean(buffer.toString());
+                if (cleaned != shown && cleaned.isNotEmpty) {
+                  shown = cleaned;
+                  controller.add(shown);
+                }
+                if (ReplyGuard.isTooLong(buffer.toString())) {
+                  await _stop(session);
+                  break;
+                }
+            }
+          }
+          if (_cancelRequested || actionFired) break;
+          // The refusal is already in the history; ask again so the model can
+          // answer the message rather than the user seeing the offline line.
+          if (!rejectedCall) break;
+        }
+        _sessionChars += turn.length + buffer.length;
+        if (_cancelRequested) {
+          if (shown.isNotEmpty) {
+            controller.add(ReplyGuard.trimToSentence(shown));
+          }
+          return;
+        }
+        if (actionFired) return;
+        final verdict = ReplyGuard.inspect(
+          buffer.toString(),
+          language,
+          maxChars: profile.maxChars,
+          // A tiny model can answer by repeating the question; that is not an
+          // answer, and the guard is the only place that can tell.
+          userText: text,
+        );
+        final finalText = verdict.text;
+        if (finalText == null) {
+          // The reason, and the first characters of what the model actually
+          // wrote. Without both, "unusable" was indistinguishable from "the
+          // engine returned nothing" and every one of the five rules below
+          // looked the same in the report.
+          DiagLog.event(
+            'chat: reply rejected (${verdict.rejection?.name}), '
+            '${buffer.length} chars, fallback used',
+          );
+          if (buffer.isNotEmpty) {
+            DiagLog.event('chat: rejected text "${_short(buffer.toString())}"');
+          }
+          controller.add(
+            ChatFallbackPolicy.respond(pet: pet, text: text, memory: memory),
+          );
+          return;
+        }
+        if (finalText != shown) controller.add(finalText);
+        DiagLog.event('chat: model reply sent');
+        return;
+      } catch (error) {
+        // Either way, a failed turn may have poisoned the session; rebuild it.
+        await _closeSession();
+        if (_cancelRequested) return;
+        if (attempt == 0 && _isDeadSession(error)) {
+          DiagLog.event(
+            'chat: session died (${_short(error)}); rebuilding once',
+          );
+          continue;
+        }
+        DiagLog.event('chat: fallback after error (${_short(error)})');
+        controller.add(
+          ChatFallbackPolicy.respond(pet: pet, text: text, memory: memory),
+        );
+        return;
+      }
     }
   }
 

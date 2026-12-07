@@ -36,6 +36,12 @@ class _FakeEngine implements ChatEngine {
   /// Throw mid-stream to simulate a backend that dies after the first token.
   Object? replyError;
 
+  /// Errors for the next [open]s, one per session, consumed in order. Lets a
+  /// test kill the first session and leave the rebuilt one healthy (or kill
+  /// both, to prove the retry is bounded). Falls back to [replyError] once
+  /// this runs dry.
+  final List<Object?> replyErrors = <Object?>[];
+
   /// Delay before each streamed reply, so a test can cancel in the middle.
   Duration chunkDelay = Duration.zero;
 
@@ -68,7 +74,7 @@ class _FakeEngine implements ChatEngine {
       request: request,
       scripts: scripts,
       delay: chunkDelay,
-      error: replyError,
+      error: replyErrors.isNotEmpty ? replyErrors.removeAt(0) : replyError,
     );
     sessions.add(session);
     requests.add(request);
@@ -270,6 +276,57 @@ void main() {
       await service.send(pet: pet, text: 'again', userLanguage: 'en');
 
       expect(engine.openCount, 2);
+    });
+
+    test(
+        'a session that dies mid-turn is rebuilt once and the turn still answers',
+        () async {
+      final engine = _FakeEngine()
+        ..scripts = <List<EngineReply>>[_says('i am still here')];
+      engine.replyErrors.add(StateError('Session is closed'));
+      final service = LocalChatService(engine: engine);
+
+      final reply = await service.send(
+        pet: _pet(),
+        text: 'hello',
+        userLanguage: 'en',
+      );
+
+      expect(engine.openCount, 2);
+      expect(reply, contains('i am still here'));
+      expect(
+        DiagLog.snapshot().any((e) => e.message.contains('rebuilding once')),
+        isTrue,
+      );
+      expect(
+        DiagLog.snapshot()
+            .any((e) => e.message.contains('fallback after error')),
+        isFalse,
+      );
+    });
+
+    test('a session that dies twice stops retrying and falls back honestly',
+        () async {
+      final engine = _FakeEngine()
+        ..scripts = <List<EngineReply>>[_says('never seen')];
+      engine.replyErrors
+        ..add(StateError('Session is closed'))
+        ..add(StateError('Session is closed'));
+      final service = LocalChatService(engine: engine);
+
+      final reply = await service.send(
+        pet: _pet(),
+        text: 'hello',
+        userLanguage: 'en',
+      );
+
+      expect(engine.openCount, 2);
+      expect(reply, isNot(contains('never seen')));
+      expect(
+        DiagLog.snapshot()
+            .any((e) => e.message.contains('fallback after error')),
+        isTrue,
+      );
     });
 
     test('rebuilds when a different model is installed', () async {
