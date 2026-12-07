@@ -17,9 +17,21 @@ void main() {
   });
 
   test('the hedge is shown only after the patience window', () {
-    expect(source, contains('Timer(_hedge.patience'));
+    // Read from the object, not a literal duration: a real brain needs a
+    // window long enough to cover its first model load, so the call site now
+    // arms the timer from `effectivePatience` (the per-turn value `begin` was
+    // given). The invariant that matters is unchanged — the timer is armed
+    // from the hedge's own patience, never a hard-coded instant.
+    expect(source, contains('Timer(_hedge.effectivePatience'));
     expect(source, contains('_hedge.maybeShow('));
     expect(source, contains('cancelChat()'));
+  });
+
+  test('a real brain waits longer than the no-model default', () {
+    // The device bug this pins: a 900 ms window cancelled generations the
+    // model was still writing, so every answer looked canned.
+    expect(source, contains('patience: ai.localModelAvailable || _brainReady'));
+    expect(source, contains('const Duration(seconds: 25)'));
   });
 
   test('the timer is cancelled when the turn ends and on dispose', () {

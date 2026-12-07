@@ -24,7 +24,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 function Set-Visibility([string]$value) {
-  gh api -X PATCH "repos/$Repo" -f 'visibility'="$value" *> $null
+  gh api -X PATCH "repos/$Repo" -f "visibility=$value" *> $null
   if ($LASTEXITCODE -ne 0) { throw "could not set visibility to $value" }
   $state = gh repo view $Repo --json visibility --jq '.visibility'
   Write-Host "repository is now $state"
