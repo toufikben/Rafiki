@@ -1,0 +1,19 @@
+name: actions-probe
+
+# Cheapest possible check: does GitHub Actions start a job at all for this
+# account? No checkout, no build, no network. Used to tell a billing block
+# (job never starts) apart from a workflow bug (job runs and fails).
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Say something
+        run: |
+          echo "probe ok"
+          uname -a
+          echo "runner=$RUNNER_OS"
