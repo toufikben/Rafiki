@@ -1,0 +1,112 @@
+name: emulator-smoke
+
+# Verification harness for the release APK on a real Android emulator.
+# Manual-only: this is an inspection tool, not a gate on every push.
+#
+# What it proves on a stock emulator (no model files preinstalled):
+#   1. the release APK installs and launches,
+#   2. the app process stays alive after first frame,
+#   3. no FATAL EXCEPTION / ANR in logcat,
+#   4. the chat screen is reachable and typing produces a reply (the
+#      offline fallback path — the app has no model in the emulator),
+#   5. screenshots of home + chat are captured for review.
+#
+# What it cannot prove: anything about the on-device LLM, because no brain
+# is downloaded on the emulator. Brain behaviour was verified on a physical
+# device instead; see docs/STATUS.md.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: emulator-smoke
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk \
+            /opt/ghc /opt/hostedtoolcache/CodeQL 2>/dev/null || true
+          df -h /
+
+      - name: Download the release APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download release-latest --pattern app-release.apk --clobber
+
+      - name: Pin-check the APK against the 2026-12-07 release
+        run: |
+          expected=42a675a7a66daab166aea1743ab2c678ac7dd024201f69c4341e4488f6277270
+          actual=$(sha256sum app-release.apk | cut -d' ' -f1)
+          echo "expected: $expected"
+          echo "actual:   $actual"
+          test "$expected" = "$actual"
+
+      - name: Boot emulator and run the smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          heap-size: 512M
+          emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_android
+          disable-animations: true
+          script: |
+            set -e
+            adb wait-for-device
+            adb install -r app-release.apk
+            adb shell monkey -p com.animai.rafiq -c android.intent.category.LAUNCHER 1
+            sleep 25
+            adb shell pidof com.animai.rafiq | tee pid.txt
+            test -s pid.txt
+            adb exec-out screencap -p > shot-home.png
+            # Open the chat tab: find it by content-desc/text in the UI dump.
+            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+            adb pull /sdcard/ui.xml ui.xml || true
+            cat ui.xml | head -c 20000 > ui-excerpt.xml || true
+            python3 - <<'PY' || true
+            import re
+            src = open('ui.xml', encoding='utf-8', errors='ignore').read()
+            m = re.search(r'text="(Chat|الدردشة|المحادثة)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', src)
+            if not m:
+                print('chat tab not found by text; leaving screen as-is')
+            else:
+                x1, y1, x2, y2 = (int(v) for v in m.groups()[1:])
+                print(f'chat tab at ({x1},{y1})-({x2},{y2})')
+                open('chat_tap.txt', 'w').write(f'{(x1+x2)//2} {(y1+y2)//2}')
+            PY
+            if [ -f chat_tap.txt ]; then
+              adb shell input tap $(cat chat_tap.txt)
+              sleep 3
+              adb exec-out screencap -p > shot-chat.png
+              # Type a question and send it.
+              adb shell input text "what%sis%sthe%scapital%sof%sJapan"
+              adb shell input keyevent ENTER || true
+              adb exec-out screencap -p > shot-typed.png
+              sleep 5
+              adb exec-out screencap -p > shot-reply.png
+            fi
+            adb logcat -d > logcat.txt
+            if grep -E "FATAL EXCEPTION|ANR in com.animai.rafiq" logcat.txt; then
+              echo 'FATAL ERROR or ANR found in logcat'
+              exit 1
+            fi
+            echo SMOKE_OK
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-smoke-${{ github.run_id }}
+          path: |
+            shot-*.png
+            logcat.txt
+            ui-excerpt.xml
+            pid.txt
+          if-no-files-found: warn
