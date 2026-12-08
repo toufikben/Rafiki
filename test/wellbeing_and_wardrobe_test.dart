@@ -19,7 +19,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rafiq/core/models/pet_state.dart';
 import 'package:rafiq/features/wardrobe/wardrobe_screen.dart';
 import 'package:rafiq/render/dog/dog_look.dart';
-import 'package:rafiq/render/dog/pet_bed.dart';
 import 'package:rafiq/services/premium_limits.dart';
 import 'package:rafiq/wellbeing/habits_store.dart';
 
