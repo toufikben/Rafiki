@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rafiq/features/premium/limit_sheet.dart';
 import 'package:rafiq/features/premium/premium_screen.dart';
+import 'package:rafiq/features/wardrobe/wardrobe_screen.dart';
 import 'package:rafiq/l10n/app_localizations.dart';
 import 'package:rafiq/services/premium_limits.dart';
 
@@ -31,9 +32,41 @@ void main() {
     });
 
     test('the wardrobe split adds up to the real closet', () {
-      // 4 free hats + 4 neck + 2 glasses + 5 beds + 5 collars = 20.
-      expect(PremiumLimits.freeWardrobeItems, 20);
-      // 1 crown + 1 sunglasses + 4 beds + 1 collar = 7.
+      // Derived from the actual tables rather than restated. The hardcoded
+      // version of this test pinned 20 and passed, while the tables said 21:
+      // `beanie` costs 120 interactions, so it is earned rather than free on
+      // day one, but it is not a purchase and the paywall counts it as part
+      // of the free app. A restated total cannot notice a new item; this can.
+      final freeHats = WardrobeItems.hats.values.where((u) => !u.premium).length;
+      final freeNeck = WardrobeItems.neck.values.where((u) => !u.premium).length;
+      final freeGlasses =
+          WardrobeItems.glasses.values.where((u) => !u.premium).length;
+      final freeBeds = WardrobeItems.beds.values.where((u) => !u.premium).length;
+      final freeCollars = WardrobeItems.collars.where((u) => !u.premium).length;
+
+      expect(
+        PremiumLimits.freeWardrobeItems,
+        freeHats + freeNeck + freeGlasses + freeBeds + freeCollars,
+        reason: 'the paywall quotes this number; it must be what the closet '
+            'actually holds',
+      );
+
+      final paidHats = WardrobeItems.hats.values.where((u) => u.premium).length;
+      final paidNeck = WardrobeItems.neck.values.where((u) => u.premium).length;
+      final paidGlasses =
+          WardrobeItems.glasses.values.where((u) => u.premium).length;
+      final paidBeds = WardrobeItems.beds.values.where((u) => u.premium).length;
+      final paidCollars = WardrobeItems.collars.where((u) => u.premium).length;
+
+      expect(
+        PremiumLimits.premiumWardrobeItems,
+        paidHats + paidNeck + paidGlasses + paidBeds + paidCollars,
+        reason: 'the AnimAi+ line on the paywall',
+      );
+
+      // And the numbers themselves, so a table edit that keeps the two
+      // constants in step is still visible in the diff of this test.
+      expect(PremiumLimits.freeWardrobeItems, 21);
       expect(PremiumLimits.premiumWardrobeItems, 7);
     });
 

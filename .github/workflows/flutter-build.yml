@@ -393,22 +393,14 @@ jobs:
         # x86_64 engine installs successfully and then crashes on launch, which
         # reads as "the app is broken" rather than "this artifact is wrong".
         # Every ABI directory the APK declares must contain the engine.
+        #
+        # The check lives in tool/apk_abi_check.py rather than inline so the
+        # published artifact can be re-checked later with the same code:
+        #   python tool/apk_abi_check.py <apk path or release URL>
         run: |
           set -euo pipefail
-          apk=build/app/outputs/flutter-apk/app-release.apk
-          unzip -Z1 "$apk" | grep '^lib/' | cut -d/ -f2 | sort -u > /tmp/apk-abis.txt
-          echo "ABI directories in the APK:"; cat /tmp/apk-abis.txt
-          missing=0
-          while read -r abi; do
-            for so in libflutter.so libapp.so; do
-              if ! unzip -Z1 "$apk" | grep -qx "lib/$abi/$so"; then
-                echo "MISSING lib/$abi/$so  <- this ABI would crash on launch"
-                missing=1
-              fi
-            done
-          done < /tmp/apk-abis.txt
-          test "$missing" -eq 0
-          echo "every declared ABI carries libflutter.so and libapp.so"
+          python3 tool/apk_abi_check.py \
+            build/app/outputs/flutter-apk/app-release.apk
 
       - name: Prove the APK carries the release certificate
         run: |

@@ -45,14 +45,24 @@ class PremiumLimits {
   /// tables in `wardrobe_screen.dart` rather than restating a number here keeps
   /// the paywall and the closet from disagreeing after the next item is added.
   ///
-  /// Free: hats `none`, `party`, `flower`, `cap`; neckwear all four; glasses
-  /// `none` and `round`; beds `none`, `cushion`, `plaid`, `heart`, `donut`;
-  /// collars the first five. Everything marked `premium: true` is AnimAi+.
-  static const int freeWardrobeItems = 4 + 4 + 2 + 5 + 5;
+  /// Free: hats `none`, `party`, `flower`, `cap`, `beanie`; neckwear all four;
+  /// glasses `none` and `round`; beds `none`, `cushion`, `plaid`, `heart`,
+  /// `donut`; collars the first five. Everything marked `premium: true` is
+  /// AnimAi+.
+  ///
+  /// `beanie` is the one that got missed the first time: it costs 120
+  /// interactions, so it is *earned* rather than free on day one, but it is
+  /// still not a purchase. The paywall quotes this as the count of what the
+  /// free app contains, which is 21, not the 20 that four-and-four-and-two
+  /// adds up to. `premium_limits_test.dart` now derives the figure from the
+  /// tables and fails if they disagree, which is why the number is written out
+  /// here rather than fed to an arithmetic expression that hides which group
+  /// was undercounted.
+  static const int freeWardrobeItems = 21;
 
   /// How many wardrobe items AnimAi+ adds, for the paywall line. Derived from
   /// the same tables: 1 crown, 1 sunglasses, 4 beds, 1 collar.
-  static const int premiumWardrobeItems = 1 + 1 + 4 + 1;
+  static const int premiumWardrobeItems = 7;
 
   /// P-04, P-05, P-01 are **not** shipped as limits. Letters and the diary are
   /// unlimited for everyone, and a second companion does not exist to be sold.

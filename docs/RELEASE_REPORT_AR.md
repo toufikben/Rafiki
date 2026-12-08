@@ -40,8 +40,18 @@
 | `app-release.apk` | sha256 `42a675a7a66daab166aea1743ab2c678ac7dd024201f69c4341e4488f6277270` — 285,692,183 بايت |
 | `app-release.aab` | sha256 `06d307235c09c08b8f756a7d18d7a2c0015ec44614e8808db194902dc1072839` — 286,275,472 بايت |
 | الإصدار | `versionCode=4` · `versionName=3.0.0` |
-| المعماريات داخل APK | `arm64-v8a` · `armeabi-v7a` · `x86_64` |
+| المعماريات داخل APK | `arm64-v8a` · `armeabi-v7a` · `x86_64` — **تصحيح: هذا كان ادّعاءً خاطئًا في هذا التقرير** |
 | مكان الأصول | وسم الإصدار `release-latest` (رُفعت 2026-12-07T21:37Z) |
+
+> **تصحيح عيب جوهري (يُنشر بصراحة):** البند أعلاه كان يقول إن الـ APK يغطي ثلاث معماريات. لم يكن صحيحًا. الـ APK بُني بـ `--target-platform android-arm64`، وهذا العلم يقيّد **مخرجات Dart AOT فقط** (`libapp.so` و`libflutter.so`). النتيجة: الـ APK أعلن عن `lib/x86_64` و`lib/armeabi-v7a` (11 ملف `.so` من الإضافات في كل واحدة) **بلا محرّك Flutter**. التثبيت كان ينجح، ثم يموت قبل أول إطار:
+>
+> ```
+> E FlutterLoader: Flutter initialization failed.
+> java.lang.UnsatisfiedLinkError: dlopen failed:
+> "/data/data/com.animai.rafiq/app_lib/libflutter.so" is for EM_AARCH64 (183) instead of EM_X86_64
+> ```
+>
+> أُثبت ذلك بتنزيل آرتيفاكتس التشغيل `48045621906`. **الـ AAB لم يكن مصابًا** (`base/lib/{arm64-v8a,armeabi-v7a,x86_64}/libflutter.so` كلها موجودة)، فالعيب كان في الـ APK القابل للتثبيت الجانبي فقط. الإصلاح: إزالة العلم من خطوتَي البناء، وإضافة خطوة CI تتحقق من أن كل معمارية يعلنها الـ APK تحتوي محرّكًا فعليًا.
 
 > ملاحظة صدق: الـ commit `062daf7` هو **محتوى البناء**؛ الـ commits التالية له (`c07d14c`, `469bf5a`, `81980be`) لا تمسّ كود التطبيق — واحدة منها أدوات تشخيص، والأخرى توثيق.
 

@@ -4,167 +4,227 @@
 // `store_link_card_test.dart` asserts that the *widget* was given the right
 // string. That is necessary and not sufficient: `_QrPainter` could draw the
 // inverse polarity, drop the quiet zone, or paint nothing at all, and every
-// assertion there would still pass while the code in the screenshot scanned
-// as garbage.
+// assertion there would still pass while the code on screen scans as garbage.
 //
-// This file renders the widget to a real RGBA image and compares it, pixel by
-// pixel, against the module matrix the `qr` package produced for the same
-// string. That is the invariant a scanner relies on: a module marked dark must
-// be dark where it lands on screen, and a module marked light must be light.
-
-import 'dart:typed_data';
-import 'dart:ui' as ui;
+// ## Why this measures the painter instead of screenshotting it
+//
+// The first version of this file rendered the widget to an RGBA image with
+// `RenderRepaintBoundary.toImage` and hung for ten minutes under
+// `flutter_tester`, which has no GPU. Measuring the drawing calls is better
+// anyway: `Canvas.drawRect` is the whole of what `_QrPainter` does, so a
+// recording canvas sees exactly the same rectangles a rasteriser would, with
+// none of the rasteriser's cost or environment dependence.
+//
+// The invariant is the one a scanner relies on: for every module the `qr`
+// package marked dark, exactly one rectangle is drawn, at that module's own
+// cell, and no rectangle is drawn anywhere else.
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qr/qr.dart';
 import 'package:rafiq/config/release_config.dart';
 import 'package:rafiq/social/qr_view.dart';
 
-/// Renders [child] at [size] logical pixels and returns its raw RGBA bytes,
-/// along with the side length in device pixels.
-Future<(ByteData, int)> _render(
-  WidgetTester tester,
-  Widget child, {
-  double size = 180,
-}) async {
-  final key = GlobalKey();
-  await tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(
-        backgroundColor: Colors.white,
-        body: Center(
-          child: RepaintBoundary(key: key, child: child),
-        ),
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
+/// A `Canvas` that records `drawRect` and ignores everything else.
+///
+/// `QrPainter` only ever calls `drawRect`; anything else reaching this class
+/// would be a change in the painter and would be recorded as nothing, which
+/// the assertions below then catch.
+class _RecordingCanvas implements Canvas {
+  final List<Rect> rects = [];
 
-  final boundary =
-      key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-  final image = await boundary.toImage(pixelRatio: 3);
-  final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-  final side = image.width;
-  image.dispose();
-  return (bytes!, side);
+  @override
+  void drawRect(Rect rect, Paint paint) => rects.add(rect);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }
 
-/// Whether the pixel at ([x], [y]) in a [side]-wide RGBA buffer is dark.
-bool _isDark(ByteData rgba, int side, int x, int y) {
-  final i = (y * side + x) * 4;
-  final r = rgba.getUint8(i);
-  final g = rgba.getUint8(i + 1);
-  final b = rgba.getUint8(i + 2);
-  final a = rgba.getUint8(i + 3);
-  // Fully transparent counts as background, not as ink.
-  if (a < 128) return false;
-  return (r + g + b) / 3 < 128;
+/// The `CustomPainter` that `QrView` builds, and the box it is given.
+///
+/// Taken from the live tree rather than reconstructed: a test that built its
+/// own painter would pass while the widget shipped a different one. The size
+/// matters and is not `QrView`'s own: `Container` subtracts its padding before
+/// giving the child a box, so the painter sees the inner 88%.
+(CustomPainter, Size) _painterAndBox(WidgetTester tester) {
+  final finder = find.descendant(
+    of: find.byType(QrView),
+    matching: find.byType(CustomPaint),
+  );
+  return (
+    tester.widget<CustomPaint>(finder).painter!,
+    tester.getSize(finder),
+  );
+}
+
+/// Runs the painter over a recording canvas of [box] and returns the rects.
+List<Rect> _paint(CustomPainter painter, Size box) {
+  final canvas = _RecordingCanvas();
+  painter.paint(canvas, box);
+  return canvas.rects;
 }
 
 void main() {
   const size = 180.0;
+  const url = ReleaseConfig.storeUrl;
 
-  testWidgets('every module of the matrix is drawn in the right polarity',
+  /// Pumps a [QrView] for [data] at [size] and returns the painter's output
+  /// plus the box it was given.
+  Future<(List<Rect>, Size)> draw(WidgetTester tester, String data,
+      {double size = size}) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: Center(child: QrView(data: data, size: size))),
+    ));
+    final (painter, box) = _painterAndBox(tester);
+    return (_paint(painter, box), box);
+  }
+
+  QrImage matrixFor(String data) => QrImage(
+        QrCode.fromData(data: data, errorCorrectLevel: QrErrorCorrectLevel.M),
+      );
+
+  testWidgets('one rectangle per dark module, at that module\'s cell',
       (tester) async {
-    final qr = QrImage(
-      QrCode.fromData(
-        data: ReleaseConfig.storeUrl,
-        errorCorrectLevel: QrErrorCorrectLevel.M,
-      ),
-    );
-    final n = qr.moduleCount;
+    final (rects, box) = await draw(tester, url);
+    final matrix = matrixFor(url);
+    final n = matrix.moduleCount;
     expect(n, greaterThan(20), reason: 'a Play URL needs a real matrix');
 
-    final (real, realSide) =
-        await _render(tester, QrView(data: ReleaseConfig.storeUrl, size: size));
-    expect(realSide, greaterThan(0));
+    // The painter fills the box it is given, split into n x n even cells.
+    final cell = box.width / n;
 
-    // QrView's geometry: a square of `size`, with `size * 0.06` of padding,
-    // so the matrix occupies the inner 88%.
-    final padding = size * 0.06;
-    final cell = (size - padding * 2) / n;
-    var darkChecked = 0;
-    var lightChecked = 0;
-
+    var dark = 0;
     for (var y = 0; y < n; y++) {
       for (var x = 0; x < n; x++) {
-        // Sample the centre of the cell, in logical pixels scaled to the image.
-        final lx = padding + (x + 0.5) * cell;
-        final ly = padding + (y + 0.5) * cell;
-        final px = (lx / size * realSide).round().clamp(0, realSide - 1);
-        final py = (ly / size * realSide).round().clamp(0, realSide - 1);
-
-        final want = qr.isDark(y, x);
-        final got = _isDark(real, realSide, px, py);
-        expect(
-          got,
-          want,
-          reason: 'module ($x,$y) is ${want ? 'dark' : 'light'} in the matrix '
-              'but ${got ? 'dark' : 'light'} on screen',
-        );
-        if (want) {
-          darkChecked++;
-        } else {
-          lightChecked++;
-        }
+        if (matrix.isDark(y, x)) dark++;
       }
     }
+    expect(dark, greaterThan(0), reason: 'the matrix itself is empty');
+    expect(
+      rects.length,
+      dark,
+      reason: 'the painter drew ${rects.length} rectangles for $dark dark '
+          'modules; a code with a module missing does not scan',
+    );
 
-    // A painter that drew nothing would pass a loop that only compared dark
-    // modules to nothing; both polarities have to have been found.
-    expect(darkChecked, greaterThan(0), reason: 'no dark modules at all');
-    expect(lightChecked, greaterThan(0), reason: 'no light modules at all');
-  });
-
-  testWidgets('the border around the matrix is quiet (light)', (tester) async {
-    // A scanner needs a clear margin. QrView paints a white square behind the
-    // whole widget, so the 6% padding each side must come out light even where
-    // the matrix itself is dark at its edge.
-    final (rgba, side) =
-        await _render(tester, QrView(data: ReleaseConfig.storeUrl, size: size));
-
-    for (final (x, y) in [
-      (2, side ~/ 2),
-      (side - 3, side ~/ 2),
-      (side ~/ 2, 2),
-      (side ~/ 2, side - 3),
-    ]) {
-      expect(_isDark(rgba, side, x, y), isFalse,
-          reason: 'the quiet zone at ($x,$y) is inked');
+    // Every rectangle must sit on the cell of a dark module, and no two may
+    // share one: a painter that drew the same cell twice would keep the count
+    // right only by leaving another cell blank.
+    final drawnCells = <(int, int)>{};
+    for (final r in rects) {
+      final x = (r.left / cell).round();
+      final y = (r.top / cell).round();
+      expect(x, inInclusiveRange(0, n - 1), reason: 'rect escaped the matrix');
+      expect(y, inInclusiveRange(0, n - 1), reason: 'rect escaped the matrix');
+      expect(
+        matrix.isDark(y, x),
+        isTrue,
+        reason: 'a rectangle was drawn on module ($x,$y), which is light: '
+            'the code is inverted and will not scan',
+      );
+      expect(
+        drawnCells.add((x, y)),
+        isTrue,
+        reason: 'module ($x,$y) was drawn twice',
+      );
     }
+    expect(drawnCells.length, dark);
   });
 
-  testWidgets('two different strings produce two different images',
+  testWidgets('the ink stays inside the box, so the quiet zone is untouched',
       (tester) async {
+    // A scanner needs a clear margin around the code. `QrView` paints a white
+    // square behind the whole widget and the painter draws only into the inner
+    // box; ink reaching the padding is the classic reason a code scans on one
+    // phone and not on another.
+    final (rects, box) = await draw(tester, url);
+    expect(rects, isNotEmpty);
+
+    for (final r in rects) {
+      // The half-pixel allowance is the painter's deliberate 0.4px overlap so
+      // neighbouring cells do not show seams.
+      expect(r.left, greaterThanOrEqualTo(-0.5),
+          reason: 'ink outside the box on the left');
+      expect(r.top, greaterThanOrEqualTo(-0.5),
+          reason: 'ink outside the box on the top');
+      expect(r.right, lessThanOrEqualTo(box.width + 0.5),
+          reason: 'ink outside the box on the right');
+      expect(r.bottom, lessThanOrEqualTo(box.height + 0.5),
+          reason: 'ink outside the box on the bottom');
+    }
+
+    // And the white surround really is there to protect: the widget is larger
+    // than the box its painter fills.
+    final widgetSize = tester.getSize(find.byType(QrView));
+    expect(widgetSize.width, size);
+    expect(box.width, lessThan(widgetSize.width),
+        reason: 'the padding that forms the quiet zone is gone');
+  });
+
+  testWidgets('the drawing scales with the requested size', (tester) async {
+    // Settings uses 180dp, but the widget is public and a bigger code is
+    // easier to scan from another phone. The cells must scale with `size`
+    // rather than being fixed: a painter that ignored the box it was given
+    // would draw the same 180dp code inside a 300dp square.
+    final (smallRects, smallBox) = await draw(tester, url, size: 120);
+    final (largeRects, largeBox) = await draw(tester, url, size: 240);
+
+    expect(smallRects.length, largeRects.length,
+        reason: 'the same payload must produce the same number of modules');
+    expect(largeBox.width, closeTo(smallBox.width * 2, 0.01),
+        reason: 'the painter box did not double with the widget');
+    // Each rect carries a deliberate 0.4px overlap so neighbouring cells show
+    // no seams; that constant does not scale, so compare the cells themselves.
+    const overlap = 0.4;
+    expect(
+      largeRects.first.width - overlap,
+      closeTo((smallRects.first.width - overlap) * 2, 0.01),
+      reason: 'module size did not scale with the box',
+    );
+  });
+
+  testWidgets('two different strings draw two different codes', (tester) async {
     // Guards the shape of the widget rather than the encoding: if QrView ever
-    // stopped reading `data` and drew a fixed pattern, both renders would be
-    // identical and every pixel assertion above would still pass.
-    final (a, sideA) = await _render(tester,
-        const QrView(data: 'https://example.com/a', size: size));
-    final (b, sideB) = await _render(tester,
-        const QrView(data: 'https://example.com/b', size: size));
-    expect(sideA, sideB);
-
-    var differing = 0;
-    for (var i = 0; i < a.lengthInBytes; i++) {
-      if (a.getUint8(i) != b.getUint8(i)) differing++;
-    }
-    expect(differing, greaterThan(100),
-        reason: 'two different payloads rendered the same code');
+    // stopped reading `data` and drew a fixed pattern, every assertion above
+    // would still pass.
+    final (a, _) = await draw(tester, 'https://example.com/a');
+    final (b, _) = await draw(tester, 'https://example.com/b');
+    final same = a.length == b.length &&
+        List.generate(a.length, (i) => a[i] == b[i]).every((e) => e);
+    expect(same, isFalse,
+        reason: 'two different payloads produced identical drawings');
   });
 
-  testWidgets('a very long payload still renders without throwing',
+  testWidgets('a long payload renders more modules and does not throw',
       (tester) async {
-    // A tester can point ReleaseConfig at an internal-track URL with campaign
-    // parameters through --dart-define, so the payload is not fixed. A longer
-    // string means more modules; the painter must scale, not overflow.
+    // A tester can point the link at an internal track with campaign
+    // parameters, so the payload is not fixed and can be long enough to need a
+    // higher QR version, which means a denser matrix in the same box.
     final long = 'https://play.google.com/store/apps/details?id=com.animai.rafiq'
         '&utm_source=qr&utm_medium=share&utm_campaign=${'x' * 120}';
-    final (rgba, side) = await _render(tester, QrView(data: long, size: size));
     expect(tester.takeException(), isNull);
-    expect(side, greaterThan(0));
-    expect(rgba.lengthInBytes, greaterThan(0));
+
+    final (shortRects, _) = await draw(tester, url);
+    final (longRects, longBox) = await draw(tester, long);
+    expect(tester.takeException(), isNull);
+    expect(longRects, isNotEmpty);
+    expect(matrixFor(long).moduleCount, greaterThan(matrixFor(url).moduleCount),
+        reason: 'the long payload should need a denser matrix');
+    expect(longBox.width, closeTo(size * 0.88, 0.01),
+        reason: 'the dense matrix must still fit the same box');
+    // More modules in the same box means smaller cells, not a bigger code.
+    expect(longRects.first.width, lessThan(shortRects.first.width));
+  });
+
+  testWidgets('the widget keeps the size it is given', (tester) async {
+    // What lets the Settings card lay the code out next to the link.
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: Center(child: QrView(data: 'x', size: size))),
+      ),
+    );
+    final box = tester.getSize(find.byType(QrView));
+    expect(box.width, size);
+    expect(box.height, size);
   });
 }
