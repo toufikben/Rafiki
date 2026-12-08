@@ -25,8 +25,12 @@ concurrency:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # No /dev/kvm on GitHub-hosted runners, so the emulator runs under software
+    # TCG: boot ~10 min and a 285 MB install ~10 min. Give the job real room.
+    timeout-minutes: 90
     steps:
+      - uses: actions/checkout@v4
+
       - name: Free runner disk space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk \
@@ -62,51 +66,9 @@ jobs:
           emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim
           emulator-boot-timeout: 900
           disable-animations: true
-          script: |
-            set -e
-            adb wait-for-device
-            adb install -r app-release.apk
-            adb shell monkey -p com.animai.rafiq -c android.intent.category.LAUNCHER 1
-            for i in $(seq 1 24); do
-              sleep 5
-              if adb shell pidof com.animai.rafiq | grep -q .; then break; fi
-            done
-            adb shell pidof com.animai.rafiq | tee pid.txt
-            test -s pid.txt
-            sleep 15
-            adb exec-out screencap -p > shot-home.png
-            # Open the chat tab: find it by content-desc/text in the UI dump.
-            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
-            adb pull /sdcard/ui.xml ui.xml || true
-            cat ui.xml | head -c 20000 > ui-excerpt.xml || true
-            python3 - <<'PY' || true
-            import re
-            src = open('ui.xml', encoding='utf-8', errors='ignore').read()
-            m = re.search(r'text="(Chat|الدردشة|المحادثة)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', src)
-            if not m:
-                print('chat tab not found by text; leaving screen as-is')
-            else:
-                x1, y1, x2, y2 = (int(v) for v in m.groups()[1:])
-                print(f'chat tab at ({x1},{y1})-({x2},{y2})')
-                open('chat_tap.txt', 'w').write(f'{(x1+x2)//2} {(y1+y2)//2}')
-            PY
-            if [ -f chat_tap.txt ]; then
-              adb shell input tap $(cat chat_tap.txt)
-              sleep 3
-              adb exec-out screencap -p > shot-chat.png
-              # Type a question and send it.
-              adb shell input text "what%sis%sthe%scapital%sof%sJapan"
-              adb shell input keyevent ENTER || true
-              adb exec-out screencap -p > shot-typed.png
-              sleep 5
-              adb exec-out screencap -p > shot-reply.png
-            fi
-            adb logcat -d > logcat.txt
-            if grep -E "FATAL EXCEPTION|ANR in com.animai.rafiq" logcat.txt; then
-              echo 'FATAL ERROR or ANR found in logcat'
-              exit 1
-            fi
-            echo SMOKE_OK
+          # The action runs `script` one line at a time, so the body lives in
+          # a real script file (multi-line loops/heredocs cannot be inline).
+          script: bash tool/emulator_smoke.sh
 
       - name: Upload artifacts
         if: always()
