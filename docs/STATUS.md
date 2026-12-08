@@ -864,6 +864,83 @@ Release assets on tag `release-latest` (uploaded 2026-12-07T21:37Z):
 APK contains native libraries for `arm64-v8a`, `armeabi-v7a`, `x86_64`;
 `versionCode=4`, `versionName=3.0.0`.
 
+**Correction (2026-12-08): the ABI claim above was wrong, and it was the
+release defect that mattered most.** Those three directories are real, but only
+`arm64-v8a` contained the Flutter engine. The build used
+`flutter build apk --release --target-platform android-arm64`
+(`.github/workflows/flutter-build.yml`), which limits *only* the Dart AOT output
+to arm64 and leaves the plugin `.so` files in all three directories. The result
+advertises x86_64 and armeabi-v7a and cannot start on either:
+
+```
+lib/arm64-v8a:   19 files, including libflutter.so + libapp.so
+lib/x86_64:      11 files, no libflutter.so, no libapp.so
+lib/armeabi-v7a: 11 files, no libflutter.so, no libapp.so
+```
+
+Confirmed on the emulator (run `48045621906`, artifacts downloaded and
+inspected):
+
+```
+E FlutterLoader: Flutter initialization failed.
+E FlutterLoader: java.util.concurrent.ExecutionException:
+   java.lang.UnsatisfiedLinkError: dlopen failed:
+   "/data/data/com.animai.rafiq/app_lib/libflutter.so"
+   is for EM_AARCH64 (183) instead of EM_X86_64
+```
+
+So the APK installed on an x86_64 emulator and died before its first frame,
+which looks exactly like "the app is broken" and is not. The AAB was never
+affected: it carries `base/lib/{arm64-v8a,armeabi-v7a,x86_64}/libflutter.so`,
+so a Play install was always fine. Only the sideloadable APK was unusable on
+anything but arm64.
+
+Fixed: both build steps dropped `--target-platform`, and a new step
+`Prove the APK is whole on every ABI it declares` fails the build if any ABI
+directory lacks `libflutter.so` or `libapp.so`. The smoke workflow gained the
+same check before it boots an emulator, so 35 minutes are not spent discovering
+the artifact is wrong. The smoke logcat gate was also narrowed to our own
+process: it previously matched `FATAL EXCEPTION` from *any* app (Gmail crashed
+in that run and was reported as ours) and did not check for a failed Flutter
+engine at all.
+
+### Screen sweep: 13 real defects the 173 logic tests could not see
+
+`test/screen_sweep_test.dart` builds **every** screen in `lib/` (39 swept, 7
+more covered by their own fixture tests) on a 360x800 dp phone at 3x, in
+English and Arabic, at the default font **and at the 2.0x accessibility font
+Android's "Largest" setting uses**. It asserts one thing: the screen builds and
+lays out without an exception. A `RenderFlex overflowed` is an exception, which
+is why it finds layout breakage that a widget test with fixed sizes cannot.
+
+First run: 4 defects. Adding the 2x font pass: 9 more. All 13 are real and all
+are fixed:
+
+| # | Screen | Defect | Fix |
+|---|--------|--------|-----|
+| 1 | `chat_screen` | `Localizations.localeOf` called in `initState`; the framework forbids it, it threw, and the throw was swallowed — so the monthly letter was written in the wrong language, silently | moved to `didChangeDependencies` with a one-shot guard |
+| 2 | `chat_screen` | `MaterialBanner`'s internal row gave the action its natural width and squeezed the message to a 931dp column, overflowing the screen by 336dp in Arabic | replaced with `_BrainBanner`, message and button both flexible |
+| 3 | `home_screen` | `_dream()` read the locale in `initState` through a `catch`, so the dream silently never happened | locale passed in from `didChangeDependencies` |
+| 4 | `home_screen` | `dispose()` used `ref`, which throws "Cannot use ref after the widget was disposed" on every unmount | notifier captured in `initState` |
+| 5 | `learn_screen` | language row built from two hard-coded strings, one of them Arabic; overflowed 38dp in English, 23dp in Arabic | wrapped in `Flexible`, both labels from the ARB |
+| 6 | `aac_screen` | tile column overflowed its grid cell | `FittedBox` scale-down |
+| 7 | `aac_screen` | sentence bar shared one `Row` with the buttons: at 2x the sentence became a 50dp column and pushed the board off screen (314dp) | sentence gets its own line, buttons their own row |
+| 8 | `aac_screen` | "Speak" button overflowed the row by 10dp at 2x | `Flexible` + ellipsis |
+| 9 | `alarm_screen` | `Column` in `body` with no scroll; 39dp over at 2x | `SingleChildScrollView` |
+| 10 | `alarm_screen` | five expanding paws plus the snooze label in one `Row`; 84dp over | paws and button on separate lines |
+| 11 | `kids_rest_screen` | `Spacer`-based column, 192dp over at 2x | scroll view, no `Spacer` |
+| 12 | `routine_screen` | `Spacer`-based column, 118dp over at 2x | scroll view, no `Spacer` |
+| 13 | `intro_screen` | two `Spacer`s plus a page-dot `Row`; 327dp over at 2x, 37dp of it from the row | scroll view, dots in a `Wrap` |
+| 14 | `onboarding_screen` | species option `Row` wider than the phone at 2x (368dp) | `Wrap` |
+| 15 | `grounding_screen` | `Spacer`-based column, 207dp over at 2x | scroll view |
+| 16 | `brain_screen` | two rows with a fixed-width badge beside an `Expanded` label; 193dp over | badges `Flexible` with ellipsis |
+
+The sweep runs as part of `flutter test`, so a regression in any of these fails
+CI. `test/qr_view_render_test.dart` adds the pixel-level check the store-link
+card was missing: it renders the QR to a real RGBA buffer and compares every
+module against the matrix the `qr` package produced, plus the quiet zone and a
+long-payload case.
+
 ### Emulator smoke harness (ready, not yet passing)
 
 `.github/workflows/emulator-smoke.yml` + `tool/emulator_smoke.sh` install the

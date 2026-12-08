@@ -59,8 +59,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 32),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              // A Row of species options is wider than a 360dp phone once the
+              // font is at 2x (measured 368dp of overflow on the whole column,
+              // with this row as its widest child). Wrap keeps one line while
+              // it fits and drops the rest below instead of clipping.
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 12,
+                runSpacing: 12,
                 children:
                     PetSpecies.all.map((s) => _speciesOption(l10n, s)).toList(),
               ),

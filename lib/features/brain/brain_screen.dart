@@ -598,9 +598,15 @@ class _MemoryBrainCard extends StatelessWidget {
                         fontWeight: FontWeight.w700, fontSize: 16),
                   ),
                 ),
-                Text(
-                  '${model.approxSizeMB} MB',
-                  style: const TextStyle(fontSize: 12, color: Colors.white70),
+                // The size badge is the same shape of problem as the tier badge
+                // above: a fixed-width child beside an expanding label.
+                Flexible(
+                  child: Text(
+                    '${model.approxSizeMB} MB',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: Colors.white70),
+                  ),
                 ),
               ],
             ),
@@ -715,9 +721,16 @@ class _ModelCard extends StatelessWidget {
                         fontWeight: FontWeight.w700, fontSize: 16),
                   ),
                 ),
-                Text(tier,
-                    style:
-                        const TextStyle(fontSize: 12, color: Colors.white70)),
+                // Flexible, not a bare Text: the tier badge has a fixed natural
+                // width and at the largest font the label beside it was
+                // squeezed to nothing, which overflowed the row by 193dp.
+                Flexible(
+                  child: Text(tier,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style:
+                          const TextStyle(fontSize: 12, color: Colors.white70)),
+                ),
               ],
             ),
             const SizedBox(height: 6),

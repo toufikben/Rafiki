@@ -96,49 +96,57 @@ class _IntroScreenState extends State<IntroScreen> {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const SizedBox(height: 24),
-              Text(l10n.introSubtitle,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium),
-              const Spacer(),
-              Icon(page.icon, size: 84, color: theme.colorScheme.primary),
-              const SizedBox(height: 28),
-              Text(page.titleKey,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineSmall),
-              const SizedBox(height: 16),
-              Text(page.bodyKey(l10n),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyLarge),
-              const Spacer(),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < pages.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Icon(
+          // Scrollable, and the two `Spacer`s are gone: at the largest
+          // accessibility font the title and body push this column past a
+          // 360x800 phone (measured 327dp of overflow), and `Spacer` throws
+          // inside a scroll view because the height is unbounded.
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const SizedBox(height: 24),
+                Text(l10n.introSubtitle,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium),
+                const SizedBox(height: 40),
+                Icon(page.icon, size: 84, color: theme.colorScheme.primary),
+                const SizedBox(height: 28),
+                Text(page.titleKey,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineSmall),
+                const SizedBox(height: 16),
+                Text(page.bodyKey(l10n),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyLarge),
+                const SizedBox(height: 40),
+                // The page dots used to sit in a Row that grew with the page
+                // count; at 2x the icons are wider and the row overflowed by
+                // 37dp. A Wrap drops to a second line instead of clipping.
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (var i = 0; i < pages.length; i++)
+                      Icon(
                         i == _page ? Icons.circle : Icons.circle_outlined,
                         size: 10,
                         color: i == _page
                             ? theme.colorScheme.primary
                             : theme.colorScheme.onSurfaceVariant,
                       ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => _next(1),
-                  child: Text(last ? l10n.introDone : l10n.introNext),
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => _next(1),
+                    child: Text(last ? l10n.introDone : l10n.introNext),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

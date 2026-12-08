@@ -34,6 +34,10 @@ adb wait-for-device
 # so a 285 MB install can take >10 minutes. Retry once on a transient failure.
 adb install -r "$APK" || { sleep 20; adb install -r "$APK"; }
 
+# Clear the buffer first: a stale FATAL from an unrelated app (or the previous
+# run) must not be attributed to this one.
+adb logcat -c || true
+
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
 
 # Wait for the app process, up to 3 minutes.
@@ -94,8 +98,29 @@ fi
 
 adb logcat -d > logcat.txt || true
 test -s logcat.txt || { echo 'logcat is empty'; exit 1; }
-if grep -E 'FATAL EXCEPTION|ANR in com\.animai\.rafiq' logcat.txt; then
-  echo 'FATAL ERROR or ANR found in logcat'
+
+# Gate on OUR process only. The previous grep matched `FATAL EXCEPTION` from any
+# app on the device (com.google.android.gm crashed in the 2026-12-08 run and was
+# reported as if it were ours), while the real failure - a Flutter engine that
+# could not load - was not checked at all.
+if grep -E 'FATAL EXCEPTION.*(Process: )?com\.animai\.rafiq|ANR in com\.animai\.rafiq' logcat.txt; then
+  echo 'FATAL ERROR or ANR in com.animai.rafiq'
   exit 1
+fi
+if grep -q 'FlutterLoader: Flutter initialization failed' logcat.txt; then
+  echo 'FATAL: the Flutter engine failed to load (see the UnsatisfiedLinkError above)'
+  exit 1
+fi
+if grep -q 'UnsatisfiedLinkError' logcat.txt && grep -q 'com\.animai\.rafiq' logcat.txt; then
+  echo 'FATAL: a native library failed to load'
+  exit 1
+fi
+# The process can be alive while nothing is drawn. A Flutter app that never
+# reaches its first frame proves nothing, so ask the window manager whether our
+# activity is the one being displayed.
+adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' > focus.txt || true
+cat focus.txt || true
+if ! grep -q 'com\.animai\.rafiq' focus.txt; then
+  echo 'WARNING: com.animai.rafiq is not the focused window; see focus.txt'
 fi
 echo SMOKE_OK

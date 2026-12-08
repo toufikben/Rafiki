@@ -254,15 +254,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   late final AnimationController _legacyClock =
       AnimationController(vsync: this, duration: const Duration(seconds: 60));
 
+  /// The dream is started once, from `didChangeDependencies`, because it needs
+  /// the locale and `initState` may not look that up.
+  bool _dreamStarted = false;
+
+  /// Captured in `initState` so `dispose` can unsubscribe without touching
+  /// `ref`, which is illegal once the element is disposed.
+  late final PetNotifier _petNotifier;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_dreamStarted) return;
+    _dreamStarted = true;
+    unawaited(
+      _dream(Localizations.localeOf(context).languageCode != 'ar'),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
-    _events = ref.read(petProvider.notifier).events.listen(_onPetEvent);
+    _petNotifier = ref.read(petProvider.notifier);
+    _events = _petNotifier.events.listen(_onPetEvent);
     // A chat action ("play!", "sit!") asks the engine to show a behaviour.
-    ref
-        .read(petProvider.notifier)
-        .behaviorRequest
-        .addListener(_onBehaviorRequest);
+    _petNotifier.behaviorRequest.addListener(_onBehaviorRequest);
     _remarks.start();
     _startLegacyIfNeeded();
     unawaited(_handleWidgetLaunch());
@@ -275,7 +291,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     // The settings screen writes the same single row. Without this the row's
     // buttons only changed on the next launch, which reads as a broken switch.
     Database.settingsRevision.addListener(_applySettingsRevision);
-    unawaited(_dream());
     // Leaving this tab is not an app-lifecycle event, so it needs its own
     // hook: the shell keeps the screen alive and only `Offstage`s it.
     _tabWatch = ref.listenManual<int>(
@@ -356,9 +371,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   bool _dreamTold = false;
 
   /// Writes tonight's dream if one is due, and says it if it is still morning.
-  Future<void> _dream() async {
+  ///
+  /// `english` is passed in rather than read from the context: this is called
+  /// from `initState`, and `Localizations.localeOf` is an inherited-widget
+  /// lookup the framework forbids there (it throws, the `catch` below then
+  /// makes the dream silently never happen — the reason the sweep found this).
+  Future<void> _dream(bool english) async {
     final service = ref.read(dreamServiceProvider);
-    final english = Localizations.localeOf(context).languageCode != 'ar';
     try {
       // Writing is separate from saying: the dream is recorded even when the
       // moment to say it has passed, so the person can find it later and so a
@@ -1298,10 +1317,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   void dispose() {
-    ref
-        .read(petProvider.notifier)
-        .behaviorRequest
-        .removeListener(_onBehaviorRequest);
+    // `ref` is not usable here: the element has already been disposed, and
+    // reading a provider from `dispose` throws "Cannot use ref after the widget
+    // was disposed" - which is how this screen failed on every unmount. The
+    // notifier is captured in `initState`, while `ref` is still legal.
+    _petNotifier.behaviorRequest.removeListener(_onBehaviorRequest);
     _stopSense();
     _stopCalls();
     VoiceService.instance

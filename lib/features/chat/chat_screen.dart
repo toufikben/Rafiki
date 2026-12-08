@@ -97,17 +97,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   int _chatRevision = 0;
   ValueNotifier<int>? _chatRevisionNotifier;
 
+  /// Runs the one-shot work that needs the localisation, at the first point
+  /// the framework allows an inherited-widget lookup (not `initState`).
+  bool _started = false;
+
   @override
-  void initState() {
-    super.initState();
-    final ai = ref.read(petProvider.notifier).ai;
-    _brainReady = ai.localModelAvailable;
-    _chatRevisionNotifier = ai.localChat.revision;
-    _chatRevision = _chatRevisionNotifier!.value;
-    _chatRevisionNotifier!.addListener(_onChatRevision);
-    unawaited(_checkBrain());
-    _memory.addListener(_onMemory);
-    _voice.speaking.addListener(_onSpeaking);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
     // Read the locale now, before the async gap: a BuildContext must not be
     // used after an await, and the chat screen can be left while memory loads.
     final letterInArabic = Localizations.localeOf(context).languageCode == 'ar';
@@ -124,6 +122,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       );
       await _greet();
     }));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final ai = ref.read(petProvider.notifier).ai;
+    _brainReady = ai.localModelAvailable;
+    _chatRevisionNotifier = ai.localChat.revision;
+    _chatRevision = _chatRevisionNotifier!.value;
+    _chatRevisionNotifier!.addListener(_onChatRevision);
+    unawaited(_checkBrain());
+    _memory.addListener(_onMemory);
+    _voice.speaking.addListener(_onSpeaking);
     Database.getSettings().then((s) {
       if (mounted) {
         setState(() {
@@ -752,19 +763,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         child: Column(
           children: [
             if (!hasModel && !ref.read(kidsModeProvider).enabled)
-              MaterialBanner(
-                content: Text(l10n.chatBasicBrain),
-                leading: const Icon(Icons.smart_toy_outlined),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const SettingsScreen(openBrain: true),
-                      ),
-                    ),
-                    child: Text(l10n.chatInstallBrain),
+              // Not a `MaterialBanner`: its internal row puts the action at its
+              // natural width and lets the message wrap in whatever is left,
+              // which at 360dp in Arabic squeezed the text to a 931dp column
+              // and pushed the whole screen 336dp past the bottom edge. This
+              // layout gives the message the flexible space and the button the
+              // width it needs, in that order.
+              _BrainBanner(
+                message: l10n.chatBasicBrain,
+                action: l10n.chatInstallBrain,
+                onInstall: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const SettingsScreen(openBrain: true),
                   ),
-                ],
+                ),
               ),
             Expanded(
               child: ListView.builder(
@@ -995,6 +1007,62 @@ class _TypingDotsState extends State<_TypingDots>
                     radius: 3.5, backgroundColor: Colors.white),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The "this phone is running the basic brain" strip.
+///
+/// Replaces `MaterialBanner` for this one case: the banner lays its action out
+/// at its natural width and gives the message whatever is left, which at 360dp
+/// in Arabic left the text a 931dp-tall column and overflowed the screen by
+/// 336dp. Here the message is the flexible child, so the text keeps its width
+/// and the button keeps its own.
+class _BrainBanner extends StatelessWidget {
+  const _BrainBanner({
+    required this.message,
+    required this.action,
+    required this.onInstall,
+  });
+
+  final String message;
+  final String action;
+  final VoidCallback onInstall;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      color: theme.colorScheme.surfaceContainerHighest,
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(Icons.smart_toy_outlined, color: theme.colorScheme.primary),
+          const SizedBox(width: 10),
+          // Both children take a share of the row rather than their natural
+          // width: the Arabic action label is longer than the English one and
+          // a fixed-width button overflowed the row by 2dp at 360dp in RTL.
+          Expanded(
+            flex: 3,
+            child: Text(
+              message,
+              style: theme.textTheme.bodySmall,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            flex: 2,
+            child: TextButton(
+              onPressed: onInstall,
+              child: Text(action, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          ),
         ],
       ),
     );

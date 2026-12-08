@@ -17,6 +17,11 @@ name: emulator-smoke
 
 on:
   workflow_dispatch:
+    inputs:
+      expected_sha256:
+        description: 'Optional: expected sha256 of app-release.apk (empty = no pin)'
+        required: false
+        default: ''
 
 concurrency:
   group: emulator-smoke
@@ -42,13 +47,37 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release download release-latest --pattern app-release.apk --clobber --repo "$GITHUB_REPOSITORY"
 
-      - name: Pin-check the APK against the 2026-12-07 release
+      - name: Pin-check the APK matches the requested build
+        # The pinned hash used to be hard-coded, which meant this harness could
+        # only ever test one historical artifact. The pin is an input now; the
+        # x86_64 engine check below is the assertion that actually matters and
+        # runs on whatever APK is current.
         run: |
-          expected=42a675a7a66daab166aea1743ab2c678ac7dd024201f69c4341e4488f6277270
+          expected="${{ inputs.expected_sha256 }}"
           actual=$(sha256sum app-release.apk | cut -d' ' -f1)
-          echo "expected: $expected"
           echo "actual:   $actual"
-          test "$expected" = "$actual"
+          if [ -n "$expected" ]; then
+            echo "expected: $expected"
+            test "$expected" = "$actual"
+          else
+            echo "no pin supplied; recording the hash only"
+          fi
+
+      - name: Prove the APK carries an x86_64 Flutter engine
+        # This is the check that would have caught the 2026-12-07 artifact
+        # before 35 minutes of emulator time: the APK declared lib/x86_64 but
+        # had no x86_64 libflutter.so, so it installed and crashed at startup.
+        run: |
+          set -euo pipefail
+          unzip -Z1 app-release.apk | grep '^lib/' | cut -d/ -f2 | sort -u
+          for so in libflutter.so libapp.so; do
+            if ! unzip -Z1 app-release.apk | grep -qx "lib/x86_64/$so"; then
+              echo "FAIL: app-release.apk has no lib/x86_64/$so"
+              echo "The emulator is x86_64; this APK cannot boot there."
+              exit 1
+            fi
+          done
+          echo "x86_64 engine present"
 
       - name: Boot emulator and run the smoke test
         uses: reactivecircus/android-emulator-runner@v2
@@ -80,4 +109,5 @@ jobs:
             logcat.txt
             ui-excerpt.xml
             pid.txt
+            focus.txt
           if-no-files-found: warn

@@ -53,21 +53,27 @@ class _KidsRestScreenState extends ConsumerState<KidsRestScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF141A30),
       body: SafeArea(
-        child: Column(
-          children: [
-            const Spacer(),
-            SizedBox(
-              height: 220,
-              child: DogStage(
-                brain: _brain,
-                look: pet?.look ?? DogLook.classic,
-                world: () => const Offset(0.5, 0),
-                velocity: () => Offset.zero,
-                behavior: () => BehaviorType.sleeping,
-                hitRegion: _hit,
-                scale: 0.55,
+        // Scrollable and without `Spacer`s: at the largest accessibility font
+        // the resting line and the two buttons are taller than a 360x800 phone
+        // (measured 192dp of overflow), and a `Spacer` in a scroll view throws
+        // because the height is unbounded. The breathing room is now padding,
+        // which scrolls with the content instead of competing with it.
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              const SizedBox(height: 32),
+              SizedBox(
+                height: 220,
+                child: DogStage(
+                  brain: _brain,
+                  look: pet?.look ?? DogLook.classic,
+                  world: () => const Offset(0.5, 0),
+                  velocity: () => Offset.zero,
+                  behavior: () => BehaviorType.sleeping,
+                  hitRegion: _hit,
+                  scale: 0.55,
+                ),
               ),
-            ),
             Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
@@ -76,7 +82,7 @@ class _KidsRestScreenState extends ConsumerState<KidsRestScreen> {
                 style: const TextStyle(fontSize: 20, height: 1.4),
               ),
             ),
-            const Spacer(),
+            const SizedBox(height: 24),
             // `AT-08`: the wall is the worst possible moment to offer nothing.
             //
             // The child has just been told the thing they were enjoying is
@@ -103,6 +109,7 @@ class _KidsRestScreenState extends ConsumerState<KidsRestScreen> {
             ),
             const SizedBox(height: 16),
           ],
+          ),
         ),
       ),
     );

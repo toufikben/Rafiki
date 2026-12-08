@@ -129,34 +129,41 @@ class _RoutineScreenState extends ConsumerState<RoutineScreen> {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _ClockLine(minutes: _nowMinutes, l10n: l10n),
-              const SizedBox(height: 20),
-              if (moment.isFinished)
-                _FinishedView(l10n: l10n, theme: theme)
-              else ...[
-                _CurrentStep(
-                  step: moment.current,
-                  next: moment.next,
-                  untilNext: moment.untilNext,
-                  progress: moment.current?.progressAt(_nowMinutes) ?? 0,
-                  now: _nowMinutes,
-                  l10n: l10n,
-                  theme: theme,
-                ),
+          // Scrollable: the clock line, the current step, the strip and the
+          // "no score" note are taller than a 360x800 phone at the largest
+          // accessibility font (measured 118dp of overflow), and `Spacer` is
+          // illegal inside a scroll view. The gap before the note is padding
+          // now, so it scrolls instead of fighting for the leftover space.
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _ClockLine(minutes: _nowMinutes, l10n: l10n),
+                const SizedBox(height: 20),
+                if (moment.isFinished)
+                  _FinishedView(l10n: l10n, theme: theme)
+                else ...[
+                  _CurrentStep(
+                    step: moment.current,
+                    next: moment.next,
+                    untilNext: moment.untilNext,
+                    progress: moment.current?.progressAt(_nowMinutes) ?? 0,
+                    now: _nowMinutes,
+                    l10n: l10n,
+                    theme: theme,
+                  ),
+                  const SizedBox(height: 24),
+                  _Strip(steps: strip, now: _nowMinutes, l10n: l10n),
+                ],
                 const SizedBox(height: 24),
-                _Strip(steps: strip, now: _nowMinutes, l10n: l10n),
+                Text(
+                  l10n.routineNoScore,
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  textAlign: TextAlign.center,
+                ),
               ],
-              const Spacer(),
-              Text(
-                l10n.routineNoScore,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                textAlign: TextAlign.center,
-              ),
-            ],
+            ),
           ),
         ),
       ),

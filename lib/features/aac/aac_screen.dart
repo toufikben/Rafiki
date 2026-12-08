@@ -194,45 +194,63 @@ class _SentenceBar extends StatelessWidget {
       color: theme.colorScheme.surfaceContainerHighest,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 52),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    sentence.isEmpty ? l10n.aacSentenceHint : sentence.text,
-                    style: sentence.isEmpty
-                        ? theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant)
-                        : theme.textTheme.titleMedium,
-                  ),
+            Container(
+              constraints: const BoxConstraints(minHeight: 52),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  sentence.isEmpty ? l10n.aacSentenceHint : sentence.text,
+                  // Bounded on purpose. In one row with the buttons, a large
+                  // accessibility font squeezed this text into a ~50dp column
+                  // and it wrapped to almost the height of the screen, which
+                  // pushed the tile board off the bottom edge (measured: 314dp
+                  // of overflow at 2x). The buttons get their own row below, so
+                  // the sentence has the full width and a known number of lines.
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: sentence.isEmpty
+                      ? theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant)
+                      : theme.textTheme.titleMedium,
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-            IconButton.filledTonal(
-              onPressed: sentence.isEmpty ? null : onBackspace,
-              icon: const Icon(Icons.backspace_outlined),
-              tooltip: l10n.aacBackspace,
-            ),
-            IconButton.filledTonal(
-              onPressed: sentence.isEmpty ? null : onClear,
-              icon: const Icon(Icons.clear_rounded),
-              tooltip: l10n.aacClear,
-            ),
-            const SizedBox(width: 4),
-            FilledButton.icon(
-              onPressed: sentence.isEmpty ? null : onSpeak,
-              icon: const Icon(Icons.volume_up_rounded),
-              label: Text(l10n.aacSpeak),
+            const SizedBox(height: 6),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                IconButton.filledTonal(
+                  onPressed: sentence.isEmpty ? null : onBackspace,
+                  icon: const Icon(Icons.backspace_outlined),
+                  tooltip: l10n.aacBackspace,
+                ),
+                IconButton.filledTonal(
+                  onPressed: sentence.isEmpty ? null : onClear,
+                  icon: const Icon(Icons.clear_rounded),
+                  tooltip: l10n.aacClear,
+                ),
+                const SizedBox(width: 4),
+                // The label is long ("Speak", and longer in Arabic). Flexible
+                // lets it shrink with an ellipsis instead of overflowing the
+                // row by 10dp at the largest font.
+                Flexible(
+                  child: FilledButton.icon(
+                    onPressed: sentence.isEmpty ? null : onSpeak,
+                    icon: const Icon(Icons.volume_up_rounded),
+                    label: Text(l10n.aacSpeak,
+                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -276,19 +294,30 @@ class _TileButton extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: onTap,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(tile.symbol, style: const TextStyle(fontSize: 30)),
-                const SizedBox(height: 6),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelLarge?.copyWith(color: ink),
+            // Vertical scroll, and the text scales: at a large accessibility
+            // font a label of two lines plus a 30px glyph does not fit the
+            // grid cell (measured: 84.2dp cell, 2.8dp overflow). The column
+            // scales down instead of clipping, so the word stays readable.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(tile.symbol, style: const TextStyle(fontSize: 30)),
+                    const SizedBox(height: 6),
+                    Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge?.copyWith(color: ink),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),

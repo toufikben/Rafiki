@@ -169,16 +169,22 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                 children: [
                   Text(l10n.learnLanguage),
                   const SizedBox(width: 8),
-                  SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment(value: true, label: Text('English')),
-                      ButtonSegment(value: false, label: Text('العربية')),
-                    ],
-                    selected: {_english},
-                    onSelectionChanged: (s) {
-                      setState(() => _learnEnglish = s.first);
-                      _next();
-                    },
+                  // The segmented button labels are "English" and the Arabic
+                  // word for it, so at a large font the row is wider than a
+                  // 360dp phone (measured: 38dp overflow in English, 23dp in
+                  // Arabic). Flexible shrinks the button to what is left.
+                  Flexible(
+                    child: SegmentedButton<bool>(
+                      segments: [
+                        ButtonSegment(value: true, label: Text(l10n.languageEnglish)),
+                        ButtonSegment(value: false, label: Text(l10n.languageArabic)),
+                      ],
+                      selected: {_english},
+                      onSelectionChanged: (s) {
+                        setState(() => _learnEnglish = s.first);
+                        _next();
+                      },
+                    ),
                   ),
                 ],
               ),

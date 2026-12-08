@@ -77,7 +77,12 @@ class _GroundingScreenState extends ConsumerState<GroundingScreen> {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20),
-          child: Column(
+          // Scrollable: the progress bar, the prompt, the hint and the tap
+          // circles are taller than a 360x800 phone at the largest
+          // accessibility font (measured 207dp of overflow) and nothing here
+          // scrolls on its own.
+          child: SingleChildScrollView(
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               LinearProgressIndicator(
@@ -156,13 +161,14 @@ class _GroundingScreenState extends ConsumerState<GroundingScreen> {
                   ],
                 ),
               ],
-              const Spacer(),
+              const SizedBox(height: 24),
               Text(
                 l10n.supportDisclaimer(name),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white38, fontSize: 12),
               ),
             ],
+            ),
           ),
         ),
       ),

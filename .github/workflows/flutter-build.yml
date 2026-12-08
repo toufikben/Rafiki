@@ -226,7 +226,19 @@ jobs:
           RAFIQ_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           ver=$(grep '^version:' pubspec.yaml | cut -d' ' -f2)
-          flutter build apk --debug --target-platform android-arm64 --dart-define=RAFIQ_BUILD_TAG=${RAFIQ_SOURCE_SHA::7} --dart-define=RAFIQ_APP_VERSION=$ver
+          # Universal, deliberately. `--target-platform android-arm64` limits
+          # only the Dart AOT output (libapp.so / libflutter.so) to arm64; it
+          # does NOT prune the native libraries that plugins contribute, so the
+          # APK still declares lib/x86_64 and lib/armeabi-v7a directories that
+          # contain the plugin .so files and no engine. On the 2026-12-07 build
+          # that produced an APK that installed on an x86_64 emulator and then
+          # died at startup with
+          #   UnsatisfiedLinkError: dlopen failed: libflutter.so is for
+          #   EM_AARCH64 (183) instead of EM_X86_64
+          # A build with every ABI present is what the "prove the APK is whole"
+          # step below asserts; the size cost is paid by the downloader, not by
+          # the user whose app refuses to open.
+          flutter build apk --debug --dart-define=RAFIQ_BUILD_TAG=${RAFIQ_SOURCE_SHA::7} --dart-define=RAFIQ_APP_VERSION=$ver
 
       - name: Publish debug APK as a release asset
         # Artifact storage is over the account cap; release assets are not.
@@ -358,7 +370,14 @@ jobs:
           RAFIQ_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           ver=$(grep '^version:' pubspec.yaml | cut -d' ' -f2)
-          flutter build apk --release --target-platform android-arm64 \
+          # Universal APK, for the same reason as the debug build above: with
+          # `--target-platform android-arm64` the APK advertises x86_64 and
+          # armeabi-v7a directories full of plugin libraries but no Flutter
+          # engine, so it installs on an x86_64 device and dies with
+          #   UnsatisfiedLinkError: libflutter.so is for EM_AARCH64
+          # The Play upload uses the AAB, which carries all three ABIs anyway;
+          # this APK is the sideload/CI artifact and has to actually run.
+          flutter build apk --release \
             --dart-define=RAFIQ_BUILD_TAG=${RAFIQ_SOURCE_SHA::7} \
             --dart-define=RAFIQ_APP_VERSION=$ver \
             --dart-define=RAFIQ_AD_UNIT_ID="$RAFIQ_AD_UNIT_ID" \
@@ -368,6 +387,28 @@ jobs:
             --dart-define=RAFIQ_AD_UNIT_ID="$RAFIQ_AD_UNIT_ID" \
             --dart-define=RAFIQ_PREMIUM_PRODUCT_ID="$RAFIQ_PREMIUM_PRODUCT_ID" \
             --dart-define=RAFIQ_MONTHLY_PRODUCT_ID="$RAFIQ_MONTHLY_PRODUCT_ID"
+
+      - name: Prove the APK is whole on every ABI it declares
+        # The regression this guards: an APK that lists lib/x86_64 but has no
+        # x86_64 engine installs successfully and then crashes on launch, which
+        # reads as "the app is broken" rather than "this artifact is wrong".
+        # Every ABI directory the APK declares must contain the engine.
+        run: |
+          set -euo pipefail
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          unzip -Z1 "$apk" | grep '^lib/' | cut -d/ -f2 | sort -u > /tmp/apk-abis.txt
+          echo "ABI directories in the APK:"; cat /tmp/apk-abis.txt
+          missing=0
+          while read -r abi; do
+            for so in libflutter.so libapp.so; do
+              if ! unzip -Z1 "$apk" | grep -qx "lib/$abi/$so"; then
+                echo "MISSING lib/$abi/$so  <- this ABI would crash on launch"
+                missing=1
+              fi
+            done
+          done < /tmp/apk-abis.txt
+          test "$missing" -eq 0
+          echo "every declared ABI carries libflutter.so and libapp.so"
 
       - name: Prove the APK carries the release certificate
         run: |

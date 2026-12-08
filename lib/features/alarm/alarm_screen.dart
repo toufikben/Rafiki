@@ -120,8 +120,13 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF1E2A4A),
       body: SafeArea(
-        child: Column(
-          children: [
+        // Scrollable, because this screen has no list and no scrollable child
+        // of its own: at the largest accessibility font the clock, the line
+        // under it and the buttons are taller than a 360x800 phone (measured
+        // 39dp of overflow) and there was nowhere to scroll to.
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
             const SizedBox(height: 24),
             Text(now,
                 style:
@@ -134,7 +139,12 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 18, color: Colors.white70),
             ),
-            Expanded(
+            // A fixed height, not `Expanded`: this column now lives inside a
+            // scroll view, which gives its child unbounded height and makes
+            // `Expanded` throw. 300dp is the same space the pet had when the
+            // screen was a plain column.
+            SizedBox(
+              height: 300,
               child: DogStage(
                 brain: _brain,
                 look: pet?.look ?? DogLook.classic,
@@ -161,18 +171,27 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
             Padding(
               padding: const EdgeInsets.all(24),
               child: morning == null
-                  ? Row(
+                  // The paw row and the snooze button used to share one Row; at
+                  // the largest font the button's label alone is wider than what
+                  // is left after five expanding paws (measured: 84dp overflow).
+                  // Wrap puts the button on its own line instead of clipping it.
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (var i = 0; i < AlarmScreen.patsToStop; i++)
-                          Expanded(
-                            child: Icon(
-                              Icons.pets,
-                              color: i < _pats
-                                  ? const Color(0xFFFFC94A)
-                                  : Colors.white24,
-                            ),
-                          ),
-                        const SizedBox(width: 12),
+                        Row(
+                          children: [
+                            for (var i = 0; i < AlarmScreen.patsToStop; i++)
+                              Expanded(
+                                child: Icon(
+                                  Icons.pets,
+                                  color: i < _pats
+                                      ? const Color(0xFFFFC94A)
+                                      : Colors.white24,
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
                         OutlinedButton(
                             onPressed: _snooze, child: Text(l10n.alarmSnooze)),
                       ],
@@ -186,6 +205,7 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
                     ),
             ),
           ],
+        ),
         ),
       ),
     );
