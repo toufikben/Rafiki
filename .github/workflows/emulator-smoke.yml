@@ -36,7 +36,7 @@ jobs:
       - name: Download the release APK
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release download release-latest --pattern app-release.apk --clobber
+        run: gh release download release-latest --pattern app-release.apk --clobber --repo "$GITHUB_REPOSITORY"
 
       - name: Pin-check the APK against the 2026-12-07 release
         run: |
