@@ -830,3 +830,82 @@ named rejection reason instead of an unexplained fallback.
 Note: main is one commit ahead of the APK on `release-latest`. 493a1a8 adds a
 mounted-guard in the shell tab switch (defensive, not a behaviour change) and is
 not in the b625074 build; it will ride in the next CI build.
+
+## Final build and the emulator smoke harness (2026-12-08)
+
+The chat defect (a rejected reply whose log printed a Dart closure instead of the
+text, and a `Bad state: Session is closed` that surfaced as an unexplained
+fallback) was fixed in `local_chat_service.dart`: the log now prints the text,
+and a turn that dies mid-session is retried exactly once on a freshly built
+session (`_isDeadSession`, loose match on session/channel + clos/dead/gone/no
+longer/invalid) before falling back honestly. Two regression tests were added
+(session dies once -> rebuilt and answers; dies twice -> fallback, two session
+opens, honest offline line). Full suite green locally: 2421 tests.
+
+Commits in this build line:
+
+| commit | what |
+| --- | --- |
+| `062daf7` | fix(chat): rebuild a dead session once; print the rejected text |
+| `de2b6cb` | add `.github/workflows/emulator-smoke.yml` |
+| `b20050d` | ci: pass `--repo` to `gh release download` in the workflow |
+| `c07d14c` | ci: force TCG for the runner emulator; wait for the process |
+| `469bf5a` | ci: move the smoke body to `tool/emulator_smoke.sh` (the action runs `script:` line by line); raise the job timeout |
+
+Final CI run **47920575749** (at `062daf7`): all three jobs green — Analyze/Test,
+signed release APK+AAB (including the "Prove the APK carries the release
+certificate" step), debug APK. Repo restored to PRIVATE afterwards (verified).
+
+Release assets on tag `release-latest` (uploaded 2026-12-07T21:37Z):
+
+- `app-release.apk` sha256 `42a675a7a66daab166aea1743ab2c678ac7dd024201f69c4341e4488f6277270` (285,692,183 bytes)
+- `app-release.aab` sha256 `06d307235c09c08b8f756a7d18d7a2c0015ec44614e8808db194902dc1072839` (286,275,472 bytes)
+
+APK contains native libraries for `arm64-v8a`, `armeabi-v7a`, `x86_64`;
+`versionCode=4`, `versionName=3.0.0`.
+
+### Emulator smoke harness (ready, not yet passing)
+
+`.github/workflows/emulator-smoke.yml` + `tool/emulator_smoke.sh` install the
+pinned APK (sha256 checked), launch it, capture home + chat screenshots, fail on
+`FATAL EXCEPTION` / `ANR`, and upload the artifacts. Manual dispatch only.
+
+Run outcomes — every one failed to produce verification, and none of the
+failures is an app defect:
+
+| run | commit | outcome |
+| --- | --- | --- |
+| 47977081114 | `de2b6cb` | 2 s, no steps ran — Actions billing block on a private repo |
+| 47979319612 | | step "Download the release APK" failed: `gh` ran outside a git repo; fixed in `b20050d` with `--repo` |
+| 47980734065 | `b20050d` | step 5 failed: the emulator-runner executes `script:` **one line at a time**, so the inline multi-line `for`/`if`/heredoc broke (`sh: Syntax error: end of file unexpected`). The emulator itself booted (~10 min) and the APK installed (~11 min) under software TCG |
+| 47994626963 | `c07d14c` | same line-by-line break |
+| 48004637827 | `469bf5a` | job never started: "recent account payments have failed or your spending limit needs to be increased" — an account-level Actions billing block; flipping the repo public no longer helps |
+
+### Local emulator: not viable on this machine
+
+Windows Hypervisor Platform and VirtualMachinePlatform report Enabled, but the
+emulator finds no usable CPU accelerator (AEHD not installed) — this is a nested
+host with no exposed VT-x. Forcing software TCG (`ANDROID_I_WANT_MY_TCG=yes`,
+`-no-accel`) leaves qemu idling at **0.6 s of CPU over 28 minutes** with the
+device stuck `offline`: the guest never executes. A throwaway `animai_smoke` AVD
+was created and deleted; no other inspector's AVD or device was touched.
+
+### Explicitly not verified
+
+- The `062daf7` release binary was **not run on any device or emulator**. The
+  dead-session retry and the earlier on-device findings (brain re-activation,
+  "Noor" rename, honest "I don't know", tool menu withheld from the 230M) were
+  confirmed on the previous build `b625074` on the physical phone; this build
+  carries them plus the retry, and its runtime behaviour is unverified.
+- The physical phone was not attached to adb, and was in use by another inspector
+  (`com.productchat.studio`), so per the shared-device rule it was left alone.
+
+### To close the gap
+
+1. Restore GitHub Actions billing (payment / spending limit). Then one manual
+   dispatch of `emulator-smoke` runs the whole check unattended.
+2. Or, when the phone is free and attached: `adb install -r -d app-release.apk`,
+   launch, ask "ما هي عاصمة اليابان؟" / "what is the capital of Japan?", and read
+   Diagnostics — the session must open and the reply must either answer or be
+   logged with a named rejection reason.
+
