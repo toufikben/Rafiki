@@ -48,6 +48,10 @@ jobs:
 
       - name: Boot emulator and run the smoke test
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub-hosted Ubuntu runners expose no /dev/kvm for this job;
+          # without this, the x86_64 system image refuses to boot entirely.
+          ANDROID_I_WANT_MY_TCG: yes
         with:
           api-level: 34
           target: google_apis
@@ -55,16 +59,21 @@ jobs:
           profile: pixel_6
           ram-size: 4096M
           heap-size: 512M
-          emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_android
+          emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim
+          emulator-boot-timeout: 900
           disable-animations: true
           script: |
             set -e
             adb wait-for-device
             adb install -r app-release.apk
             adb shell monkey -p com.animai.rafiq -c android.intent.category.LAUNCHER 1
-            sleep 25
+            for i in $(seq 1 24); do
+              sleep 5
+              if adb shell pidof com.animai.rafiq | grep -q .; then break; fi
+            done
             adb shell pidof com.animai.rafiq | tee pid.txt
             test -s pid.txt
+            sleep 15
             adb exec-out screencap -p > shot-home.png
             # Open the chat tab: find it by content-desc/text in the UI dump.
             adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
