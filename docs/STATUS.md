@@ -1027,7 +1027,10 @@ failures is an app defect:
 | 48274429811 | `a006d56` | **PASS** with the ANR dialog dismissed via its "Wait" button: onboarding intro page captured clean |
 | 48285316584 | `d4684c8` | **PASS**: Skip lands on companion choice (pet preview drawn); typing a name + ENTER completes onboarding to the real home screen (Noor, vitals, actions, bottom nav) |
 | 48336328560 | `71106f7` | **PASS**: five-tab tour (Talk/Calm/My day/More all render) and Feed tapped by measured coordinates - XP 0→5/400, dog drawn eating from its bowl. Feed verified end-to-end on the emulator |
-| 48342624131 | `3af84da` | chat round-trip (joke chip + typed question on the no-brain path) - result recorded in the comprehensive audit doc |
+| 48342624131 | `3af84da` | chat round-trip attempt: joke chip answered live on the offline path; the typed question was still being injected by TCG when ENTER landed |
+| 48347323302 | `4e0e8a3` | full text typed but hardware ENTER did not submit (multiline field, maxLines 4: ENTER inserts a newline); fixed by tapping the orange send button |
+| 48352523506 | `31fb5a8` | send tap worked (field cleared) but the "Stay in touch?" notification primer covered the reply; fixed by dismissing it with "Not now" |
+| 48357632668 | `94a4aa4` | **PASS - chat round-trip complete**: joke answered, typed question sent, honest no-brain fallback captured ("I am only a little puppy... I do not know that one. But I am listening!"); the sent bubble is truncated at "what is the capital" by slow TCG text injection, the send itself is proven |
 
 ### Local emulator: not viable on this machine
 
