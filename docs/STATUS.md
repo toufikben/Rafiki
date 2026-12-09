@@ -1031,6 +1031,7 @@ failures is an app defect:
 | 48347323302 | `4e0e8a3` | full text typed but hardware ENTER did not submit (multiline field, maxLines 4: ENTER inserts a newline); fixed by tapping the orange send button |
 | 48352523506 | `31fb5a8` | send tap worked (field cleared) but the "Stay in touch?" notification primer covered the reply; fixed by dismissing it with "Not now" |
 | 48357632668 | `94a4aa4` | **PASS - chat round-trip complete**: joke answered, typed question sent, honest no-brain fallback captured ("I am only a little puppy... I do not know that one. But I am listening!"); the sent bubble is truncated at "what is the capital" by slow TCG text injection, the send itself is proven |
+| 48375173305 | `23557a7` (main) | **PASS on the merged main build** (APK sha256 `3013d3b2...`, built by CI run 48369873645 at `23557a7`): full tour + chat round-trip reproduced on the release artifact now current - joke answered, typed question sent, honest fallback captured. CI 48369873645 itself is green on all three jobs (Analyze and test / release / debug) |
 
 ### Local emulator: not viable on this machine
 
