@@ -53,12 +53,19 @@ void main() {
   // habits file), then opens a dialog. `pumpAndSettle` cannot be used here: the
   // pet's animation runs a continuous ticker, so the tree never settles and
   // `pumpAndSettle` simply times out. Instead: hand the file write to the real
-  // event loop for a few turns, then pump past the dialog's transition.
+  // event loop for several turns, then pump past the dialog's transition.
+  //
+  // CI flaked on exactly this wait: `completeFocus()` resumes across several
+  // microtask hops after the 60th tick, and five zero-delay turns were not
+  // always enough for `habits.focusSessions` to be visible to the assertion.
+  // Each round below gives the real event loop a non-zero slice and pumps a
+  // frame, and there are enough rounds that the chain always settles.
   Future<void> finishAndDrain(WidgetTester tester) async {
     await tester.pump(const Duration(seconds: 61));
-    for (var turn = 0; turn < 5; turn++) {
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pump();
+    for (var turn = 0; turn < 30; turn++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pump(const Duration(milliseconds: 10));
     }
     await tester.pump(const Duration(milliseconds: 400));
   }
