@@ -301,9 +301,14 @@ sleep 4
 adb_ shell input text "what%sis%sthe%scapital%sof%sJapan" || true
 # `input text` injects about a character per second under TCG (run
 # 48342624131 caught it mid-word at "Ja"); wait for the injection to finish
-# before ENTER, or the submit carries a truncated question.
+# first. The field is multiline (maxLines 4), so a hardware ENTER (keyevent
+# 66) only inserts a newline and never submits (run 48347323302): tap the
+# orange send button instead, centred at 92.2% x 49.3% with the keyboard up
+# (measured from shot-reply.png).
 sleep 35
-adb_ shell input keyevent 66 || true
+SEND_X=$(( W * 922 / 1000 )); SEND_Y=$(( H * 493 / 1000 ))
+echo "tapping send button at $SEND_X,$SEND_Y"
+adb_ shell input tap $SEND_X $SEND_Y || true
 sleep 30
 dismiss_anrs
 adb_ exec-out screencap -p > shot-reply.png || true
