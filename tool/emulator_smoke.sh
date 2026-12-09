@@ -140,6 +140,69 @@ done
 adb_ shell pidof "$PKG" | tee pid.txt
 test -s pid.txt || { echo 'app process is not running'; exit 1; }
 
+# The AOSP system image under TCG is slow enough that its own SystemUI shows
+# an "isn't responding" ANR dialog over our app. The dialog swallows all touch
+# input, so the chat-tab finder below sees none of the UI. Tapping "Wait" (never
+# "Close app") dismisses it. Returns 0 when a tap happened, 1 when no dialog is
+# present or it cannot be parsed.
+dismiss_anr() {
+  adb_ shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || return 1
+  adb_ pull /sdcard/ui.xml ui.xml >/dev/null 2>&1 || return 1
+  if ! grep -q "isn't responding" ui.xml; then
+    return 1
+  fi
+  python3 - <<'PY'
+import re, sys
+src = open('ui.xml', encoding='utf-8', errors='ignore').read()
+m = re.search(r'text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', src)
+if not m:
+    sys.exit(1)
+x1, y1, x2, y2 = (int(v) for v in m.groups())
+print('%d %d' % ((x1 + x2) // 2, (y1 + y2) // 2))
+PY
+}
+dismiss_anrs() {
+  for _ in 1 2 3; do
+    tap=$(dismiss_anr) || return 0
+    echo "SystemUI ANR dialog present; tapping Wait at $tap"
+    adb_ shell input tap $tap || return 0
+    sleep 6
+  done
+}
+
+# Dump and excerpt the hierarchy; used for the chat-tab finder below.
+dump_ui() {
+  adb_ shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  adb_ pull /sdcard/ui.xml ui.xml >/dev/null 2>&1 || true
+  head -c 40000 ui.xml > ui-excerpt.xml 2>/dev/null || true
+}
+
+# Writes chat_tap.txt when a chat-ish labelled node is found. Exits 1 otherwise.
+find_chat_tab() {
+  rm -f chat_tap.txt
+  python3 - <<'PY'
+import re, sys
+try:
+    src = open('ui.xml', encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(1)
+pat = re.compile(r'(?:text|content-desc)="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
+keywords = ('chat', 'Chat', 'الدردشة', 'المحادثة', 'دردشة', 'محادثة')
+hit = None
+for m in pat.finditer(src):
+    if any(k in m.group(1) for k in keywords):
+        hit = m
+        break
+if hit is None:
+    print('chat tab not found by text')
+    sys.exit(1)
+x1, y1, x2, y2 = (int(v) for v in hit.groups()[1:])
+cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
+print('chat tab at (%d,%d)-(%d,%d) -> tap (%d,%d)' % (x1, y1, x2, y2, cx, cy))
+open('chat_tap.txt', 'w').write('%d %d' % (cx, cy))
+PY
+}
+
 # The first frame is the thing this whole run exists to prove, so wait for the
 # window manager to say our activity is focused rather than sleeping a fixed
 # 25 seconds and hoping. Bounded at 3 minutes; screenshots are taken either way
@@ -154,37 +217,22 @@ for _ in $(seq 1 36); do
 done
 echo "first-frame focus reached: $focused"
 
+# A SystemUI ANR dialog may be covering the app; tap Wait before screenshots.
+dismiss_anrs
+
 adb_ exec-out screencap -p > shot-home.png || true
 if [ ! -s shot-home.png ]; then
   echo 'WARNING: the home screenshot is empty'
 fi
 
 # Try to open the chat tab: locate it by text in the UI dump (English or Arabic).
-adb_ shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
-adb_ pull /sdcard/ui.xml ui.xml >/dev/null 2>&1 || true
-head -c 40000 ui.xml > ui-excerpt.xml 2>/dev/null || true
-
-python3 - <<'PY' || true
-import re
-try:
-    src = open('ui.xml', encoding='utf-8', errors='ignore').read()
-except OSError:
-    src = ''
-pat = re.compile(r'(?:text|content-desc)="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
-keywords = ('chat', 'Chat', 'الدردشة', 'المحادثة', 'دردشة', 'محادثة')
-hit = None
-for m in pat.finditer(src):
-    if any(k in m.group(1) for k in keywords):
-        hit = m
-        break
-if hit is None:
-    print('chat tab not found by text; leaving screen as-is')
-else:
-    x1, y1, x2, y2 = (int(v) for v in hit.groups()[1:])
-    cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
-    print('chat tab at (%d,%d)-(%d,%d) -> tap (%d,%d)' % (x1, y1, x2, y2, cx, cy))
-    open('chat_tap.txt', 'w').write('%d %d' % (cx, cy))
-PY
+dump_ui
+if ! find_chat_tab; then
+  echo 'chat tab not found; dismissing any ANR dialog and retrying'
+  dismiss_anrs
+  dump_ui
+  find_chat_tab || echo 'chat tab still not found after ANR dismissal'
+fi
 
 if [ -f chat_tap.txt ]; then
   adb_ shell input tap $(cat chat_tap.txt) || true
