@@ -124,6 +124,10 @@ if [ "$installed" -ne 1 ]; then
   exit 1
 fi
 
+# Fresh app state: the onboarding flow shows Skip top-right and the bottom nav
+# only appears after it. A cleared package makes the flow deterministic.
+adb_ shell pm clear com.animai.rafiq || true
+
 # Clear the buffer first: a stale FATAL from an unrelated app (or the previous
 # run) must not be attributed to this one.
 adb_ logcat -c || true
@@ -221,6 +225,20 @@ echo "first-frame focus reached: $focused"
 dismiss_anrs
 
 adb_ exec-out screencap -p > shot-home.png || true
+
+# The app is a Flutter surface (uiautomator sees no text), so navigation is by
+# coordinates measured from shot-home.png on this pinned profile (1080x2400).
+# Skip is at ~93.7% width, ~5.8% height (measured: text pixels span x 977-1046,
+# y 122-157).
+sz=$(adb_ shell wm size | tr -d '\r' | sed 's/.*Physical size: //')
+W=${sz%x*}; H=${sz#*x}
+echo "screen size: ${W}x${H}"
+SKIP_X=$(( W * 937 / 1000 )); SKIP_Y=$(( H * 58 / 1000 ))
+echo "tapping Skip at $SKIP_X,$SKIP_Y"
+adb_ shell input tap $SKIP_X $SKIP_Y || true
+sleep 8
+dismiss_anrs
+adb_ exec-out screencap -p > shot-main.png || true
 if [ ! -s shot-home.png ]; then
   echo 'WARNING: the home screenshot is empty'
 fi
