@@ -112,8 +112,7 @@ void main() {
     test('every family that claims a response has words to trigger it', () {
       const responded = {'heavy', 'tired', 'tense', 'hungry'};
       for (final id in responded) {
-        final family =
-            FeelingVocabulary.families.firstWhere((f) => f.id == id);
+        final family = FeelingVocabulary.families.firstWhere((f) => f.id == id);
         expect(family.words, isNotEmpty,
             reason: '$id has a response but no word reaches it');
       }

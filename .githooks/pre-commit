@@ -83,4 +83,23 @@ if [ "$status" -ne 0 ]; then
   exit 1
 fi
 
+# `dart format` is a CI gate, and it went red three times in one session because
+# the only way to find out was to push and wait. Checking it here costs under a
+# second on a normal commit and turns a five-minute round trip into an instant
+# message. Only staged Dart files are checked, so an unrelated unformatted file
+# does not block an unrelated commit.
+staged_dart=$(printf '%s\n' "$filtered" | grep -E '\.dart$' || true)
+
+if [ -n "$staged_dart" ]; then
+  # shellcheck disable=SC2086
+  if ! "$DART" format --output=none --set-exit-if-changed $staged_dart; then
+    echo ""
+    echo "Commit refused: the staged Dart files are not formatted."
+    echo "Fix with:"
+    echo "  dart format $staged_dart"
+    echo "CI runs the same check (\"Check formatting\") and will fail without it."
+    exit 1
+  fi
+fi
+
 exit 0
