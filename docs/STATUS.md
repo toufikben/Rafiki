@@ -1004,7 +1004,7 @@ card was missing: it renders the QR to a real RGBA buffer and compares every
 module against the matrix the `qr` package produced, plus the quiet zone and a
 long-payload case.
 
-### Emulator smoke harness (ready, not yet passing)
+### Emulator smoke harness (passing since run 48266422482)
 
 `.github/workflows/emulator-smoke.yml` + `tool/emulator_smoke.sh` install the
 pinned APK (sha256 checked), launch it, capture home + chat screenshots, fail on
@@ -1019,7 +1019,15 @@ failures is an app defect:
 | 47979319612 | | step "Download the release APK" failed: `gh` ran outside a git repo; fixed in `b20050d` with `--repo` |
 | 47980734065 | `b20050d` | step 5 failed: the emulator-runner executes `script:` **one line at a time**, so the inline multi-line `for`/`if`/heredoc broke (`sh: Syntax error: end of file unexpected`). The emulator itself booted (~10 min) and the APK installed (~11 min) under software TCG |
 | 47994626963 | `c07d14c` | same line-by-line break |
-| 48004637827 | `469bf5a` | job never started: "recent account payments have failed or your spending limit needs to be increased" — an account-level Actions billing block; flipping the repo public no longer helps |
+| 48004637827 | `469bf5a` | job never started: "recent account payments have failed or your spending limit needs to be increased" - an account-level Actions billing block; flipping the repo public no longer helps |
+| 48226501356 | `0b293be` | API 34 google_apis under TCG: `sys.boot_completed` never became 1 in 40+ min (system_server thrash). No app verdict possible; fixed by moving the smoke to API 29 `default` (`031bc01`) |
+| 48238624271 | `6b2a807` | failed at pin-check in 2 min: the `release-latest` APK had been rebuilt by CI from `0b293be` (sha256 `40407207...`), so the pin `fc26e28...` was stale by construction - every push rotates the hash |
+| 48257299414 | `031bc01` | API 29 boots in ~2 min, APK installs, app launches (pid 3592), then the transport dies at first render: without `-gpu swiftshader_indirect` the qemu process dies under the Flutter frame. Fixed by pinning SwiftShader (`deeeff4`) |
+| 48266422482 | `031bc01` | **PASS.** First frame proven in logcat (`Displayed com.animai.rafiq/.MainActivity: +13s193ms`, live pid, GC normal, no FATAL/UnsatisfiedLinkError). A SystemUI ANR dialog (TCG-slow system image, not our app) covered the screen and swallowed input, so the chat step was skipped |
+| 48274429811 | `a006d56` | **PASS** with the ANR dialog dismissed via its "Wait" button: onboarding intro page captured clean |
+| 48285316584 | `d4684c8` | **PASS**: Skip lands on companion choice (pet preview drawn); typing a name + ENTER completes onboarding to the real home screen (Noor, vitals, actions, bottom nav) |
+| 48336328560 | `71106f7` | **PASS**: five-tab tour (Talk/Calm/My day/More all render) and Feed tapped by measured coordinates - XP 0→5/400, dog drawn eating from its bowl. Feed verified end-to-end on the emulator |
+| 48342624131 | `3af84da` | chat round-trip (joke chip + typed question on the no-brain path) - result recorded in the comprehensive audit doc |
 
 ### Local emulator: not viable on this machine
 
@@ -1039,6 +1047,30 @@ was created and deleted; no other inspector's AVD or device was touched.
   carries them plus the retry, and its runtime behaviour is unverified.
 - The physical phone was not attached to adb, and was in use by another inspector
   (`com.productchat.studio`), so per the shared-device rule it was left alone.
+
+## Session additions - comprehensive audit and emulator verification (2026-12-09)
+
+- CI bookkeeping: run 48229510594 (`6b2a807`) failed only on a flake in
+  `focus_session_test` (async drain race in the test helper, not app code);
+  fixed in `622e909` (8/8 local repeats green). Run 48253770956 (`031bc01`)
+  is fully green including the Test step.
+- The emulator harness now verifies the release APK end to end on the
+  pinned artifact: boot (API 29 AOSP), install, first frame, onboarding
+  completion, home screen, Feed action, all five tabs, and a chat
+  round-trip on the offline path. Runs are tabled in the emulator section
+  above; per-run artifacts (screenshots, logcat, focus) are downloadable
+  from each run.
+- A full static audit (218 Dart files, 71,870 lines; 0 empty/null handlers;
+  0 TODO/FIXME) and an AI-routing review (findings F1-F10) are recorded in
+  `docs/COMPREHENSIVE_AUDIT_AR.md`. One fix from it already landed:
+  factual `readOut` completions now run at temperature 0.3 instead of the
+  creative 1.0 (`dcc3db5`), and the one unlabelled IconButton gained its
+  tooltip.
+- Still explicitly unverified: any downloaded-brain behaviour (no model
+  exists on the emulator and no HF token exists locally for the gated
+  embedder, I-05), live voice, real purchases/ads, and the Play submission
+  itself. The physical phone remains owned by another inspector's session
+  and was not touched throughout.
 
 ### To close the gap
 
