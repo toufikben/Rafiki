@@ -840,7 +840,7 @@ and a turn that dies mid-session is retried exactly once on a freshly built
 session (`_isDeadSession`, loose match on session/channel + clos/dead/gone/no
 longer/invalid) before falling back honestly. Two regression tests were added
 (session dies once -> rebuilt and answers; dies twice -> fallback, two session
-opens, honest offline line). Full suite green locally: 2421 tests.
+opens, honest offline line). Full suite green locally: 2625 tests.
 
 Commits in this build line:
 
@@ -897,14 +897,76 @@ anything but arm64.
 
 Fixed: both build steps dropped `--target-platform`, and a new step
 `Prove the APK is whole on every ABI it declares` fails the build if any ABI
-directory lacks `libflutter.so` or `libapp.so`. The smoke workflow gained the
+directory lacks `libflutter.so` or `libapp.so`. That step now calls
+`tool/apk_abi_check.py`, so the code that gates a build is the same code that
+can re-check what was published:
+`python tool/apk_abi_check.py <path-or-release-url>`.
+
+**Verified fixed on the published artifact, run `48192530549` at `914bf5b`:**
+
+```
+ABI             libs  engine + Dart AOT
+arm64-v8a         19  ok
+armeabi-v7a       13  ok
+x86_64            13  ok
+PASS: every declared ABI carries libflutter.so and libapp.so
+```
+
+`app-release.apk` sha256 `241f326d22fecee08ae43aa98fdc98e4a8ce63ba94e8ae3c954905541fc29ba0`
+(334,254,641 bytes), `app-release.aab` sha256
+`c3b0cc7c2c645714512a64b9e35bfecab9f7509d8094791ceedccce77feb4ed8`. The APK grew
+from 285 MB to 334 MB, which is what adding two engines costs and is the
+expected direction of the fix.
+
+The smoke workflow gained the
 same check before it boots an emulator, so 35 minutes are not spent discovering
 the artifact is wrong. The smoke logcat gate was also narrowed to our own
 process: it previously matched `FATAL EXCEPTION` from *any* app (Gmail crashed
 in that run and was reported as ours) and did not check for a failed Flutter
 engine at all.
 
-### Screen sweep: 13 real defects the 173 logic tests could not see
+### Paywall count: the wardrobe said 20, the closet holds 21
+
+`PremiumLimits.freeWardrobeItems` was written as `4 + 4 + 2 + 5 + 5 = 20`, and
+`premium_screen.dart` renders that number beside the wardrobe line, so it was
+the figure a buyer read. The hats table has **five** non-premium entries, not
+four:
+
+```dart
+static const Map<DogHat, Unlock> hats = {
+  DogHat.none: Unlock.free,
+  DogHat.party: Unlock.free,
+  DogHat.flower: Unlock(interactions: 25),
+  DogHat.cap: Unlock(stage: 1),
+  DogHat.beanie: Unlock(interactions: 120),   // <- left out of the count
+  DogHat.crown: Unlock(premium: true),
+};
+```
+
+`beanie` costs 120 interactions, so it is **earned** rather than free on day one,
+but it is not a purchase: the free app contains it and the paid app does not
+remove it. The comment above the constant listed `none, party, flower, cap` and
+omitted it, so the arithmetic agreed with the comment and both disagreed with
+the closet.
+
+The test that was meant to catch this restated the same sum —
+`// 4 free hats + 4 neck + 2 glasses + 5 beds + 5 collars = 20` — and asserted
+20, so it passed for as long as the defect existed. It now counts the real
+tables:
+
+```dart
+final freeHats = WardrobeItems.hats.values.where((u) => !u.premium).length;
+...
+expect(PremiumLimits.freeWardrobeItems,
+       freeHats + freeNeck + freeGlasses + freeBeds + freeCollars);
+expect(PremiumLimits.freeWardrobeItems + PremiumLimits.premiumWardrobeItems,
+       everything);
+```
+
+Fixed in `95bd3c4`. Any future item that is added, or marked premium, now moves
+the number or fails the suite.
+
+### Screen sweep: 16 real defects the logic tests could not see
 
 `test/screen_sweep_test.dart` builds **every** screen in `lib/` (39 swept, 7
 more covered by their own fixture tests) on a 360x800 dp phone at 3x, in
@@ -913,7 +975,8 @@ Android's "Largest" setting uses**. It asserts one thing: the screen builds and
 lays out without an exception. A `RenderFlex overflowed` is an exception, which
 is why it finds layout breakage that a widget test with fixed sizes cannot.
 
-First run: 4 defects. Adding the 2x font pass: 9 more. All 13 are real and all
+First run: 4 defects. Adding the 2x font pass: 9 more. A later pass over the
+screens that had no test file of their own: 3 more. All 16 are real and all
 are fixed:
 
 | # | Screen | Defect | Fix |
