@@ -312,6 +312,15 @@ adb_ shell input tap $SEND_X $SEND_Y || true
 sleep 30
 dismiss_anrs
 adb_ exec-out screencap -p > shot-reply.png || true
+# The first real send can raise the notification priming dialog ("Stay in
+# touch?") over the reply. Dismiss it with "Not now" (text centre measured
+# 51.9% x 56.5% in run 48352523506) and capture the uncovered conversation.
+NOTNOW_X=$(( W * 519 / 1000 )); NOTNOW_Y=$(( H * 565 / 1000 ))
+echo "tapping Not now at $NOTNOW_X,$NOTNOW_Y"
+adb_ shell input tap $NOTNOW_X $NOTNOW_Y || true
+sleep 6
+dismiss_anrs
+adb_ exec-out screencap -p > shot-replied.png || true
 # Close the soft keyboard with ESC (keyevent 111) so the later tab taps land
 # on the navigation bar, not on keys. BACK would be trapped by the shell and
 # switch tabs instead.
