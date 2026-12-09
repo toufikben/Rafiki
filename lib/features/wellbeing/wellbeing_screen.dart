@@ -479,6 +479,7 @@ class _WellbeingScreenState extends ConsumerState<WellbeingScreen>
                       ),
                     ),
                     IconButton(
+                      tooltip: l10n.tasksHint,
                       icon: const Icon(Icons.add_circle_rounded),
                       onPressed: _addTask,
                     ),

@@ -588,6 +588,10 @@ class LocalChatService {
   /// Asks the model for one short line on its own (a joke, a thought) in a
   /// throwaway session, so the conversation history is not disturbed.
   /// Returns null when no model is available or the line is unusable.
+  /// [temperature] defaults to the creative end (jokes, stories, diary). A
+  /// caller answering factual questions from the person's own text passes a
+  /// low one via [readOut]: at 1.0 a summary invents fluently, and a fluent
+  /// invention with a page number on it is worse than a dull true sentence.
   Future<String?> oneShot({
     required String instruction,
     required ChatLanguage language,
@@ -595,6 +599,7 @@ class LocalChatService {
     int maxOutputTokens = 80,
     int maxChars = 180,
     ModelRecommendation? preferModel,
+    double temperature = 1.0,
   }) async {
     // A long-form task (a diary page, a bedtime story) asks for the model the
     // router thinks it deserves. If that model is not the one currently
@@ -613,6 +618,7 @@ class LocalChatService {
       preferGpu: preferGpu,
       maxOutputTokens: maxOutputTokens,
       stopAfterChars: maxChars * 2,
+      temperature: temperature,
     );
     if (raw == null) return null;
     return ReplyGuard.finish(raw, language, maxChars: maxChars);
@@ -661,6 +667,10 @@ class LocalChatService {
       maxOutputTokens: maxOutputTokens,
       stopAfterChars: maxChars * 2,
       contextTokens: contextTokens,
+      // Factual work: the answer is checked against the source text and page
+      // numbers, so it should be the model's most literal reading, not its
+      // most inventive one. Creative one-shots keep the 1.0 default.
+      temperature: 0.3,
     );
     if (raw == null) return null;
     final text = ReplyGuard.trimToSentence(
@@ -678,6 +688,7 @@ class LocalChatService {
     required int maxOutputTokens,
     required int stopAfterChars,
     int contextTokens = 768,
+    double temperature = 1.0,
   }) async {
     if (!hasActiveModel || _generating) return null;
     // Kids mode: the model is not used at all, by any caller.
@@ -710,7 +721,7 @@ class LocalChatService {
         preferGpu: preferGpu,
         maxTokens: contextTokens,
         maxOutputTokens: maxOutputTokens,
-        temperature: 1.0,
+        temperature: temperature,
       ));
       await session.addUser(instruction);
       final buffer = StringBuffer();
