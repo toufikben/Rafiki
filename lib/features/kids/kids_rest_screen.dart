@@ -74,41 +74,41 @@ class _KidsRestScreenState extends ConsumerState<KidsRestScreen> {
                   scale: 0.55,
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                l10n.kidsResting(pet?.name ?? ''),
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 20, height: 1.4),
-              ),
-            ),
-            const SizedBox(height: 24),
-            // `AT-08`: the wall is the worst possible moment to offer nothing.
-            //
-            // The child has just been told the thing they were enjoying is
-            // over. A screen with one parent-gated button leaves them with a
-            // feeling and no action, which is the shape of the incident this
-            // screen exists to end. Breathing with the sleeping animal is
-            // something they can do *now*, alone, without a parent and without
-            // a decision — and it uses the screen that already exists rather
-            // than a second implementation of the same idea.
-            TextButton.icon(
-              icon: const Icon(Icons.air_rounded),
-              label: Text(l10n.kidsBreatheTogether),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const BreathingScreen(),
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  l10n.kidsResting(pet?.name ?? ''),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 20, height: 1.4),
                 ),
               ),
-            ),
-            const SizedBox(height: 8),
-            TextButton.icon(
-              icon: const Icon(Icons.lock_clock_rounded),
-              label: Text(l10n.kidsMoreTime),
-              onPressed: _moreTime,
-            ),
-            const SizedBox(height: 16),
-          ],
+              const SizedBox(height: 24),
+              // `AT-08`: the wall is the worst possible moment to offer nothing.
+              //
+              // The child has just been told the thing they were enjoying is
+              // over. A screen with one parent-gated button leaves them with a
+              // feeling and no action, which is the shape of the incident this
+              // screen exists to end. Breathing with the sleeping animal is
+              // something they can do *now*, alone, without a parent and without
+              // a decision — and it uses the screen that already exists rather
+              // than a second implementation of the same idea.
+              TextButton.icon(
+                icon: const Icon(Icons.air_rounded),
+                label: Text(l10n.kidsBreatheTogether),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const BreathingScreen(),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                icon: const Icon(Icons.lock_clock_rounded),
+                label: Text(l10n.kidsMoreTime),
+                onPressed: _moreTime,
+              ),
+              const SizedBox(height: 16),
+            ],
           ),
         ),
       ),

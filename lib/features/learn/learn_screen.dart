@@ -176,8 +176,10 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                   Flexible(
                     child: SegmentedButton<bool>(
                       segments: [
-                        ButtonSegment(value: true, label: Text(l10n.languageEnglish)),
-                        ButtonSegment(value: false, label: Text(l10n.languageArabic)),
+                        ButtonSegment(
+                            value: true, label: Text(l10n.languageEnglish)),
+                        ButtonSegment(
+                            value: false, label: Text(l10n.languageArabic)),
                       ],
                       selected: {_english},
                       onSelectionChanged: (s) {

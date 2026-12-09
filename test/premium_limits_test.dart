@@ -37,11 +37,14 @@ void main() {
       // `beanie` costs 120 interactions, so it is earned rather than free on
       // day one, but it is not a purchase and the paywall counts it as part
       // of the free app. A restated total cannot notice a new item; this can.
-      final freeHats = WardrobeItems.hats.values.where((u) => !u.premium).length;
-      final freeNeck = WardrobeItems.neck.values.where((u) => !u.premium).length;
+      final freeHats =
+          WardrobeItems.hats.values.where((u) => !u.premium).length;
+      final freeNeck =
+          WardrobeItems.neck.values.where((u) => !u.premium).length;
       final freeGlasses =
           WardrobeItems.glasses.values.where((u) => !u.premium).length;
-      final freeBeds = WardrobeItems.beds.values.where((u) => !u.premium).length;
+      final freeBeds =
+          WardrobeItems.beds.values.where((u) => !u.premium).length;
       final freeCollars = WardrobeItems.collars.where((u) => !u.premium).length;
 
       expect(

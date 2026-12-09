@@ -28,7 +28,11 @@ void main(List<String> args) {
     }
   }
 
-  final roots = ['lib/main.dart', 'lib/app.dart', 'lib/features/shell/app_shell.dart'];
+  final roots = [
+    'lib/main.dart',
+    'lib/app.dart',
+    'lib/features/shell/app_shell.dart'
+  ];
   final reached = <String>{};
   var frontier = <String>{...roots};
 

@@ -218,8 +218,8 @@ class _SentenceBar extends StatelessWidget {
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: sentence.isEmpty
-                      ? theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant)
+                      ? theme.textTheme.bodyMedium
+                          ?.copyWith(color: theme.colorScheme.onSurfaceVariant)
                       : theme.textTheme.titleMedium,
                 ),
               ),

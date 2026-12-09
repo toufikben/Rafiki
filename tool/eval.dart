@@ -25,7 +25,14 @@ Future<void> main(List<String> args) async {
   // The runner is a `flutter test` file; run it and read its score block.
   final result = await Process.run(
     Platform.isWindows ? 'flutter.bat' : 'flutter',
-    <String>['test', 'test/eval/eval_runner_test.dart', '-j', '1', '--reporter', 'expanded'],
+    <String>[
+      'test',
+      'test/eval/eval_runner_test.dart',
+      '-j',
+      '1',
+      '--reporter',
+      'expanded'
+    ],
     runInShell: true,
   );
   final output = '${result.stdout}${result.stderr}';
@@ -127,5 +134,8 @@ List<_Score>? _parseScores(String output) {
   final passed = RegExp(r'"passed"\s*:\s*(\d+)').firstMatch(raw);
   final total = RegExp(r'"total"\s*:\s*(\d+)').firstMatch(raw);
   if (passed == null || total == null) return null;
-  return (passed: int.parse(passed.group(1)!), total: int.parse(total.group(1)!));
+  return (
+    passed: int.parse(passed.group(1)!),
+    total: int.parse(total.group(1)!)
+  );
 }

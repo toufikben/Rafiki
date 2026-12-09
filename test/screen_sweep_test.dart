@@ -98,7 +98,8 @@ void _phoneSurface(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-Widget _app(Widget child, Locale locale, {double textScale = 1.0}) => ProviderScope(
+Widget _app(Widget child, Locale locale, {double textScale = 1.0}) =>
+    ProviderScope(
       child: MaterialApp(
         theme: AppTheme.dark(),
         localizationsDelegates: const [
@@ -218,8 +219,7 @@ void main() {
     // excluded above stay excluded for the same reason.
     for (final locale in const [Locale('en'), Locale('ar')]) {
       for (final entry in sweptScreens.entries) {
-        testWidgets(
-            '${entry.key} survives a 2x font in ${locale.languageCode}',
+        testWidgets('${entry.key} survives a 2x font in ${locale.languageCode}',
             (tester) async {
           _phoneSurface(tester);
           await tester.pumpWidget(_app(entry.value(), locale, textScale: 2));
@@ -264,7 +264,8 @@ void main() {
     testWidgets('documents with an empty library is not a blank screen',
         (tester) async {
       _phoneSurface(tester);
-      await tester.pumpWidget(_app(const DocumentsScreen(), const Locale('en')));
+      await tester
+          .pumpWidget(_app(const DocumentsScreen(), const Locale('en')));
       await tester.pump(const Duration(milliseconds: 200));
       expect(tester.takeException(), isNull);
       expect(find.byType(Text).evaluate().isNotEmpty, isTrue,
@@ -304,7 +305,8 @@ void main() {
     };
 
     final unnamed = declared.keys
-        .where((s) => !sweptScreens.containsKey(s) && !needsRealData.contains(s))
+        .where(
+            (s) => !sweptScreens.containsKey(s) && !needsRealData.contains(s))
         .toList()
       ..sort();
     expect(

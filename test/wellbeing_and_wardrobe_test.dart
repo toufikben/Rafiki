@@ -90,8 +90,7 @@ void main() {
       expect(store.moodToday, 0);
     });
 
-    test('the week view is seven days, oldest first, gaps stay null',
-        () async {
+    test('the week view is seven days, oldest first, gaps stay null', () async {
       final store = build();
       await store.logMood(3);
       // Jump forward three days: the week should show gaps and then the mood.
@@ -241,8 +240,7 @@ void main() {
       expect(await store.recordStepCounter(51000), 1);
     });
 
-    test('a walk count survives a reload and is not double-credited',
-        () async {
+    test('a walk count survives a reload and is not double-credited', () async {
       final first = build();
       await first.recordStepCounter(0);
       await first.recordStepCounter(2000);
@@ -279,7 +277,8 @@ void main() {
       expect(WardrobeItems.hats[DogHat.party]!.isOpen(pet, premiumUser: false),
           isTrue);
       expect(
-        WardrobeItems.neck[DogNeckwear.bandana]!.isOpen(pet, premiumUser: false),
+        WardrobeItems.neck[DogNeckwear.bandana]!
+            .isOpen(pet, premiumUser: false),
         isTrue,
       );
       expect(WardrobeItems.beds[DogBed.plaid]!.isOpen(pet, premiumUser: false),
@@ -292,8 +291,10 @@ void main() {
       expect(flower.interactions, 25);
       expect(flower.premium, isFalse, reason: 'earned, not sold');
 
-      expect(flower.isOpen(petAt(interactions: 24), premiumUser: false), isFalse);
-      expect(flower.isOpen(petAt(interactions: 25), premiumUser: false), isTrue);
+      expect(
+          flower.isOpen(petAt(interactions: 24), premiumUser: false), isFalse);
+      expect(
+          flower.isOpen(petAt(interactions: 25), premiumUser: false), isTrue);
 
       final donut = WardrobeItems.beds[DogBed.donut]!;
       expect(donut.stage, 1);
@@ -335,11 +336,14 @@ void main() {
       // 21, because `beanie` (120 interactions) was left out of the comment
       // that produced the number. It is earned rather than free on day one,
       // but it is not a purchase, so the free app contains it.
-      final freeHats = WardrobeItems.hats.values.where((u) => !u.premium).length;
-      final freeNeck = WardrobeItems.neck.values.where((u) => !u.premium).length;
+      final freeHats =
+          WardrobeItems.hats.values.where((u) => !u.premium).length;
+      final freeNeck =
+          WardrobeItems.neck.values.where((u) => !u.premium).length;
       final freeGlasses =
           WardrobeItems.glasses.values.where((u) => !u.premium).length;
-      final freeBeds = WardrobeItems.beds.values.where((u) => !u.premium).length;
+      final freeBeds =
+          WardrobeItems.beds.values.where((u) => !u.premium).length;
       final freeCollars = WardrobeItems.collars.where((u) => !u.premium).length;
 
       expect(

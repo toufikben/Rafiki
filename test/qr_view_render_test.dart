@@ -200,7 +200,8 @@ void main() {
     // A tester can point the link at an internal track with campaign
     // parameters, so the payload is not fixed and can be long enough to need a
     // higher QR version, which means a denser matrix in the same box.
-    final long = 'https://play.google.com/store/apps/details?id=com.animai.rafiq'
+    final long =
+        'https://play.google.com/store/apps/details?id=com.animai.rafiq'
         '&utm_source=qr&utm_medium=share&utm_campaign=${'x' * 120}';
     expect(tester.takeException(), isNull);
 

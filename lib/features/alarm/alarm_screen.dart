@@ -127,85 +127,86 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
         child: SingleChildScrollView(
           child: Column(
             children: [
-            const SizedBox(height: 24),
-            Text(now,
-                style:
-                    const TextStyle(fontSize: 64, fontWeight: FontWeight.w300)),
-            Text(
-              morning == null
-                  ? l10n.alarmPatToStop(
-                      pet?.name ?? '', AlarmScreen.patsToStop - _pats)
-                  : l10n.alarmTitle(pet?.name ?? ''),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 18, color: Colors.white70),
-            ),
-            // A fixed height, not `Expanded`: this column now lives inside a
-            // scroll view, which gives its child unbounded height and makes
-            // `Expanded` throw. 300dp is the same space the pet had when the
-            // screen was a plain column.
-            SizedBox(
-              height: 300,
-              child: DogStage(
-                brain: _brain,
-                look: pet?.look ?? DogLook.classic,
-                world: () => const Offset(0.5, 0.1),
-                velocity: () => Offset.zero,
-                behavior: () => morning == null
-                    ? BehaviorType.celebrating
-                    : BehaviorType.idle,
-                hitRegion: _hit,
-                scale: 0.6,
-                onTapPet: _pat,
-                onStroke: _pat,
+              const SizedBox(height: 24),
+              Text(now,
+                  style: const TextStyle(
+                      fontSize: 64, fontWeight: FontWeight.w300)),
+              Text(
+                morning == null
+                    ? l10n.alarmPatToStop(
+                        pet?.name ?? '', AlarmScreen.patsToStop - _pats)
+                    : l10n.alarmTitle(pet?.name ?? ''),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 18, color: Colors.white70),
               ),
-            ),
-            if (morning != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Text(
-                  morning,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 17, height: 1.4),
+              // A fixed height, not `Expanded`: this column now lives inside a
+              // scroll view, which gives its child unbounded height and makes
+              // `Expanded` throw. 300dp is the same space the pet had when the
+              // screen was a plain column.
+              SizedBox(
+                height: 300,
+                child: DogStage(
+                  brain: _brain,
+                  look: pet?.look ?? DogLook.classic,
+                  world: () => const Offset(0.5, 0.1),
+                  velocity: () => Offset.zero,
+                  behavior: () => morning == null
+                      ? BehaviorType.celebrating
+                      : BehaviorType.idle,
+                  hitRegion: _hit,
+                  scale: 0.6,
+                  onTapPet: _pat,
+                  onStroke: _pat,
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: morning == null
-                  // The paw row and the snooze button used to share one Row; at
-                  // the largest font the button's label alone is wider than what
-                  // is left after five expanding paws (measured: 84dp overflow).
-                  // Wrap puts the button on its own line instead of clipping it.
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            for (var i = 0; i < AlarmScreen.patsToStop; i++)
-                              Expanded(
-                                child: Icon(
-                                  Icons.pets,
-                                  color: i < _pats
-                                      ? const Color(0xFFFFC94A)
-                                      : Colors.white24,
+              if (morning != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Text(
+                    morning,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 17, height: 1.4),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: morning == null
+                    // The paw row and the snooze button used to share one Row; at
+                    // the largest font the button's label alone is wider than what
+                    // is left after five expanding paws (measured: 84dp overflow).
+                    // Wrap puts the button on its own line instead of clipping it.
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              for (var i = 0; i < AlarmScreen.patsToStop; i++)
+                                Expanded(
+                                  child: Icon(
+                                    Icons.pets,
+                                    color: i < _pats
+                                        ? const Color(0xFFFFC94A)
+                                        : Colors.white24,
+                                  ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton(
+                              onPressed: _snooze,
+                              child: Text(l10n.alarmSnooze)),
+                        ],
+                      )
+                    : SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: () => Navigator.of(context).maybePop(),
+                          child: Text(l10n.alarmStartDay),
                         ),
-                        const SizedBox(height: 8),
-                        OutlinedButton(
-                            onPressed: _snooze, child: Text(l10n.alarmSnooze)),
-                      ],
-                    )
-                  : SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: () => Navigator.of(context).maybePop(),
-                        child: Text(l10n.alarmStartDay),
                       ),
-                    ),
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -57,8 +57,16 @@ const skippedDirectories = <String>{
 /// Characters that only appear when UTF-8 bytes were read as Windows-1252
 /// and written back out.
 const cp1252Leads = <int>{
-  0x00C2, 0x00C3, 0x00D8, 0x00D9, 0x00DA,
-  0x00DB, 0x00DC, 0x00DD, 0x00DE, 0x00E2,
+  0x00C2,
+  0x00C3,
+  0x00D8,
+  0x00D9,
+  0x00DA,
+  0x00DB,
+  0x00DC,
+  0x00DD,
+  0x00DE,
+  0x00E2,
 };
 
 bool _isArabic(int rune) =>
@@ -176,7 +184,8 @@ int run({List<String>? only}) {
     stderr.writeln(finding);
   }
   stderr.writeln('');
-  stderr.writeln('Arabic damage is invisible in the console. Verify with bytes:');
+  stderr
+      .writeln('Arabic damage is invisible in the console. Verify with bytes:');
   stderr.writeln(
       r'  [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes("path"))');
   return 1;

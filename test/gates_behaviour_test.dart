@@ -94,10 +94,15 @@ void main() {
       // The documented contract: `fits` is called with premium OR trial, never
       // with the store's `isPremium` alone, or the trial locks itself out of
       // what the trial promises.
-      expect(PremiumLimits.fits(0, PremiumLimits.freeWardrobeItems,
-          unlocked: true), isTrue);
-      expect(PremiumLimits.fits(PremiumLimits.freeWardrobeItems,
-          PremiumLimits.freeWardrobeItems, unlocked: false), isFalse);
+      expect(
+          PremiumLimits.fits(0, PremiumLimits.freeWardrobeItems,
+              unlocked: true),
+          isTrue);
+      expect(
+          PremiumLimits.fits(
+              PremiumLimits.freeWardrobeItems, PremiumLimits.freeWardrobeItems,
+              unlocked: false),
+          isFalse);
     });
 
     test('a limit the tier does not sell is unlimited for everyone', () {
@@ -112,12 +117,13 @@ void main() {
           PremiumLimits.fits(9999, PremiumLimits.freeOpenLetters,
               unlocked: false),
           isTrue);
-      expect(PremiumLimits.fits(9999, PremiumLimits.freeHistoryDays,
-          unlocked: false), isTrue);
+      expect(
+          PremiumLimits.fits(9999, PremiumLimits.freeHistoryDays,
+              unlocked: false),
+          isTrue);
     });
 
-    test('the brain is the one on/off gate, and it is off until access',
-        () {
+    test('the brain is the one on/off gate, and it is off until access', () {
       expect(PremiumLimits.brainIsPremium, isTrue,
           reason: 'the downloaded model is what the tier sells');
       // On/off, not counted: `fits` is not the function for this gate, and the
@@ -168,8 +174,7 @@ void main() {
       // The hash is not the PIN and is not a bare SHA-256 of it either: the
       // salt is what stops a rainbow table of four-digit codes.
       expect(KidsMode.hashPin('1234'), isNot('1234'));
-      expect(KidsMode.hashPin('1234'),
-          isNot(KidsMode.hashPin('0000')));
+      expect(KidsMode.hashPin('1234'), isNot(KidsMode.hashPin('0000')));
       expect(KidsMode.hashPin('1234').length, 64,
           reason: 'a SHA-256 digest in hex');
     });
