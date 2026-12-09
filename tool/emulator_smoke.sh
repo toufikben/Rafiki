@@ -299,9 +299,12 @@ echo "tapping chat input at $IN_X,$IN_Y"
 adb_ shell input tap $IN_X $IN_Y || true
 sleep 4
 adb_ shell input text "what%sis%sthe%scapital%sof%sJapan" || true
-sleep 2
+# `input text` injects about a character per second under TCG (run
+# 48342624131 caught it mid-word at "Ja"); wait for the injection to finish
+# before ENTER, or the submit carries a truncated question.
+sleep 35
 adb_ shell input keyevent 66 || true
-sleep 25
+sleep 30
 dismiss_anrs
 adb_ exec-out screencap -p > shot-reply.png || true
 # Close the soft keyboard with ESC (keyevent 111) so the later tab taps land
