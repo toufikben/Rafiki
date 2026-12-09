@@ -283,6 +283,33 @@ sleep 8
 dismiss_anrs
 adb_ exec-out screencap -p > shot-talk.png || true
 
+# Chat round-trip on the offline path (no brain installed on the emulator):
+# tap the "Tell me a joke" suggestion chip (centre measured 18.1% x 77.0% of
+# 1080x2400), then type a factual question into the input (centre 49.4% x
+# 82.5%) and submit with ENTER (the field's textInputAction is send).
+JOKE_X=$(( W * 181 / 1000 )); JOKE_Y=$(( H * 770 / 1000 ))
+echo "tapping joke chip at $JOKE_X,$JOKE_Y"
+adb_ shell input tap $JOKE_X $JOKE_Y || true
+sleep 15
+dismiss_anrs
+adb_ exec-out screencap -p > shot-joke.png || true
+
+IN_X=$(( W * 494 / 1000 )); IN_Y=$(( H * 825 / 1000 ))
+echo "tapping chat input at $IN_X,$IN_Y"
+adb_ shell input tap $IN_X $IN_Y || true
+sleep 4
+adb_ shell input text "what%sis%sthe%scapital%sof%sJapan" || true
+sleep 2
+adb_ shell input keyevent 66 || true
+sleep 25
+dismiss_anrs
+adb_ exec-out screencap -p > shot-reply.png || true
+# Close the soft keyboard with ESC (keyevent 111) so the later tab taps land
+# on the navigation bar, not on keys. BACK would be trapped by the shell and
+# switch tabs instead.
+adb_ shell input keyevent 111 || true
+sleep 3
+
 tap_tab 500 calm
 sleep 8
 dismiss_anrs
