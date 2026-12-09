@@ -67,9 +67,61 @@ if ! timeout 300 adb wait-for-device; then
   exit 1
 fi
 
+# `wait-for-device` returns as soon as adbd answers, which is *before* the
+# framework is up. On run 48217684278 that was the whole failure: the install
+# ran 10 seconds into the boot and `cmd` reported "Can't find service: package",
+# then `monkey` could not reach the activity manager, and every later call
+# failed for the same reason while the app looked like the thing at fault.
+#
+# `sys.boot_completed` is the framework's own signal that the package manager,
+# activity manager and window manager are all serving. Wait for it, bounded at
+# 15 minutes (the TCG boot), and fail with the reason if it never arrives.
+booted=0
+for _ in $(seq 1 90); do
+  if [ "$(adb_ shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+    booted=1
+    break
+  fi
+  sleep 10
+done
+if [ "$booted" -ne 1 ]; then
+  echo 'FATAL: sys.boot_completed never became 1; the framework did not start'
+  adb_ shell getprop init.svc.bootanim || true
+  exit 1
+fi
+echo 'framework booted'
+
+# The package service is the specific thing the install needs. `boot_completed`
+# implies it, but asking directly turns a future "Can't find service" into one
+# line in the log rather than a mystery.
+for _ in $(seq 1 30); do
+  if adb_ shell pm path android >/dev/null 2>&1; then
+    echo 'package service ready'
+    break
+  fi
+  sleep 5
+done
+
 # The emulator runs under software TCG (no /dev/kvm on GitHub-hosted runners),
-# so a 300 MB install can take >10 minutes. Retry once on a transient failure.
-adb_ install -r "$APK" || { sleep 20; adb_ install -r "$APK"; }
+# so a 334 MB install can take >10 minutes. Retry with backoff: a streamed
+# install can also fail transiently while the framework is still settling.
+installed=0
+for attempt in 1 2 3; do
+  # A 334 MB streamed install under software TCG took ~11 minutes on run
+  # 48196990014, so the general 90 s ceiling is far too short for this one
+  # call. 600 s per attempt, three attempts: bounded well inside the job's
+  # 90 minutes, and generous enough for the observed cost of the big APK.
+  if timeout 600 adb install -r "$APK"; then
+    installed=1
+    break
+  fi
+  echo "install attempt $attempt failed; retrying in $((attempt * 20))s"
+  sleep $((attempt * 20))
+done
+if [ "$installed" -ne 1 ]; then
+  echo 'FATAL: the APK could not be installed after 3 attempts'
+  exit 1
+fi
 
 # Clear the buffer first: a stale FATAL from an unrelated app (or the previous
 # run) must not be attributed to this one.

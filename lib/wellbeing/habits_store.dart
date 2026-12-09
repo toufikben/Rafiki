@@ -341,6 +341,7 @@ class HabitsStore extends ChangeNotifier {
   }
 
   Future<void> setStepsEnabled(bool value) async {
+    await load();
     stepsEnabled = value;
     await _save();
   }
@@ -351,12 +352,24 @@ class HabitsStore extends ChangeNotifier {
     await _save();
   }
 
+  /// Sets the bedtime reminder, or clears it with a null.
+  ///
+  /// `load()` first, like every other setter. Without it the store writes the
+  /// *whole* object from whatever is in memory, and `habitsProvider` starts the
+  /// load without awaiting it, so setting the bedtime on a cold start could
+  /// write empty defaults over a file that already held the alarm, the water
+  /// count and the diary of feelings. The tests in
+  /// `test/habits_settings_test.dart` pin that this cannot happen.
   Future<void> setBedtime(int? minutes) async {
+    await load();
     bedtimeMinutes = minutes;
     await _save();
   }
 
+  /// Sets the Ramadan reminders. Both are written together, so a caller
+  /// changing one passes the other's current value to keep it.
   Future<void> setRamadanTimes({int? suhoor, int? iftar}) async {
+    await load();
     suhoorMinutes = suhoor;
     iftarMinutes = iftar;
     await _save();
@@ -369,6 +382,12 @@ class HabitsStore extends ChangeNotifier {
     _gratitude.clear();
     breathingSessions = 0;
     focusSessions = 0;
+    // The date lists drive the weekly summary. Clearing only the counters left
+    // the days in memory, so "delete all data" emptied the numbers on screen
+    // while the summary still claimed the person had been breathing and
+    // focusing all week. The file is deleted below, so this is the only copy.
+    _focusDays.clear();
+    _breathingDays.clear();
     bedtimeMinutes = null;
     alarmMinutes = null;
     suhoorMinutes = null;
