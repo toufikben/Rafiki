@@ -258,29 +258,48 @@ if [ ! -s shot-home.png ]; then
   echo 'WARNING: the home screenshot is empty'
 fi
 
-# Try to open the chat tab: locate it by text in the UI dump (English or Arabic).
-dump_ui
-if ! find_chat_tab; then
-  echo 'chat tab not found; dismissing any ANR dialog and retrying'
-  dismiss_anrs
-  dump_ui
-  find_chat_tab || echo 'chat tab still not found after ANR dismissal'
-fi
+# Tab tour by coordinates. Flutter exposes no text to uiautomator, so the
+# bottom navigation is tapped at measured centres: icon row at 89.4% of height
+# (band y 2110-2180 of 2400), five destinations at 10/30/50/70/90% of width
+# (selected Home pill centroid x=10.0% in shot-started.png).
+NAV_Y=$(( H * 894 / 1000 ))
+tap_tab() {
+  local x=$(( W * $1 / 1000 ))
+  echo "tapping tab $2 at $x,$NAV_Y"
+  adb_ shell input tap $x $NAV_Y || true
+}
 
-if [ -f chat_tap.txt ]; then
-  adb_ shell input tap $(cat chat_tap.txt) || true
-  sleep 8
-  adb_ exec-out screencap -p > shot-chat.png || true
-  # Type a question and send it. With no brain on the emulator the app should
-  # answer with its honest offline/fallback line — that path is what we check.
-  adb_ shell input text "what%sis%sthe%scapital%sof%sJapan" || true
-  adb_ exec-out screencap -p > shot-typed.png || true
-  adb_ shell input keyevent ENTER || true
-  sleep 20
-  adb_ exec-out screencap -p > shot-reply.png || true
-else
-  echo 'no chat tap point; skipping chat screenshots'
-fi
+# Home actions row first: Feed centre measured at 11.3% x 80.4%
+# (button segments x 62-182 of 1080, band y 1880-1980 of 2400).
+FEED_X=$(( W * 113 / 1000 )); FEED_Y=$(( H * 804 / 1000 ))
+echo "tapping Feed at $FEED_X,$FEED_Y"
+adb_ shell input tap $FEED_X $FEED_Y || true
+sleep 6
+dismiss_anrs
+adb_ exec-out screencap -p > shot-fed.png || true
+
+tap_tab 300 talk
+sleep 8
+dismiss_anrs
+adb_ exec-out screencap -p > shot-talk.png || true
+
+tap_tab 500 calm
+sleep 8
+dismiss_anrs
+adb_ exec-out screencap -p > shot-calm.png || true
+
+tap_tab 700 day
+sleep 8
+dismiss_anrs
+adb_ exec-out screencap -p > shot-day.png || true
+
+tap_tab 900 more
+sleep 8
+dismiss_anrs
+adb_ exec-out screencap -p > shot-more.png || true
+
+tap_tab 100 home
+sleep 5
 
 # The trap writes logcat.txt on exit; the gates below read what was collected.
 # `set -uo pipefail` is deliberate: a failed gate must still reach this point so
