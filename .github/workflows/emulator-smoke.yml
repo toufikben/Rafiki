@@ -31,8 +31,11 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     # No /dev/kvm on GitHub-hosted runners, so the emulator runs under software
-    # TCG: boot ~10 min and a 285 MB install ~10 min. Give the job real room.
-    timeout-minutes: 90
+    # TCG. API 34 never reaches sys.boot_completed in this mode (run
+    # 48226501356: system_server still thrashing 40+ min after launch), so the
+    # smoke runs on API 29, whose TCG boot fits in tens of minutes. Public
+    # repo, so the longer ceiling costs no minutes.
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
 
@@ -86,14 +89,14 @@ jobs:
           # without this, the x86_64 system image refuses to boot entirely.
           ANDROID_I_WANT_MY_TCG: yes
         with:
-          api-level: 34
-          target: google_apis
+          api-level: 29
+          target: default
           arch: x86_64
           profile: pixel_6
           ram-size: 4096M
           heap-size: 512M
           emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 1800
           disable-animations: true
           # The action runs `script` one line at a time, so the body lives in
           # a real script file (multi-line loops/heredocs cannot be inline).

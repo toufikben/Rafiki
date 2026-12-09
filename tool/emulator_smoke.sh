@@ -60,7 +60,7 @@ dump_logcat() {
 }
 trap 'dump_logcat' EXIT
 
-# `wait-for-device` with a ceiling: the emulator boot has its own 20-minute cap
+# `wait-for-device` with a ceiling: the emulator boot has its own 30-minute cap
 # in the workflow, but adb must not wait forever for a device that never arrives.
 if ! timeout 300 adb wait-for-device; then
   echo 'FATAL: no device after 300s; the emulator did not come up'
@@ -75,9 +75,10 @@ fi
 #
 # `sys.boot_completed` is the framework's own signal that the package manager,
 # activity manager and window manager are all serving. Wait for it, bounded at
-# 15 minutes (the TCG boot), and fail with the reason if it never arrives.
+# 30 minutes (a TCG boot of API 29 lands well inside that; API 34 never did),
+# and fail with the reason if it never arrives.
 booted=0
-for _ in $(seq 1 90); do
+for _ in $(seq 1 150); do
   if [ "$(adb_ shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
     booted=1
     break
