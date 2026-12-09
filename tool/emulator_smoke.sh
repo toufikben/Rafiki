@@ -239,6 +239,21 @@ adb_ shell input tap $SKIP_X $SKIP_Y || true
 sleep 8
 dismiss_anrs
 adb_ exec-out screencap -p > shot-main.png || true
+
+# shot-main.png is the companion-choice step (Skip lands here, not on home):
+# name field centred at 50.0% x 59.6% y (measured band y 1365-1495 of 2400).
+# The field's onSubmitted calls _onStart, and an empty name only shows a
+# SnackBar, so type a name and press ENTER (keyevent 66).
+NAME_X=$(( W * 500 / 1000 )); NAME_Y=$(( H * 596 / 1000 ))
+echo "tapping pet-name field at $NAME_X,$NAME_Y"
+adb_ shell input tap $NAME_X $NAME_Y || true
+sleep 4
+adb_ shell input text "Noor" || true
+sleep 2
+adb_ shell input keyevent 66 || true
+sleep 15
+dismiss_anrs
+adb_ exec-out screencap -p > shot-started.png || true
 if [ ! -s shot-home.png ]; then
   echo 'WARNING: the home screenshot is empty'
 fi
