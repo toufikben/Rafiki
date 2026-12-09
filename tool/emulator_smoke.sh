@@ -17,46 +17,98 @@
 #
 # It CANNOT prove anything about the on-device LLM: no brain is downloaded
 # here. Brain behaviour was verified on a physical device; see docs/STATUS.md.
+#
+# ## Why every adb call is wrapped in `timeout`
+#
+# The run on 2026-12-09 (48196990014) launched the app successfully — `pidof`
+# returned a live pid — and then died on `adb logcat -d`, which sat on
+# "waiting for device" for 56 minutes until the job's 1h30m ceiling killed it.
+# The emulator had gone away underneath adb, and an un-timed `adb` call does not
+# fail in that state, it waits. Everything after the launch was lost, including
+# the screenshots, which uploaded as 0-byte files.
+#
+# A device that disappears mid-run is an infrastructure event, not an app
+# defect, so the goal here is to fail fast with whatever was already captured
+# rather than to make one hung call abort the whole budget. `adb_` bounds every
+# call; `dump_logcat` runs from a trap so the log is written whatever way the
+# script exits, and the gates run on what was collected rather than assuming the
+# collection finished.
 
-set -euo pipefail
+set -uo pipefail
 set -x
 
-# The action runs the script with the workspace as cwd; be explicit anyway so
-# the APK, the screenshots and the artifact paths all agree.
 cd "${GITHUB_WORKSPACE:-$(pwd)}"
 
 PKG=com.animai.rafiq
 APK=app-release.apk
 
-adb wait-for-device
+# Per-call ceiling. An `adb` call is for one small operation; 90 seconds is
+# generous even for a TCG emulator, and short enough that several can time out
+# without reaching the job limit.
+ADB_TIMEOUT=90
+adb_() { timeout "$ADB_TIMEOUT" adb "$@"; }
+
+# Written from the EXIT trap, so a timeout or an infra failure still leaves the
+# log behind for the next person to read.
+dump_logcat() {
+  # `-t 4000` bounds the dump to the last 4000 lines: a full buffer on a slow
+  # emulator is what made the previous attempt hang while it streamed.
+  timeout 120 adb logcat -d -t 4000 > logcat.txt 2>&1 || true
+  if [ ! -s logcat.txt ]; then
+    echo 'logcat: the dump came back empty (device gone?)' >&2
+  fi
+}
+trap 'dump_logcat' EXIT
+
+# `wait-for-device` with a ceiling: the emulator boot has its own 20-minute cap
+# in the workflow, but adb must not wait forever for a device that never arrives.
+if ! timeout 300 adb wait-for-device; then
+  echo 'FATAL: no device after 300s; the emulator did not come up'
+  exit 1
+fi
 
 # The emulator runs under software TCG (no /dev/kvm on GitHub-hosted runners),
-# so a 285 MB install can take >10 minutes. Retry once on a transient failure.
-adb install -r "$APK" || { sleep 20; adb install -r "$APK"; }
+# so a 300 MB install can take >10 minutes. Retry once on a transient failure.
+adb_ install -r "$APK" || { sleep 20; adb_ install -r "$APK"; }
 
 # Clear the buffer first: a stale FATAL from an unrelated app (or the previous
 # run) must not be attributed to this one.
-adb logcat -c || true
+adb_ logcat -c || true
 
-adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
+adb_ shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
 
 # Wait for the app process, up to 3 minutes.
 for _ in $(seq 1 36); do
-  if adb shell pidof "$PKG" | grep -q .; then
+  if adb_ shell pidof "$PKG" | grep -q .; then
     break
   fi
   sleep 5
 done
-adb shell pidof "$PKG" | tee pid.txt
+adb_ shell pidof "$PKG" | tee pid.txt
 test -s pid.txt || { echo 'app process is not running'; exit 1; }
 
-# Give the first frame time to render under slow software rendering.
-sleep 25
-adb exec-out screencap -p > shot-home.png || true
+# The first frame is the thing this whole run exists to prove, so wait for the
+# window manager to say our activity is focused rather than sleeping a fixed
+# 25 seconds and hoping. Bounded at 3 minutes; screenshots are taken either way
+# so a slow frame is still visible in the artifacts.
+focused=0
+for _ in $(seq 1 36); do
+  if adb_ shell dumpsys window 2>/dev/null | grep -qE 'mCurrentFocus.*com\.animai\.rafiq'; then
+    focused=1
+    break
+  fi
+  sleep 5
+done
+echo "first-frame focus reached: $focused"
+
+adb_ exec-out screencap -p > shot-home.png || true
+if [ ! -s shot-home.png ]; then
+  echo 'WARNING: the home screenshot is empty'
+fi
 
 # Try to open the chat tab: locate it by text in the UI dump (English or Arabic).
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
-adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1 || true
+adb_ shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+adb_ pull /sdcard/ui.xml ui.xml >/dev/null 2>&1 || true
 head -c 40000 ui.xml > ui-excerpt.xml 2>/dev/null || true
 
 python3 - <<'PY' || true
@@ -82,22 +134,25 @@ else:
 PY
 
 if [ -f chat_tap.txt ]; then
-  adb shell input tap $(cat chat_tap.txt) || true
+  adb_ shell input tap $(cat chat_tap.txt) || true
   sleep 8
-  adb exec-out screencap -p > shot-chat.png || true
+  adb_ exec-out screencap -p > shot-chat.png || true
   # Type a question and send it. With no brain on the emulator the app should
   # answer with its honest offline/fallback line — that path is what we check.
-  adb shell input text "what%sis%sthe%scapital%sof%sJapan" || true
-  adb exec-out screencap -p > shot-typed.png || true
-  adb shell input keyevent ENTER || true
+  adb_ shell input text "what%sis%sthe%scapital%sof%sJapan" || true
+  adb_ exec-out screencap -p > shot-typed.png || true
+  adb_ shell input keyevent ENTER || true
   sleep 20
-  adb exec-out screencap -p > shot-reply.png || true
+  adb_ exec-out screencap -p > shot-reply.png || true
 else
   echo 'no chat tap point; skipping chat screenshots'
 fi
 
-adb logcat -d > logcat.txt || true
-test -s logcat.txt || { echo 'logcat is empty'; exit 1; }
+# The trap writes logcat.txt on exit; the gates below read what was collected.
+# `set -uo pipefail` is deliberate: a failed gate must still reach this point so
+# the artifact step uploads whatever exists.
+dump_logcat
+test -s logcat.txt || { echo 'logcat is empty; cannot gate on it'; exit 1; }
 
 # Gate on OUR process only. The previous grep matched `FATAL EXCEPTION` from any
 # app on the device (com.google.android.gm crashed in the 2026-12-08 run and was
@@ -115,12 +170,14 @@ if grep -q 'UnsatisfiedLinkError' logcat.txt && grep -q 'com\.animai\.rafiq' log
   echo 'FATAL: a native library failed to load'
   exit 1
 fi
+
 # The process can be alive while nothing is drawn. A Flutter app that never
 # reaches its first frame proves nothing, so ask the window manager whether our
 # activity is the one being displayed.
-adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' > focus.txt || true
+adb_ shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' > focus.txt || true
 cat focus.txt || true
 if ! grep -q 'com\.animai\.rafiq' focus.txt; then
   echo 'WARNING: com.animai.rafiq is not the focused window; see focus.txt'
+  exit 1
 fi
 echo SMOKE_OK
