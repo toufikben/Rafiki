@@ -97,7 +97,7 @@ kids mode turns them off entirely.
 FREE AND ANIMAI+
 Everything above is free. A 21-day trial from first launch opens the whole app.
 After it, AnimAi+ adds three things and nothing else: the downloadable brain,
-7 more wardrobe items on top of the 20 free ones, and no ads. Nothing that was
+7 more wardrobe items on top of the 21 free ones, and no ads. Nothing that was
 free becomes locked. Letters, the diary, the chat, memory, the natural voice,
 kids mode, calm, and every reminder are never behind it.
 ```
@@ -147,7 +147,7 @@ AnimAi حيوان أليف يعيش على هاتفك. يسمعك، ويتذكّ
 مجاناً وAnimAi+
 كل ما سبق مجاني. تجربة ٢١ يوماً من أول تشغيل تفتح التطبيق كله. بعدها يضيف
 AnimAi+ ثلاثة أشياء ولا شيء غيرها: الدماغ القابل للتنزيل، و٧ قطع إضافية في
-الخزانة فوق ٢٠ مجانية، وبلا إعلانات. ولا يُقفل شيء كان مجانياً. الرسائل
+الخزانة فوق ٢١ مجانية، وبلا إعلانات. ولا يُقفل شيء كان مجانياً. الرسائل
 والمفكرة والمحادثة والذاكرة والصوت الطبيعي ووضع الأطفال والهدوء وكل تذكير
 لا يقف خلفه أبداً.
 ```
@@ -166,7 +166,7 @@ number the code actually produces.
 | 15 translate languages | `kTranslationLanguages`, `lib/core/services/offline_translator.dart` | 15: ar en fr es de tr ur fa hi ru it pt zh ja ko |
 | Letters sealed 30 days | `lib/ai/letter_writer.dart:21` `sealFor` | `Duration(days: 30)` |
 | Five stages / 180 days | `lib/engine/evolution_system.dart:27,67` | 5 stages, last `minAgeDays: 180` |
-| 20 free + 7 paid wardrobe | `lib/services/premium_limits.dart:51,55` | `4+4+2+5+5 = 20`, `1+1+4+1 = 7` |
+| 21 free + 7 paid wardrobe | `lib/services/premium_limits.dart` `freeWardrobeItems`/`premiumWardrobeItems` | hats 5 (incl. earned `beanie`) + neckwear 4 + glasses 2 + beds 5 + collars 5 = 21; paid `1+1+4+1 = 7` |
 | 21-day trial | `lib/services/trial_store.dart` | `days = 21` |
 | Receipt numbers confirmed by you | `lib/features/documents/invoice_confirm_screen.dart` | present |
 | OCR, 8 languages, on device | `assets/tessdata/*.traineddata` | 8 packs: ara deu eng fas fra spa tur urd |
@@ -258,9 +258,9 @@ no device mockup. **Icon:** `docs/store_assets/icon_512.png`, same pipeline.
 |---|---|---|
 | Default app name | `AnimAi: Smart Virtual Pet` | Draft saved |
 | Arabic app name | `AnimAi: حيوانك الأليف الذكي` | Draft saved |
-| Short + full descriptions | §2, §3 above | Needs refresh — the saved drafts predate translate, receipt, medicine and the premium split |
+| Short + full descriptions | §2, §3 above | **Saved 2026-12-10** (en-US + ar; wardrobe count corrected to 21 free) |
 | Category | Entertainment | Saved |
-| Tags | Virtual pets, Communication, Kids, Personal assistant | Saved — **remove `Kids` in Console** to match the 13+ audience |
+| Tags | Communication, Personal assistant | **Saved 2026-12-10** — `Early childhood education`, `Entertainment` and `Humor` removed to match the 13+ audience; `Virtual pets` no longer exists in the current tag taxonomy |
 | Privacy policy URL | `https://toufikben.github.io/privacy-policies/rafiq/` | Live page rewritten 2026-12-04 (see below) |
 | Trader status | completed | Saved |
 | Sign in details | "No account required" + reviewer note | Saved |
@@ -271,7 +271,7 @@ no device mockup. **Icon:** `docs/store_assets/icon_512.png`, same pipeline.
 | Health | Activity and fitness + Stress management, `ACTIVITY_RECOGNITION` explained | Saved |
 | Data safety | Device or other IDs only (collected and shared, purpose Advertising, optional) | Saved |
 | Target audience | Ages 13-15, 16-17 and 18 and over only | Saved (change saved) |
-| Store screenshots | none | **Blocking** |
+| Store screenshots | 5 phone shots, 1080x1920 | **Uploaded 2026-12-10** from the signed build on the emulator (home, talk, day, calm, more — Console upload order swapped 03/04); translate + paywall captures still pending |
 | In-app products | `rafiq_premium_lifetime`, `rafiq_monthly` | **Not created — dashboard gate + no GitHub secrets** |
 
 Dashboard: **11 of 12** tasks complete. The only remaining task is the store
@@ -289,20 +289,25 @@ listing itself (screenshots and the refreshed description).
 
 ## 7. What still blocks submission
 
-1. **Screenshots** — none captured. Blocks the store listing task itself.
-2. **Data safety final save** — form answered through Preview; needs the final
-   Save in Console.
+1. **Screenshots** — partly cleared 2026-12-10: five real captures uploaded
+   (home, talk, day, calm, more). Still to capture: translate/receipt (§5.5)
+   and the AnimAi+ paywall (§5.6).
+2. **Data safety final save** — cleared: the dashboard checklist shows Data
+   safety complete (verified in Console 2026-12-10).
 3. **In-app products** — not created. Until they exist, `premiumProductId` is
    empty in the release build and the paywall has no purchasable item. The
    listing can be reviewed without this, but the trial-to-paid path cannot.
-4. **Description refresh** — the saved Console drafts do not mention translate,
+4. **Description refresh** — cleared 2026-12-10: en-US and ar short+full
+   descriptions saved from §2/§3 above (wardrobe corrected to 21 free + 7 paid).
+   (History: the previously saved Console drafts did not mention translate,
    receipt checking, medicine reminders, or the free/paid split. Copy the §3
    text below as-is: it was re-worded on 2026-12-05 so the kids-mode section no
    longer reads as child-directed (`FOR CHILDREN` / `للأطفال`), matching the
    declared 13+ audience and the parent-gated framing. The Console draft must
    be replaced with the same wording, or the declared audience and the
    description will contradict each other.
-5. **Tags** — Console has `Kids` saved; remove it to match the 13+ audience.
+5. **Tags** — cleared 2026-12-10: saved tags are `Communication`,
+   `Personal assistant` (no Kids/Early-childhood tag).
 
 Do not submit before 1–4 are cleared. A listing that promises a purchase the
 build cannot complete is the fastest route to a rejection.
