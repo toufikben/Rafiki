@@ -5,7 +5,9 @@ needs a device capture, a Console save, or a live store URL is marked
 **not yet verified**. Store page is still a **Draft**, not submitted.
 
 Brand in the listing is **AnimAi** (manifest `android:label="AnimAi"`), package
-`com.animai.rafiq`, version `3.0.0+4`.
+`com.animai.rafiq`, version `3.1.2+8` (bumped from `3.0.0+4` on 2026-12-10:
+the Internal testing track already carries versionCode 7 / 3.1.2 from
+2026-10-14, and Play rejects any lower versionCode on that track).
 
 ---
 

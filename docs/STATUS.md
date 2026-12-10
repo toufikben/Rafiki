@@ -1070,6 +1070,10 @@ was created and deleted; no other inspector's AVD or device was touched.
   factual `readOut` completions now run at temperature 0.3 instead of the
   creative 1.0 (`dcc3db5`), and the one unlabelled IconButton gained its
   tooltip.
+- Version bump 2026-12-10: `3.0.0+4` -> `3.1.2+8`. The Internal testing track
+  already carries versionCode 7 (3.1.2, released 2026-10-14, verified in
+  Console), and Play rejects lower versionCodes on a track, so the current
+  code cannot upload to Internal testing as-is. Same versionName, next code.
 - Still explicitly unverified: any downloaded-brain behaviour (no model
   exists on the emulator and no HF token exists locally for the gated
   embedder, I-05), live voice, real purchases/ads, and the Play submission
