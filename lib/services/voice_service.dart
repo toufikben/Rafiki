@@ -14,6 +14,7 @@ import '../ai/natural_voice_manifest.dart';
 import '../ai/voice_language.dart';
 import '../ai/voice_tone.dart';
 import '../ai/voice_turn.dart';
+import '../core/utils/diag_log.dart';
 import 'silence_detector.dart';
 
 /// Talking with the pet out loud: the phone's own speech recognizer for the
@@ -506,6 +507,12 @@ class VoiceService {
       await _playNatural(wav);
       return true;
     } catch (error) {
+      // DiagLog, not debugPrint: debugPrint is a no-op in release builds, so
+      // a permanently-failing natural voice was invisible everywhere -
+      // including the diagnostics screen built exactly for this. The event
+      // is what the next device session reads to know synthesis is broken
+      // (and how) instead of guessing from the sound of the fallback.
+      DiagLog.event('voice: natural synthesis failed, system fallback: $error');
       debugPrint('Natural voice failed, using system voice: $error');
       return false;
     }

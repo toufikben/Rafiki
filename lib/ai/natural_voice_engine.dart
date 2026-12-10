@@ -14,12 +14,26 @@ class NaturalVoiceEngine {
   sherpa_onnx.OfflineTts? _tts;
   Directory? _loadedFrom;
 
+  /// The plugin refuses to create any runtime object before this runs
+  /// ("Please initialize sherpa-onnx first"). It was never called anywhere
+  /// in the app, so every synthesis attempt threw before reaching the native
+  /// library and the pet always fell back to the system voice — in every
+  /// language, with the failure invisible because it was only a debugPrint
+  /// (a no-op in release builds). Verified on device 2026-12-10: the voice
+  /// files were installed and switched on, yet every utterance used the
+  /// phone's stock TTS.
+  static bool _bindingsReady = false;
+
   /// Builds the engine for [dir], reusing it when the directory is unchanged.
   ///
   /// Rebuilding on every word would reload roughly 120 MB from disk for each
   /// sentence, which on the test phone is long enough that a child has stopped
   /// listening before the pet starts speaking.
   Future<void> _prepare(Directory dir) async {
+    if (!_bindingsReady) {
+      sherpa_onnx.initBindings();
+      _bindingsReady = true;
+    }
     if (_tts != null && _loadedFrom?.path == dir.path) return;
     await free();
     final native = sherpa_onnx.OfflineTtsSupertonicModelConfig(
