@@ -42,6 +42,22 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
   String _voiceSummary = 'Loading…';
   bool _loading = true;
 
+  /// The UI language, read in [didChangeDependencies] (localeOf is not
+  /// allowed in initState). The listening-language line used to hard-code
+  /// `uiArabic: true`, so it reported "listening for: ar" on every phone,
+  /// including English ones — the line existed to explain the mic, and it
+  /// misled instead.
+  bool _uiArabic = false;
+  bool _uiArabicRead = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_uiArabicRead) return;
+    _uiArabicRead = true;
+    _uiArabic = Localizations.localeOf(context).languageCode == 'ar';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -62,7 +78,7 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
     // me": it is a policy decision, not a setting the person can see, so the
     // diagnostics screen is where it becomes visible.
     final voice = VoiceService.instance;
-    final language = voice.plannedListeningLanguage(uiArabic: true);
+    final language = voice.plannedListeningLanguage(uiArabic: _uiArabic);
     var modelSummary =
         'Active model: ${_modelManager.activeModelName ?? 'none'}';
     try {
