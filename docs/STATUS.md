@@ -1173,3 +1173,87 @@ name/notes exist on Production and Internal testing. Remaining human
 steps: drag the vc8 AAB onto a track, set nothing else, and press
 Submit for review (production) when ready.
 
+### 2026-12-11 evening: chat freeze verified fixed on device; voice language-mixing root-caused and fixed
+
+Two owner-reported symptoms remained open after the manual pass above:
+the chat froze before (almost) every answer, and voice commands outside
+chat stopped being heard, with language selection behaving as if the
+languages were mixed. The exact on-device message was "speech
+recognition needs the internet or the offline language pack (Settings >
+Google > Voice > Offline speech recognition)".
+
+**Chat freeze — root cause and fix (`3cfc852`, now verified on device).**
+The native conversation session was rebuilt (close + reopen + prefill,
+on the UI isolate) whenever the session budget was crossed, and the
+budget was crossed within a few turns because the system instruction
+alone consumed about half of it. The fix raised the budget
+(4200 -> 6400 chars), trimmed the recent-history block, yields a frame
+before rebuild/staging, and logs every rebuild reason to DiagLog.
+Verified on the `9cdffb0` build (3.1.2+8) installed on the phone:
+Diagnostics showed exactly one `chat: session rebuild (first)` across
+reactivated brain (21:04:51), session open (21:06:40) and multiple
+further exchanges (21:06:47) — no per-message rebuilds, and the UI
+stayed responsive while typing and sending. One model-quality note,
+not a freeze: the 230M echoed the greeting back ("Hello Noor, how are
+you today?" -> same sentence), which the echo guard rejected and
+answered with the fallback line.
+
+**Voice — "mixed languages" and the offline-pack message — root cause
+and fix (`9cdffb0`, CI `48845587053` green).** The owner's quoted
+message is the app's own `voiceNeedsNetwork` snackbar verbatim,
+reachable from two places, both meaning Android recogniser error
+2/4/13 (network / server / language-unavailable). The device's default
+recognition service is Google TTS's `GoogleTTSRecognitionService`.
+The policy bug: in `auto` mode the recogniser language was decided by
+UI language and phone region (this phone is DZ, so Arabic), and the
+"decisive guess" learning loop was dead code — `noteDetectedLanguage`
+had zero callers in `lib/`. So an English speaker on this phone got an
+Arabic window every time; with no Arabic offline pack (and no usable
+network path for the pipe recogniser) every window died with error
+13/2 and the snackbar above. Fixes:
+
+- `guessLanguageFromScript` (pure, unit-tested in
+  `voice_turn_test.dart`): a finished utterance now feeds the policy
+  by script evidence (>=3 letters, >=80% one script), wired into the
+  chat mic, the handover listen, and the home pipe window. Pinned
+  settings still win over any guess.
+- The home pipe window, on error 2/4/13, retries **once in the other
+  language** (one-shot override, `auto` mode only, re-armed by any
+  successful hearing) instead of failing identically every window,
+  and no longer also says "heard nothing" after a failure.
+- The chat mic now surfaces `voiceNeedsNetwork` on
+  network/server/language errors instead of closing silently, and
+  speech-to-text errors are recorded in DiagLog (`speech: ...`)
+  instead of release-invisible `debugPrint` only.
+
+**Builds.** CI `48799104562` (`3cfc852`) and `48845587053` (`9cdffb0`)
+both green. Current `release-latest`: APK sha256
+`0964fbf0b1c130fd648d4642c852d470be07e3387268f3c41be0eb9fd32af6b9`
+(341,905,969 bytes); AAB sha256
+`6c5cf89b866cb917464b6355c6b14b6e5b0b34896112399a1ced49a652c8abc6`
+(289,165,108 bytes). The APK was installed on the phone
+(3.1.2+8, confirmed in Diagnostics as build `9cdffb0`) after two
+GitHub downloads died mid-transfer (HTTP/2 PROTOCOL_ERROR) and a
+third resumed file had to be discarded because CI replaced
+`release-latest` underneath it; the final copy's SHA-256 matches the
+GitHub digest exactly.
+
+**Inspection-end note.** The shared-device rule says close AnimAi when
+inspection ends. At the end of this session the owner was himself
+actively testing voice on the same phone (two "How are you?" chat
+exchanges and a joke-chip tap landed during the check), so the app
+was deliberately left running in his hands rather than force-stopped
+mid-test. Owner-ear verification of the new voice behaviour on this
+build is therefore still the owner's to pronounce; the freeze fix
+above is verified by DiagLog evidence, not by impression.
+
+**Still open after this pass:** owner confirmation that voice
+commands are heard again (both languages) on `9cdffb0`; translate
+pack retry on mobile data with the 10-minute timeout (`3cfc852`,
+unverified); rename-pet dialog cancel, care-reminders deep link, and
+intro reopen (interrupted by takeovers in the earlier pass);
+Diagnostics' "listening for" line still hard-codes `uiArabic: true`
+(`diagnostics_screen.dart:65`) so it misreports the planned language;
+dragging the vc8 AAB onto Internal testing (and only then production
+submit) remains the owner's step.
+
