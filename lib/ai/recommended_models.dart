@@ -120,7 +120,10 @@ const recommendedModels = <ModelRecommendation>[
     params: '1.2B',
     approxSizeMB: 702,
     sizeBytes: 736015744,
-    sha256: '96041e6c72b1d2e9b73a122870606bbf18a3819bf14c43c3f2b74685ed62c24d',
+    // Re-verified 2026-12-11 against Hugging Face (X-Linked-ETag): upstream
+    // re-exported the file at the same size, so the previous pin
+    // (96041e6c...) made every in-app download fail verification.
+    sha256: 'e904729a8a8a0160658cb7cd22992e270a0547c05cc45b08c47ece5c0e29425b',
     license: 'LFM Open License v1.0 (free under US\$10M revenue)',
     source: 'litert-community/LFM2.5-1.2B-Instruct',
     notes: 'Recommended. Fast on CPU, good Arabic and English, warm replies.',
@@ -143,8 +146,12 @@ const recommendedModels = <ModelRecommendation>[
     label: 'LFM2.5 230M',
     params: '0.23B',
     approxSizeMB: 169,
-    sizeBytes: 176756720,
-    sha256: 'a4683cdafbf7b0ae526ba688fa905fd3db8546fc58221d10082443d4d0a6315c',
+    // Size and hash re-verified 2026-12-11 against Hugging Face
+    // (X-Linked-Size / X-Linked-ETag): upstream re-exported the file
+    // (176,756,720 -> 176,816,128 bytes), stale-pinning it broke the
+    // in-app download verification the same way as the 1.2B above.
+    sizeBytes: 176816128,
+    sha256: 'edca94b195d5d2e88a6066d219df5168a619c92b63e81958e6efc4a03e335b21',
     license: 'LFM Open License v1.0 (free under US\$10M revenue)',
     source: 'litert-community/LFM2.5-230M',
     notes: 'Tiny and very fast, for older phones. Simpler replies.',
@@ -188,9 +195,12 @@ const recommendedModels = <ModelRecommendation>[
     id: 'qwen3-0.6b',
     label: 'Qwen3 0.6B',
     params: '0.6B',
-    approxSizeMB: 474,
-    sizeBytes: 497516544,
-    sha256: '7900eb4e7362d88c58782c6f9999bb7a129e03544aa98b8f338ea0cc5d8c22c1',
+    approxSizeMB: 585,
+    // Upstream replaced qwen3_0_6b_mixed_int4.litertlm (now 404) with
+    // Qwen3-0.6B.litertlm; size and hash re-verified 2026-12-11 against
+    // Hugging Face (X-Linked-Size / X-Linked-ETag).
+    sizeBytes: 613722264,
+    sha256: 'c5f39b4191926786c3e6668b62af4d6eb15248dfc7a5348252a9b406f33f2108',
     license: 'Apache-2.0',
     source: 'litert-community/Qwen3-0.6B',
     notes: 'Light alternative. Thinking mode is disabled for speed.',
@@ -202,7 +212,7 @@ const recommendedModels = <ModelRecommendation>[
     // says "light" already; this is the same judgement in the vocabulary the
     // router reads.
     capabilities: {ModelCapability.conversation},
-    installUrl: '$_hf/Qwen3-0.6B/resolve/main/qwen3_0_6b_mixed_int4.litertlm',
+    installUrl: '$_hf/Qwen3-0.6B/resolve/main/Qwen3-0.6B.litertlm',
   ),
 ];
 
