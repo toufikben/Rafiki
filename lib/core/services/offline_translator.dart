@@ -289,9 +289,17 @@ class MlKitTranslateBackend implements TranslateBackend {
       // fail that download, it queues it in WAITING_FOR_WIFI until an unmetered
       // network appears. A shorter timeout would turn "plug into Wi-Fi" into a
       // false failure, so it gets the full window.
+      //
+      // A consented metered download gets ten minutes (changed 2026-12-11):
+      // on the test phone's 4G link two ~30 MB packs did not finish inside
+      // two minutes each, twice, even after the person explicitly approved
+      // mobile data - so every translation attempt ended in a false
+      // "could not be downloaded" while the connection was fine.
+      final limit =
+          wifiOnly ? const Duration(minutes: 2) : const Duration(minutes: 10);
       return await OnDeviceTranslatorModelManager()
           .downloadModel(language.bcpCode, isWifiRequired: wifiOnly)
-          .timeout(const Duration(minutes: 2))
+          .timeout(limit)
           .catchError((Object error) {
         debugPrint('Translate: pack download gave up for $code: $error');
         return false;

@@ -47,7 +47,7 @@ class LocalChatService {
   LocalChatService({
     ChatEngine? engine,
     this.maxTokens = 2048,
-    this.contextBudgetChars = 4200,
+    this.contextBudgetChars = 6400,
     this.failedInitCooldown = const Duration(seconds: 20),
     this.promoteForLongForm,
   }) : _engine = engine ?? const FlutterGemmaChatEngine();
@@ -86,6 +86,14 @@ class LocalChatService {
 
   /// Roughly 3.5 characters per token for mixed Arabic/English: past this many
   /// characters of conversation the session is rebuilt from memory.
+  ///
+  /// 6400, not the old 4200: on device (2026-12-10) the budget was crossed
+  /// within a handful of turns - the system instruction alone (persona +
+  /// facts + recent turns) is roughly half of it - after which *every*
+  /// message paid a full session rebuild (close + native open + prefill),
+  /// which blocks the UI isolate for seconds and reads as a freeze before
+  /// each answer. 6400 chars is ~1800 tokens at the same ratio, still
+  /// inside the session's token budget with room for the reply.
   final int contextBudgetChars;
   final Duration failedInitCooldown;
 
@@ -218,6 +226,28 @@ class LocalChatService {
         _sessionLanguage == language &&
         _sessionChars < contextBudgetChars;
     if (reusable) return true;
+    // Name why, for the diagnostics screen: a rebuild is seconds of native
+    // work, and "the app froze before answering" reports were indistinguishable
+    // from a hang until the reason was recorded. Language switches rebuild by
+    // design (the persona is baked in); budget rebuilds should be rare at the
+    // current budget - if this fires every turn on device, the budget or the
+    // instruction length is wrong again.
+    final reason = _session == null
+        ? 'first'
+        : _profile != profile
+            ? 'profile'
+            : !_sessionIsSameBackend(preferGpu)
+                ? 'backend'
+                : _sessionModel != activeName
+                    ? 'model'
+                    : _sessionLanguage != language
+                        ? 'language'
+                        : 'budget';
+    DiagLog.event('chat: session rebuild ($reason)');
+    // Let the typing indicator paint before the synchronous-feeling native
+    // close/open below blocks the isolate. Without this yield the frame
+    // never presents and the whole rebuild reads as a freeze.
+    await Future<void>.delayed(Duration.zero);
     // The session is being rebuilt anyway, so this is the one moment a swap
     // costs no history: there is no live session to discard. Doing it anywhere
     // else in this class would throw away turns the person is reading.
@@ -466,6 +496,11 @@ class LocalChatService {
       final buffer = StringBuffer();
       var shown = '';
       var actionFired = false;
+      // One frame for the typing indicator before addUser stages the turn
+      // into the native conversation (a synchronous-feeling prefill on the
+      // UI isolate right after a rebuild). Without it the indicator never
+      // paints and the whole turn reads as a freeze.
+      await Future<void>.delayed(Duration.zero);
       try {
         await session.addUser(turn);
         // One turn normally costs one generation. The only case that costs a
@@ -886,13 +921,16 @@ class LocalChatService {
   /// still remembers what was just said.
   static String _recentConversation(ChatMemory? memory, bool english) {
     if (memory == null) return '';
-    final recent = memory.recent(9);
+    // 6 lines at 110 chars, not 9x140: this block sits inside every rebuilt
+    // session's system instruction, so its size is paid twice - once against
+    // the context budget on every turn, once as prefill on every rebuild.
+    final recent = memory.recent(6);
     if (recent.length <= 1) return '';
     final lines = recent.sublist(0, recent.length - 1).map((m) {
       final who = m.fromUser
           ? (english ? 'Person' : 'صاحبك')
           : (english ? 'You' : 'أنت');
-      final t = m.text.length > 140 ? '${m.text.substring(0, 140)}…' : m.text;
+      final t = m.text.length > 110 ? '${m.text.substring(0, 110)}…' : m.text;
       return '$who: $t';
     });
     return lines.join(' / ');
