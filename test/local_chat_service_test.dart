@@ -894,6 +894,26 @@ void main() {
       expect(ReplyGuardTestHook.mostlyArabic(instruction), isTrue);
     });
 
+    test('the instruction teaches gently and admits uncertainty', () {
+      final english = LocalChatService.systemInstruction(
+        _pet(name: 'Luna'),
+        null,
+        ChatLanguage.english,
+      );
+      expect(english, contains('gentle teacher'));
+      expect(english, contains('not sure'));
+      expect(english, contains('never repeat'));
+
+      final arabic = LocalChatService.systemInstruction(
+        _pet(name: 'لونا'),
+        null,
+        ChatLanguage.arabic,
+      );
+      expect(arabic, contains('معلّم لطيف'));
+      expect(arabic, contains('غير متأكد'));
+      expect(ReplyGuardTestHook.mostlyArabic(arabic), isTrue);
+    });
+
     test('what the user said is remembered in a rebuilt session', () async {
       final dir = await Directory.systemTemp.createTemp('rafiq_memory_test');
       addTearDown(() => dir.delete(recursive: true));

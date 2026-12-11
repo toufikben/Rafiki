@@ -40,6 +40,15 @@ class VoiceService {
   NaturalVoiceEngine? _naturalEngine;
   String? _lastSpokenFile;
 
+  /// Bumped by every new utterance and by [stopSpeaking]: a playback chain
+  /// started by an older utterance sees the mismatch after its current
+  /// chunk and stops instead of talking over the new one.
+  int _speakGeneration = 0;
+
+  /// Completed by the player's completion event (or by [stopSpeaking]) so
+  /// the chunk chain can advance to the next WAV file.
+  Completer<void>? _playDone;
+
   /// True while the microphone is open.
   final ValueNotifier<bool> listening = ValueNotifier<bool>(false);
 
@@ -542,13 +551,20 @@ class VoiceService {
         return false;
       }
       _naturalEngine ??= NaturalVoiceEngine();
-      final wav = await _naturalEngine!.synthesize(
-        dir: dir,
-        text: line,
-        lang: naturalLang,
-        speed: NaturalVoiceManifest.speedForRate(rate),
-      );
-      await _playNatural(wav);
+      // Synthesis runs in the engine's worker isolate, chunked by sentence:
+      // the native call used to block the UI isolate for the whole answer
+      // (the read-aloud freeze), and one long call also delayed the first
+      // word until every sentence existed.
+      final wavs = <String>[];
+      for (final chunk in speechChunks(line)) {
+        wavs.add(await _naturalEngine!.synthesizeIsolated(
+          dir: dir,
+          text: chunk,
+          lang: naturalLang,
+          speed: NaturalVoiceManifest.speedForRate(rate),
+        ));
+      }
+      unawaited(_playNaturalFiles(wavs));
       return true;
     } catch (error) {
       // DiagLog, not debugPrint: debugPrint is a no-op in release builds, so
@@ -562,24 +578,59 @@ class VoiceService {
     }
   }
 
-  Future<void> _playNatural(String path) async {
+  /// Plays [paths] back to back, deleting each WAV after its chunk ends.
+  ///
+  /// Runs as its own chain: [_tryNatural] returns as soon as synthesis is
+  /// queued, exactly as it returned after `play()` before, so callers that
+  /// await [speak] do not wait for the whole utterance any more than they
+  /// did. [stopSpeaking] bumps [_speakGeneration] and completes [_playDone]
+  /// so a chain holding an `await` unwinds instead of hanging.
+  Future<void> _playNaturalFiles(List<String> paths) async {
+    final generation = ++_speakGeneration;
     _naturalPlayer ??= AudioPlayer()
-      ..onPlayerComplete.listen((_) => speaking.value = false);
-    // Free the previous WAV before generating another: a long conversation
-    // would otherwise leave one file per utterance in documents storage.
-    final previous = _lastSpokenFile;
-    _lastSpokenFile = path;
-    await _naturalPlayer!.stop();
-    if (previous != null) {
+      ..onPlayerComplete.listen((_) {
+        final done = _playDone;
+        _playDone = null;
+        if (done != null && !done.isCompleted) done.complete();
+        speaking.value = false;
+      });
+    for (final path in paths) {
+      if (generation != _speakGeneration) break;
+      // Free the previous WAV before generating another: a long
+      // conversation would otherwise leave one file per utterance.
+      final previous = _lastSpokenFile;
+      _lastSpokenFile = path;
       try {
-        if (File(previous).existsSync()) File(previous).deleteSync();
+        await _naturalPlayer!.stop();
       } catch (_) {}
+      if (previous != null && previous != path) {
+        try {
+          if (File(previous).existsSync()) File(previous).deleteSync();
+        } catch (_) {}
+      }
+      final done = Completer<void>();
+      _playDone = done;
+      speaking.value = true;
+      try {
+        await _naturalPlayer!.play(DeviceFileSource(path));
+      } catch (_) {
+        _playDone = null;
+        break;
+      }
+      await done.future;
+      try {
+        if (File(path).existsSync()) File(path).deleteSync();
+      } catch (_) {}
+      if (_lastSpokenFile == path) _lastSpokenFile = null;
     }
-    speaking.value = true;
-    await _naturalPlayer!.play(DeviceFileSource(path));
+    if (generation == _speakGeneration) speaking.value = false;
   }
 
   Future<void> stopSpeaking() async {
+    _speakGeneration++;
+    final done = _playDone;
+    _playDone = null;
+    if (done != null && !done.isCompleted) done.complete();
     try {
       await _naturalPlayer?.stop();
       await _tts.stop();

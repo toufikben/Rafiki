@@ -235,4 +235,44 @@ void main() {
       );
     });
   });
+
+  group('speechChunks', () {
+    test('a short reply is one chunk, whitespace normalised', () {
+      expect(speechChunks('  Hello   there.  '), <String>['Hello there.']);
+    });
+
+    test('empty input yields no chunks', () {
+      expect(speechChunks(''), isEmpty);
+      expect(speechChunks('   '), isEmpty);
+    });
+
+    test('sentences pack up to the limit, then break', () {
+      final chunks = speechChunks(
+        'One two three. Four five six. Seven eight nine ten eleven.',
+        maxChars: 20,
+      );
+      expect(chunks, <String>[
+        'One two three.',
+        'Four five six.',
+        'Seven eight nine ten',
+        'eleven.',
+      ]);
+    });
+
+    test('an over-long sentence is packed by words', () {
+      final chunks =
+          speechChunks('alpha beta gamma delta epsilon zeta', maxChars: 12);
+      expect(chunks, everyElement(predicate<String>((s) => s.length <= 12)));
+      expect(chunks.join(' '), 'alpha beta gamma delta epsilon zeta');
+    });
+
+    test('Arabic sentence punctuation also breaks chunks', () {
+      final chunks = speechChunks(
+        'أهلاً بك يا صديقي! كيف حالك اليوم؟ أنا بخير شكراً.',
+        maxChars: 20,
+      );
+      expect(chunks.length, greaterThan(1));
+      expect(chunks.first, contains('أهلاً'));
+    });
+  });
 }

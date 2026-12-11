@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa_onnx;
 
@@ -96,5 +98,118 @@ class NaturalVoiceEngine {
     _tts?.free();
     _tts = null;
     _loadedFrom = null;
+    _stopWorker();
   }
+
+  // --- Synthesis in a worker isolate -------------------------------------
+  //
+  // `generateWithConfig` is a synchronous native call: on the UI isolate a
+  // long chat answer blocks the whole interface for seconds while the pet
+  // "pronounces" it — the freeze that remained after the chat-session fix,
+  // because it lived in the mouth, not the brain. The engine therefore
+  // lives in a long-lived worker isolate (the ~120 MB model is loaded once
+  // there, not per utterance) and the UI isolate only waits on a port.
+
+  Isolate? _worker;
+  SendPort? _workerPort;
+  bool _workerFailed = false;
+  Completer<SendPort>? _workerStart;
+  int _workerSeq = 0;
+  final Map<int, Completer<String>> _workerPending = <int, Completer<String>>{};
+
+  /// Like [synthesize], but the native work runs in the worker isolate.
+  ///
+  /// Falls back to the direct call when a worker cannot be spawned, so a
+  /// platform without isolates degrades to the old behaviour instead of
+  /// going silent. Errors from the worker are rethrown for the caller's
+  /// existing fallback-to-system-voice handling.
+  Future<String> synthesizeIsolated({
+    required Directory dir,
+    required String text,
+    required String lang,
+    required double speed,
+  }) async {
+    try {
+      await _ensureWorker();
+    } catch (_) {
+      _workerFailed = true;
+    }
+    final port = _workerPort;
+    if (_workerFailed || port == null) {
+      return synthesize(dir: dir, text: text, lang: lang, speed: speed);
+    }
+    final id = ++_workerSeq;
+    final completer = Completer<String>();
+    _workerPending[id] = completer;
+    port.send(<Object?>[id, dir.path, text, lang, speed]);
+    return completer.future;
+  }
+
+  Future<void> _ensureWorker() async {
+    if (_workerPort != null || _workerFailed) return;
+    final starting = _workerStart ??= Completer<SendPort>();
+    if (_worker == null && _workerPort == null) {
+      final replies = ReceivePort();
+      replies.listen((Object? message) {
+        if (message is SendPort) {
+          _workerPort = message;
+          if (!starting.isCompleted) starting.complete(message);
+          return;
+        }
+        if (message is List && message.length == 3) {
+          final pending = _workerPending.remove(message[0] as int);
+          if (pending == null || pending.isCompleted) return;
+          final error = message[2] as String?;
+          if (error != null) {
+            pending.completeError(StateError(error));
+          } else {
+            pending.complete(message[1] as String);
+          }
+        }
+      });
+      _worker = await Isolate.spawn(
+        _naturalVoiceWorkerMain,
+        replies.sendPort,
+        debugName: 'rafiq-natural-voice',
+        errorsAreFatal: false,
+      );
+    }
+    await starting.future;
+  }
+
+  void _stopWorker() {
+    _worker?.kill(priority: Isolate.immediate);
+    _worker = null;
+    _workerPort = null;
+    _workerStart = null;
+    for (final pending in _workerPending.values) {
+      if (!pending.isCompleted) {
+        pending.completeError(StateError('voice worker stopped'));
+      }
+    }
+    _workerPending.clear();
+  }
+}
+
+/// The worker isolate's entry point: owns one [NaturalVoiceEngine] (model
+/// loaded once, reused) and answers synthesis requests by id.
+void _naturalVoiceWorkerMain(SendPort mainPort) {
+  final requests = ReceivePort();
+  mainPort.send(requests.sendPort);
+  final engine = NaturalVoiceEngine();
+  requests.listen((Object? message) async {
+    if (message is! List || message.length != 5) return;
+    final id = message[0] as int;
+    try {
+      final path = await engine.synthesize(
+        dir: Directory(message[1] as String),
+        text: message[2] as String,
+        lang: message[3] as String,
+        speed: (message[4] as num).toDouble(),
+      );
+      mainPort.send(<Object?>[id, path, null]);
+    } catch (error) {
+      mainPort.send(<Object?>[id, null, '$error']);
+    }
+  });
 }

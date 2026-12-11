@@ -266,3 +266,50 @@ SpeechLanguageGuess? guessLanguageFromScript(String text) {
   }
   return null;
 }
+
+/// Splits one spoken reply into synthesis chunks at sentence boundaries.
+///
+/// The natural voice synthesises a whole answer in one native call, which
+/// for a long chat reply blocks for seconds. Chunks are packed up to
+/// [maxChars] so the synth worker can finish the first sentence while the
+/// player is still silent, and playback can start on chunk one instead of
+/// after the entire answer exists. A single over-long sentence is packed by
+/// words. Empty input yields no chunks; whitespace is normalised because
+/// the player, not the text, owns the pauses.
+List<String> speechChunks(String text, {int maxChars = 160}) {
+  final flat = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (flat.isEmpty) return const <String>[];
+  if (flat.length <= maxChars) return <String>[flat];
+  final sentences = flat.split(RegExp(r'(?<=[.!؟?؛…])\s+'));
+  final out = <String>[];
+  var buf = '';
+  void flush() {
+    if (buf.isNotEmpty) {
+      out.add(buf);
+      buf = '';
+    }
+  }
+
+  for (final sentence in sentences) {
+    if (sentence.length > maxChars) {
+      flush();
+      var piece = '';
+      for (final word in sentence.split(' ')) {
+        if (piece.isNotEmpty && piece.length + 1 + word.length > maxChars) {
+          out.add(piece);
+          piece = word;
+        } else {
+          piece = piece.isEmpty ? word : '$piece $word';
+        }
+      }
+      if (piece.isNotEmpty) out.add(piece);
+      continue;
+    }
+    if (buf.isNotEmpty && buf.length + 1 + sentence.length > maxChars) {
+      flush();
+    }
+    buf = buf.isEmpty ? sentence : '$buf $sentence';
+  }
+  flush();
+  return out;
+}
