@@ -1089,3 +1089,87 @@ was created and deleted; no other inspector's AVD or device was touched.
    Diagnostics — the session must open and the reply must either answer or be
    logged with a named rejection reason.
 
+## Session additions - manual device check and natural-voice root cause (2026-12-10/11)
+
+Manual pass on the physical phone (RMX3910), in the windows when the
+foreground was free; AnimAi was force-stopped (hand-off) whenever another
+inspector took the foreground. Verified working end to end:
+
+- Home actions Feed/Drink/Golden treat (+XP/vitals each), Call-by-name
+  comes running, Teach-trick voice entry, Focus session start/give-up
+  (no credit for leaving early), Documents list + reader + Summarise
+  (extractive fallback) + ML Kit scanner entry, Diary page generation.
+- Chat with the installed LFM2.5-230M: Arabic reply generated but factually
+  wrong ("العاصمة اليابانية هي توري"), English reply correct ("Tokyo");
+  joke chip generated a knock-knock joke; typing indicator + Stop state
+  observed; hands-free toggle, read-aloud toggle, memory sheet (empty
+  week), microphone listening (red ring) all exercised.
+- Calm: Breathing patterns (Box run/stop), Grounding 5-4-3-2-1 completed
+  to 100%, Waiting timer (pause/+1min/stop exact), Support screen content,
+  AAC sentence building (smart category board, Say/Undo/Clear), Feelings
+  recording + suggestions, Emotion quiz (one question per day by design),
+  Routine map + editor + time picker (cancelled unchanged), Social stories
+  (5-card story to its end card), Sensory settings file export.
+- My day: task add/complete, gratitude bury + dig-up (exact text/date),
+  water glass counter, mood recording, focus card (0 sessions after
+  give-up), screen-time card (real usage), wake-up alarm demo (5 pats ->
+  dismiss + joke), bedtime story generated in full.
+- More/Settings: Kids mode full cycle (create PIN+60min limit -> Brain/
+  Premium rows hidden -> Settings PIN gate wrong-rejected/right-accepted
+  -> 3 minutes counted -> disable with PIN); app language EN<->AR round
+  trip; joke style and voice-command language pickers round-tripped;
+  spoken language set to Arabic (restore to English still pending);
+  companion/work segmented switch round-tripped; motion Half/Full
+  round-tripped; tap-delay 0.4s round-tripped; Floating Pet toggle opens
+  the system overlay-permission list without granting; Delete-all dialog
+  opened and cancelled (data intact); Privacy choices resets UMP consent
+  with a snackbar that merely repeats its title.
+- Brain screen: catalog of 4 chat models + gated EmbeddingGemma with an
+  honest HF-token dialog (token not stored), advanced section with the
+  long-writing model-swap switch and local .litertlm picker entry.
+  Diagnostics on device: active LFM2.5-230M, recall by Arabic roots with
+  meaning off (no embedder), copy-report works.
+- Wardrobe: coat/marks/ears changes apply live to the preview; Crown
+  (premium) equips under the trial; stage-gated items show locks; the
+  original look was restored afterwards. Memory pairs: flip/mismatch
+  flip-back and a matched pair (1 of 6) verified.
+
+Defects and gaps recorded from this pass:
+
+- **Natural voice never sounded.** Files are downloaded, hash-verified and
+  switched on, yet every utterance used the phone stock TTS. Root causes:
+  (1) `NaturalVoiceEngine` never called `sherpa_onnx.initBindings()`, so
+  engine creation threw before any native code ran - in every language;
+  fixed in `c63d4a6` together with DiagLog failure recording (the old
+  `debugPrint`-only path is a no-op in release). (2) With bindings
+  initialised, the Windows build of plugin 2.0.4 crashes natively on both
+  Supertonic-3 and Supertonic-2 archives ("version [28] not supported,
+  only 1 to 10") - whether the Android build matches must be verified on
+  device with the fixed build before claiming the voice is repaired.
+  The Arabic download itself is proven good: archive exists upstream
+  (128,774,318 bytes) and its SHA-256 matches the pinned manifest hash.
+- **Translate pack download fails on mobile data.** After both consent
+  dialogs, ML Kit's download does not complete within the app's 2-minute
+  per-pack timeout on this 4G link (twice), ending in the generic
+  "pack could not be downloaded". Fix direction: longer timeout for a
+  consented metered download and/or parallel pack fetches.
+- Arabic generated answers are fluent but factually unreliable on the
+  230M ("Tori" for Tokyo) and one stored Arabic joke reads as gibberish.
+- Show-and-tell entries have no delete affordance in the UI.
+- Floating Pet opens the generic Android overlay-permission list instead
+  of deep-linking to this app's entry.
+- The installed build during this pass was `55d4915` (3.0.0+4); the
+  `3.1.2+8` + voice-fix build (`c63d4a6`, APK `f16559ec…`) is downloaded
+  and awaiting a free-device install to verify the voice fix and finish
+  the remaining manual areas (rename dialog, care-reminders deep link,
+  intro reopen, brain install-from-file flow, translate retry).
+
+Store state at the same date: en+ar listings saved with updated copy,
+five 1080x1920 screenshots uploaded, tags set to Communication +
+Personal assistant, Data safety complete in the dashboard checklist,
+both products exist and are priced (Lifetime USD 14.99, Monthly
+USD 2.99, both Active since 2026-10-13), and draft releases with
+name/notes exist on Production and Internal testing. Remaining human
+steps: drag the vc8 AAB onto a track, set nothing else, and press
+Submit for review (production) when ready.
+
