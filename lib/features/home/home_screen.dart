@@ -438,6 +438,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// "Rafiq… jump!" with a pause in the middle still works.
   DateTime? _calledAt;
 
+  /// True once a failed listening window (no network / no offline pack for
+  /// the language it tried) has already retried in the other language.
+  /// Re-armed by any successful hearing, so one bad window cannot loop.
+  bool _windowErrorRetried = false;
+
   Future<void> _toggleListenForName() async {
     final l10n = AppLocalizations.of(context)!;
     setState(() => _listenForName = !_listenForName);
@@ -616,6 +621,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       final also = await voice.extraLanguages(arabicNow);
       var heard = false;
       var acted = false;
+      var failed = false;
       var lastPartial = '';
       final ok = await PetHearing.listen(
         locale: locale,
@@ -624,6 +630,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           if (!mounted || words.trim().isEmpty || acted) return;
           heard = true;
           lastPartial = words.trim();
+          // In auto mode the next window must follow the language actually
+          // spoken, not the phone region — otherwise an English speaker on
+          // an Arabic phone is retried in Arabic forever.
+          voice.noteHeardLanguage(words);
           final understood = VoiceCommands.understand(words, pet.name);
           if (understood.calledByName && !_recentlyCalled) _onCalled();
           _speech.say(l10nNow.voiceHeard(words.trim()), seconds: 3);
@@ -656,6 +666,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           if (code == PetHearing.errorNetwork ||
               code == PetHearing.errorServer ||
               code == PetHearing.errorLanguageUnavailable) {
+            failed = true;
+            if (!_windowErrorRetried) {
+              // One retry in the other language: a phone without the
+              // Arabic offline pack (or without network for it) can still
+              // hear English commands, and vice versa. Without this the
+              // same window failed identically every time it opened.
+              _windowErrorRetried = true;
+              voice.listenNextIn(locale.startsWith('ar') ? 'en' : 'ar');
+              Future<void>.delayed(const Duration(milliseconds: 600), () {
+                if (!mounted) return;
+                _windowOpen = false;
+                unawaited(_openWindow(trusted: trusted));
+              });
+            }
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
               content: Text(l10nNow.voiceNeedsNetwork),
               duration: const Duration(seconds: 7),
@@ -664,6 +688,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         },
         onEnd: () {
           _windowOpen = false;
+          // A failed window already told the person (and may be retrying in
+          // the other language): do not also say it heard nothing.
+          if (failed) return;
           if (!acted && lastPartial.isNotEmpty && mounted) {
             acted = true;
             unawaited(_onHeard(lastPartial, direct: trusted, shortOrder: true));
@@ -770,6 +797,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Future<void> _onHeard(String words,
       {bool direct = false, bool shortOrder = false}) async {
     if (!mounted || words.isEmpty) return;
+    _windowErrorRetried = false;
     // The animal answers in the language it was spoken to, not the language the
     // menus are drawn in. Someone with an English phone who says "تعال" used to
     // get "gatto: Coming!" — an English line in answer to an Arabic command.

@@ -173,6 +173,36 @@ class VoiceService {
   /// Forgets the detected language, for a new conversation or a wipe.
   void forgetDetectedLanguage() => _detectedLanguage = null;
 
+  /// Learns the language from words just heard, by their script.
+  ///
+  /// Called by [listen] on every final result and by the home screen's own
+  /// recogniser window, so `auto` mode follows what the person actually
+  /// speaks instead of the phone's region. A fragment with no clear script
+  /// changes nothing.
+  void noteHeardLanguage(String words) {
+    final guess = guessLanguageFromScript(words);
+    if (guess != null) {
+      _detectedLanguage = guess;
+    }
+  }
+
+  /// A one-shot language for the next listening window only.
+  ///
+  /// Set when a window dies with error 2/13 ("no network / no offline pack"
+  /// for the language it tried): the caller asks for the *other* language
+  /// once, so an Arabic window on a phone without the Arabic pack retries in
+  /// English instead of failing the same way every time. Honoured only in
+  /// `auto` mode — a pinned choice in Settings is never silently undone —
+  /// and consumed by the next [recognizerLocale] call.
+  String? _nextListenOverride;
+
+  void listenNextIn(String primaryLanguage) {
+    _nextListenOverride = primaryLanguage;
+  }
+
+  /// The current [listen] caller's error sink, if it gave one.
+  ValueChanged<String>? _listenOnError;
+
   /// What the policy says to listen for, given the settings and the evidence.
   ///
   /// Exposed so the diagnostics screen and the tests can ask the same question
@@ -198,7 +228,14 @@ class VoiceService {
   /// listening for Arabic and the sentence had no Arabic in it. A pinned choice
   /// still wins over any guess — see `nextListeningLanguage`.
   Future<String> recognizerLocale(bool uiArabic) async {
-    final planned = plannedListeningLanguage(uiArabic: uiArabic);
+    // A one-shot retry language (see [listenNextIn]) wins over the policy
+    // for this window only, and only when the person has not pinned one.
+    final override = _nextListenOverride;
+    _nextListenOverride = null;
+    final pinned = voiceLanguage == 'ar' || voiceLanguage == 'en';
+    final planned = (override != null && !pinned)
+        ? override
+        : plannedListeningLanguage(uiArabic: uiArabic);
     final arabic = planned == 'ar';
     return await _localeFor(arabic) ?? (arabic ? 'ar-SA' : 'en-US');
   }
@@ -262,6 +299,8 @@ class VoiceService {
           lastError.value = error.errorMsg;
 
           debugPrint('Speech error: ${error.errorMsg}');
+          DiagLog.event('speech: ${error.errorMsg}');
+          _listenOnError?.call(error.errorMsg);
         },
       );
     } catch (error) {
@@ -310,8 +349,10 @@ class VoiceService {
     required ValueChanged<String> onPartial,
     required ValueChanged<String> onFinal,
     bool command = false,
+    ValueChanged<String>? onError,
   }) async {
     if (!await _initStt()) return false;
+    _listenOnError = onError;
     await stopSpeaking();
     if (onMicNeeded != null) {
       onMicNeeded!.call();
@@ -342,6 +383,9 @@ class VoiceService {
           finished = true;
           listening.value = false;
           lastTone.value = toneAnalyser.tone();
+          // Evidence for the next window: in auto mode the recogniser
+          // should follow the language just spoken, not the phone region.
+          noteHeardLanguage(result.recognizedWords);
           onFinal(result.recognizedWords.trim());
         }
       },

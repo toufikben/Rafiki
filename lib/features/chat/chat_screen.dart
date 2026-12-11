@@ -575,6 +575,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       onFinal: (words) {
         if (words.isNotEmpty) _send(words);
       },
+      onError: (error) {
+        // The recogniser could not run in this language at all (no network
+        // and no offline pack). Say so, with the settings path, instead of
+        // closing the mic in silence.
+        if (!mounted) return;
+        if (error.contains('network') ||
+            error.contains('server') ||
+            error.contains('language')) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(l10n.voiceNeedsNetwork),
+            duration: const Duration(seconds: 7),
+          ));
+        }
+      },
     );
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

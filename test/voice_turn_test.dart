@@ -181,4 +181,58 @@ void main() {
       );
     });
   });
+
+  group('guessLanguageFromScript', () {
+    test('clear English is a decisive en guess', () {
+      final guess = guessLanguageFromScript('Noor, jump!');
+      expect(guess, isNotNull);
+      expect(guess!.tag, 'en');
+      expect(guess.isDecisive, isTrue);
+    });
+
+    test('clear Arabic is a decisive ar guess', () {
+      final guess = guessLanguageFromScript('رفيق اقفز');
+      expect(guess, isNotNull);
+      expect(guess!.tag, 'ar');
+      expect(guess.isDecisive, isTrue);
+    });
+
+    test('a short Latin command still counts', () {
+      final guess = guessLanguageFromScript('sit');
+      expect(guess?.tag, 'en');
+    });
+
+    test('too little evidence guesses nothing', () {
+      expect(guessLanguageFromScript('ok'), isNull);
+      expect(guessLanguageFromScript('؟!'), isNull);
+      expect(guessLanguageFromScript(''), isNull);
+      expect(guessLanguageFromScript('123'), isNull);
+    });
+
+    test('mixed scripts below 80% guess nothing', () {
+      // 4 Latin letters against 4 Arabic letters: no clear winner.
+      expect(guessLanguageFromScript('jump اجلس'), isNull);
+    });
+
+    test('a dominant script at exactly 80% is decisive', () {
+      // 8 Latin + 2 Arabic letters = 0.8 share.
+      final guess = guessLanguageFromScript('abcdefgh جل');
+      expect(guess?.tag, 'en');
+      expect(guess, isNotNull);
+      expect(guess!.confidence, closeTo(0.8, 0.001));
+      expect(guess.isDecisive, isTrue);
+    });
+
+    test('the guess feeds the policy: auto switches, pinned does not', () {
+      final guess = guessLanguageFromScript('Noor, jump!');
+      expect(
+        nextListeningLanguage(pinned: null, guess: guess, fallback: 'ar'),
+        'en',
+      );
+      expect(
+        nextListeningLanguage(pinned: 'ar', guess: guess, fallback: 'en'),
+        'ar',
+      );
+    });
+  });
 }

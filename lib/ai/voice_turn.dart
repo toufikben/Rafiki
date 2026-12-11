@@ -221,3 +221,48 @@ String nextListeningLanguage({
   if (guess != null && guess.isDecisive) return guess.tag;
   return fallback;
 }
+
+/// The language a finished utterance is plainly written in, from its script.
+///
+/// This is the evidence [nextListeningLanguage] was missing in practice:
+/// nothing ever called `noteDetectedLanguage`, so in `auto` mode the
+/// recogniser stayed in the fallback language (Arabic on an Arabic-region
+/// phone) even when the person had just spoken clear English — every window
+/// then failed all over again, with "speech recognition needs the internet"
+/// as the visible symptom.
+///
+/// Deliberately conservative, like the rest of the policy: at least three
+/// script letters, at least 80% of them in one script, and the confidence is
+/// the dominant share itself. Mixed or tiny fragments ("ok", "؟!") carry no
+/// evidence and return null, so a stray noise transcript cannot flip the
+/// recogniser. Only the app's two interface languages are guessed, because
+/// those are the only two the fallback policy can switch between.
+///
+/// Known blind spot, accepted: an Arabic recogniser transcribes English
+/// words in Arabic letters ("جامب" for "jump"), so script evidence then
+/// confirms Arabic. The command lists already include those spellings.
+SpeechLanguageGuess? guessLanguageFromScript(String text) {
+  var arabic = 0;
+  var latin = 0;
+  for (final rune in text.runes) {
+    if ((rune >= 0x0600 && rune <= 0x06FF) ||
+        (rune >= 0x0750 && rune <= 0x077F) ||
+        (rune >= 0xFB50 && rune <= 0xFDFF) ||
+        (rune >= 0xFE70 && rune <= 0xFEFF)) {
+      arabic++;
+    } else if ((rune >= 0x41 && rune <= 0x5A) ||
+        (rune >= 0x61 && rune <= 0x7A) ||
+        (rune >= 0xC0 && rune <= 0x024F && rune != 0xD7 && rune != 0xF7)) {
+      latin++;
+    }
+  }
+  final total = arabic + latin;
+  if (total < 3) return null;
+  if (arabic / total >= 0.8) {
+    return SpeechLanguageGuess(tag: 'ar', confidence: arabic / total);
+  }
+  if (latin / total >= 0.8) {
+    return SpeechLanguageGuess(tag: 'en', confidence: latin / total);
+  }
+  return null;
+}
