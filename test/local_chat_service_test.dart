@@ -45,6 +45,9 @@ class _FakeEngine implements ChatEngine {
   /// Delay before each streamed reply, so a test can cancel in the middle.
   Duration chunkDelay = Duration.zero;
 
+  /// Delay inside [open], so a test can overlap a warm-up with a send.
+  Duration openDelay = Duration.zero;
+
   final List<_FakeSession> sessions = <_FakeSession>[];
   final List<ChatOpenRequest> requests = <ChatOpenRequest>[];
 
@@ -69,6 +72,9 @@ class _FakeEngine implements ChatEngine {
   @override
   Future<ChatSession> open(ChatOpenRequest request) async {
     openAttempts++;
+    if (openDelay > Duration.zero) {
+      await Future<void>.delayed(openDelay);
+    }
     if (openError != null) throw openError!;
     final session = _FakeSession(
       request: request,
@@ -256,6 +262,29 @@ void main() {
       expect(engine.openCount, 1);
       expect(engine.sessions.single.userTurns.length, 2);
       expect(engine.sessions.single.userTurns[1], endsWith('again'));
+    });
+
+    test('a warm-up racing the first send opens the session once', () async {
+      // Regression (2026-12-12): the chat screen warms the session on
+      // open while the person may already be sending. Two concurrent
+      // opens contended for the native engine and the first turn blew
+      // past even the tier-sized hedge window on device.
+      final engine = _FakeEngine()
+        ..scripts = <List<EngineReply>>[_says('Paris!')]
+        ..openDelay = const Duration(milliseconds: 60);
+      final service = LocalChatService(engine: engine);
+      final pet = _pet();
+
+      final warm = service.warmUpSession(
+        pet,
+        userLanguage: 'en',
+        preferGpu: false,
+      );
+      final sent = service.send(pet: pet, text: 'hello', userLanguage: 'en');
+      await Future.wait(<Future<Object?>>[warm, sent]);
+
+      expect(engine.openAttempts, 1);
+      expect(engine.openCount, 1);
     });
 
     test('rebuilds when the context budget is spent', () async {

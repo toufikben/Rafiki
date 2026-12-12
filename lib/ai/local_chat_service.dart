@@ -259,7 +259,49 @@ class LocalChatService {
     }
   }
 
+  /// The session open currently in flight, if any.
+  ///
+  /// [warmUpSession] opens the session while the person types; a message
+  /// sent during that window used to start a *second* open concurrently —
+  /// two native sessions contending for the CPU, each waiting on the
+  /// engine lock, and the first turn blowing past even the tier-sized
+  /// hedge window. Concurrent callers now share the one open: the second
+  /// awaits it, then re-checks whether the session that landed fits its
+  /// own profile/language before deciding it needs another rebuild.
+  Future<bool>? _opening;
+
   Future<bool> _ensureSession({
+    required _Profile profile,
+    required bool preferGpu,
+    required String Function(bool toolsEnabled) buildInstruction,
+    required ChatLanguage language,
+    required TaskKind kind,
+  }) async {
+    final inFlight = _opening;
+    if (inFlight != null) {
+      try {
+        await inFlight;
+      } catch (_) {
+        // The opener records its own failure; fall through and retry as
+        // the opener for this caller's parameters.
+      }
+    }
+    final opening = _ensureSessionInner(
+      profile: profile,
+      preferGpu: preferGpu,
+      buildInstruction: buildInstruction,
+      language: language,
+      kind: kind,
+    );
+    _opening = opening;
+    try {
+      return await opening;
+    } finally {
+      if (identical(_opening, opening)) _opening = null;
+    }
+  }
+
+  Future<bool> _ensureSessionInner({
     required _Profile profile,
     required bool preferGpu,
     required String Function(bool toolsEnabled) buildInstruction,

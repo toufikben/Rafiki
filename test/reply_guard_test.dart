@@ -198,6 +198,53 @@ void main() {
       );
     });
 
+    test('salvages the sentence inside a wrapped reply envelope', () {
+      // Verbatim shape from a device screenshot (2026-12-12): the model
+      // wrapped its answer in the tool-response shape stored in its own
+      // history, extra closing brace included. The sentence inside is a
+      // real answer; deleting the scaffolding must not delete it.
+      final reply = ReplyGuard.finish(
+        '{"status": "success", "message": "The capital of Egypt is '
+        'Cairo."}}\'I\'m here to be your friendly friend!',
+        ChatLanguage.english,
+      );
+      expect(reply, isNotNull);
+      expect(reply, contains('The capital of Egypt is Cairo.'));
+      expect(reply, contains('friendly friend'));
+      expect(reply, isNot(contains('{')));
+      expect(reply, isNot(contains('"status"')));
+    });
+
+    test('a wrapped envelope with no sentence field still rejects', () {
+      // A leaked call may borrow the same envelope shape; with no human
+      // sentence inside there is nothing to salvage.
+      expect(
+        ReplyGuard.finish(
+          '{"status": "success", "minutes_from_now": 5, "what": "tea"}',
+          ChatLanguage.english,
+        ),
+        isNull,
+      );
+    });
+
+    test('clean suppresses a half-arrived envelope while streaming', () {
+      // The envelope opens long before it closes; showing its first
+      // tokens is exactly the flash the reader must never see.
+      expect(ReplyGuard.clean('{"status": "succ'), isEmpty);
+      expect(
+        ReplyGuard.clean('{"status": "success", "message": "Hi there."}'),
+        'Hi there.',
+      );
+    });
+
+    test('a wrapped Arabic answer survives in Arabic', () {
+      final reply = ReplyGuard.finish(
+        '{"message": "القاهرة هي عاصمة مصر."}',
+        ChatLanguage.arabic,
+      );
+      expect(reply, contains('القاهرة'));
+    });
+
     test('rejects a bare action line', () {
       expect(
         ReplyGuard.finish('addtask: call grandma', ChatLanguage.english),

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'chat_language.dart';
 
 /// Which rule refused a reply.
@@ -194,10 +196,104 @@ class ReplyGuard {
       _toolObject.hasMatch(text) ||
       _actionLine.hasMatch(text);
 
+  /// The end index (exclusive) of the first balanced `{...}` object in
+  /// [text], or -1 when the object never closes (still streaming) or the
+  /// text does not start with one. String-aware: braces inside quotes and
+  /// backslash escapes do not change the depth.
+  static int _balancedObjectEnd(String text) {
+    var depth = 0;
+    var inString = false;
+    var escaped = false;
+    for (var i = 0; i < text.length; i++) {
+      final ch = text[i];
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (ch == r'\') {
+        escaped = true;
+        continue;
+      }
+      if (ch == '"') {
+        inString = !inString;
+        continue;
+      }
+      if (inString) continue;
+      if (ch == '{') depth++;
+      if (ch == '}') {
+        depth--;
+        if (depth == 0) return i + 1;
+        if (depth < 0) return -1;
+      }
+    }
+    return -1;
+  }
+
+  /// The human sentence wrapped in a JSON reply envelope, or null.
+  ///
+  /// Seen on device (2026-12-12, 1.2B): the model wrapped its answer in
+  /// the shape of the tool *responses* stored in its own history —
+  /// `{"status": "success", "message": "The capital of Egypt is Cairo."}`
+  /// followed by more prose. The answer inside is real and was being
+  /// streamed raw to the reader, then thrown away by the tool-call
+  /// rejection below. Unwrapping recovers the reply the person was
+  /// meant to see; an envelope with no sentence field (a leaked call,
+  /// not a wrapped answer) returns null and keeps the rejection.
+  static String? unwrapEnvelope(String text) {
+    final trimmed = text.trimLeft();
+    if (!trimmed.startsWith('{')) return null;
+    final end = _balancedObjectEnd(trimmed);
+    if (end < 0) return null;
+    Object? decoded;
+    try {
+      decoded = jsonDecode(trimmed.substring(0, end));
+    } catch (_) {
+      return null;
+    }
+    if (decoded is! Map) return null;
+    String? message;
+    for (final key in const <String>[
+      'message',
+      'text',
+      'reply',
+      'answer',
+      'content',
+      'response',
+    ]) {
+      final value = decoded[key];
+      if (value is String && value.trim().isNotEmpty) {
+        message = value.trim();
+        break;
+      }
+    }
+    if (message == null) return null;
+    var rest = trimmed.substring(end).trimLeft();
+    // The device specimen closed the envelope twice
+    // (`...Cairo."}}I'm here...`): a stray brace belongs to the wrapping,
+    // not to the sentence after it.
+    while (rest.startsWith('}')) {
+      rest = rest.substring(1).trimLeft();
+    }
+    rest = rest.trim();
+    return rest.isEmpty ? message : '$message $rest';
+  }
+
   /// Removes reasoning blocks, role prefixes and markdown; safe to call on a
   /// partial stream.
   static String clean(String raw) {
     var text = raw.replaceAll(_think, '');
+    // A wrapped reply streams its JSON scaffolding first: suppress it
+    // until the envelope closes, then show the unwrapped sentence. The
+    // check runs on the running buffer, so a half-arrived envelope reads
+    // as an empty partial (the typing bubble covers the gap) instead of
+    // flashing `{"status": ...` at the reader for a few tokens.
+    final unwrapped = unwrapEnvelope(text);
+    if (unwrapped != null) {
+      text = unwrapped;
+    } else if (text.trimLeft().startsWith('{') &&
+        _balancedObjectEnd(text.trimLeft()) < 0) {
+      return '';
+    }
     // Stripped even though such a reply is rejected below: `clean` also runs on
     // every streamed token, and a tag flashing on screen for a frame before the
     // fallback replaces it is still the machinery being shown.
@@ -272,6 +368,13 @@ class ReplyGuard {
     String? userText,
   }) {
     final cleaned = clean(raw);
+    // A wrapped answer — a JSON envelope salvaged by [unwrapEnvelope],
+    // where `clean` has already replaced the raw text with the sentence
+    // inside — is not a leaked call: the JSON pattern in the raw text
+    // must not reject a reply whose human sentence was recovered.
+    // The salvaged text itself is still checked below, so machinery after
+    // the envelope (a trailing action line) still rejects.
+    final salvaged = unwrapEnvelope(raw) != null;
     // Rejected before trimming: a reply that is a tool call has no sentence to
     // keep, and trimming it first would leave a fragment of JSON.
     //
@@ -280,7 +383,7 @@ class ReplyGuard {
     // leak (`"happy </toolcode"`) has already been removed by the time the
     // check runs and would have passed as ordinary prose. The first version of
     // this checked `cleaned` alone and a test caught it.
-    if (looksLikeToolCall(raw) || looksLikeToolCall(cleaned)) {
+    if (looksLikeToolCall(cleaned) || (!salvaged && looksLikeToolCall(raw))) {
       return const ReplyVerdict.rejected(ReplyRejection.toolCall);
     }
     final text = trimToSentence(cleaned, maxChars: maxChars);
