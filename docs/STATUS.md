@@ -1342,3 +1342,41 @@ materially better answers — this also needs storage headroom;
 (3) confirm by ear that read-aloud no longer freezes the chat;
 (4) only after inspection, production Submit for review.
 
+### 2026-12-12 (later): intro reopen and care-reminders verified; translate packs still will not land on this 4G link; diagnostics language line fixed
+
+- **Intro reopen verified on device:** Settings > "How AnimAi works"
+  opens `IntroScreen` (4 pages); Skip returns to Settings with the pet
+  and data intact. (Same-tap accident during the check toggled "The
+  steady sound" twice; it was restored to off and re-verified grey.)
+- **Care reminders verified:** the row requests notification
+  permission; `POST_NOTIFICATIONS` and `RECORD_AUDIO` both read
+  `granted=true` on the phone, which is why tapping the row is a
+  silent no-op — correct behaviour, not a dead row.
+- **Translate retry, measured honestly:** two mobile-data attempts
+  with the corrected flow (download dialog -> ML Kit queues
+  WAITING_FOR_WIFI -> "Download on mobile data?" consent ->
+  `downloadModel(isWifiRequired: false)` with a 10-minute budget).
+  The first was interrupted by a device takeover at the 10-minute
+  mark; the second ran a full 10 minutes in the foreground and the
+  packs still had not landed (the download dialog returned). The
+  app-side flow reads back correctly against the ML Kit API, and
+  GMS emitted no diagnostics in logcat; on this phone/link the
+  ~60 MB of packs simply do not arrive inside 10 minutes. First-time
+  pack download on Wi-Fi remains the reliable path (the screen copy
+  already says so), and everything else in the app works on mobile
+  data. Recorded as an environmental limit, not passed off as fixed.
+- **Diagnostics listening-language line fixed (`756b09c`):** it
+  hard-coded `uiArabic: true` and so always reported "listening for:
+  ar"; it now reads the real UI locale in `didChangeDependencies`.
+  CI run `48901290336`: analyze+test and the signed release build
+  succeeded (artifacts uploaded); the debug-APK job failed on a
+  Maven Central HTTP 429 (rate limit) — infrastructure, not code —
+  and was re-run.
+- **Current `release-latest` (`756b09c`):** APK sha256
+  `679fccf349bb3c71a0a669b2c9949a398b8b07da2584edffd1156c37a7b2912d`
+  (341,922,353 bytes); AAB sha256
+  `d4b259ab61dea6ba61f293a20c84746a048a958aeb610a7126326ea9da120906`
+  (289,201,257 bytes), copied to `Desktop\app-release.aab` for the
+  owner's Internal testing drag. This supersedes the `e3d6eef4...`
+  AAB named earlier in this file.
+
