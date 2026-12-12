@@ -1380,3 +1380,64 @@ materially better answers — this also needs storage headroom;
   owner's Internal testing drag. This supersedes the `e3d6eef4...`
   AAB named earlier in this file.
 
+### 2026-12-12 (later still): 1.2B hedge cancellation reproduced and fixed; read-aloud lag overlapped; model research delivered
+
+The owner installed the latest build, switched to the 1.2B brain, and
+reported: the freeze is gone, but answers arrived as the canned
+"I am only a little puppy..." line after a long wait, and pronouncing
+them took ~15 s with the send button busy. Reproduced live on the
+phone with Diagnostics as the witness:
+
+- The canned line was **not** a guard rejection. DiagLog read
+  `chat: session rebuild (first)` 07:53:38 -> `session open
+  (LFM2.5-1.2B-Instruct_int4, cpu, tools)` 07:53:53 ->
+  `chat: hedge shown (no token in 25s)` 07:54:03. Session open alone
+  took ~15 s, so the flat 25 s hedge patience (counted from send)
+  expired before generation produced a token and cancelled a real
+  answer the bigger brain was still writing.
+- Fix (`f92b0d6`, test updated in `621050e`): patience is now sized by
+  the active brain's tier (`LocalChatService.firstTokenPatience`:
+  light 25 s, smart 90 s, genius 150 s), and the chat screen warms the
+  session on open (`warmUpSession`) so load+prefill lands while the
+  person is typing instead of after send.
+- Read-aloud lag: the first utterance paid the worker isolate's
+  one-time ~120 MB model load. `VoiceService.warmUpNatural()` now
+  loads it at app start in the background (`voice: worker warmed` in
+  DiagLog), synthesis of chunk N+1 overlaps playback of chunk N, and
+  Supertonic threads went 2 -> min(4, cores). CI: analyze+test green
+  (2,687 tests after the hedge-wiring assertion update); the debug-APK
+  job flaked twice on Maven Central HTTP 429 while the signed release
+  build succeeded both times; the rerun for `621050e` completed
+  success. Current `release-latest`: APK sha256
+  `453be208af4118eabbed1a8b99cfb8acef5adb0d47a1727b57a692872bdb1c17`,
+  AAB sha256
+  `e552e8338f50988b9bf5b79316c246973fa759df12a605f2098beadcb6ee878f`
+  (289,212,918 bytes, copied to `Desktop\app-release.aab`).
+- **Device verification of this build is pending:** the phone dropped
+  off USB adb (`adb devices` empty) before the install step; the APK
+  is downloaded and hash-verified locally, ready to install the
+  moment the cable is back. Expected evidence then: a factual chat
+  question answered by the model (not the hedge line), no
+  `hedge shown` event, and `voice: worker warmed` in Diagnostics.
+
+**Model research (owner-requested, delivered):**
+`reports/أفضل نماذج هواتف خفيفة ذكية.md` (notes in
+`research_notes/أفضل نماذج هواتف خفيفة ذكية/`). Headlines: no single
+≤1 GB model wins Arabic quality + CPU speed + clean license at once.
+Recommended adoption is tiered — LFM2.5-1.2B int4 (701.9 MiB) as the
+conditional primary (only CPU-viable smart pick at ~31 tok/s on a
+Pixel-8a-class phone, Arabic named as a core language but no published
+Arabic benchmark for 2.5, and an LFM Open License cliff at $10M
+revenue entity-wide); Qwen3-1.7B wi4b32 (931.9 MiB, Apache-2.0) as the
+clean-license long-term pick (best measured Arabic ≤2B: ArabicMMLU
+49.7%, but GPU-specialist — ~6.7 tok/s CPU-only); Qwen3-0.6B wi4
+(327.6 MiB, Apache-2.0) as the low-end entry; Gemma4-E2B (2468 MiB,
+Apache-2.0) only as a stretch tier after on-device Arabic proof.
+Unofficial `.litertlm` mirrors add nothing new (byte-identical copies;
+conversion never launders the base license). The report also records
+what the app must enforce itself regardless of model (few-shot simple
+Arabic, admit-uncertainty, echo/repetition guards, temperature
+0.1-0.3 for factual kids' questions vs the current 0.5, KV-cache caps
+on litertlm builds) and a concrete on-device verification plan
+(hash-pin every file, measure TTFT/tok/s/RSS on the real phone).
+
