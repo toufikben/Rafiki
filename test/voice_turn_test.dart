@@ -275,4 +275,48 @@ void main() {
       expect(chunks.first, contains('أهلاً'));
     });
   });
+
+  group('completedSentences', () {
+    test('only punctuated sentences count; the tail stays pending', () {
+      final done = completedSentences('Hello there. How are you');
+      expect(done.length, 1);
+      expect(done.single.sentence, 'Hello there.');
+      expect(done.single.endIndex, 12);
+    });
+
+    test('a sentence at the very end of the buffer counts', () {
+      final done = completedSentences('Hello there.');
+      expect(done.single.sentence, 'Hello there.');
+      expect(done.single.endIndex, 12);
+    });
+
+    test('resuming from an offset yields only what is new', () {
+      final first = completedSentences('One. Two three');
+      final next = completedSentences(
+        'One. Two three. Four',
+        from: first.single.endIndex,
+      );
+      expect(next.single.sentence, 'Two three.');
+    });
+
+    test('a decimal point is not a sentence ending', () {
+      final done = completedSentences('Pi is about 3.14 today. Nice');
+      expect(done.map((d) => d.sentence), <String>['Pi is about 3.14 today.']);
+    });
+
+    test('an ellipsis fires once, at its last dot', () {
+      final done = completedSentences('Well... I think so. Maybe');
+      expect(done.map((d) => d.sentence), <String>['Well...', 'I think so.']);
+    });
+
+    test('Arabic question marks end sentences', () {
+      final done = completedSentences('كيف حالك؟ أنا بخير');
+      expect(done.single.sentence, 'كيف حالك؟');
+    });
+
+    test('empty and punctuation-free text yield nothing', () {
+      expect(completedSentences(''), isEmpty);
+      expect(completedSentences('still talking'), isEmpty);
+    });
+  });
 }

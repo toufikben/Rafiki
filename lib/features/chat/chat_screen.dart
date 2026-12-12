@@ -7,6 +7,7 @@ import '../../ai/chat_context.dart';
 import '../../ai/chat_fallback_policy.dart';
 import '../../ai/chat_memory.dart';
 import '../../ai/speculative_reply.dart';
+import '../../ai/voice_turn.dart';
 import '../../ai/letter_store.dart';
 import '../../ai/letter_writer.dart';
 import '../../ai/weekly_memory.dart';
@@ -90,6 +91,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// patience window.
   final SpeculativeReply _hedge = SpeculativeReply();
   Timer? _hedgeTimer;
+
+  /// How much of the current streamed reply has already been handed to
+  /// the speech queue, as an index into the cumulative streamed text.
+  /// Reset per turn; sentences are spoken as they complete instead of
+  /// waiting for the whole reply to finish generating.
+  int _spokenUpTo = 0;
 
   /// Read once (first used in initState): `ref` may not be used in dispose,
   /// and a throw there leaves this screen's provider subscriptions alive.
@@ -457,6 +464,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final done = Completer<void>();
     var last = '';
     _actionLine = null;
+    _spokenUpTo = 0;
     // `O-05`: compute the app's own answer once, before the model is asked.
     // It is the same `ChatFallbackPolicy` text the failure path would use, so
     // showing it costs nothing extra and predicting the model's words is
@@ -521,6 +529,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         last = value;
         if (mounted) setState(() => _streaming = value);
         _scrollToEnd();
+        // Speak each sentence as it completes instead of waiting for the
+        // whole reply: on a slow brain the first audible words then land
+        // after the first sentence, not after the last token. Sentences
+        // queue inside VoiceService and play back to back.
+        if (_speak) {
+          final lang = _voice.resolveSpeakLanguage(arabic: _arabic);
+          for (final done in completedSentences(value, from: _spokenUpTo)) {
+            _spokenUpTo = done.endIndex;
+            _voice.speakStreamingSentence(done.sentence, lang: lang);
+          }
+        }
       },
       onDone: () {
         if (!done.isCompleted) done.complete();
@@ -567,7 +586,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       _miniBrain.react('pet');
     }
     if (_speak && result.isNotEmpty) {
-      unawaited(_voice.speak(result, arabic: _arabic));
+      // Most sentences were already spoken while streaming; only the tail
+      // (from the last completed sentence to the end) remains. An action
+      // line is the app's own words, never streamed, so it speaks whole.
+      final lang = _voice.resolveSpeakLanguage(arabic: _arabic);
+      if (_actionLine == null && _spokenUpTo > 0) {
+        final tail = _spokenUpTo < result.length
+            ? result.substring(_spokenUpTo).trim()
+            : '';
+        if (tail.isNotEmpty) {
+          _voice.speakStreamingSentence(tail, lang: lang);
+        }
+      } else {
+        _voice.speakStreamingSentence(result, lang: lang);
+      }
     } else if (_handsFree) {
       _onSpeaking();
     }

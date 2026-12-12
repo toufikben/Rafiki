@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -496,30 +497,7 @@ class VoiceService {
     // method used before the feature existed. A child must never be left with a
     // silent pet because an optional model had a bad day.
     if (await _tryNatural(line, lang: lang, rate: rate)) return;
-    await _initTts();
-    try {
-      await _tts.stop();
-      final language = SpokenLanguage.systemLocale(lang);
-      final available = await _tts.isLanguageAvailable(language);
-      if (available == true || available == 1) {
-        await _tts.setLanguage(language);
-      } else {
-        // A language the phone has no voice for. Saying nothing is better than
-        // reading a Japanese sentence with an English voice, which is the
-        // behaviour this whole path exists to avoid.
-        debugPrint('TTS: no system voice for $language');
-        lastError.value = 'tts_no_voice';
-        speaking.value = false;
-        return;
-      }
-      await _tts.setPitch(pitch);
-      await _tts.setSpeechRate(rate);
-      await _tts.setVolume(1.0);
-      await _tts.speak(line);
-    } catch (error) {
-      speaking.value = false;
-      debugPrint('TTS failed: $error');
-    }
+    await _speakSystem(line, lang: lang, pitch: pitch, rate: rate);
   }
 
   /// True when the optional natural voice is installed and switched on.
@@ -534,7 +512,15 @@ class VoiceService {
     }
   }
 
-  Future<bool> _tryNatural(
+  /// Starts the natural voice for [line] and returns whether it handled the
+  /// utterance, plus the playback chain's completion future.
+  ///
+  /// Split from [_tryNatural] so the streaming-speech queue can await each
+  /// sentence in turn while one-shot callers keep their fire-and-forget
+  /// timing. The first chunk is rendered here (its failure is the caller's
+  /// cue to fall back to the system voice); the rest render overlapped
+  /// with playback inside the chain.
+  Future<(bool, Future<void>)> _startNatural(
     String line, {
     required String lang,
     required double rate,
@@ -542,13 +528,13 @@ class VoiceService {
     // Outside the model's 31 languages the system voice is the right answer,
     // not a degraded guess.
     final naturalLang = SpokenLanguage.naturalLang(lang);
-    if (naturalLang == null) return false;
+    if (naturalLang == null) return (false, Future<void>.value());
     try {
       final docs = await getApplicationDocumentsDirectory();
       final dir = NaturalVoiceManifest.directory(docs);
       if (!NaturalVoiceManifest.isEnabled(dir) ||
           !NaturalVoiceManifest.isInstalled(dir)) {
-        return false;
+        return (false, Future<void>.value());
       }
       _naturalEngine ??= NaturalVoiceEngine();
       // Synthesis runs in the engine's worker isolate, chunked by sentence:
@@ -569,14 +555,14 @@ class VoiceService {
         lang: naturalLang,
         speed: speed,
       );
-      unawaited(_speakChunksOverlapped(
+      final done = _speakChunksOverlapped(
         chunks: chunks,
         firstWav: firstWav,
         dirPath: dir.path,
         lang: naturalLang,
         speed: speed,
-      ));
-      return true;
+      );
+      return (true, done);
     } catch (error) {
       // DiagLog, not debugPrint: debugPrint is a no-op in release builds, so
       // a permanently-failing natural voice was invisible everywhere -
@@ -585,7 +571,103 @@ class VoiceService {
       // (and how) instead of guessing from the sound of the fallback.
       DiagLog.event('voice: natural synthesis failed, system fallback: $error');
       debugPrint('Natural voice failed, using system voice: $error');
-      return false;
+      return (false, Future<void>.value());
+    }
+  }
+
+  /// One-shot natural voice with the original timing: render the first
+  /// chunk, start the overlapped chain, return. See [_startNatural].
+  Future<bool> _tryNatural(
+    String line, {
+    required String lang,
+    required double rate,
+  }) async {
+    final (handled, done) = await _startNatural(line, lang: lang, rate: rate);
+    if (handled) unawaited(done);
+    return handled;
+  }
+
+  /// The phone's stock TTS for [line]: the fallback underneath every
+  /// natural-voice path, extracted so the streaming queue can use it too.
+  Future<void> _speakSystem(
+    String line, {
+    required String lang,
+    required double pitch,
+    required double rate,
+  }) async {
+    await _initTts();
+    try {
+      await _tts.stop();
+      final language = SpokenLanguage.systemLocale(lang);
+      final available = await _tts.isLanguageAvailable(language);
+      if (available == true || available == 1) {
+        await _tts.setLanguage(language);
+      } else {
+        // A language the phone has no voice for. Saying nothing is better
+        // than reading a Japanese sentence with an English voice, which is
+        // the behaviour this whole path exists to avoid.
+        debugPrint('TTS: no system voice for $language');
+        lastError.value = 'tts_no_voice';
+        speaking.value = false;
+        return;
+      }
+      await _tts.setPitch(pitch);
+      await _tts.setSpeechRate(rate);
+      await _tts.setVolume(1.0);
+      await _tts.speak(line);
+    } catch (error) {
+      speaking.value = false;
+      debugPrint('TTS failed: $error');
+    }
+  }
+
+  // --- Streaming speech queue --------------------------------------------
+  //
+  // The chat screen feeds one sentence at a time as the reply streams in;
+  // a single drain loop speaks them in order, each synth+playback awaited
+  // before the next, so sentences neither cut each other off (the old
+  // generation-bump behaviour) nor wait for the whole answer.
+
+  final Queue<({String text, String lang, double pitch, double rate})>
+      _streamQueue =
+      Queue<({String text, String lang, double pitch, double rate})>();
+  bool _streamDraining = false;
+
+  /// Queues one streamed sentence for speech. Fire-and-forget: [stopSpeaking]
+  /// clears whatever has not played yet.
+  void speakStreamingSentence(
+    String text, {
+    required String lang,
+    double pitch = 1.55,
+    double rate = 0.5,
+  }) {
+    final line = _speakable(text);
+    if (line.isEmpty) return;
+    _streamQueue.add((text: line, lang: lang, pitch: pitch, rate: rate));
+    unawaited(_drainStreamQueue());
+  }
+
+  Future<void> _drainStreamQueue() async {
+    if (_streamDraining) return;
+    _streamDraining = true;
+    try {
+      while (_streamQueue.isNotEmpty) {
+        final item = _streamQueue.removeFirst();
+        final tone = lastTone.value;
+        var rate = item.rate * tone.replyRateFactor;
+        var pitch = item.pitch;
+        if (tone.wantsCalmReply) pitch = math.max(1.0, pitch - 0.1);
+        final (handled, done) =
+            await _startNatural(item.text, lang: item.lang, rate: rate);
+        if (handled) {
+          await done;
+        } else {
+          await _speakSystem(item.text,
+              lang: item.lang, pitch: pitch, rate: rate);
+        }
+      }
+    } finally {
+      _streamDraining = false;
     }
   }
 
@@ -704,6 +786,7 @@ class VoiceService {
   }
 
   Future<void> stopSpeaking() async {
+    _streamQueue.clear();
     _speakGeneration++;
     final done = _playDone;
     _playDone = null;

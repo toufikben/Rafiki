@@ -267,6 +267,60 @@ SpeechLanguageGuess? guessLanguageFromScript(String text) {
   return null;
 }
 
+/// The sentences a streaming reply has *completed* so far, with the index
+/// just past each one's punctuation in [text].
+///
+/// Streaming speech speaks each sentence the moment its ending punctuation
+/// lands instead of waiting for the whole answer: the first words become
+/// audible after the first sentence is generated, not after the last. A
+/// trailing fragment without ending punctuation is not a sentence yet and
+/// is excluded; a dot between digits ("3.14") is not one either. [from]
+/// resumes a scan where the last call stopped, so the caller can ask only
+/// for what is new.
+List<({String sentence, int endIndex})> completedSentences(
+  String text, {
+  int from = 0,
+}) {
+  final out = <({String sentence, int endIndex})>[];
+  var start = from;
+  for (var i = from; i < text.length; i++) {
+    final ch = text[i];
+    final bool terminal = ch == '.' ||
+        ch == '!' ||
+        ch == '?' ||
+        ch == '؟' ||
+        ch == '…' ||
+        ch == '\n';
+    if (!terminal) continue;
+    // A dot followed by a digit is a decimal point, not an ending.
+    if (ch == '.' &&
+        i + 1 < text.length &&
+        _isDigit(text[i + 1]) &&
+        i > start &&
+        _isDigit(text[i - 1])) {
+      continue;
+    }
+    // Require a following space or the end of the buffer, so a sentence
+    // still arriving ("Wait" + ".") is not spoken mid-word and an ellipsis
+    // ("...") fires once, at its last dot.
+    final atEnd = i + 1 >= text.length;
+    final followedBySpace =
+        !atEnd && (text[i + 1] == ' ' || text[i + 1] == '\n');
+    if (!atEnd && !followedBySpace) continue;
+    final sentence = text.substring(start, i + 1).trim();
+    if (sentence.isNotEmpty) {
+      out.add((sentence: sentence, endIndex: i + 1));
+    }
+    start = i + 1;
+  }
+  return out;
+}
+
+bool _isDigit(String ch) {
+  final code = ch.codeUnitAt(0);
+  return code >= 0x30 && code <= 0x39;
+}
+
 /// Splits one spoken reply into synthesis chunks at sentence boundaries.
 ///
 /// The natural voice synthesises a whole answer in one native call, which
