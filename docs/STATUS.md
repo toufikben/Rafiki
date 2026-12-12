@@ -1450,6 +1450,32 @@ AAB sha256 `f23a04ea90837c37c14cd9dfe39e9db692b8992480d6a256e5dd21b0726b048d`
 reply speed levers are the brain itself (CPU tok/s) and the existing
 Fast GPU inference opt-in; flutter_gemma 1.8.4 exposes no thread knob.
 
+**Tools off on the conversation session; Home voice answers too
+(`c89a344`).** Device Diagnostics on the owner's phone (2026-12-12
+19:09) showed the real failure chain behind the remaining canned-line
+answers: `action: rejected Noor` twice, then `chat: reply rejected
+(toolCall), 334 chars` with leaked call prose (`start_breathing(...`,
+`{"remember_fact": ...}`). The 1.2B with the native tool menu burns a
+full rejected generation plus a retry on ordinary questions — the
+230M lesson recurring on the bigger brain. The conversation session
+now opens without native tools for every brain (chat actions return
+later via a path that does not tax ordinary conversation), and the
+session warm-up now matches the send session exactly (no rebuild
+between them). Separately, speech addressed to the dog on Home (mic
+button or its name — never overheard windows, which stay gated as
+before) that is not a trick is now answered by the same brain as
+Talk, spoken into the bubble over its head with a thinking bubble
+while the first token is on its way; without an installed brain
+(outside kids mode) the honest unknown-trick line remains. Verified
+by targeted tests (153) + clean analyze + full CI success
+(`49012231856`); on-device confirmation pending — the phone dropped
+off USB adb before the install step, with the verified APK
+(`fcc996f8...`) ready locally. Current `release-latest` (`c89a344`):
+APK sha256 `fcc996f804b163379119e6b30d683fa4fb17c7d5730dd94f957a28084f3b4064`
+(341,660,209 bytes); AAB sha256
+`383d77602444597194ae4bd9de1ce6d564b2abb16f1dccfc1c1ae2a1cd2a9e56`
+(289,074,567 bytes, on `Desktop\app-release.aab`).
+
 **Expanded model research (owner-requested redo, delivered):**
 `reports/نماذج هواتف موسعة القدرات.md` (notes in
 `research_notes/نماذج هواتف موسعة القدرات/`). Broad scope per the
