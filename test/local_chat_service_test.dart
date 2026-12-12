@@ -289,10 +289,13 @@ void main() {
 
     test('rebuilds when the context budget is spent', () async {
       final pet = _pet();
+      // The service opens sessions without the tool menu, so the budget
+      // arithmetic must use the menu-less instruction it actually builds.
       final instruction = LocalChatService.systemInstruction(
         pet,
         null,
         ChatLanguage.english,
+        toolsEnabled: false,
       );
       final engine = _FakeEngine()..scripts = <List<EngineReply>>[_says('ok')];
       final service = LocalChatService(
@@ -801,11 +804,14 @@ void main() {
     });
   });
 
-  group('the action menu is offered only to a brain that can use it', () {
-    // Verified on device: the 230M, given the six-tool menu, answered an
-    // ordinary question with tool-call machinery; the guard rejected every
-    // reply and the app showed the offline line for every message. From the
-    // sofa that is indistinguishable from the model never loading.
+  group('the conversation session is never given the tool menu', () {
+    // Verified on device twice: the 230M given the six-tool menu answered
+    // an ordinary question with tool-call machinery, and the 1.2B then
+    // did the same (spurious calls named after the pet, a second burned
+    // generation, call-shaped prose the guard rejected) — every answer
+    // became the offline line after a long wait. A catalogue capability
+    // proven in a lab is not proof on this device/engine pairing, so no
+    // brain gets the menu on the conversation session today.
     test('the 230M is not given the menu', () async {
       final engine = _FakeEngine(modelId: 'LFM2.5-230M_int4');
       final service = LocalChatService(engine: engine);
@@ -818,7 +824,7 @@ void main() {
       expect(engine.requests.single.toolsEnabled, isFalse);
     });
 
-    test('the 1.2B keeps the menu', () async {
+    test('the 1.2B is not given the menu either (device evidence)', () async {
       final engine = _FakeEngine(modelId: 'LFM2.5-1.2B-Instruct_int4');
       final service = LocalChatService(engine: engine);
       engine.scripts = const [
@@ -827,12 +833,10 @@ void main() {
 
       await service.send(pet: PetState()..name = 'Rex', text: 'what is up?');
 
-      expect(engine.requests.single.toolsEnabled, isTrue);
+      expect(engine.requests.single.toolsEnabled, isFalse);
     });
 
-    test('a model the catalogue does not know keeps the menu', () async {
-      // Silently removing a working feature from a brain installed by a newer
-      // build would be worse than the bug this fixes.
+    test('an unknown model is not given the menu either', () async {
       final engine = _FakeEngine(modelId: 'some-future-model');
       final service = LocalChatService(engine: engine);
       engine.scripts = const [
@@ -841,7 +845,7 @@ void main() {
 
       await service.send(pet: PetState()..name = 'Rex', text: 'what is up?');
 
-      expect(engine.requests.single.toolsEnabled, isTrue);
+      expect(engine.requests.single.toolsEnabled, isFalse);
     });
   });
 

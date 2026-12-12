@@ -819,11 +819,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _calledAt = DateTime.now();
     final command = heard.command;
     if (command == null) {
+      // Not a trick. When the person clearly addressed the dog (the mic
+      // button, or its name), the brain answers — the same conversation
+      // as Talk, spoken into the bubble over its head. Overheard speech
+      // (a window opened by any voice, television included) never reaches
+      // the model: the gate above already returned for it.
+      if (direct || heard.calledByName) {
+        unawaited(_answerByVoice(pet, words, l10n));
+        return;
+      }
       _brain.perform(DogAction.headTilt);
-      _speech.say(
-        direct ? l10n.trickUnknown(pet.name, words) : l10n.voiceYes(pet.name),
-        seconds: direct ? 3.5 : 2.5,
-      );
+      _speech.say(l10n.voiceYes(pet.name), seconds: 2.5);
       return;
     }
     _calledAt = null;
@@ -1098,6 +1104,48 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       report();
     };
     voice.listening.addListener(check);
+  }
+
+  /// Answers speech that was addressed to the dog but is not a trick, with
+  /// the same brain (and fallback) as the Talk screen, spoken into the
+  /// bubble over its head. Without a brain installed — and outside kids
+  /// mode — this stays the honest "I don't know that trick" line instead
+  /// of a canned half-answer.
+  Future<void> _answerByVoice(
+    PetState pet,
+    String words,
+    AppLocalizations l10n,
+  ) async {
+    final ai = ref.read(petProvider.notifier).ai;
+    final kids = ref.read(kidsModeProvider).enabled;
+    if (!kids && !ai.localModelAvailable) {
+      _brain.perform(DogAction.headTilt);
+      _speech.say(l10n.trickUnknown(pet.name, words), seconds: 3.5);
+      return;
+    }
+    // Show the thinking bubble now: on this brain the first token can be
+    // many seconds out, and a vanished bubble reads as a dog that stopped
+    // listening altogether.
+    _speech.say('…', seconds: 30);
+    try {
+      final reply = await ai.localChat.send(
+        pet: pet,
+        text: words,
+        memory: ai.memory,
+        userLanguage: l10n.localeName == 'ar' ? 'ar' : 'en',
+        preferGpu: pet.preferGpuChat,
+        useModel: !kids,
+      );
+      if (!mounted || reply.trim().isEmpty) return;
+      unawaited(ref.read(diaryProvider).count('voice'));
+      _speech.say(reply, seconds: reply.length > 90 ? 7 : 5);
+      unawaited(
+          VoiceService.instance.speak(reply, arabic: l10n.localeName == 'ar'));
+    } catch (_) {
+      if (mounted) {
+        _speech.say(l10n.trickUnknown(pet.name, words), seconds: 3.5);
+      }
+    }
   }
 
   Future<void> _onCommand(String heard) async {

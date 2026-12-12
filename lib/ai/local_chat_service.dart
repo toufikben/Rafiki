@@ -354,10 +354,17 @@ class LocalChatService {
       activeName = _engine.activeModelId;
     }
     if (activeName == null) return false;
-    // Both are resolved from the model that is actually being opened, after any
-    // promotion: the menu and its description are one decision, and a brain
-    // given one without the other writes the call as prose.
-    final toolsEnabled = _modelCanUseTools(activeName);
+    // No native tools on the conversation session, whatever the catalogue
+    // declares. The 230M lesson (catalogue note) repeated itself on the
+    // 1.2B on the owner's phone (2026-12-12, Diagnostics): ordinary
+    // questions produced spurious tool calls — one literally named after
+    // the pet — each rejected, a second full generation burned, then
+    // call-shaped prose the guard rejected again: every answer became
+    // the offline line after a long wait. A catalogue capability proven
+    // in the lab is not proof on this device/engine pairing. Chat stays
+    // a conversation; actions return via a path that does not tax every
+    // ordinary reply.
+    const toolsEnabled = false;
     final systemInstruction = buildInstruction(toolsEnabled);
     final failed = _lastFailedInit;
     if (failed != null &&
@@ -406,19 +413,6 @@ class LocalChatService {
   }
 
   bool _sessionGpu = false;
-
-  /// Whether the active brain should be given the action menu.
-  ///
-  /// Unknown models keep the menu: a brain the app cannot identify is more
-  /// likely to be a catalogue model installed by a newer build than a 230M, and
-  /// silently removing a working feature from it would be worse than the
-  /// problem this fixes. Only a model the catalogue says cannot do tool use is
-  /// denied it, and that judgement is written next to the model.
-  static bool _modelCanUseTools(String? activeName) {
-    if (activeName == null) return false;
-    final known = catalogModelFor(activeName);
-    return known?.can(ModelCapability.toolUse) ?? true;
-  }
 
   bool _sessionIsSameBackend(bool preferGpu) => _sessionGpu == preferGpu;
 
