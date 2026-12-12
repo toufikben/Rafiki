@@ -554,17 +554,28 @@ class VoiceService {
       // Synthesis runs in the engine's worker isolate, chunked by sentence:
       // the native call used to block the UI isolate for the whole answer
       // (the read-aloud freeze), and one long call also delayed the first
-      // word until every sentence existed.
-      final wavs = <String>[];
-      for (final chunk in speechChunks(line)) {
-        wavs.add(await _naturalEngine!.synthesizeIsolated(
-          dir: dir,
-          text: chunk,
-          lang: naturalLang,
-          speed: NaturalVoiceManifest.speedForRate(rate),
-        ));
-      }
-      unawaited(_playNaturalFiles(wavs));
+      // word until every sentence existed. The first chunk is awaited here
+      // (its failure still falls back to the system voice, as before); the
+      // rest are synthesised while the previous chunk plays, so a long
+      // answer starts talking after its first sentence, not after all of
+      // them were rendered. The very first utterance of a session also
+      // pays the worker isolate's one-time model load (~120 MB) — see
+      // [warmUpNatural], which moves that cost to app start.
+      final chunks = speechChunks(line);
+      final speed = NaturalVoiceManifest.speedForRate(rate);
+      final firstWav = await _naturalEngine!.synthesizeIsolated(
+        dir: dir,
+        text: chunks.first,
+        lang: naturalLang,
+        speed: speed,
+      );
+      unawaited(_speakChunksOverlapped(
+        chunks: chunks,
+        firstWav: firstWav,
+        dirPath: dir.path,
+        lang: naturalLang,
+        speed: speed,
+      ));
       return true;
     } catch (error) {
       // DiagLog, not debugPrint: debugPrint is a no-op in release builds, so
@@ -578,14 +589,53 @@ class VoiceService {
     }
   }
 
-  /// Plays [paths] back to back, deleting each WAV after its chunk ends.
+  /// Warms the natural voice's worker isolate: spawns it and loads the
+  /// ~120 MB model there, once, in the background.
   ///
-  /// Runs as its own chain: [_tryNatural] returns as soon as synthesis is
-  /// queued, exactly as it returned after `play()` before, so callers that
-  /// await [speak] do not wait for the whole utterance any more than they
-  /// did. [stopSpeaking] bumps [_speakGeneration] and completes [_playDone]
-  /// so a chain holding an `await` unwinds instead of hanging.
-  Future<void> _playNaturalFiles(List<String> paths) async {
+  /// Without this the first spoken line of a session paid the whole load
+  /// (~15 s on the test phone) before its first word — the read-aloud lag
+  /// the owner reported after the freeze itself was fixed. Called once at
+  /// app start; a no-op when the natural voice is off or not installed, and
+  /// every failure is swallowed (the first real utterance retries, and the
+  /// system voice remains the fallback underneath).
+  Future<void> warmUpNatural() async {
+    try {
+      if (!await naturalVoiceReady) return;
+      final docs = await getApplicationDocumentsDirectory();
+      final dir = NaturalVoiceManifest.directory(docs);
+      _naturalEngine ??= NaturalVoiceEngine();
+      final wav = await _naturalEngine!.synthesizeIsolated(
+        dir: dir,
+        text: '.',
+        lang: 'en',
+        speed: 1.0,
+      );
+      try {
+        if (File(wav).existsSync()) File(wav).deleteSync();
+      } catch (_) {}
+      DiagLog.event('voice: worker warmed');
+    } catch (error) {
+      DiagLog.event('voice: warm-up failed ($error)');
+    }
+  }
+
+  /// Speaks [chunks] with synthesis overlapped onto playback: the next
+  /// chunk is rendered in the worker while the current one sounds, so the
+  /// gaps between sentences are the player's, not the renderer's.
+  ///
+  /// The first chunk ([firstWav]) was already rendered by [_tryNatural],
+  /// whose error handling owns the system-voice fallback; a failure in a
+  /// later chunk simply ends the utterance there (the part already heard
+  /// stands) and is DiagLog-recorded. [stopSpeaking] bumps
+  /// [_speakGeneration] and completes [_playDone] so the chain unwinds
+  /// instead of hanging on a stopped player.
+  Future<void> _speakChunksOverlapped({
+    required List<String> chunks,
+    required String firstWav,
+    required String dirPath,
+    required String lang,
+    required double speed,
+  }) async {
     final generation = ++_speakGeneration;
     _naturalPlayer ??= AudioPlayer()
       ..onPlayerComplete.listen((_) {
@@ -594,36 +644,63 @@ class VoiceService {
         if (done != null && !done.isCompleted) done.complete();
         speaking.value = false;
       });
-    for (final path in paths) {
-      if (generation != _speakGeneration) break;
-      // Free the previous WAV before generating another: a long
-      // conversation would otherwise leave one file per utterance.
-      final previous = _lastSpokenFile;
-      _lastSpokenFile = path;
-      try {
-        await _naturalPlayer!.stop();
-      } catch (_) {}
-      if (previous != null && previous != path) {
-        try {
-          if (File(previous).existsSync()) File(previous).deleteSync();
-        } catch (_) {}
-      }
-      final done = Completer<void>();
-      _playDone = done;
-      speaking.value = true;
-      try {
-        await _naturalPlayer!.play(DeviceFileSource(path));
-      } catch (_) {
-        _playDone = null;
+    var wav = firstWav;
+    final dir = Directory(dirPath);
+    for (var i = 0; i < chunks.length; i++) {
+      if (generation != _speakGeneration) {
+        _deleteFile(wav);
         break;
       }
-      await done.future;
+      // Start rendering the next chunk before playing this one: the worker
+      // isolate runs in parallel with playback on the UI isolate.
+      Future<String>? upcoming;
+      if (i + 1 < chunks.length) {
+        upcoming = _naturalEngine!.synthesizeIsolated(
+          dir: dir,
+          text: chunks[i + 1],
+          lang: lang,
+          speed: speed,
+        );
+      }
+      await _playOneChunk(wav);
+      _deleteFile(wav);
+      if (upcoming == null) break;
       try {
-        if (File(path).existsSync()) File(path).deleteSync();
-      } catch (_) {}
-      if (_lastSpokenFile == path) _lastSpokenFile = null;
+        wav = await upcoming;
+      } catch (error) {
+        DiagLog.event('voice: natural synthesis failed mid-utterance: $error');
+        break;
+      }
     }
     if (generation == _speakGeneration) speaking.value = false;
+  }
+
+  /// Plays one WAV file to completion (or until [stopSpeaking] completes
+  /// the wait). The caller owns deleting the file afterwards.
+  Future<void> _playOneChunk(String path) async {
+    final previous = _lastSpokenFile;
+    _lastSpokenFile = path;
+    try {
+      await _naturalPlayer!.stop();
+    } catch (_) {}
+    if (previous != null && previous != path) _deleteFile(previous);
+    final done = Completer<void>();
+    _playDone = done;
+    speaking.value = true;
+    try {
+      await _naturalPlayer!.play(DeviceFileSource(path));
+    } catch (_) {
+      _playDone = null;
+      return;
+    }
+    await done.future;
+    if (_lastSpokenFile == path) _lastSpokenFile = null;
+  }
+
+  static void _deleteFile(String path) {
+    try {
+      if (File(path).existsSync()) File(path).deleteSync();
+    } catch (_) {}
   }
 
   Future<void> stopSpeaking() async {

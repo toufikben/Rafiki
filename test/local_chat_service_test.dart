@@ -935,6 +935,34 @@ void main() {
     });
   });
 
+  group('firstTokenPatience', () {
+    Duration patienceFor(String? modelId) =>
+        LocalChatService(engine: _FakeEngine(modelId: modelId))
+            .firstTokenPatience;
+
+    test('the 1.2B brain gets a window its session open can fit inside', () {
+      // Regression (2026-12-12): with a flat 25 s the hedge cancelled
+      // every 1.2B turn — session open alone took ~15 s on device and
+      // the first token landed after the hedge had already replaced
+      // the answer with the canned line.
+      expect(patienceFor('LFM2.5-1.2B-Instruct_int4'),
+          const Duration(seconds: 90));
+    });
+
+    test('the tiny brain keeps the short window', () {
+      expect(patienceFor('LFM2.5-230M_int4'), const Duration(seconds: 25));
+    });
+
+    test('the biggest brain gets the longest window', () {
+      expect(patienceFor('gemma-4-E2B-it'), const Duration(seconds: 150));
+    });
+
+    test('unknown or missing brains keep the short window', () {
+      expect(patienceFor('some-future-model'), const Duration(seconds: 25));
+      expect(patienceFor(null), const Duration(seconds: 25));
+    });
+  });
+
   group('routing a long-form turn to a bigger model', () {
     test('a long-form turn promotes before the session opens', () async {
       // The plan asked for `worthSwapping` to be bound to the session

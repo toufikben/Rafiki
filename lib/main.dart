@@ -17,6 +17,7 @@ import 'providers/pet_provider.dart';
 import 'services/ad_service.dart';
 import 'services/audio_service.dart';
 import 'services/purchase_service.dart';
+import 'services/voice_service.dart';
 import 'services/sensory_service.dart';
 
 Future<void> main() async {
@@ -131,6 +132,12 @@ Future<void> _initializeAiEngine() async {
     // `SemanticMemory` stay plugin-free and testable.
     defaultEmbeddingEngineFactory = buildDefaultEmbeddingEngine;
     DiagLog.event('engine-init: LiteRT-LM + embedding registered');
+    // Load the natural voice's model in its worker isolate now, in the
+    // background: the first spoken line otherwise pays the whole load
+    // (~15 s on the test phone) before its first word. No-op when the
+    // natural voice is off or not installed; failures are swallowed
+    // inside warmUpNatural and recorded, never surfaced at startup.
+    unawaited(VoiceService.instance.warmUpNatural());
   } catch (error) {
     // The conversational fallback remains available if native LLM loading
     // is unavailable on an older or low-memory Android device.

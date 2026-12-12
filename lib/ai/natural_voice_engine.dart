@@ -26,6 +26,10 @@ class NaturalVoiceEngine {
   /// phone's stock TTS.
   static bool _bindingsReady = false;
 
+  /// Synthesis threads: up to 4, never more than the phone has cores.
+  static final int _synthThreads =
+      Platform.numberOfProcessors.clamp(1, 4).toInt();
+
   /// Builds the engine for [dir], reusing it when the directory is unchanged.
   ///
   /// Rebuilding on every word would reload roughly 120 MB from disk for each
@@ -50,7 +54,10 @@ class NaturalVoiceEngine {
     final config = sherpa_onnx.OfflineTtsConfig(
       model: sherpa_onnx.OfflineTtsModelConfig(
         supertonic: native,
-        numThreads: 2,
+        // 4 threads (capped at the core count): at 2, a long answer's
+        // render was part of the perceived read-aloud lag. Synthesis runs
+        // in the worker isolate, so these threads never touch the UI.
+        numThreads: _synthThreads,
         debug: false,
       ),
     );

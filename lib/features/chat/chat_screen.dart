@@ -109,6 +109,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     // Read the locale now, before the async gap: a BuildContext must not be
     // used after an await, and the chat screen can be left while memory loads.
     final letterInArabic = Localizations.localeOf(context).languageCode == 'ar';
+    // Open the brain's session now, while the person is still reading and
+    // typing: the first open (model load + prompt prefill) took ~15 s on
+    // the test phone with the 1.2B brain, and paying it after send is what
+    // made the first answer feel frozen. Kids mode answers from the local
+    // brain only, so there is nothing to warm.
+    if (!ref.read(kidsModeProvider).enabled) {
+      final pet = ref.read(petProvider);
+      if (pet != null) {
+        unawaited(ref.read(petProvider.notifier).ai.localChat.warmUpSession(
+              pet,
+              userLanguage: letterInArabic ? 'ar' : 'en',
+              preferGpu: pet.preferGpuChat,
+            ));
+      }
+    }
     unawaited(_memory.load().then((_) async {
       // N-09: one letter per 30-day window, written from the facts the person
       // actually told the pet. Separate store, and a failure never blocks chat.
@@ -456,9 +471,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       // With a real brain the reply is worth waiting for: the first turn pays
       // for loading the model, and cancelling it after 900 ms made every
       // answer look like the canned fallback. Without a model the fallback is
-      // already the answer, so the default window stays short.
+      // already the answer, so the default window stays short. The window
+      // itself is sized by the brain's tier (`firstTokenPatience`): a flat
+      // 25 s cancelled 1.2B turns whose session open alone took ~15 s on
+      // the test phone, so the bigger brain never got to answer at all.
       patience: ai.localModelAvailable || _brainReady
-          ? const Duration(seconds: 25)
+          ? ai.localChat.firstTokenPatience
           : const Duration(seconds: 2),
     );
     _hedgeTimer?.cancel();

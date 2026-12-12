@@ -205,6 +205,60 @@ class LocalChatService {
     revision.value++;
   }
 
+  /// How long the chat screen waits for the first token before showing the
+  /// prepared fallback (`SpeculativeReply`).
+  ///
+  /// Sized by the active brain's tier, because the window is mostly spent
+  /// before generation starts: loading a 1.2B session took ~15 s on the
+  /// test phone (Diagnostics, 2026-12-12) and its first token came after
+  /// the old flat 25 s had already cancelled the turn — every answer
+  /// became the canned line while a better brain was installed. A bigger
+  /// brain earns a longer window; the typing bubble stays visible
+  /// throughout, which is honest, where a cancelled real answer is not.
+  Duration get firstTokenPatience {
+    final tier = catalogModelFor(_engine.activeModelId ?? '')?.tier;
+    return switch (tier) {
+      ModelTier.genius => const Duration(seconds: 150),
+      ModelTier.smart => const Duration(seconds: 90),
+      _ => const Duration(seconds: 25),
+    };
+  }
+
+  /// Opens the standard chat session ahead of the first message, so the
+  /// model load and system-prompt prefill happen while the person is still
+  /// typing instead of after they press send.
+  ///
+  /// Fire-and-forget by design: every failure is already DiagLog-recorded
+  /// inside [_ensureSession], and the worst case is the pre-existing
+  /// behaviour (the session opens at send time instead). A language
+  /// mismatch with the first real message still rebuilds, per the usual
+  /// key — the win kept is the native model load, which is the slow part.
+  Future<void> warmUpSession(
+    PetState pet, {
+    required String userLanguage,
+    required bool preferGpu,
+  }) async {
+    if (!_useModel || _engine.activeModelId == null) return;
+    final language = ModelRouter.languageFor('', userLanguage: userLanguage);
+    try {
+      await _ensureSession(
+        profile: _Profile.standard,
+        preferGpu: preferGpu,
+        buildInstruction: (toolsEnabled) => systemInstruction(
+          pet,
+          null,
+          language,
+          toolsEnabled: toolsEnabled,
+        ),
+        language: language,
+        kind: TaskKind.conversation,
+      );
+    } catch (_) {
+      // Warm-up must never surface as an error. _ensureSession has already
+      // recorded the real reason in DiagLog.
+    }
+  }
+
   Future<bool> _ensureSession({
     required _Profile profile,
     required bool preferGpu,
