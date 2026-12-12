@@ -1422,7 +1422,27 @@ phone with Diagnostics as the witness:
 
 **Model research (owner-requested, delivered):**
 `reports/أفضل نماذج هواتف خفيفة ذكية.md` (notes in
-`research_notes/أفضل نماذج هواتف خفيفة ذكية/`). Headlines: no single
+`research_notes/أفضل نماذج هواتف خفيفة ذكية/`), superseded where
+evidence conflicted by the expanded capability-first round below.
+
+**Expanded model research (owner-requested redo, delivered):**
+`reports/نماذج هواتف موسعة القدرات.md` (notes in
+`research_notes/نماذج هواتف موسعة القدرات/`). Broad scope per the
+owner's correction: capability frontier per size class (reasoning
+latency economics quantified — thinking off by default for chat,
+capped opt-in only), tool-calling reality (usable ≤2B: Qwen3-1.7B and
+LFM2.5-1.2B only), shipped-KV context caps (1,280-4,096) vs native
+claims, NEW capabilities ranked by value/MB (vision: SmolVLM2-500M
+346 MiB Apache-2.0 or LFM2.5-VL-450M 388 MiB under the $10M cliff;
+offline Arabic ASR: Moonshine-Base-ar sherpa 135 MB, determinism win
+not a proven WER win; retrieval upgrade deferred), and community
+proven models (Falcon-H1-Arabic-3B blocked by gating/license/no phone
+file; HALA-1.2B excluded CC-BY-NC; NileChat-3B dialect proof with a
+Command R+ teacher-license trap; SmolKalam as a training recipe, not
+weights). Tiered adoption: LFM2.5-1.2B int4 conditional primary,
+Qwen3-1.7B clean-license GPU tier, Qwen3-0.6B budget, Gemma4-E2B/Qwen3-4B
+stretch only. All sizes HF-API-verified 2026-12-12; unverified vendor
+claims flagged as such in the report. Headlines: no single
 ≤1 GB model wins Arabic quality + CPU speed + clean license at once.
 Recommended adoption is tiered — LFM2.5-1.2B int4 (701.9 MiB) as the
 conditional primary (only CPU-viable smart pick at ~31 tok/s on a
