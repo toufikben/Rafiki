@@ -31,7 +31,14 @@ void main() {
     // The device bug this pins: a 900 ms window cancelled generations the
     // model was still writing, so every answer looked canned.
     expect(source, contains('patience: ai.localModelAvailable || _brainReady'));
-    expect(source, contains('const Duration(seconds: 25)'));
+    expect(source, contains('ai.localChat.firstTokenPatience'));
+    // The window itself is sized by the active brain's tier in the service
+    // (light 25 s / smart 90 s / genius 150 s): a flat 25 s cancelled 1.2B
+    // turns whose session open alone took ~15 s on device (2026-12-12).
+    final service = File('lib/ai/local_chat_service.dart').readAsStringSync();
+    expect(service, contains('Duration get firstTokenPatience'));
+    expect(service, contains('const Duration(seconds: 90)'));
+    expect(service, contains('const Duration(seconds: 150)'));
   });
 
   test('the timer is cancelled when the turn ends and on dispose', () {
