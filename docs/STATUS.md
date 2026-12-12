@@ -1425,6 +1425,31 @@ phone with Diagnostics as the witness:
 `research_notes/أفضل نماذج هواتف خفيفة ذكية/`), superseded where
 evidence conflicted by the expanded capability-first round below.
 
+**JSON-envelope leak + first-turn hedge race, fixed (`4abdba3`,
+`badf42f`).** Owner screenshots (2026-12-12 16:00, build `453be208`)
+showed the 1.2B wrapping answers in the tool-response shape stored in
+its own history — `{"status": "success", "message": "The capital of
+Egypt is Cairo."}}` plus prose — streaming raw mid-turn, and the
+first two questions still ending in the canned line. Fixes:
+`ReplyGuard.unwrapEnvelope` salvages the sentence inside such an
+envelope (safety/language/echo checks still applied; envelopes with
+no sentence field keep the toolCall rejection) and `clean` suppresses
+a half-arrived envelope while streaming so scaffolding never flashes;
+`_ensureSession` is single-flight, so the chat-open warm-up and a
+quick first send share one native open instead of contending two.
+Speech latency: sentences now speak **as they complete during
+streaming** (`completedSentences` + a queued drain in `VoiceService`)
+instead of waiting for the whole reply; only the unspoken tail speaks
+at the end. Verified by 153 targeted tests + clean analyze + full CI
+success (`48999363963`); on-device confirmation pending (phone USB
+dropped during the session; builds installed without launch at the
+owner's instruction). Current `release-latest` (`badf42f`): APK
+sha256 `66a87a51fef7ecb469ac410f62fc2b88595cc767ed29c1d96890df354693b1d5`,
+AAB sha256 `f23a04ea90837c37c14cd9dfe39e9db692b8992480d6a256e5dd21b0726b048d`
+(289,244,109 bytes, on `Desktop\app-release.aab`). Remaining written-
+reply speed levers are the brain itself (CPU tok/s) and the existing
+Fast GPU inference opt-in; flutter_gemma 1.8.4 exposes no thread knob.
+
 **Expanded model research (owner-requested redo, delivered):**
 `reports/نماذج هواتف موسعة القدرات.md` (notes in
 `research_notes/نماذج هواتف موسعة القدرات/`). Broad scope per the
