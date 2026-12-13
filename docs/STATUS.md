@@ -1495,6 +1495,31 @@ unaffected. Streaming-speech audibility was not captured (logcat had
 rotated; speaker state on device unknown) — owner-ear check pending.
 App closed after inspection per the shared-device rule.
 
+**Voice download progress + backup export/import (`c3d8be5`).** After
+the owner's factory reset wiped app data (voice files and enable flag
+with it), the remaining voice gaps were closed: the "Natural Arabic
+voice" download is one multilingual Supertonic-3 archive (Arabic,
+English and 29 more languages in the same 123 MB — there is no
+separate English file or button, by design; the settings copy now
+says so in both locales). The download streams with byte counts and
+the row shows the percentage (`naturalVoiceInstallingPercent`)
+instead of an anonymous spinner. Settings gained voice backup
+export/import through the system file dialogs, exactly like the brain
+screen's model file picker: export zips the installed voice files to
+a path the person picks; import restores from such a ZIP writing only
+allow-listed names and refusing an incomplete backup whole (unit
+tests cover the round-trip, the missing-file refusal, and path-slip
+entries). A verified copy of the upstream archive also sits at
+`Desktop\animai-models\sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2`
+(SHA-256 `82fa96f9...`, matching the pinned manifest) as PC-side
+insurance. Current `release-latest` (`c3d8be5`): APK sha256
+`e45bfbbf566fa3e850f8bce3f68ed46912bfbcc19d1156056a146cbd04dc1fc5`
+(343,839,433 bytes); AAB sha256
+`b628ed150f1c3f231e3b06cca5d557e7c6cee5f068f6b9ff773d22b88ddc2e55`
+(291,139,869 bytes, on `Desktop\app-release.aab`). On-device install
+of this build is pending phone USB reconnect (APK downloaded and
+hash-verified locally, ready to install without launching).
+
 **Expanded model research (owner-requested redo, delivered):**
 `reports/نماذج هواتف موسعة القدرات.md` (notes in
 `research_notes/نماذج هواتف موسعة القدرات/`). Broad scope per the
