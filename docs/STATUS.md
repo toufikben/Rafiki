@@ -1520,6 +1520,34 @@ insurance. Current `release-latest` (`c3d8be5`): APK sha256
 of this build is pending phone USB reconnect (APK downloaded and
 hash-verified locally, ready to install without launching).
 
+**GPU auto-probe: crashed once on device, self-healed to CPU
+(`f31ebf0`, verdict-hardened in `76fc59c`).** The owner reported
+replies still taking very long (written and spoken) and asked for
+instant answers with voice during generation. Streaming-speech
+(sentences spoken as they complete, `badf42f`) and the streamed voice
+installer (`2f1b825`, fixing the freeze at 99% — the download itself
+was fine; the in-memory unpack peaked past a gigabyte and the OS
+killed the app) both landed. For generation speed, a crash-safe GPU
+auto-probe (`f31ebf0`) tries the GPU delegate once on smart/genius
+tiers: 'trying' persisted before the open, 'ok' after it. On the
+owner's phone it segfaulted at engine creation (tombstone_24,
+18:35:51 — the documented Mali/Adreno-class failure), and the next
+launch converted 'trying' to 'bad' exactly as designed
+(`chat: gpu probe died on a previous launch, staying on cpu`), then
+answered on CPU with no tools and no rejection. Hardening in
+`76fc59c`: a 'bad' verdict now overrides even the explicit Fast GPU
+toggle (otherwise the toggle would crash-loop every chat open on
+this device), and a preferences load failure no longer latches a
+permanent CPU verdict. Current `release-latest` (`76fc59c`): APK
+sha256 `b5b7a1cdb28b982705570d5242f8b242842cef8b136d200bbd2b1365e9a8a68f`
+(343,872,201 bytes, installed without launch); AAB sha256
+`3b722e6b9721beeb7acf8e715e6abab308be441d8986cffbfaf88b046c9f6d15`
+(291,212,592 bytes, on `Desktop\app-release.aab`). Honest speed
+ceiling on this phone: CPU int4 1.2B decode/pre-fill is tens of
+seconds on first turns; GPU is unavailable (driver crash), so the
+remaining levers are the smaller brain (fast, less accurate) or a
+future engine with a working GPU path for this SoC.
+
 **Expanded model research (owner-requested redo, delivered):**
 `reports/نماذج هواتف موسعة القدرات.md` (notes in
 `research_notes/نماذج هواتف موسعة القدرات/`). Broad scope per the
