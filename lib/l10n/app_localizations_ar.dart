@@ -3165,7 +3165,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get naturalVoiceDesc =>
-      'كلام يُنتَج على الجهاز، أقرب إلى صوت إنسان من صوت الهاتف. يُنزَّل مرة واحدة بحجم ١٢٣ ميغابايت.';
+      'كلام يُنتَج على الجهاز، أقرب إلى صوت إنسان من صوت الهاتف. تنزيل واحد بحجم ١٢٣ ميغابايت يغطي العربية والإنجليزية و٢٩ لغة أخرى.';
 
   @override
   String get naturalVoiceOn => 'مفعّل — الحيوان يتكلم بالصوت الطبيعي';
@@ -3178,6 +3178,35 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get naturalVoiceInstalling => 'جارٍ تثبيت الصوت…';
+
+  @override
+  String naturalVoiceInstallingPercent(int percent) {
+    return 'جارٍ تثبيت الصوت… $percent٪';
+  }
+
+  @override
+  String get voiceBackupExport => 'تصدير نسخة احتياطية للصوت';
+
+  @override
+  String get voiceBackupExportDesc =>
+      'حفظ ملفات الصوت المنزّلة (١٢٣ ميغابايت) في ملف تحتفظ به';
+
+  @override
+  String get voiceBackupImport => 'استيراد نسخة احتياطية للصوت';
+
+  @override
+  String get voiceBackupImportDesc =>
+      'استعادة الصوت من ملف نسخة احتياطية — بلا تنزيل';
+
+  @override
+  String get voiceBackupSaved => 'تم حفظ النسخة الاحتياطية للصوت';
+
+  @override
+  String get voiceBackupRestored => 'تمت استعادة الصوت من النسخة الاحتياطية';
+
+  @override
+  String get voiceBackupFailed =>
+      'لم تنجح النسخة الاحتياطية للصوت. لم يتغيّر شيء.';
 
   @override
   String get naturalVoiceFailed =>

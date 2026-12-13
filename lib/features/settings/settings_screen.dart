@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -326,6 +328,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   bool _voiceOn = false;
   bool _voiceInstalled = false;
 
+  /// 0-100 while the voice archive downloads, -1 when the server sent no
+  /// length (the row then shows the plain "Installing…" line).
+  int _voiceProgress = -1;
+
   /// Which language the pet actually speaks, as a BCP-47 tag, or
   /// `VoiceLanguageStore.automatic`.
   ///
@@ -449,19 +455,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       // `showDialog` is an async gap; capture the messenger only after the
       // guard so the analyzer can see the context is still live.
       final messenger = ScaffoldMessenger.of(context);
-      setState(() => _voiceBusy = true);
+      setState(() {
+        _voiceBusy = true;
+        _voiceProgress = -1;
+      });
       try {
-        await NaturalVoiceInstaller().install(dir);
+        await NaturalVoiceInstaller().install(
+          dir,
+          onProgress: (received, total) {
+            if (!mounted || total <= 0) return;
+            final percent = (received * 100 ~/ total).clamp(0, 100);
+            if (percent != _voiceProgress) {
+              setState(() => _voiceProgress = percent);
+            }
+          },
+        );
         if (!mounted) return;
         setState(() {
           _voiceInstalled = true;
           _voiceOn = true;
           _voiceBusy = false;
+          _voiceProgress = -1;
         });
         await NaturalVoiceManifest.setEnabled(dir, true);
       } catch (error) {
         if (!mounted) return;
-        setState(() => _voiceBusy = false);
+        setState(() {
+          _voiceBusy = false;
+          _voiceProgress = -1;
+        });
         messenger
             .showSnackBar(SnackBar(content: Text(l10n.naturalVoiceFailed)));
       }
@@ -471,6 +493,72 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     final next = !_voiceOn;
     await NaturalVoiceManifest.setEnabled(dir, next);
     if (mounted) setState(() => _voiceOn = next);
+  }
+
+  /// Saves the installed voice files as one ZIP the person keeps, so a
+  /// factory reset (which wipes app data, voice included) restores in a
+  /// minute from a file instead of a 123 MB re-download.
+  Future<void> _exportVoiceBackup() async {
+    if (_voiceBusy) return;
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final docs = await getApplicationDocumentsDirectory();
+    if (!mounted) return;
+    final dir = NaturalVoiceManifest.directory(docs);
+    setState(() => _voiceBusy = true);
+    try {
+      final bytes = NaturalVoiceInstaller().exportBackup(dir);
+      final saved = await FilePicker.saveFile(
+        fileName: 'animai-voice-backup.zip',
+        bytes: Uint8List.fromList(bytes),
+        mimeType: 'application/zip',
+        dialogTitle: l10n.voiceBackupExport,
+      );
+      if (!mounted) return;
+      setState(() => _voiceBusy = false);
+      if (saved != null) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.voiceBackupSaved)));
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _voiceBusy = false);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.voiceBackupFailed)));
+    }
+  }
+
+  /// Restores the voice from a backup ZIP made by [_exportVoiceBackup]:
+  /// only allow-listed file names are written, and a backup missing any
+  /// required file is refused whole instead of half-restored.
+  Future<void> _importVoiceBackup() async {
+    if (_voiceBusy) return;
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final picked = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['zip'],
+    );
+    final path = picked.isEmpty ? null : picked.single.path;
+    if (path == null || !mounted) return;
+    setState(() => _voiceBusy = true);
+    try {
+      final bytes = await File(path).readAsBytes();
+      final docs = await getApplicationDocumentsDirectory();
+      if (!mounted) return;
+      final dir = NaturalVoiceManifest.directory(docs);
+      await NaturalVoiceInstaller().importBackup(dir, bytes);
+      await NaturalVoiceManifest.setEnabled(dir, true);
+      if (!mounted) return;
+      setState(() {
+        _voiceInstalled = true;
+        _voiceOn = true;
+        _voiceBusy = false;
+      });
+      messenger.showSnackBar(SnackBar(content: Text(l10n.voiceBackupRestored)));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _voiceBusy = false);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.voiceBackupFailed)));
+    }
   }
 
   Future<void> _toggleKids(bool on) async {
@@ -671,7 +759,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                 const Icon(Icons.graphic_eq_rounded, color: Color(0xFFB39DDB)),
             title: Text(l10n.naturalVoiceTitle),
             subtitle: Text(_voiceBusy
-                ? l10n.naturalVoiceInstalling
+                ? (_voiceProgress >= 0
+                    ? l10n.naturalVoiceInstallingPercent(_voiceProgress)
+                    : l10n.naturalVoiceInstalling)
                 : !_voiceInstalled
                     ? l10n.naturalVoiceDesc
                     : _voiceOn
@@ -687,6 +777,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     ? Icons.check_circle_rounded
                     : Icons.download_outlined),
             onTap: _voiceBusy ? null : _configureNaturalVoice,
+          ),
+          if (_voiceInstalled)
+            ListTile(
+              leading:
+                  const Icon(Icons.backup_outlined, color: Color(0xFF80CBC4)),
+              title: Text(l10n.voiceBackupExport),
+              subtitle: Text(l10n.voiceBackupExportDesc),
+              onTap: _voiceBusy ? null : _exportVoiceBackup,
+            ),
+          ListTile(
+            leading:
+                const Icon(Icons.restore_outlined, color: Color(0xFF80CBC4)),
+            title: Text(l10n.voiceBackupImport),
+            subtitle: Text(l10n.voiceBackupImportDesc),
+            onTap: _voiceBusy ? null : _importVoiceBackup,
           ),
           Consumer(builder: (context, ref, _) {
             final kids = ref.watch(kidsModeProvider);

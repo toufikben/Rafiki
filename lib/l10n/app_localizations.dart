@@ -5297,7 +5297,7 @@ abstract class AppLocalizations {
   /// No description provided for @naturalVoiceDesc.
   ///
   /// In en, this message translates to:
-  /// **'Speech made on the device, closer to a person than the phone voice. Downloads 123 MB once.'**
+  /// **'Speech made on the device, closer to a person than the phone voice. One 123 MB download covers Arabic, English and 29 more languages.'**
   String get naturalVoiceDesc;
 
   /// No description provided for @naturalVoiceOn.
@@ -5323,6 +5323,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Installing the voice…'**
   String get naturalVoiceInstalling;
+
+  /// No description provided for @naturalVoiceInstallingPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing the voice… {percent}%'**
+  String naturalVoiceInstallingPercent(int percent);
+
+  /// No description provided for @voiceBackupExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export voice backup'**
+  String get voiceBackupExport;
+
+  /// No description provided for @voiceBackupExportDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the downloaded voice files (123 MB) to a file you keep'**
+  String get voiceBackupExportDesc;
+
+  /// No description provided for @voiceBackupImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import voice backup'**
+  String get voiceBackupImport;
+
+  /// No description provided for @voiceBackupImportDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the voice from a backup file — no download needed'**
+  String get voiceBackupImportDesc;
+
+  /// No description provided for @voiceBackupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice backup saved'**
+  String get voiceBackupSaved;
+
+  /// No description provided for @voiceBackupRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice restored from backup'**
+  String get voiceBackupRestored;
+
+  /// No description provided for @voiceBackupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice backup did not work. Nothing was changed.'**
+  String get voiceBackupFailed;
 
   /// No description provided for @naturalVoiceFailed.
   ///

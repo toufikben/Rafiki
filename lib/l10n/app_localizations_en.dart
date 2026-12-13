@@ -3137,7 +3137,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get naturalVoiceDesc =>
-      'Speech made on the device, closer to a person than the phone voice. Downloads 123 MB once.';
+      'Speech made on the device, closer to a person than the phone voice. One 123 MB download covers Arabic, English and 29 more languages.';
 
   @override
   String get naturalVoiceOn => 'On — the pet uses the natural voice';
@@ -3150,6 +3150,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get naturalVoiceInstalling => 'Installing the voice…';
+
+  @override
+  String naturalVoiceInstallingPercent(int percent) {
+    return 'Installing the voice… $percent%';
+  }
+
+  @override
+  String get voiceBackupExport => 'Export voice backup';
+
+  @override
+  String get voiceBackupExportDesc =>
+      'Save the downloaded voice files (123 MB) to a file you keep';
+
+  @override
+  String get voiceBackupImport => 'Import voice backup';
+
+  @override
+  String get voiceBackupImportDesc =>
+      'Restore the voice from a backup file — no download needed';
+
+  @override
+  String get voiceBackupSaved => 'Voice backup saved';
+
+  @override
+  String get voiceBackupRestored => 'Voice restored from backup';
+
+  @override
+  String get voiceBackupFailed =>
+      'Voice backup did not work. Nothing was changed.';
 
   @override
   String get naturalVoiceFailed =>

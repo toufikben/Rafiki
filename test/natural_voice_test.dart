@@ -1,6 +1,8 @@
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rafiq/ai/natural_voice_installer.dart';
 import 'package:rafiq/ai/natural_voice_manifest.dart';
 
 /// The native engine cannot be exercised here, and pretending otherwise would
@@ -113,6 +115,85 @@ void main() {
       dir.createSync(recursive: true);
       NaturalVoiceManifest.enabledFlag(dir).writeAsStringSync('garbage');
       expect(NaturalVoiceManifest.isEnabled(dir), isFalse);
+    });
+  });
+
+  group('voice backup export/import', () {
+    late Directory root;
+    late Directory voiceDir;
+
+    setUp(() async {
+      root = await Directory.systemTemp.createTemp('voice_backup_test');
+      voiceDir = NaturalVoiceManifest.directory(root);
+      await voiceDir.create(recursive: true);
+      for (final name in NaturalVoiceManifest.files) {
+        await File('${voiceDir.path}${Platform.pathSeparator}$name')
+            .writeAsBytes(<int>[name.length, 1, 2, 3]);
+      }
+    });
+
+    tearDown(() async {
+      if (root.existsSync()) await root.delete(recursive: true);
+    });
+
+    test('a backup restores every required file byte for byte', () async {
+      final installer = NaturalVoiceInstaller();
+      final zip = installer.exportBackup(voiceDir);
+
+      final restored = NaturalVoiceManifest.directory(
+          Directory('${root.path}${Platform.pathSeparator}fresh'));
+      await installer.importBackup(restored, zip);
+
+      expect(NaturalVoiceManifest.isInstalled(restored), isTrue);
+      for (final name in NaturalVoiceManifest.files) {
+        final original =
+            await File('${voiceDir.path}${Platform.pathSeparator}$name')
+                .readAsBytes();
+        final copy =
+            await File('${restored.path}${Platform.pathSeparator}$name')
+                .readAsBytes();
+        expect(copy, original, reason: name);
+      }
+    });
+
+    test('export refuses a directory missing a required file', () {
+      File('${voiceDir.path}${Platform.pathSeparator}voice.bin').deleteSync();
+      expect(
+        () => NaturalVoiceInstaller().exportBackup(voiceDir),
+        throwsStateError,
+      );
+    });
+
+    test('import refuses a backup missing a required file', () async {
+      final archive = Archive()
+        ..addFile(ArchiveFile('tts.json', 2, <int>[1, 2]));
+      final zip = ZipEncoder().encode(archive);
+      final target = NaturalVoiceManifest.directory(
+          Directory('${root.path}${Platform.pathSeparator}fresh2'));
+
+      expect(
+        () => NaturalVoiceInstaller().importBackup(target, zip),
+        throwsStateError,
+      );
+    });
+
+    test('import ignores entries outside the allow-list', () async {
+      final installer = NaturalVoiceInstaller();
+      final zip = installer.exportBackup(voiceDir);
+      final archive = ZipDecoder().decodeBytes(zip)
+        ..addFile(ArchiveFile('../evil.txt', 4, <int>[9, 9, 9, 9]));
+      final rezipped = ZipEncoder().encode(archive);
+
+      final restored = NaturalVoiceManifest.directory(
+          Directory('${root.path}${Platform.pathSeparator}fresh3'));
+      await installer.importBackup(restored, rezipped);
+
+      expect(NaturalVoiceManifest.isInstalled(restored), isTrue);
+      expect(
+        File('${restored.parent.path}${Platform.pathSeparator}evil.txt')
+            .existsSync(),
+        isFalse,
+      );
     });
   });
 }

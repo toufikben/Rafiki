@@ -966,11 +966,24 @@
   "storyCardCount": "{count} بطاقات",
   "diaryTemplateReason": "هذه الصفحة مكتوبة من قالب. لا يوجد على هذا الهاتف نموذج قادر على كتابة نص طويل — نزّل نموذجاً أكبر من شاشة الدماغ.",
   "naturalVoiceTitle": "صوت عربي طبيعي",
-  "naturalVoiceDesc": "كلام يُنتَج على الجهاز، أقرب إلى صوت إنسان من صوت الهاتف. يُنزَّل مرة واحدة بحجم ١٢٣ ميغابايت.",
+  "naturalVoiceDesc": "كلام يُنتَج على الجهاز، أقرب إلى صوت إنسان من صوت الهاتف. تنزيل واحد بحجم ١٢٣ ميغابايت يغطي العربية والإنجليزية و٢٩ لغة أخرى.",
   "naturalVoiceOn": "مفعّل — الحيوان يتكلم بالصوت الطبيعي",
   "naturalVoiceOff": "موقوف — الحيوان يتكلم بصوت الهاتف",
   "naturalVoiceInstall": "تثبيت الصوت الطبيعي",
   "naturalVoiceInstalling": "جارٍ تثبيت الصوت…",
+  "naturalVoiceInstallingPercent": "جارٍ تثبيت الصوت… {percent}٪",
+  "@naturalVoiceInstallingPercent": {
+    "placeholders": {
+      "percent": {"type": "int"}
+    }
+  },
+  "voiceBackupExport": "تصدير نسخة احتياطية للصوت",
+  "voiceBackupExportDesc": "حفظ ملفات الصوت المنزّلة (١٢٣ ميغابايت) في ملف تحتفظ به",
+  "voiceBackupImport": "استيراد نسخة احتياطية للصوت",
+  "voiceBackupImportDesc": "استعادة الصوت من ملف نسخة احتياطية — بلا تنزيل",
+  "voiceBackupSaved": "تم حفظ النسخة الاحتياطية للصوت",
+  "voiceBackupRestored": "تمت استعادة الصوت من النسخة الاحتياطية",
+  "voiceBackupFailed": "لم تنجح النسخة الاحتياطية للصوت. لم يتغيّر شيء.",
   "naturalVoiceFailed": "تعذّر تثبيت الصوت. الحيوان ما زال يتكلم بصوت الهاتف.",
   "naturalVoiceNote": "كلام الحيوان يُنتَجه نموذج على هذا الجهاز.",
   "helpUnderstandTitle": "ساعدني أفهم",
