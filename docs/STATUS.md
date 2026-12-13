@@ -1548,6 +1548,40 @@ seconds on first turns; GPU is unavailable (driver crash), so the
 remaining levers are the smaller brain (fast, less accurate) or a
 future engine with a working GPU path for this SoC.
 
+**Stale-voice queue fixed (`f152bdf`); ready-made speed tools
+researched.** Owner-reported: speech lagged so far behind generation
+that the pet read the *previous* answer's text over the new reply.
+Root cause in the streaming-speech queue: sentences only ever
+appended, so a finished turn's unspoken sentences played over the
+next turn, and a fast generation could backlog the voice minutes
+behind the text. Fixes: `beginStreamTurn()` (stop + clear) runs at
+every chat turn start and before a Home voice answer, and the
+pending backlog is capped at 3 sentences (oldest unspoken dropped —
+they were already read as text). Ready-made external solutions
+researched per owner's direction (GitHub/web, not reinvented):
+speculative decoding exists in flutter_gemma 1.8.4+
+(`enableSpeculativeDecoding`) but only pays off with embedded MTP
+drafters (Gemma 4 family), measured *slower* on GPU in llamadart's
+Gemma 4 benchmarks, and carries a LiteRT-LM budget bug (draft tokens
+count toward max_output_tokens) — not applicable to LFM2.5-1.2B.
+flutter_gemma (incl. final 1.11.4) exposes no CPU thread knob at
+any version. **llamadart** (leehack/llamadart) is the ready-made
+engine upgrade: one Dart API over llama.cpp (GGUF) and LiteRT-LM
+(.litertlm), with `numberOfThreads` and prefill-chunk knobs on both
+backends; llama.cpp CPU decode measured ~2-3x LiteRT CPU on
+Tensor-class silicon (Qwen3-1.7B 17.7 vs 6.7 tok/s, xebench), while
+LiteRT GPU remains faster where the delegate works (it segfaults on
+the test phone — see probe verdict above). Migration path fits the
+existing ChatEngine seam: a LlamaDartEngine beside the current one,
+GGUF files hash-pinned in the catalog exactly like .litertlm today.
+Current `release-latest` (`f152bdf`): APK sha256
+`e5fd7d4836be8dccc123b3b98834ffca20672f328c0a81bece236112a1ad1dea`,
+AAB sha256 `3378975aaac97d7df9420aaf9fcb031fecf56fa2190b8b31e7d2dec3e3bdbb44`
+(291,213,079 bytes). NOTE: the first download of this build fetched
+stale CDN bytes (hash mismatch at identical size); deleted and
+re-downloaded hash-gated — always verify sha256 before installing
+or copying the AAB to the Desktop.
+
 **Expanded model research (owner-requested redo, delivered):**
 `reports/نماذج هواتف موسعة القدرات.md` (notes in
 `research_notes/نماذج هواتف موسعة القدرات/`). Broad scope per the
