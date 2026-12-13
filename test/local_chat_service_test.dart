@@ -1060,7 +1060,27 @@ void main() {
       expect(prefs.getString('chat_gpu_probe'), isNull);
     });
 
-    test('the person\'s explicit GPU setting always wins', () async {
+    test('the person\'s explicit GPU setting wins when not condemned',
+        () async {
+      await freshPrefs(<String, Object>{'chat_gpu_probe': 'ok'});
+      final engine = _FakeEngine(modelId: 'LFM2.5-230M_int4');
+      final service = serviceFor(engine);
+
+      await service.send(
+        pet: PetState()..name = 'Rex',
+        text: 'hi',
+        preferGpu: true,
+      );
+
+      // Explicit setting: GPU even on a light tier the probe skips.
+      expect(engine.requests.single.preferGpu, isTrue);
+    });
+
+    test('a bad verdict overrides even the explicit GPU setting', () async {
+      // Regression guard (device evidence): the delegate segfaults at
+      // engine creation on the test phone. Honouring the toggle there
+      // would crash-loop every chat open; the verdict protects the
+      // person from their own switch.
       await freshPrefs(<String, Object>{'chat_gpu_probe': 'bad'});
       final engine = _FakeEngine(modelId: 'LFM2.5-1.2B-Instruct_int4');
       final service = serviceFor(engine);
@@ -1071,7 +1091,7 @@ void main() {
         preferGpu: true,
       );
 
-      expect(engine.requests.single.preferGpu, isTrue);
+      expect(engine.requests.single.preferGpu, isFalse);
     });
   });
 

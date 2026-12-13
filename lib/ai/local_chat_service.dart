@@ -441,9 +441,13 @@ class LocalChatService {
   String _gpuProbeState = '';
   bool _gpuProbeLoaded = false;
 
-  Future<void> _loadGpuProbe() async {
-    if (_gpuProbeLoaded) return;
-    _gpuProbeLoaded = true;
+  /// Loads the persisted verdict once. Returns false when preferences are
+  /// unreadable right now (plugin missing in a test, platform hiccup):
+  /// the caller then honors only the explicit setting and never probes,
+  /// and the load is retried on the next session instead of latching a
+  /// permanent CPU verdict from one transient failure.
+  Future<bool> _loadGpuProbe() async {
+    if (_gpuProbeLoaded) return true;
     try {
       final prefs = await SharedPreferences.getInstance();
       var state = prefs.getString(_gpuProbeKey) ?? '';
@@ -454,10 +458,10 @@ class LocalChatService {
             'chat: gpu probe died on a previous launch, staying on cpu');
       }
       _gpuProbeState = state;
+      _gpuProbeLoaded = true;
+      return true;
     } catch (_) {
-      // Preferences unreadable: fail closed to CPU rather than retrying
-      // a probe whose outcome cannot even be recorded.
-      _gpuProbeState = 'bad';
+      return false;
     }
   }
 
@@ -466,14 +470,18 @@ class LocalChatService {
     return tier == ModelTier.smart || tier == ModelTier.genius;
   }
 
-  /// The backend a new session should use: the person's explicit setting
-  /// always wins; otherwise a proven ('ok') or first-time probe on
-  /// smart/genius tiers, never after a 'bad' verdict, never on light
-  /// tiers where CPU is already fast enough to not risk the probe.
+  /// The backend a new session should use. A 'bad' probe verdict wins
+  /// over every request — including the person's own GPU toggle: on the
+  /// test phone the delegate segfaults at engine creation (tombstone,
+  /// 2026-12-13), and honouring the toggle there would crash-loop every
+  /// chat open instead of failing once. Otherwise the explicit setting
+  /// wins; absent it, a proven ('ok') or first-time probe on
+  /// smart/genius tiers, never on light tiers where CPU is already fast
+  /// enough to not risk the probe.
   Future<bool> _effectivePreferGpu(bool requested) async {
-    if (requested) return true;
-    await _loadGpuProbe();
+    if (!await _loadGpuProbe()) return requested;
     if (_gpuProbeState == 'bad') return false;
+    if (requested) return true;
     return _autoGpuEligible();
   }
 
