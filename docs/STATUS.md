@@ -1476,6 +1476,25 @@ APK sha256 `fcc996f804b163379119e6b30d683fa4fb17c7d5730dd94f957a28084f3b4064`
 `383d77602444597194ae4bd9de1ce6d564b2abb16f1dccfc1c1ae2a1cd2a9e56`
 (289,074,567 bytes, on `Desktop\app-release.aab`).
 
+**On-device verification of `c89a344` (2026-12-13 06:40):** installed
+build confirmed running (Diagnostics build `c89a344`, 1.2B active).
+Events: `voice: worker warmed` 06:40:46 (20 s after launch);
+conversation session opened **without tools** 06:41:35;
+`chat: model reply sent` 06:42:13 for "What is the capital of
+Japan?" — a real prose answer, no JSON envelope, no hedge, no
+rejection. Two residues, neither a crash: generation took ~38 s
+(session open to reply sent; first-turn prefill on CPU dominates,
+later turns reuse the KV), and the answer deflected ("I need more
+info! ... talk about water") — the 1.2B confused by the long mixed
+history including proactive pet bubbles. One
+`throwaway completion failed (Bad state: Client shut down while
+creating a conversation)` at 06:41:13: a throwaway (one-shot) session
+creation raced the conversation open during warm-up and was shut
+down by the plugin's single-client limit; caught and logged, turn
+unaffected. Streaming-speech audibility was not captured (logcat had
+rotated; speaker state on device unknown) — owner-ear check pending.
+App closed after inspection per the shared-device rule.
+
 **Expanded model research (owner-requested redo, delivered):**
 `reports/نماذج هواتف موسعة القدرات.md` (notes in
 `research_notes/نماذج هواتف موسعة القدرات/`). Broad scope per the
