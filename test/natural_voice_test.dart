@@ -118,6 +118,24 @@ void main() {
     });
   });
 
+  group('install checksum gate', () {
+    test('bytes that do not match the pin are refused before unpacking',
+        () async {
+      final root = await Directory.systemTemp.createTemp('voice_install_test');
+      addTearDown(() async {
+        if (root.existsSync()) await root.delete(recursive: true);
+      });
+      final target = NaturalVoiceManifest.directory(root);
+
+      await expectLater(
+        NaturalVoiceInstaller()
+            .install(target, archiveBytes: <int>[1, 2, 3, 4]),
+        throwsStateError,
+      );
+      expect(NaturalVoiceManifest.isInstalled(target), isFalse);
+    });
+  });
+
   group('voice backup export/import', () {
     late Directory root;
     late Directory voiceDir;
