@@ -635,6 +635,13 @@ class VoiceService {
 
   /// Queues one streamed sentence for speech. Fire-and-forget: [stopSpeaking]
   /// clears whatever has not played yet.
+  ///
+  /// The pending backlog is capped: when generation runs ahead of speech
+  /// (easy on a slow brain), the oldest unspoken sentences are dropped
+  /// instead of letting the voice fall minutes behind the text and read
+  /// out a previous turn's answer over the current one — the stale-voice
+  /// bug the owner reported. The pet skips to the newest sentence; what
+  /// was dropped was already on screen as text.
   void speakStreamingSentence(
     String text, {
     required String lang,
@@ -643,9 +650,18 @@ class VoiceService {
   }) {
     final line = _speakable(text);
     if (line.isEmpty) return;
+    while (_streamQueue.length >= 3) {
+      _streamQueue.removeFirst();
+    }
     _streamQueue.add((text: line, lang: lang, pitch: pitch, rate: rate));
     unawaited(_drainStreamQueue());
   }
+
+  /// Starts a fresh spoken turn: drops every queued sentence from the
+  /// previous turn and stops whatever is playing. Callers invoke this when
+  /// a new reply begins streaming so the voice can never lag one turn
+  /// behind the text again.
+  Future<void> beginStreamTurn() => stopSpeaking();
 
   Future<void> _drainStreamQueue() async {
     if (_streamDraining) return;

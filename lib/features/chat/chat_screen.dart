@@ -465,6 +465,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     var last = '';
     _actionLine = null;
     _spokenUpTo = 0;
+    // A new reply supersedes every sentence still queued from the last
+    // one: the voice must never read the previous answer over this one.
+    unawaited(_voice.beginStreamTurn());
     // `O-05`: compute the app's own answer once, before the model is asked.
     // It is the same `ChatFallbackPolicy` text the failure path would use, so
     // showing it costs nothing extra and predicting the model's words is

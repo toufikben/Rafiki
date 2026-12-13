@@ -1123,6 +1123,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       _speech.say(l10n.trickUnknown(pet.name, words), seconds: 3.5);
       return;
     }
+    // A voice answer supersedes any chat sentence still queued: never let
+    // the pet read out a stale chat line over this reply.
+    unawaited(VoiceService.instance.beginStreamTurn());
     // Show the thinking bubble now: on this brain the first token can be
     // many seconds out, and a vanished bubble reads as a dog that stopped
     // listening altogether.
