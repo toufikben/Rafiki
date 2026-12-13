@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rafiq/ai/chat_engine.dart';
 import 'package:rafiq/ai/chat_language.dart';
 import 'package:rafiq/ai/chat_memory.dart';
@@ -993,6 +994,84 @@ void main() {
     test('unknown or missing brains keep the short window', () {
       expect(patienceFor('some-future-model'), const Duration(seconds: 25));
       expect(patienceFor(null), const Duration(seconds: 25));
+    });
+  });
+
+  group('gpu auto-probe', () {
+    // The probe exists because CPU generation of the smart tier is the
+    // reply-latency wall, while a GPU-create segfault cannot be caught
+    // in-process. The contract: try GPU once on smart/genius tiers,
+    // remember the verdict forever, never retry after a death.
+    Future<SharedPreferences> freshPrefs(
+        [Map<String, Object> values = const <String, Object>{}]) async {
+      SharedPreferences.setMockInitialValues(values);
+      return SharedPreferences.getInstance();
+    }
+
+    LocalChatService serviceFor(_FakeEngine engine) {
+      engine.scripts = const [
+        [EngineText('hello there')],
+      ];
+      return LocalChatService(engine: engine);
+    }
+
+    test('a smart brain probes GPU on its first session', () async {
+      final prefs = await freshPrefs();
+      final engine = _FakeEngine(modelId: 'LFM2.5-1.2B-Instruct_int4');
+      final service = serviceFor(engine);
+
+      await service.send(pet: PetState()..name = 'Rex', text: 'hi');
+
+      expect(engine.requests.single.preferGpu, isTrue);
+      expect(prefs.getString('chat_gpu_probe'), 'ok');
+    });
+
+    test('a proven probe keeps using GPU', () async {
+      await freshPrefs(<String, Object>{'chat_gpu_probe': 'ok'});
+      final engine = _FakeEngine(modelId: 'LFM2.5-1.2B-Instruct_int4');
+      final service = serviceFor(engine);
+
+      await service.send(pet: PetState()..name = 'Rex', text: 'hi');
+
+      expect(engine.requests.single.preferGpu, isTrue);
+    });
+
+    test('a probe that died last launch stays on CPU forever', () async {
+      final prefs = await freshPrefs(<String, Object>{
+        'chat_gpu_probe': 'trying',
+      });
+      final engine = _FakeEngine(modelId: 'LFM2.5-1.2B-Instruct_int4');
+      final service = serviceFor(engine);
+
+      await service.send(pet: PetState()..name = 'Rex', text: 'hi');
+
+      expect(engine.requests.single.preferGpu, isFalse);
+      expect(prefs.getString('chat_gpu_probe'), 'bad');
+    });
+
+    test('a light brain is never probed', () async {
+      final prefs = await freshPrefs();
+      final engine = _FakeEngine(modelId: 'LFM2.5-230M_int4');
+      final service = serviceFor(engine);
+
+      await service.send(pet: PetState()..name = 'Rex', text: 'hi');
+
+      expect(engine.requests.single.preferGpu, isFalse);
+      expect(prefs.getString('chat_gpu_probe'), isNull);
+    });
+
+    test('the person\'s explicit GPU setting always wins', () async {
+      await freshPrefs(<String, Object>{'chat_gpu_probe': 'bad'});
+      final engine = _FakeEngine(modelId: 'LFM2.5-1.2B-Instruct_int4');
+      final service = serviceFor(engine);
+
+      await service.send(
+        pet: PetState()..name = 'Rex',
+        text: 'hi',
+        preferGpu: true,
+      );
+
+      expect(engine.requests.single.preferGpu, isTrue);
     });
   });
 

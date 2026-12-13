@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/models/pet_state.dart';
 import '../core/utils/diag_log.dart';
@@ -309,6 +310,10 @@ class LocalChatService {
     required TaskKind kind,
   }) async {
     var activeName = _engine.activeModelId;
+    // The backend this session will actually run on: the person's setting,
+    // or the auto-probe verdict (see [_effectivePreferGpu]). Resolved before
+    // the reuse check so a probe upgrade rebuilds exactly once.
+    final gpu = await _effectivePreferGpu(preferGpu);
     // A session is reusable when it is built for the same model, the same
     // backend, the same language and the same output budget, and it has room
     // left. The output budget is part of the key because a bedtime story needs
@@ -317,7 +322,7 @@ class LocalChatService {
     // the history and cannot be retranslated after the fact.
     final reusable = _session != null &&
         _profile == profile &&
-        _sessionIsSameBackend(preferGpu) &&
+        _sessionIsSameBackend(gpu) &&
         _sessionModel == activeName &&
         _sessionLanguage == language &&
         _sessionChars < contextBudgetChars;
@@ -332,7 +337,7 @@ class LocalChatService {
         ? 'first'
         : _profile != profile
             ? 'profile'
-            : !_sessionIsSameBackend(preferGpu)
+            : !_sessionIsSameBackend(gpu)
                 ? 'backend'
                 : _sessionModel != activeName
                     ? 'model'
@@ -372,9 +377,13 @@ class LocalChatService {
       return false;
     }
     try {
+      // Mark before the attempt: if this open kills the process (the
+      // documented GPU-create segfault), the next launch finds 'trying'
+      // on disk and never auto-tries GPU on this device again.
+      if (gpu && !preferGpu) await _markGpuTrying();
       _session = await _engine.open(ChatOpenRequest(
         systemInstruction: systemInstruction,
-        preferGpu: preferGpu,
+        preferGpu: gpu,
         maxTokens: maxTokens,
         maxOutputTokens: profile.maxOutputTokens,
         // 0.5, not the old 0.8: this session answers children's questions.
@@ -397,7 +406,8 @@ class LocalChatService {
       ));
       _modelAvailable = true;
       _profile = profile;
-      _sessionGpu = preferGpu;
+      _sessionGpu = gpu;
+      if (gpu && !preferGpu) await _markGpuOk();
       _sessionModel = activeName;
       _sessionLanguage = language;
       _sessionChars = systemInstruction.length;
@@ -415,6 +425,76 @@ class LocalChatService {
   bool _sessionGpu = false;
 
   bool _sessionIsSameBackend(bool preferGpu) => _sessionGpu == preferGpu;
+
+  // --- GPU auto-probe -----------------------------------------------------
+  //
+  // CPU generation of the smart tier is the remaining reply-latency wall
+  // (~38 s first turn on the test phone), and the GPU delegate is the one
+  // large lever left — but its documented failure is a native segfault
+  // during engine creation on some Mali/Adreno drivers, which no Dart
+  // catch can survive. So the probe is crash-safe by construction:
+  // 'trying' is persisted BEFORE the first auto GPU open; a process that
+  // dies mid-open leaves it on disk, and the next launch converts it to
+  // 'bad' and stays on CPU forever (the person's own GPU toggle still
+  // wins). A completed open promotes 'trying' to 'ok'.
+  static const String _gpuProbeKey = 'chat_gpu_probe';
+  String _gpuProbeState = '';
+  bool _gpuProbeLoaded = false;
+
+  Future<void> _loadGpuProbe() async {
+    if (_gpuProbeLoaded) return;
+    _gpuProbeLoaded = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      var state = prefs.getString(_gpuProbeKey) ?? '';
+      if (state == 'trying') {
+        state = 'bad';
+        await prefs.setString(_gpuProbeKey, 'bad');
+        DiagLog.event(
+            'chat: gpu probe died on a previous launch, staying on cpu');
+      }
+      _gpuProbeState = state;
+    } catch (_) {
+      // Preferences unreadable: fail closed to CPU rather than retrying
+      // a probe whose outcome cannot even be recorded.
+      _gpuProbeState = 'bad';
+    }
+  }
+
+  bool _autoGpuEligible() {
+    final tier = catalogModelFor(_engine.activeModelId ?? '')?.tier;
+    return tier == ModelTier.smart || tier == ModelTier.genius;
+  }
+
+  /// The backend a new session should use: the person's explicit setting
+  /// always wins; otherwise a proven ('ok') or first-time probe on
+  /// smart/genius tiers, never after a 'bad' verdict, never on light
+  /// tiers where CPU is already fast enough to not risk the probe.
+  Future<bool> _effectivePreferGpu(bool requested) async {
+    if (requested) return true;
+    await _loadGpuProbe();
+    if (_gpuProbeState == 'bad') return false;
+    return _autoGpuEligible();
+  }
+
+  Future<void> _markGpuTrying() async {
+    if (_gpuProbeState.isNotEmpty) return;
+    _gpuProbeState = 'trying';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_gpuProbeKey, 'trying');
+    } catch (_) {}
+  }
+
+  Future<void> _markGpuOk() async {
+    if (_gpuProbeState != 'trying') return;
+    _gpuProbeState = 'ok';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_gpuProbeKey, 'ok');
+      DiagLog.event('chat: gpu probe ok');
+    } catch (_) {}
+  }
 
   /// Runs the promotion callback, at most once per [promoteCooldown].
   ///
