@@ -13,7 +13,9 @@ import 'hybrid_recall.dart';
 import 'intent_gate.dart';
 import 'joke_book.dart';
 import 'learning_profile.dart';
+import 'llamadart_chat_engine.dart';
 import 'local_chat_service.dart';
+import 'local_model_manager.dart';
 import 'pet_action.dart';
 import 'riddle_game.dart';
 import 'semantic_memory.dart';
@@ -31,11 +33,22 @@ class AIService {
     SemanticMemory? semantic,
   })  : memory = memory ?? ChatMemory(),
         jokes = jokes ?? JokeBook(),
-        semantic = semantic ?? SemanticMemory(),
-        _localChat = chat ?? LocalChatService();
+        semantic = semantic ?? SemanticMemory() {
+    _localChat = chat ?? LocalChatService();
+  }
 
   final Random _random = Random();
-  final LocalChatService _localChat;
+
+  /// The chat service in use. Replaced wholesale when the active brain
+  /// changes format (plugin .litertlm <-> llamadart GGUF), so the field
+  /// is late-assigned rather than final: creating a LocalChatService is
+  /// free, replacing it is how an install takes effect without a restart.
+  late LocalChatService _localChat;
+
+  /// Path of the GGUF brain currently driving chat, or null when the
+  /// plugin engine is in use. Compared in [refreshEngineFromActiveModel]
+  /// so a no-change refresh never rebuilds the service under a live chat.
+  String? _activeGgufPath;
   final ChatMemory memory;
 
   /// Meaning-based memory. Inert until an embedding brain is installed: it
@@ -68,6 +81,10 @@ class AIService {
     // loading can only fail by killing the process (uncatchable), so it
     // must never run at startup. The first chat message opens the session.
     await memory.load();
+    // If the chosen brain is a GGUF file, chat runs on llama.cpp from the
+    // first message; otherwise the plugin engine stays. Resolved here, at
+    // startup, so no session ever opens on the wrong engine.
+    await refreshEngineFromActiveModel();
     // Once a week, fold the fact list back down: merge the same fact said in
     // different words, drop events that are over, and protect the name and
     // birthday from the count bound. No model, no network, and every value
@@ -261,6 +278,28 @@ class AIService {
 
   /// Called after a model is installed, removed or the backend changes.
   Future<void> modelChanged() => _localChat.invalidate();
+
+  /// Swaps the chat engine to match the persisted active brain: a chosen
+  /// GGUF runs on llamadart (llama.cpp), anything else on the plugin
+  /// engine this service was constructed with. No-op when the active
+  /// GGUF path has not changed, so brain-screen churn (install,
+  /// activate, delete) can call it freely; the replaced service is
+  /// invalidated so no session survives on a dead engine.
+  Future<void> refreshEngineFromActiveModel() async {
+    final gguf = await LocalModelManager().activeGguf();
+    if (gguf?.path == _activeGgufPath) return;
+    final previous = _localChat;
+    _activeGgufPath = gguf?.path;
+    _localChat = gguf == null
+        ? LocalChatService()
+        : LocalChatService(
+            engine: LlamaDartChatEngine(
+              modelPath: gguf.path,
+              modelIdForReport: gguf.id,
+            ),
+          );
+    await previous.invalidate();
+  }
 
   Future<String> generateReaction({
     required PetState pet,

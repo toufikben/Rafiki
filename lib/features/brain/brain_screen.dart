@@ -174,6 +174,27 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
       ),
     );
     if (ok != true) return;
+    if (model.isGguf) {
+      // GGUF brains install through our own downloader (hash-pinned),
+      // then become active on the llamadart engine immediately.
+      await _run(model.id, () async {
+        await _manager.installGgufFromNetwork(
+          url: model.installUrl!,
+          fileName: model.fileName,
+          expectedSha256: model.sha256,
+          expectedBytes: model.sizeBytes,
+          onProgress: (p) {
+            if (mounted) setState(() => _progress = p);
+          },
+          onVerifying: () {
+            if (mounted) setState(() => _verifying = true);
+          },
+        );
+        await _manager.activateGguf(model.fileName);
+        await ref.read(petProvider.notifier).ai.refreshEngineFromActiveModel();
+      });
+      return;
+    }
     await _run(
       model.id,
       () => _manager.installFromNetwork(
@@ -196,6 +217,11 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
     // while generation/session holds the engine can crash on some devices.
     await ref.read(petProvider.notifier).ai.modelChanged();
     await _run('activate', () async {
+      if (fileName.toLowerCase().endsWith('.gguf')) {
+        await _manager.activateGguf(fileName);
+        await ref.read(petProvider.notifier).ai.refreshEngineFromActiveModel();
+        return;
+      }
       final present = await _manager.isPresent(fileName);
       if (!present) {
         throw StateError('Model file not found on device: $fileName');
@@ -214,6 +240,8 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
     try {
       await _manager.uninstall(fileName);
     } catch (_) {}
+    // Deleting the active GGUF brain falls back to the plugin engine.
+    await ref.read(petProvider.notifier).ai.refreshEngineFromActiveModel();
     await ref.read(petProvider.notifier).ai.modelChanged();
     await _refresh();
   }
@@ -326,10 +354,23 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
   Future<void> _pickFile() async {
     final files = await FilePicker.pickFiles(
       type: FileType.custom,
-      allowedExtensions: const ['litertlm'],
+      allowedExtensions: const ['litertlm', 'gguf'],
     );
     final path = files.isEmpty ? null : files.single.path;
     if (path == null || !mounted) return;
+    if (path.toLowerCase().endsWith('.gguf')) {
+      final name = path.split(Platform.pathSeparator).last;
+      final known = recommendationForFileName(name);
+      await _run('file', () async {
+        await _manager.installGgufFromFile(
+          path: path,
+          expectedSha256: known?.sha256,
+        );
+        await _manager.activateGguf(name);
+        await ref.read(petProvider.notifier).ai.refreshEngineFromActiveModel();
+      });
+      return;
+    }
     await _run(
         'file',
         () => _manager.installFromFile(

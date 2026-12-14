@@ -3,6 +3,8 @@ import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'model_install_preflight.dart';
@@ -56,8 +58,33 @@ class LocalModelManager {
     for (final id in ids) {
       if (await isPresent(id)) present.add(id);
     }
+    // GGUF brains live in our own directory (llama.cpp loads them by
+    // path; the plugin registry has never heard of them), so they are
+    // listed from disk alongside the plugin's registry.
+    final ggufDir = await ggufDirectory();
+    if (await ggufDir.exists()) {
+      await for (final entity in ggufDir.list()) {
+        if (entity is File && entity.path.toLowerCase().endsWith('.gguf')) {
+          final name = entity.path.split(Platform.pathSeparator).last;
+          if (!present.contains(name)) present.add(name);
+        }
+      }
+    }
     return present;
   }
+
+  /// Where GGUF brains live: our own folder under the documents dir, so
+  /// a factory reset removes them with everything else (the voice
+  /// backup/restore flow covers re-acquiring them).
+  Future<Directory> ggufDirectory() async {
+    final docs = await getApplicationDocumentsDirectory();
+    final dir = Directory('${docs.path}${Platform.pathSeparator}models-gguf');
+    if (!await dir.exists()) await dir.create(recursive: true);
+    return dir;
+  }
+
+  static bool isGgufFileName(String name) =>
+      name.toLowerCase().endsWith('.gguf');
 
   /// Whether [fileName]'s bytes exist on the device right now.
   ///
@@ -178,6 +205,14 @@ class LocalModelManager {
   /// (it is not copied), so the plugin registry is the source of truth, not
   /// the documents folder. Throws when the bytes are absent (stale entry).
   Future<String> installedFilePath(String fileName) async {
+    if (isGgufFileName(fileName)) {
+      final dir = await ggufDirectory();
+      final path = '${dir.path}${Platform.pathSeparator}$fileName';
+      if (!await File(path).exists()) {
+        throw StateError('Model file not found on device: $fileName');
+      }
+      return path;
+    }
     final path = await _resolvePath(fileName);
     if (!await File(path).exists()) {
       throw StateError('Model file not found on device: $fileName');
@@ -185,7 +220,144 @@ class LocalModelManager {
     return path;
   }
 
-  Future<void> uninstall(String modelId) => _uninstallFn(modelId);
+  Future<void> uninstall(String modelId) async {
+    if (isGgufFileName(modelId)) {
+      final dir = await ggufDirectory();
+      final file = File('${dir.path}${Platform.pathSeparator}$modelId');
+      try {
+        if (await file.exists()) await file.delete();
+      } catch (_) {}
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString(_activeGgufKey) == modelId) {
+        await prefs.remove(_activeGgufKey);
+      }
+      return;
+    }
+    await _uninstallFn(modelId);
+  }
+
+  static const String _activeGgufKey = 'gguf_active_file';
+
+  /// Downloads a GGUF brain with the same integrity contract as the
+  /// plugin path: streamed to a `.part` file with percent progress,
+  /// SHA-256 verified against the catalog pin, and only then renamed
+  /// into place. A mismatch deletes the partial download and throws
+  /// [ModelIntegrityException] — nothing half-verified stays on disk.
+  Future<void> installGgufFromNetwork({
+    required String url,
+    required String fileName,
+    required String expectedSha256,
+    int? expectedBytes,
+    void Function(int progress)? onProgress,
+    void Function()? onVerifying,
+  }) async {
+    final preflight = await ModelInstallPreflight.networkUrl(url);
+    preflight.throwIfInvalid();
+    final dir = await ggufDirectory();
+    final part = File('${dir.path}${Platform.pathSeparator}$fileName.part');
+    final client = http.Client();
+    try {
+      final request = http.Request('GET', Uri.parse(url));
+      final response = await client.send(request);
+      if (response.statusCode != 200) {
+        throw StateError('model download failed (${response.statusCode})');
+      }
+      final total = response.contentLength ?? expectedBytes ?? -1;
+      final sink = part.openWrite();
+      var received = 0;
+      var lastPercent = -1;
+      try {
+        await for (final chunk in response.stream) {
+          sink.add(chunk);
+          received += chunk.length;
+          if (total > 0) {
+            final percent = (received * 100 ~/ total).clamp(0, 100);
+            if (percent != lastPercent) {
+              lastPercent = percent;
+              onProgress?.call(percent);
+            }
+          }
+        }
+        await sink.flush();
+        await sink.close();
+      } catch (_) {
+        try {
+          await sink.close();
+        } catch (_) {}
+        rethrow;
+      }
+    } finally {
+      client.close();
+    }
+    onVerifying?.call();
+    final actual = await sha256OfFile(part.path);
+    if (actual != expectedSha256.toLowerCase()) {
+      try {
+        await part.delete();
+      } catch (_) {}
+      throw ModelIntegrityException(fileName);
+    }
+    final dest = File('${dir.path}${Platform.pathSeparator}$fileName');
+    if (await dest.exists()) await dest.delete();
+    await part.rename(dest.path);
+  }
+
+  /// Copies a picker-chosen GGUF into the GGUF directory and verifies it
+  /// against the catalog pin when the file is a known catalog entry.
+  Future<void> installGgufFromFile({
+    required String path,
+    String? expectedSha256,
+    void Function()? onVerifying,
+  }) async {
+    final preflight = await ModelInstallPreflight.localFile(path);
+    preflight.throwIfInvalid();
+    final fileName = path.split(Platform.pathSeparator).last;
+    final dir = await ggufDirectory();
+    final dest = File('${dir.path}${Platform.pathSeparator}$fileName');
+    await File(path).copy(dest.path);
+    if (expectedSha256 != null) {
+      onVerifying?.call();
+      final actual = await sha256OfFile(dest.path);
+      if (actual != expectedSha256.toLowerCase()) {
+        try {
+          await dest.delete();
+        } catch (_) {}
+        throw ModelIntegrityException(fileName);
+      }
+    }
+  }
+
+  /// Makes an installed GGUF the active brain (persisted across
+  /// restarts, like the plugin's chosen litertlm). Returns its path.
+  Future<String> activateGguf(String fileName) async {
+    final path = await installedFilePath(fileName);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_activeGgufKey, fileName);
+    return path;
+  }
+
+  /// The GGUF brain the person chose, if its bytes are still there.
+  /// A stale record (file deleted outside the app) clears itself and
+  /// reports null, so chat falls back to the plugin engine instead of
+  /// opening a session against a missing file.
+  Future<({String fileName, String path, String id})?> activeGguf() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final fileName = prefs.getString(_activeGgufKey);
+      if (fileName == null || fileName.isEmpty) return null;
+      final dir = await ggufDirectory();
+      final path = '${dir.path}${Platform.pathSeparator}$fileName';
+      if (!await File(path).exists()) {
+        await prefs.remove(_activeGgufKey);
+        return null;
+      }
+      final id = recommendationForFileName(fileName)?.id ??
+          fileName.substring(0, fileName.length - '.gguf'.length);
+      return (fileName: fileName, path: path, id: id);
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Makes an already-installed model the active brain.
   ///

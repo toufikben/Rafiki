@@ -91,6 +91,10 @@ class ModelRecommendation {
   /// Recommended device RAM, so the UI can warn before a doomed install.
   final int minRamGB;
 
+  /// GGUF builds run through llamadart's llama.cpp runtime, not the
+  /// LiteRT-LM plugin — the brain screen and AIService branch on this.
+  bool get isGguf => fileName.toLowerCase().endsWith('.gguf');
+
   /// What this model can be asked to do. See [ModelCapability].
   ///
   /// Declared per model rather than derived from [sizeBytes]: a size threshold
@@ -213,6 +217,53 @@ const recommendedModels = <ModelRecommendation>[
     // router reads.
     capabilities: {ModelCapability.conversation},
     installUrl: '$_hf/Qwen3-0.6B/resolve/main/Qwen3-0.6B.litertlm',
+  ),
+  // GGUF builds (llama.cpp via llamadart). Same weights as their LiteRT
+  // siblings where both exist; the engine — and its CPU speed — differ.
+  // Sizes and hashes verified against Hugging Face on 2026-12-12
+  // (X-Linked-Size / X-Linked-ETag on the resolve URLs).
+  ModelRecommendation(
+    id: 'lfm2.5-1.2b-gguf',
+    label: 'LFM2.5 1.2B (GGUF)',
+    params: '1.2B',
+    approxSizeMB: 697,
+    sizeBytes: 730895584,
+    sha256: '856aeee6d85ac684b1db8dee48795b44fc06731ecda03aee36ece682413a9b9a',
+    license: 'LFM Open License v1.0 (free under US\$10M revenue)',
+    source: 'unsloth/LFM2.5-1.2B-Instruct-GGUF',
+    notes: 'Same brain as the recommended 1.2B, through llama.cpp: faster '
+        'CPU decode with explicit threads. Needs the GGUF engine.',
+    modelType: ModelType.general,
+    tier: ModelTier.smart,
+    minRamGB: 4,
+    capabilities: {
+      ModelCapability.conversation,
+      ModelCapability.longForm,
+    },
+    installUrl:
+        'https://huggingface.co/unsloth/LFM2.5-1.2B-Instruct-GGUF/resolve/main/LFM2.5-1.2B-Instruct-Q4_K_M.gguf',
+  ),
+  ModelRecommendation(
+    id: 'qwen3-1.7b-gguf',
+    label: 'Qwen3 1.7B (GGUF)',
+    params: '1.7B',
+    approxSizeMB: 1056,
+    sizeBytes: 1107409472,
+    sha256: 'b139949c5bd74937ad8edc8cf3d9ffb1e99c866c823204dc42c0d91fa181897',
+    license: 'Apache-2.0',
+    source: 'unsloth/Qwen3-1.7B-GGUF',
+    notes: 'Best measured Arabic at this size, clean Apache license. '
+        'Through llama.cpp its CPU decode measured ~17.7 tok/s on '
+        'Tensor-class phones (vs ~6.7 through LiteRT CPU).',
+    modelType: ModelType.qwen3,
+    tier: ModelTier.smart,
+    minRamGB: 6,
+    capabilities: {
+      ModelCapability.conversation,
+      ModelCapability.longForm,
+    },
+    installUrl:
+        'https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf',
   ),
 ];
 
