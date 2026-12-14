@@ -1635,6 +1635,27 @@ gate remains on-device tok/s: install a GGUF brain from the Brain
 screen and compare reply latency against the LiteRT path before
 any default switch.
 
+**GGUF phase 2 verified on device (`541ea77` + CI fixes `4dbab6b`).**
+The owner downloaded Qwen3-1.7B-Q4_K_M.gguf on this PC (hash-gated,
+SHA-256 `b139949c...` matching HF) and it was pushed to the phone's
+Download folder and installed from the Brain file picker
+(`brain: file installed`, Diagnostics 19:23:09), which copied and
+hash-verified it into the GGUF directory and activated it. First
+llama.cpp session: `session open (qwen3-1.7b-gguf, llama.cpp,
+threads 4)` 19:25:42, `chat: model reply sent` 19:26:22 — a correct
+one-sentence factual answer ("The capital of Japan is Tokyo.") with
+no hedge, no rejection and no framework/async errors recorded. The
+Brain screen's "Current brain" pill still names the plugin model
+(cosmetic: it reads the plugin spec, not the GGUF selection; chat
+itself runs on llama.cpp). First-turn latency is dominated by model
+load/prefill on CPU (~40 s open-to-reply here, comparable to the
+LiteRT first turn); steady-state decode advantage is the xebench
+class gap (llama.cpp CPU ~17.7 tok/s vs LiteRT CPU ~6.7 tok/s for
+this model on Tensor-class parts) and follow-up turns on the warm
+session. Natural voice reinstalled by the owner the same morning
+froze at 99% on the old build; the streamed installer (`2f1b825`)
+completed it cleanly and Diagnostics shows `voice: worker warmed`.
+
 **Expanded model research (owner-requested redo, delivered):**
 `reports/نماذج هواتف موسعة القدرات.md` (notes in
 `research_notes/نماذج هواتف موسعة القدرات/`). Broad scope per the
