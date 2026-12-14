@@ -62,6 +62,17 @@ dependencies:
   # file picker: the plugin's restore only looks in its managed download folder,
   # so a restart silently fell back to the basic brain without this.
   shared_preferences: ^2.5.5
+  llamadart: ^0.28.0
+
+# llamadart is used ONLY for its llama.cpp (GGUF) runtime. Its bundled
+# LiteRT-LM runtime ships the same native library names as
+# flutter_gemma_litertlm (LiteRtLm.dll etc.), and native-assets build
+# verification rejects the duplicate assets — so the LiteRT-LM family
+# stays excluded here and flutter_gemma keeps owning .litertlm.
+hooks:
+  user_defines:
+    llamadart:
+      llamadart_native_runtimes: [llama_cpp]
 
 dev_dependencies:
   flutter_test:

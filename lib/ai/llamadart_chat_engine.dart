@@ -1,0 +1,135 @@
+import 'dart:io';
+
+import 'package:llamadart/llamadart.dart' as ld;
+
+import '../core/utils/diag_log.dart';
+import 'chat_engine.dart';
+
+/// [ChatEngine] backed by llamadart's llama.cpp runtime (GGUF files).
+///
+/// Why this exists: measured CPU decode through llama.cpp's kernels is
+/// roughly 2-3x LiteRT-LM's CPU path on Tensor-class silicon (xebench
+/// Qwen3-1.7B: 17.7 vs 6.7 tok/s), and llamadart exposes the thread
+/// count that flutter_gemma never did. It sits behind the same seam as
+/// the LiteRT engine, so the service, guard, hedge and fallbacks above
+/// it are shared unchanged.
+///
+/// Status: spike. Compiled and covered by construction tests, but NOT
+/// yet selected by AIService and with no catalog/install wiring — the
+/// current default engine remains FlutterGemmaChatEngine until the
+/// GGUF catalog entries land and on-device tok/s on the owner's phone
+/// proves the win (see docs/STATUS.md research round).
+class LlamaDartChatEngine implements ChatEngine {
+  LlamaDartChatEngine({
+    required this.modelPath,
+    required this.modelIdForReport,
+    this.threads = 4,
+  });
+
+  /// Absolute path of the GGUF file this engine owns.
+  final String modelPath;
+
+  /// The catalog id reported while this engine is the active one, in the
+  /// same naming space the service compares session identity with.
+  final String modelIdForReport;
+
+  /// CPU threads for both prompt processing and decode. 0 would mean
+  /// llamadart's own default; the spike pins 4 so phone measurements
+  /// are comparable turn to turn.
+  final int threads;
+
+  @override
+  bool get hasModel => File(modelPath).existsSync();
+
+  @override
+  String? get activeModelId => hasModel ? modelIdForReport : null;
+
+  @override
+  Future<ChatSession> open(ChatOpenRequest request) async {
+    final engine = await ld.LlamaEngine.load(
+      ld.LlamaModel(ld.ModelSource.path(modelPath)),
+      params: ld.ModelParams(
+        numberOfThreads: threads,
+        numberOfThreadsBatch: threads,
+        contextSize: request.maxTokens,
+      ),
+      backend: ld.LlamaBackend(),
+    );
+    DiagLog.event(
+      'chat-engine: session open ($modelIdForReport, llama.cpp, '
+      'threads $threads)',
+    );
+    final session = ld.ChatSession(
+      engine,
+      systemPrompt: request.systemInstruction,
+      maxContextTokens: request.maxTokens,
+    );
+    return _LlamaDartSession(engine, session, request);
+  }
+}
+
+class _LlamaDartSession implements ChatSession {
+  _LlamaDartSession(this._engine, this._session, this._request);
+
+  final ld.LlamaEngine _engine;
+  final ld.ChatSession _session;
+  final ChatOpenRequest _request;
+  String? _pendingUser;
+
+  @override
+  Future<void> addUser(String text) async {
+    _pendingUser = text;
+  }
+
+  @override
+  Future<void> addToolResponse({
+    required String name,
+    required Map<String, dynamic> response,
+  }) async {
+    // The conversation session opens without tools today, so this is
+    // unreachable in practice; keep the seam honest if that changes.
+    _session.addMessage(
+      ld.LlamaChatMessage.withContent(
+        role: ld.LlamaChatRole.tool,
+        content: [
+          ld.LlamaToolResultContent(id: name, name: name, result: response),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Stream<EngineReply> reply() async* {
+    final text = _pendingUser ?? '';
+    _pendingUser = null;
+    // Thinking stays off for interactive chat (same choice as the LiteRT
+    // engine): hundreds of reasoning tokens would land before the first
+    // visible word at phone decode speeds. Tool-call fragments are
+    // ignored for the same reason the service disables the menu: a
+    // fragment stream that was never collected cannot become a
+    // validated call, and surfacing it as text would leak scaffolding.
+    await for (final chunk in _session.create(
+      [ld.LlamaTextContent(text)],
+      params: ld.GenerationParams(
+        maxTokens: _request.maxOutputTokens,
+        temp: _request.temperature,
+        topK: 40,
+        topP: 0.95,
+      ),
+      enableThinking: false,
+    )) {
+      final token = chunk.text;
+      if (token.isNotEmpty) yield EngineText(token);
+    }
+  }
+
+  @override
+  Future<void> stop() async {
+    _engine.cancelGeneration();
+  }
+
+  @override
+  Future<void> close() async {
+    await _engine.dispose();
+  }
+}
