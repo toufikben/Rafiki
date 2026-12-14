@@ -54,11 +54,12 @@ class ModelInstallPreflight {
     int minimumBytes = minimumModelBytes,
   }) async {
     final file = File(path);
-    if (!path.toLowerCase().endsWith('.litertlm')) {
+    if (!path.toLowerCase().endsWith('.litertlm') &&
+        !path.toLowerCase().endsWith('.gguf')) {
       return ModelPreflightResult(
         valid: false,
         source: path,
-        reason: 'The selected file must use the .litertlm extension.',
+        reason: 'The selected file must use the .litertlm or .gguf extension.',
       );
     }
     if (!await file.exists()) {
@@ -74,7 +75,7 @@ class ModelInstallPreflight {
         valid: false,
         source: path,
         sizeBytes: size,
-        reason: 'The model file is too small to be a valid LiteRT-LM model.',
+        reason: 'The model file is too small to be a valid model file.',
       );
     }
     return ModelPreflightResult(valid: true, source: path, sizeBytes: size);
@@ -89,7 +90,7 @@ class ModelInstallPreflight {
       return ModelPreflightResult(
         valid: false,
         source: value,
-        reason: 'Use an HTTPS URL that points to a .litertlm file.',
+        reason: 'Use an HTTPS URL that points to a .litertlm or .gguf file.',
       );
     }
 
@@ -110,7 +111,7 @@ class ModelInstallPreflight {
           valid: false,
           source: value,
           reason: 'The model URL redirected to ${finalUri.host}, which is '
-              'neither an HTTPS .litertlm URL nor a trusted model CDN.',
+              'neither an HTTPS model-file URL nor a trusted model CDN.',
         );
       }
       final size = response.contentLength > 0 ? response.contentLength : null;
@@ -162,8 +163,9 @@ class ModelInstallPreflight {
 
   // HTTPS only: model binaries are executable payloads for the on-device
   // engine, so a plain-HTTP fetch could be substituted in transit.
-  static bool _isAllowedModelUri(Uri uri) =>
-      uri.host.isNotEmpty &&
-      uri.scheme == 'https' &&
-      uri.path.toLowerCase().endsWith('.litertlm');
+  static bool _isAllowedModelUri(Uri uri) {
+    if (uri.host.isEmpty || uri.scheme != 'https') return false;
+    final path = uri.path.toLowerCase();
+    return path.endsWith('.litertlm') || path.endsWith('.gguf');
+  }
 }

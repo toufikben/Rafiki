@@ -61,14 +61,19 @@ class LocalModelManager {
     // GGUF brains live in our own directory (llama.cpp loads them by
     // path; the plugin registry has never heard of them), so they are
     // listed from disk alongside the plugin's registry.
-    final ggufDir = await ggufDirectory();
-    if (await ggufDir.exists()) {
-      await for (final entity in ggufDir.list()) {
-        if (entity is File && entity.path.toLowerCase().endsWith('.gguf')) {
-          final name = entity.path.split(Platform.pathSeparator).last;
-          if (!present.contains(name)) present.add(name);
+    try {
+      final ggufDir = await ggufDirectory();
+      if (await ggufDir.exists()) {
+        await for (final entity in ggufDir.list()) {
+          if (entity is File && entity.path.toLowerCase().endsWith('.gguf')) {
+            final name = entity.path.split(Platform.pathSeparator).last;
+            if (!present.contains(name)) present.add(name);
+          }
         }
       }
+    } catch (_) {
+      // No documents directory reachable (unit tests without
+      // path_provider): the plugin list alone is the answer.
     }
     return present;
   }

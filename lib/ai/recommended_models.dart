@@ -249,7 +249,7 @@ const recommendedModels = <ModelRecommendation>[
     params: '1.7B',
     approxSizeMB: 1056,
     sizeBytes: 1107409472,
-    sha256: 'b139949c5bd74937ad8edc8cf3d9ffb1e99c866c823204dc42c0d91fa181897',
+    sha256: 'b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897',
     license: 'Apache-2.0',
     source: 'unsloth/Qwen3-1.7B-GGUF',
     notes: 'Best measured Arabic at this size, clean Apache license. '
