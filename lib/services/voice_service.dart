@@ -667,19 +667,49 @@ class VoiceService {
     if (_streamDraining) return;
     _streamDraining = true;
     try {
-      while (_streamQueue.isNotEmpty) {
-        final item = _streamQueue.removeFirst();
+      // Prefetch pipeline: the next sentence's first-chunk synthesis runs
+      // while the current sentence plays, so sentence boundaries have no
+      // synth-shaped hole in them. (Owner-reported: long pauses at every
+      // period/comma — each gap was the next sentence's render starting
+      // only after the previous one finished.)
+      Future<(bool, Future<void>)> startFor(
+          ({String text, String lang, double pitch, double rate}) item) {
         final tone = lastTone.value;
-        var rate = item.rate * tone.replyRateFactor;
-        var pitch = item.pitch;
-        if (tone.wantsCalmReply) pitch = math.max(1.0, pitch - 0.1);
-        final (handled, done) =
-            await _startNatural(item.text, lang: item.lang, rate: rate);
+        final rate = item.rate * tone.replyRateFactor;
+        return _startNatural(item.text, lang: item.lang, rate: rate);
+      }
+
+      ({String text, String lang, double pitch, double rate})? prefetchedItem;
+      Future<(bool, Future<void>)>? prefetchedStart;
+      while (true) {
+        ({String text, String lang, double pitch, double rate}) item;
+        Future<(bool, Future<void>)> started;
+        if (prefetchedStart != null) {
+          item = prefetchedItem!;
+          started = prefetchedStart;
+          prefetchedItem = null;
+          prefetchedStart = null;
+        } else {
+          if (_streamQueue.isEmpty) break;
+          item = _streamQueue.removeFirst();
+          started = startFor(item);
+        }
+        if (_streamQueue.isNotEmpty) {
+          final next = _streamQueue.removeFirst();
+          prefetchedItem = next;
+          prefetchedStart = startFor(next);
+        }
+        final (handled, done) = await started;
         if (handled) {
           await done;
         } else {
+          final tone = lastTone.value;
+          var pitch = item.pitch;
+          if (tone.wantsCalmReply) pitch = math.max(1.0, pitch - 0.1);
           await _speakSystem(item.text,
-              lang: item.lang, pitch: pitch, rate: rate);
+              lang: item.lang,
+              pitch: pitch,
+              rate: item.rate * tone.replyRateFactor);
         }
       }
     } finally {
