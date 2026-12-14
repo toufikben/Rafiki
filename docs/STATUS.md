@@ -1582,6 +1582,31 @@ stale CDN bytes (hash mismatch at identical size); deleted and
 re-downloaded hash-gated — always verify sha256 before installing
 or copying the AAB to the Desktop.
 
+**Voice sentence-gap prefetch + llamadart engine spike (`367ecc7`,
+`89ac645`).** Owner-reported after the stale-queue fix: long pauses
+at every sentence boundary and speech not tracking the written reply.
+Cause: each streamed sentence's synthesis started only after the
+previous sentence finished playing. The drain loop now prefetches
+the next sentence's first chunk while the current one plays (verified
+by analyze + tests; owner-ear check pending). For generation speed,
+the researched ready-made tool was adopted as a spike:
+`LlamaDartChatEngine` (llamadart 0.28.0, GGUF via llama.cpp, 4
+threads, thinking off) behind the existing ChatEngine seam — NOT yet
+selected by AIService. Integration finding: llamadart's bundled
+LiteRT-LM runtime duplicates flutter_gemma_litertlm's native library
+names and fails native-assets verification; pubspec now restricts
+llamadart to its `llama_cpp` runtime family only, which builds clean
+locally and in full CI (analyze+test, debug APK, signed release all
+green, run `49183377418`). Next phase: GGUF catalog entries with
+pinned hashes, install flow, engine selection, on-device tok/s
+comparison against LiteRT CPU on the owner's phone. Current
+`release-latest` (`89ac645`): APK sha256
+`530e6cff320e11d3278ace28f492742a6046959dc2494c915bbbf97abbe6c600`
+(438,098,755 bytes — llama.cpp native libs included; installed
+without launch 2026-12-14 01:42); AAB sha256
+`4ef8183f33653fbd74ab3ea1befa439ec23f9cf3798b0b420c98d58cd0784878`
+(355,511,256 bytes; Desktop copy follows its hash-gated download).
+
 **Expanded model research (owner-requested redo, delivered):**
 `reports/نماذج هواتف موسعة القدرات.md` (notes in
 `research_notes/نماذج هواتف موسعة القدرات/`). Broad scope per the
