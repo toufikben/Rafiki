@@ -1607,6 +1607,34 @@ without launch 2026-12-14 01:42); AAB sha256
 `4ef8183f33653fbd74ab3ea1befa439ec23f9cf3798b0b420c98d58cd0784878`
 (355,511,256 bytes; Desktop copy follows its hash-gated download).
 
+**Voice prefetch + llamadart phase 2 wiring (`367ecc7`, `89ac645`,
+`541ea77`, CI fixes `4dbab6b`).** Owner-reported: long pauses at
+sentence boundaries and speech not tracking the written reply. The
+drain loop now prefetches the next sentence's synthesis while the
+current one plays (`367ecc7`). The researched speed lever then
+landed in two steps: a llamadart engine spike behind the ChatEngine
+seam (`89ac645`; pubspec restricts llamadart to its `llama_cpp`
+runtime family because its bundled LiteRT-LM runtime duplicates
+flutter_gemma_litertlm's native library names and fails
+native-assets verification), and the full GGUF wiring (`541ea77`):
+Qwen3-1.7B-GGUF and LFM2.5-1.2B-GGUF catalog entries with HF-verified
+sizes/hashes, streamed GGUF download with percent progress and hash
+verification in LocalModelManager, activation persisted, AIService
+selecting llamadart vs the plugin engine from the active brain, and
+Brain-screen install/activate/delete/picker routing for .gguf. CI
+caught three slips, fixed in `4dbab6b`: preflight rejected .gguf
+URLs/files, the Qwen GGUF pin was one hex char short of the HF
+ETag, and the GGUF directory scan threw where path_provider is
+unavailable in unit tests. Current `release-latest` (`4dbab6b`):
+APK sha256 `37ea19802b6a8a3b72bab0675ed7c50d06642db3c5cbe4ed97aa814dae8b5466`
+(445,389,635 bytes); AAB sha256
+`0b5957a01bcf66136d4033cc9f0598584c6142fc53c3650b8b1a4c05bf5705b9`
+(361,586,978 bytes). Install of this build on the phone is pending
+USB reconnect (APK downloaded and hash-verified locally). Promotion
+gate remains on-device tok/s: install a GGUF brain from the Brain
+screen and compare reply latency against the LiteRT path before
+any default switch.
+
 **Expanded model research (owner-requested redo, delivered):**
 `reports/نماذج هواتف موسعة القدرات.md` (notes in
 `research_notes/نماذج هواتف موسعة القدرات/`). Broad scope per the
