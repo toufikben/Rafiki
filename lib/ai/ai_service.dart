@@ -277,7 +277,16 @@ class AIService {
   Future<void> cancelChat() => _localChat.cancelGeneration();
 
   /// Called after a model is installed, removed or the backend changes.
-  Future<void> modelChanged() => _localChat.invalidate();
+  /// The brain changed under us (install/activate/delete on the brain
+  /// screen): first sync the engine to the persisted selection, then
+  /// drop the session. Syncing here — rather than at each call site —
+  /// means no path can leave the running engine and the chosen brain
+  /// disagreeing, which is exactly how the GGUF activation ended up
+  /// invisible in the UI while chat ran on llama.cpp.
+  Future<void> modelChanged() async {
+    await refreshEngineFromActiveModel();
+    await _localChat.invalidate();
+  }
 
   /// Swaps the chat engine to match the persisted active brain: a chosen
   /// GGUF runs on llamadart (llama.cpp), anything else on the plugin

@@ -31,6 +31,12 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
   final LocalModelManager _manager = LocalModelManager();
   final TextEditingController _url = TextEditingController();
   List<String> _installed = <String>[];
+
+  /// Catalog id of the chosen GGUF brain, when one is selected. The
+  /// plugin spec alone cannot represent it (llama.cpp brains never
+  /// enter the plugin registry), so active-state derives from here
+  /// first and the plugin spec only when no GGUF is chosen.
+  String? _activeGgufId;
   List<VaultEntry> _vault = <VaultEntry>[];
   String? _busyId;
   int _progress = 0;
@@ -92,8 +98,10 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
       await _manager.pruneStale();
       final installed = await _manager.listInstalled();
       final vault = await ModelVaultService.listVault();
+      final activeGguf = await _manager.activeGguf();
       if (!mounted) return;
       setState(() {
+        _activeGgufId = activeGguf?.id;
         _installed = installed;
         _vault = vault;
         _memoryInstalled = hasInstalledEmbeddingModel();
@@ -428,9 +436,14 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final activeFile = _manager.activeModelFileName;
-    final active = activeFile == null
-        ? l10n.brainBasic
-        : (recommendationForFileName(activeFile)?.label ?? activeFile);
+    // The chosen brain is the GGUF selection when one exists; the plugin
+    // spec only counts when no GGUF is selected. (Reading the plugin
+    // spec alone made an active GGUF brain look inactive forever.)
+    final active = _activeGgufId != null
+        ? (modelById(_activeGgufId!)?.label ?? _activeGgufId!)
+        : activeFile == null
+            ? l10n.brainBasic
+            : (recommendationForFileName(activeFile)?.label ?? activeFile);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.brainTitle)),
@@ -456,7 +469,9 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
               tier: _tierLabel(l10n, model.tier),
               icon: _tierIcon(model.tier),
               installed: _installed.contains(model.fileName),
-              active: activeFile == model.fileName,
+              active: model.isGguf
+                  ? _activeGgufId == model.id
+                  : _activeGgufId == null && activeFile == model.fileName,
               busy: _busyId == model.id,
               anyBusy: _busyId != null,
               progress: _progress,
@@ -733,7 +748,8 @@ class _ModelCard extends StatelessWidget {
   /// Honest rather than flattering: every catalog entry is a `.litertlm` file
   /// and the app registers one engine, so the string says so instead of naming
   /// a backend the file is not built for.
-  String _runtimeOf(ModelRecommendation model) => 'LiteRT-LM';
+  String _runtimeOf(ModelRecommendation model) =>
+      model.isGguf ? 'llama.cpp' : 'LiteRT-LM';
 
   @override
   Widget build(BuildContext context) {

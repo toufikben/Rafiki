@@ -79,13 +79,19 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
     // diagnostics screen is where it becomes visible.
     final voice = VoiceService.instance;
     final language = voice.plannedListeningLanguage(uiArabic: _uiArabic);
-    var modelSummary =
-        'Active model: ${_modelManager.activeModelName ?? 'none'}';
+    // The brain actually answering chat: the GGUF catalog id when the
+    // llamadart engine is selected, else the plugin spec name. Reading
+    // the plugin spec alone reported the old LiteRT model as active
+    // while chat ran on llama.cpp.
+    final effectiveModel =
+        ref.read(petProvider.notifier).ai.localChat.activeModelId ??
+            _modelManager.activeModelName ??
+            'none';
+    var modelSummary = 'Active model: $effectiveModel';
     try {
       final installed = await _modelManager.listInstalled();
       final storage = await _modelManager.storageInfo();
-      modelSummary =
-          'Active model: ${_modelManager.activeModelName ?? 'none'}\n'
+      modelSummary = 'Active model: $effectiveModel\n'
           'Installed: ${installed.isEmpty ? 'none' : installed.join(', ')}\n'
           'Storage: ${storage.totalSizeMB.toStringAsFixed(1)} MB in ${storage.totalFiles} file(s)';
     } catch (_) {

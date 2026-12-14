@@ -404,6 +404,12 @@ class LocalModelManager {
       // Fallback for unexpected manager API differences: at least set active.
       manager.setActiveModel(spec);
     }
+    // Activating a plugin brain supersedes any GGUF selection (see
+    // [_install]): one persisted choice, read everywhere.
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_activeGgufKey);
+    } catch (_) {}
   }
 
   Future<void> cleanupOrphans() => FlutterGemma.cleanupStorage();
@@ -456,6 +462,13 @@ class LocalModelManager {
           .withCancelToken(token)
           .withProgress(onProgress ?? (_) {})
           .install();
+      // A plugin install just made its model the active spec. Any GGUF
+      // selection is superseded: clear it so the persisted choice and
+      // the running engine cannot disagree about which brain is active.
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove(_activeGgufKey);
+      } catch (_) {}
     } finally {
       if (identical(_cancelToken, token)) _cancelToken = null;
     }

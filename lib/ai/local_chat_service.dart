@@ -173,6 +173,12 @@ class LocalChatService {
   /// the file.
   bool get hasActiveModel => _engine.hasModel;
 
+  /// The catalog id of the brain this service is actually running on —
+  /// the GGUF id on the llamadart engine, the plugin spec name otherwise.
+  /// Diagnostics and the brain screen read the active brain from here so
+  /// the label can never disagree with the engine answering chat.
+  String? get activeModelId => _engine.activeModelId;
+
   static String _short(Object error) {
     final text = '$error'.replaceAll(RegExp(r'\s+'), ' ');
     return text.length <= 160 ? text : '${text.substring(0, 160)}…';
