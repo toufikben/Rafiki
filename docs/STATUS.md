@@ -1656,6 +1656,27 @@ session. Natural voice reinstalled by the owner the same morning
 froze at 99% on the old build; the streamed installer (`2f1b825`)
 completed it cleanly and Diagnostics shows `voice: worker warmed`.
 
+**Activation truth fix (`98449d7`).** Owner-reported: the GGUF
+card's "Use this brain" changed nothing on screen and the pill kept
+naming the old LiteRT model, even though chat was already running on
+llama.cpp. Reproduced on device: both labels (Brain pill/card
+Active state, Diagnostics "Active model") derived from the plugin
+spec alone, which a GGUF selection never updates. One persisted
+choice now drives everything: the GGUF selection in preferences
+wins when set; activating or installing a plugin brain clears it
+(manager-side, both paths); `AIService.modelChanged()` syncs the
+engine to the persisted choice before invalidating, so no call site
+can leave engine and selection disagreeing; Brain pill/cards and
+Diagnostics read the effective engine (`localChat.activeModelId`).
+GGUF cards also report their real runtime (llama.cpp) instead of
+LiteRT-LM. Current `release-latest` (`98449d7`, CI green after a
+Maven-429 rerun of the release job): APK sha256
+`073980a53a19282b5aa84ac686c84b18dd7a6c18aa5670c1fa2193b5318f8df3`
+(445,389,635 bytes, downloaded and hash-verified locally; install
+pending phone USB reconnect); AAB sha256
+`2ccba879d4bde838f6234140b54f57afe75ef6c98cd590a597fbef3ee7bc7bf1`
+(361,591,620 bytes; Desktop copy follows its hash-gated download).
+
 **Expanded model research (owner-requested redo, delivered):**
 `reports/نماذج هواتف موسعة القدرات.md` (notes in
 `research_notes/نماذج هواتف موسعة القدرات/`). Broad scope per the
