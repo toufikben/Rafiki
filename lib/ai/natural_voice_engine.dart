@@ -92,7 +92,13 @@ class NaturalVoiceEngine {
     await _prepare(dir);
     final generation = sherpa_onnx.OfflineTtsGenerationConfig(
       sid: 0,
-      numSteps: 8,
+      // 6 diffusion steps, not the default 8. Independent benchmarks
+      // (supertonic3 BENCHMARKS, Parrot, voice-edge-benches) measure
+      // 8->6 at ~1.4x faster end-to-end with quality at the floor
+      // other shippers settled on (5-6 steps; below that the voice
+      // turns metallic). The vector estimator is 86-91% of latency,
+      // so step count is the one real lever Supertonic exposes.
+      numSteps: 6,
       speed: speed,
       extra: <String, String>{'lang': lang},
     );

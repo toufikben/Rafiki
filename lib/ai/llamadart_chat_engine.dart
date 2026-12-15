@@ -116,6 +116,12 @@ class _LlamaDartSession implements ChatSession {
         temp: _request.temperature,
         topK: 40,
         topP: 0.95,
+        // Flush every token piece to Dart immediately. The defaults
+        // (8 tokens / 512 bytes) batch native output before the UI and
+        // the streaming-speech queue ever see it — at phone decode
+        // speeds that is seconds of artificial silence between bursts.
+        streamBatchTokenThreshold: 1,
+        streamBatchByteThreshold: 1,
       ),
       enableThinking: false,
     )) {
