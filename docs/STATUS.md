@@ -1677,6 +1677,22 @@ pending phone USB reconnect); AAB sha256
 `2ccba879d4bde838f6234140b54f57afe75ef6c98cd590a597fbef3ee7bc7bf1`
 (361,591,620 bytes; Desktop copy follows its hash-gated download).
 
+**Device freeze hardening (`bd6e7ff`).** The owner reported the
+phone frozen solid (ANR storm 2026-12-15 05:54, load average ~30, no
+reboot — uptime continuous, no new tombstone). streamed speech
+synthesises while the brain generates, and both ran at full thread
+counts against each other (llama.cpp 4 + sherpa 4 + LiteRT/UI).
+Hardening: service-side generation watchdog (no token within the
+tier hedge window stops the native generation from inside the
+service, DiagLog-recorded), llama.cpp threads 4 -> 3, sherpa threads
+capped at 2. Verified by analyze + targeted tests + full CI success
+(`49474076590`). Current `release-latest` (`bd6e7ff`): APK sha256
+`a49fede0a3c8883911607419de4f28d0f29bff8f93b1746bf3e0267c6aae3ebb`
+(445,389,635 bytes, installed without launch 2026-12-15 08:04, app
+then closed per the shared-device rule); AAB sha256
+`a6e5dadf06f9e2430e86a081a2dd3084d8fd3f078e5078c660200f5c2bb6084f`
+(361,594,241 bytes, hash-verified copy on `Desktop\app-release.aab`).
+
 **Expanded model research (owner-requested redo, delivered):**
 `reports/نماذج هواتف موسعة القدرات.md` (notes in
 `research_notes/نماذج هواتف موسعة القدرات/`). Broad scope per the
