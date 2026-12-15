@@ -279,7 +279,7 @@ SpeechLanguageGuess? guessLanguageFromScript(String text) {
 /// for what is new.
 ///
 /// Clause punctuation (`,`/`،`/`؛`/`;`/`:`) also closes a speakable unit,
-/// but only once the clause has real length behind it (>= 20 characters):
+/// but only once the clause has real length behind it (>= 14 characters):
 /// on a slow brain a long first sentence meant seconds of silence before
 /// the first audible word, while firing on every comma would cut speech
 /// into two-word fragments whose synthesis churn costs more than it saves.
@@ -304,7 +304,7 @@ List<({String sentence, int endIndex})> completedSentences(
     // A clause separator only speaks once the clause is long enough to be
     // worth a synthesis of its own; shorter ones ride along until the
     // sentence's own punctuation (or a longer clause) closes the unit.
-    if (clause && text.substring(start, i + 1).trim().length < 20) {
+    if (clause && text.substring(start, i + 1).trim().length < 14) {
       continue;
     }
     // Digit-group separators ("1,000", "3:30") are not clause boundaries.

@@ -334,6 +334,13 @@ void main() {
           done.map((d) => d.sentence), <String>['Well, hello there friend.']);
     });
 
+    test('a clause just past the minimum speaks before the sentence ends', () {
+      // 19 characters before the comma: below the old 20-char floor, above
+      // the current 14 — first audio must not wait for the full stop.
+      final done = completedSentences('Hello there friend, how are you');
+      expect(done.single.sentence, 'Hello there friend,');
+    });
+
     test('Arabic comma closes a long clause', () {
       final done =
           completedSentences('عاصمة اليابان هي طوكيو، وهي مدينة كبيرة');

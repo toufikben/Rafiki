@@ -603,6 +603,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       } else {
         _voice.speakStreamingSentence(result, lang: lang);
       }
+      // The reply is complete: let the speech loop finish the queue and
+      // exit instead of waiting for a next clause that is not coming.
+      _voice.endStreamingSpeech();
     } else if (_handsFree) {
       _onSpeaking();
     }

@@ -623,25 +623,39 @@ class VoiceService {
 
   // --- Streaming speech queue --------------------------------------------
   //
-  // The chat screen feeds one sentence at a time as the reply streams in;
-  // a single drain loop speaks them in order, each synth+playback awaited
-  // before the next, so sentences neither cut each other off (the old
-  // generation-bump behaviour) nor wait for the whole answer.
+  // One continuous drain loop owns playback for a whole streamed reply.
+  // The previous design started a separate playback chain per sentence:
+  // chains raced each other for the single player, every chunk paid a
+  // player stop() before it could start, and the gaps the owner heard at
+  // punctuation were those seams. Now the loop synthesises the next
+  // clause while the current one plays, plays chunks back-to-back with
+  // no stop() in between, and only waits when the brain has not produced
+  // the next clause yet.
 
   final Queue<({String text, String lang, double pitch, double rate})>
       _streamQueue =
       Queue<({String text, String lang, double pitch, double rate})>();
   bool _streamDraining = false;
+  bool _streamClosing = false;
+  Completer<void>? _streamSignal;
+
+  void _signalStream() {
+    final signal = _streamSignal;
+    _streamSignal = null;
+    if (signal != null && !signal.isCompleted) signal.complete();
+  }
 
   /// Queues one streamed sentence for speech. Fire-and-forget: [stopSpeaking]
   /// clears whatever has not played yet.
   ///
-  /// The pending backlog is capped: when generation runs ahead of speech
-  /// (easy on a slow brain), the oldest unspoken sentences are dropped
-  /// instead of letting the voice fall minutes behind the text and read
-  /// out a previous turn's answer over the current one — the stale-voice
-  /// bug the owner reported. The pet skips to the newest sentence; what
-  /// was dropped was already on screen as text.
+  /// The sentence is flattened into synthesis-sized chunks first, so the
+  /// drain loop deals in uniform units. The pending backlog is capped:
+  /// when generation runs ahead of speech (easy on a slow brain), the
+  /// oldest unspoken chunks are dropped instead of letting the voice fall
+  /// minutes behind the text and read out a previous turn's answer over
+  /// the current one — the stale-voice bug the owner reported. The pet
+  /// skips to the newest material; what was dropped was already on screen
+  /// as text.
   void speakStreamingSentence(
     String text, {
     required String lang,
@@ -650,10 +664,14 @@ class VoiceService {
   }) {
     final line = _speakable(text);
     if (line.isEmpty) return;
-    while (_streamQueue.length >= 3) {
-      _streamQueue.removeFirst();
+    for (final chunk in speechChunks(line)) {
+      while (_streamQueue.length >= 6) {
+        _streamQueue.removeFirst();
+      }
+      _streamQueue.add((text: chunk, lang: lang, pitch: pitch, rate: rate));
     }
-    _streamQueue.add((text: line, lang: lang, pitch: pitch, rate: rate));
+    _streamClosing = false;
+    _signalStream();
     unawaited(_drainStreamQueue());
   }
 
@@ -663,57 +681,126 @@ class VoiceService {
   /// behind the text again.
   Future<void> beginStreamTurn() => stopSpeaking();
 
+  /// Marks the streamed reply finished: the drain loop ends once every
+  /// queued chunk has played. Without this the loop would wait forever
+  /// for a next clause that is never coming.
+  void endStreamingSpeech() {
+    _streamClosing = true;
+    _signalStream();
+  }
+
+  /// The next queued chunk, waiting for one while the session is open.
+  /// Null when the session closed (or a newer turn superseded this loop).
+  Future<({String text, String lang, double pitch, double rate})?>
+      _nextStreamItem(int generation) async {
+    while (generation == _speakGeneration) {
+      if (_streamQueue.isNotEmpty) return _streamQueue.removeFirst();
+      if (_streamClosing) return null;
+      _streamSignal ??= Completer<void>();
+      await _streamSignal!.future;
+    }
+    return null;
+  }
+
+  /// Synthesises one queued chunk with the natural voice, or null when the
+  /// natural voice cannot take it (language outside its set, not
+  /// installed, or a synthesis failure) — the caller falls back to the
+  /// system voice for that chunk alone.
+  Future<String?> _synthesizeStreamingItem(
+    ({String text, String lang, double pitch, double rate}) item,
+  ) async {
+    final naturalLang = SpokenLanguage.naturalLang(item.lang);
+    if (naturalLang == null) return null;
+    try {
+      final docs = await getApplicationDocumentsDirectory();
+      final dir = NaturalVoiceManifest.directory(docs);
+      if (!NaturalVoiceManifest.isEnabled(dir) ||
+          !NaturalVoiceManifest.isInstalled(dir)) {
+        return null;
+      }
+      _naturalEngine ??= NaturalVoiceEngine();
+      final tone = lastTone.value;
+      final speed =
+          NaturalVoiceManifest.speedForRate(item.rate * tone.replyRateFactor);
+      return await _naturalEngine!.synthesizeIsolated(
+        dir: dir,
+        text: item.text,
+        lang: naturalLang,
+        speed: speed,
+      );
+    } catch (error) {
+      DiagLog.event('voice: natural synthesis failed, system fallback: $error');
+      debugPrint('Natural voice failed, using system voice: $error');
+      return null;
+    }
+  }
+
+  Future<void> _speakSystemForStreamItem(
+    ({String text, String lang, double pitch, double rate}) item,
+  ) async {
+    final tone = lastTone.value;
+    var pitch = item.pitch;
+    if (tone.wantsCalmReply) pitch = math.max(1.0, pitch - 0.1);
+    await _speakSystem(
+      item.text,
+      lang: item.lang,
+      pitch: pitch,
+      rate: item.rate * tone.replyRateFactor,
+    );
+  }
+
+  /// Deletes a synthesis that finished after its loop was superseded, so
+  /// orphaned WAVs do not accumulate in the voice directory.
+  void _deleteStreamSynth(Future<String?> synth) {
+    unawaited(synth.then((wav) {
+      if (wav != null) _deleteFile(wav);
+    }).catchError((Object _) {}));
+  }
+
   Future<void> _drainStreamQueue() async {
     if (_streamDraining) return;
     _streamDraining = true;
+    final generation = _speakGeneration;
     try {
-      // Prefetch pipeline: the next sentence's first-chunk synthesis runs
-      // while the current sentence plays, so sentence boundaries have no
-      // synth-shaped hole in them. (Owner-reported: long pauses at every
-      // period/comma — each gap was the next sentence's render starting
-      // only after the previous one finished.)
-      Future<(bool, Future<void>)> startFor(
-          ({String text, String lang, double pitch, double rate}) item) {
-        final tone = lastTone.value;
-        final rate = item.rate * tone.replyRateFactor;
-        return _startNatural(item.text, lang: item.lang, rate: rate);
-      }
-
-      ({String text, String lang, double pitch, double rate})? prefetchedItem;
-      Future<(bool, Future<void>)>? prefetchedStart;
-      while (true) {
-        ({String text, String lang, double pitch, double rate}) item;
-        Future<(bool, Future<void>)> started;
-        if (prefetchedStart != null) {
-          item = prefetchedItem!;
-          started = prefetchedStart;
-          prefetchedItem = null;
-          prefetchedStart = null;
-        } else {
-          if (_streamQueue.isEmpty) break;
-          item = _streamQueue.removeFirst();
-          started = startFor(item);
+      var item = await _nextStreamItem(generation);
+      Future<String?>? itemSynth =
+          item == null ? null : _synthesizeStreamingItem(item);
+      while (item != null) {
+        if (generation != _speakGeneration) {
+          if (itemSynth != null) _deleteStreamSynth(itemSynth);
+          break;
         }
+        // Start the next chunk's synthesis before playing this one: the
+        // worker isolate renders it in parallel with playback, so the
+        // seam between chunks is the player's, not the synthesiser's.
+        ({String text, String lang, double pitch, double rate})? nextItem;
+        Future<String?>? nextSynth;
         if (_streamQueue.isNotEmpty) {
-          final next = _streamQueue.removeFirst();
-          prefetchedItem = next;
-          prefetchedStart = startFor(next);
+          nextItem = _streamQueue.removeFirst();
+          nextSynth = _synthesizeStreamingItem(nextItem);
         }
-        final (handled, done) = await started;
-        if (handled) {
-          await done;
+        final wav = await itemSynth!;
+        if (generation != _speakGeneration) {
+          if (wav != null) _deleteFile(wav);
+          if (nextSynth != null) _deleteStreamSynth(nextSynth);
+          break;
+        }
+        if (wav != null) {
+          await _playOneChunk(wav);
+          _deleteFile(wav);
         } else {
-          final tone = lastTone.value;
-          var pitch = item.pitch;
-          if (tone.wantsCalmReply) pitch = math.max(1.0, pitch - 0.1);
-          await _speakSystem(item.text,
-              lang: item.lang,
-              pitch: pitch,
-              rate: item.rate * tone.replyRateFactor);
+          await _speakSystemForStreamItem(item);
+        }
+        item = nextItem;
+        itemSynth = nextSynth;
+        if (item == null) {
+          item = await _nextStreamItem(generation);
+          if (item != null) itemSynth = _synthesizeStreamingItem(item);
         }
       }
     } finally {
       _streamDraining = false;
+      if (_streamQueue.isNotEmpty) unawaited(_drainStreamQueue());
     }
   }
 
@@ -765,13 +852,7 @@ class VoiceService {
     required double speed,
   }) async {
     final generation = ++_speakGeneration;
-    _naturalPlayer ??= AudioPlayer()
-      ..onPlayerComplete.listen((_) {
-        final done = _playDone;
-        _playDone = null;
-        if (done != null && !done.isCompleted) done.complete();
-        speaking.value = false;
-      });
+    _ensureNaturalPlayer();
     var wav = firstWav;
     final dir = Directory(dirPath);
     for (var i = 0; i < chunks.length; i++) {
@@ -803,20 +884,37 @@ class VoiceService {
     if (generation == _speakGeneration) speaking.value = false;
   }
 
+  /// The one shared player, created with its completion listener once.
+  AudioPlayer _ensureNaturalPlayer() {
+    final existing = _naturalPlayer;
+    if (existing != null) return existing;
+    final created = AudioPlayer()
+      ..onPlayerComplete.listen((_) {
+        final done = _playDone;
+        _playDone = null;
+        if (done != null && !done.isCompleted) done.complete();
+        speaking.value = false;
+      });
+    _naturalPlayer = created;
+    return created;
+  }
+
   /// Plays one WAV file to completion (or until [stopSpeaking] completes
   /// the wait). The caller owns deleting the file afterwards.
+  ///
+  /// No stop() before play(): every caller reaches here only after the
+  /// previous chunk completed, and a stop+play round trip per chunk was
+  /// an audible seam between sentences in streamed speech.
   Future<void> _playOneChunk(String path) async {
+    final player = _ensureNaturalPlayer();
     final previous = _lastSpokenFile;
     _lastSpokenFile = path;
-    try {
-      await _naturalPlayer!.stop();
-    } catch (_) {}
     if (previous != null && previous != path) _deleteFile(previous);
     final done = Completer<void>();
     _playDone = done;
     speaking.value = true;
     try {
-      await _naturalPlayer!.play(DeviceFileSource(path));
+      await player.play(DeviceFileSource(path));
     } catch (_) {
       _playDone = null;
       return;
@@ -834,6 +932,8 @@ class VoiceService {
   Future<void> stopSpeaking() async {
     _streamQueue.clear();
     _speakGeneration++;
+    _streamClosing = false;
+    _signalStream();
     final done = _playDone;
     _playDone = null;
     if (done != null && !done.isCompleted) done.complete();

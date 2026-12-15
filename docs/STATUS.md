@@ -1693,6 +1693,58 @@ then closed per the shared-device rule); AAB sha256
 `a6e5dadf06f9e2430e86a081a2dd3084d8fd3f078e5078c660200f5c2bb6084f`
 (361,594,241 bytes, hash-verified copy on `Desktop\app-release.aab`).
 
+**Ready-made speed tuning adopted (`bc953da` + clause streaming).**
+Researched upstream instead of reinventing (llamadart
+performance-tuning guide, sherpa-onnx issue #3813, independent
+Supertonic benchmarks): Supertonic diffusion steps 8 -> 6 (~1.4x
+synthesis, quality floor other shippers settled on; below 5 the voice
+turns metallic), llamadart generation flushes every token piece
+(`streamBatchTokenThreshold/ByteThreshold` 1 instead of defaults
+8/512, which batched native output before the UI and speech queue
+could see it), and streaming speech now also closes a speakable unit
+at clause punctuation (`,`/`،`/`؛`/`;`/`:`) once the clause reaches
+20 characters — first audio no longer waits for a long first
+sentence to end, while short clauses still ride along to the full
+stop and digit separators ("1,000", "3:30") never split
+(`completedSentences`, 4 new unit tests). Speculative decoding was
+checked and rejected for this app: it only pays with embedded MTP
+drafters (Gemma 4 family), measured *slower* on Android GPU/CPU in
+llamadart's own Pixel runs, and draft tokens eat the output budget
+in LiteRT-LM (issue #2816); the LFM2.5 target it would draft for has
+no verified drafter file. llamadart 0.28 -> 0.30 was also checked:
+0.29/0.30 keep the same llama.cpp v1.1.1 baseline and their only
+native change is a KleidiAI F16-matmul dispatch fix (this app runs
+Q4_K_M), so the upgrade is churn without a measured gain. The
+`bc953da` build was downloaded and hash-verified but superseded
+before install by the clause-streaming build (`b355cca`). That build
+was installed on the owner's phone 2026-12-15 13:28 (install -r, data
+preserved; APK sha256
+`1fd80e60579ab1c0884e448726793a8406936807a811ae650ba1a5219af20af3`,
+AAB sha256
+`d6e59fdd669e124f35298fa525f276092745c2e6a2b3527278fa3a138450a27b` on
+Desktop) and measured with read-aloud ON: fixed prompt "What is the
+capital of Japan? Answer in two short sentences." showed the typing
+bubble at the +3 s poll and the complete reply
+("The capital of Japan is Tokyo. It's a big city with lots of
+culture and fun!") with the send button restored at the +7 s poll —
+send-to-complete under 7 s including speech synthesis contention.
+An Arabic fixed prompt answered correctly in Arabic with a comma
+clause ("عاصمة اليابان هي طوكيو، وهي مدينة نابضة بالحياة. ...");
+its timing poll was lost to a uiautomator dump failure, so no
+number is claimed for it. The owner then took the phone himself
+(new messages appeared that no inspector sent), so the inspection
+ended with a Home hand-off; he closed the app himself afterwards.
+Owner verdict on that build: text fast enough now, but speech still
+lagged the writing and paused at punctuation. Root cause found in
+the streaming queue: a separate playback chain per sentence raced
+the single player, every chunk paid a player stop() before starting,
+and first audio waited for a >=20-char clause. Fixed by one
+continuous drain loop per reply (next clause synthesised while the
+current plays, chunks back-to-back with no stop() between, per-chunk
+system-voice fallback, explicit end-of-reply close) and by lowering
+the clause floor to 14 characters. Audibility of the new loop is
+the owner's ear check on the next install — not yet verified.
+
 **Expanded model research (owner-requested redo, delivered):**
 `reports/نماذج هواتف موسعة القدرات.md` (notes in
 `research_notes/نماذج هواتف موسعة القدرات/`). Broad scope per the
