@@ -1745,6 +1745,24 @@ system-voice fallback, explicit end-of-reply close) and by lowering
 the clause floor to 14 characters. Audibility of the new loop is
 the owner's ear check on the next install — not yet verified.
 
+**Adaptive llama.cpp threads (big-core sizing).** The owner's phone
+is a Realme C65 (Helio G85: 2× Cortex-A75 + 6× Cortex-A55, confirmed
+on-device via adb: `cpu_capacity` 516×6 + 1024×2, max freqs 1.8GHz×6
++ 2.0GHz×2). The previous fixed 3 threads put one ggml compute thread
+on an A55, stalling every per-operation barrier. `LlamaDartChatEngine`
+now sizes threads from the scheduler topology (capacities, freq
+fallback at a tighter ratio, clamp 1..4; unverifiable hosts keep 3),
+which selects **2 threads on this phone**. The continuous speech loop
+build (`311a0c9`) was installed 2026-12-15 18:08 (APK sha256
+`dda4f789172e8bdb2eb72db392d463d7f7bd3ce7189b555db314822bbda34e0b`,
+AAB sha256
+`f29a3287507f924d8c46a300e721b3872ecc6f038890d88d641bf41455ef4b36`
+copied to Desktop) but its audibility and the 2-thread timing are
+the owner's checks on the next free window. Note: one v20 download
+loop spun for hours on a mistyped hash pin in the download script
+(5 chars dropped); the file itself was correct and verified against
+the live GitHub digest before install.
+
 **Expanded model research (owner-requested redo, delivered):**
 `reports/نماذج هواتف موسعة القدرات.md` (notes in
 `research_notes/نماذج هواتف موسعة القدرات/`). Broad scope per the

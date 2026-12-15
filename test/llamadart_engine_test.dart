@@ -35,7 +35,60 @@ void main() {
 
       expect(engine.hasModel, isTrue);
       expect(engine.activeModelId, 'qwen3-1.7b-gguf');
+      // Hosts are not Android phones: detection falls back to 3.
       expect(engine.threads, 3);
+    });
+  });
+
+  group('llamaThreadsForTopScores', () {
+    test('Helio G85 topology (2 strong + 6 weak) sizes to 2 threads', () {
+      // cpu_capacity: A55 cluster ~512, A75 cluster 1024. A third thread
+      // would land on an A55 and stall every ggml barrier.
+      expect(
+        llamaThreadsForTopScores(
+          const [512, 512, 512, 512, 512, 512, 1024, 1024],
+        ),
+        2,
+      );
+    });
+
+    test('frequency fallback needs the tighter ratio (A55 clocks high)', () {
+      // G85 max freqs: A55 1.8 GHz is 90% of the A75's 2.0 GHz, so the
+      // default 0.7 ratio would count all eight cores as "big".
+      final freqs = const [
+        1800000,
+        1800000,
+        1800000,
+        1800000,
+        1800000,
+        1800000,
+        2000000,
+        2000000,
+      ];
+      expect(llamaThreadsForTopScores(freqs, bigRatio: 0.92), 2);
+    });
+
+    test('Tensor-like topology (1 prime + 3 gold + 4 silver) sizes to 4', () {
+      expect(
+        llamaThreadsForTopScores(
+          const [420, 420, 420, 420, 800, 800, 800, 1024],
+        ),
+        4,
+      );
+    });
+
+    test('homogeneous cores clamp at 4', () {
+      expect(
+        llamaThreadsForTopScores(
+          const [1024, 1024, 1024, 1024, 1024, 1024, 1024, 1024],
+        ),
+        4,
+      );
+    });
+
+    test('unreadable topology keeps the historical default of 3', () {
+      expect(llamaThreadsForTopScores(const []), 3);
+      expect(llamaThreadsForTopScores(const [0, 0]), 3);
     });
   });
 }

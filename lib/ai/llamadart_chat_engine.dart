@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:llamadart/llamadart.dart' as ld;
 
@@ -19,12 +20,32 @@ import 'chat_engine.dart';
 /// current default engine remains FlutterGemmaChatEngine until the
 /// GGUF catalog entries land and on-device tok/s on the owner's phone
 /// proves the win (see docs/STATUS.md research round).
+/// How many llama.cpp threads a CPU topology described by per-core
+/// performance scores (scheduler `cpu_capacity`, or max frequency as a
+/// fallback) should run.
+///
+/// llama.cpp's compute threads meet at a barrier after every operation,
+/// so a thread placed on a slow efficiency core stalls every step: on a
+/// 2-big-core phone (the owner's Helio G85: 2× Cortex-A75 + 6× A55) three
+/// threads are *slower* than two, because the third lands on an A55 and
+/// drags each barrier to its pace. Counting only cores at or above
+/// [bigRatio] of the fastest core's score, clamped to 1..4, sizes the
+/// pool to the cores that can actually keep up. An empty or unreadable
+/// topology keeps the historical default of 3.
+int llamaThreadsForTopScores(List<int> scores, {double bigRatio = 0.7}) {
+  if (scores.isEmpty) return 3;
+  final top = scores.reduce(math.max);
+  if (top <= 0) return 3;
+  final big = scores.where((s) => s >= top * bigRatio).length;
+  return big.clamp(1, 4);
+}
+
 class LlamaDartChatEngine implements ChatEngine {
   LlamaDartChatEngine({
     required this.modelPath,
     required this.modelIdForReport,
-    this.threads = 3,
-  });
+    int? threads,
+  }) : threads = threads ?? _detectThreads();
 
   /// Absolute path of the GGUF file this engine owns.
   final String modelPath;
@@ -33,11 +54,42 @@ class LlamaDartChatEngine implements ChatEngine {
   /// same naming space the service compares session identity with.
   final String modelIdForReport;
 
-  /// CPU threads for both prompt processing and decode. 0 would mean
-  /// llamadart's own default; 3 leaves a core for sherpa TTS synthesis
-  /// running alongside generation (4+4 saturated the test phone into
-  /// an ANR freeze, load average ~30).
+  /// CPU threads for both prompt processing and decode, sized to the
+  /// phone's fast cores by [_detectThreads] unless explicitly given.
+  /// The cap stays well under the core count: sherpa TTS synthesis runs
+  /// alongside generation (4+4 saturated the test phone into an ANR
+  /// freeze, load average ~30), and on big.LITTLE phones a thread on a
+  /// slow core stalls llama.cpp's per-operation barrier for all.
   final int threads;
+
+  /// Reads the scheduler's per-core `cpu_capacity` (falling back to
+  /// `cpuinfo_max_freq`) and sizes the pool via [llamaThreadsForTopScores].
+  /// Any failure — non-Android, missing files — keeps the default of 3.
+  static int _detectThreads() {
+    if (!Platform.isAndroid) return 3;
+    try {
+      final capacities = _readCpuScores('cpu_capacity');
+      if (capacities.length >= 2) return llamaThreadsForTopScores(capacities);
+      final freqs = _readCpuScores('cpufreq/cpuinfo_max_freq');
+      if (freqs.length >= 2) {
+        // Max frequencies compress the gap (A55s clock near their A75
+        // siblings), so the freq fallback needs a tighter ratio.
+        return llamaThreadsForTopScores(freqs, bigRatio: 0.92);
+      }
+    } catch (_) {}
+    return 3;
+  }
+
+  static List<int> _readCpuScores(String leaf) {
+    final scores = <int>[];
+    for (var i = 0; i < 16; i++) {
+      final file = File('/sys/devices/system/cpu/cpu$i/$leaf');
+      if (!file.existsSync()) break;
+      final value = int.tryParse(file.readAsStringSync().trim());
+      if (value != null) scores.add(value);
+    }
+    return scores;
+  }
 
   @override
   bool get hasModel => File(modelPath).existsSync();
