@@ -26,9 +26,15 @@ class NaturalVoiceEngine {
   /// phone's stock TTS.
   static bool _bindingsReady = false;
 
-  /// Synthesis threads: up to 4, never more than the phone has cores.
+  /// Synthesis threads: up to 2, never more than the phone has cores.
+  ///
+  /// Capped at 2 (was 4) after a device freeze with load average ~30:
+  /// streamed speech synthesises *while* the brain generates, and
+  /// 4 sherpa threads + the LLM's own threads + TTS playback saturated
+  /// every core until the OS froze the UI. Two threads keep sentence
+  /// turnaround near-instant without starving generation.
   static final int _synthThreads =
-      Platform.numberOfProcessors.clamp(1, 4).toInt();
+      Platform.numberOfProcessors.clamp(1, 2).toInt();
 
   /// Builds the engine for [dir], reusing it when the directory is unchanged.
   ///

@@ -690,8 +690,20 @@ class LocalChatService {
       // UI isolate right after a rebuild). Without it the indicator never
       // paints and the whole turn reads as a freeze.
       await Future<void>.delayed(Duration.zero);
+      // Generation watchdog: if the native side produces no token within
+      // the tier's hedge window, stop it from the service side too. The
+      // chat screen's hedge already cancels the turn at the same bound,
+      // but a wedged native generation that never yields would keep its
+      // threads spinning indefinitely (device freeze, load ~30,
+      // 2026-12-15) — this makes the service itself guarantee the turn
+      // ends and the fallback path runs.
+      Timer? watchdog;
       try {
         await session.addUser(turn);
+        watchdog = Timer(firstTokenPatience, () {
+          DiagLog.event('chat: generation watchdog (no token)');
+          unawaited(_stop(session));
+        });
         // One turn normally costs one generation. The only case that costs a
         // second is a tool call the app refused: the model has said nothing
         // usable yet, so it is given one more chance to answer in prose instead
@@ -736,6 +748,7 @@ class LocalChatService {
                 }
               case EngineText(:final token):
                 if (actionFired) break; // the app already answered
+                watchdog.cancel();
                 buffer.write(token);
                 final cleaned = ReplyGuard.clean(buffer.toString());
                 if (cleaned != shown && cleaned.isNotEmpty) {
@@ -753,6 +766,7 @@ class LocalChatService {
           // answer the message rather than the user seeing the offline line.
           if (!rejectedCall) break;
         }
+        watchdog.cancel();
         _sessionChars += turn.length + buffer.length;
         if (_cancelRequested) {
           if (shown.isNotEmpty) {
@@ -791,6 +805,7 @@ class LocalChatService {
         DiagLog.event('chat: model reply sent');
         return;
       } catch (error) {
+        watchdog?.cancel();
         // Either way, a failed turn may have poisoned the session; rebuild it.
         await _closeSession();
         if (_cancelRequested) return;

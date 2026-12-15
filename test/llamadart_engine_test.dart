@@ -35,7 +35,7 @@ void main() {
 
       expect(engine.hasModel, isTrue);
       expect(engine.activeModelId, 'qwen3-1.7b-gguf');
-      expect(engine.threads, 4);
+      expect(engine.threads, 3);
     });
   });
 }

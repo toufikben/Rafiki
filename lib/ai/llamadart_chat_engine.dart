@@ -23,7 +23,7 @@ class LlamaDartChatEngine implements ChatEngine {
   LlamaDartChatEngine({
     required this.modelPath,
     required this.modelIdForReport,
-    this.threads = 4,
+    this.threads = 3,
   });
 
   /// Absolute path of the GGUF file this engine owns.
@@ -34,8 +34,9 @@ class LlamaDartChatEngine implements ChatEngine {
   final String modelIdForReport;
 
   /// CPU threads for both prompt processing and decode. 0 would mean
-  /// llamadart's own default; the spike pins 4 so phone measurements
-  /// are comparable turn to turn.
+  /// llamadart's own default; 3 leaves a core for sherpa TTS synthesis
+  /// running alongside generation (4+4 saturated the test phone into
+  /// an ANR freeze, load average ~30).
   final int threads;
 
   @override
