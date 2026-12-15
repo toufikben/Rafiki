@@ -1761,7 +1761,21 @@ copied to Desktop) but its audibility and the 2-thread timing are
 the owner's checks on the next free window. Note: one v20 download
 loop spun for hours on a mistyped hash pin in the download script
 (5 chars dropped); the file itself was correct and verified against
-the live GitHub digest before install.
+the live GitHub digest before install. Owner's verdict on the
+continuous-loop build: noticeable improvement overall; warm-up
+~45 s, replies ~10 s each, voice better but still stopping for
+seconds at commas (generation-bound: the brain produces text slower
+than speech consumes it, and each clause pays synthesis on a
+contended CPU). Follow-up tuning, deliberately conservative so the
+gains are not spoiled: prefill gets its own larger thread pool
+(decode threads + 2, capped at core count — chunked prefill
+amortises the barrier that makes little cores harmful for decode),
+the chat session now warms from the Home screen the moment the pet
+loads instead of at the Talk tap, and the clause speech floor drops
+14 -> 10 chars. The 2-thread decode timing vs the earlier 3-thread
+build is still not cleanly separated (different prompts/session
+warmth); Diagnostics on the next device pass should record the
+`threads/batch` line and any session-rebuild reasons.
 
 **Expanded model research (owner-requested redo, delivered):**
 `reports/نماذج هواتف موسعة القدرات.md` (notes in

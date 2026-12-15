@@ -336,7 +336,7 @@ void main() {
 
     test('a clause just past the minimum speaks before the sentence ends', () {
       // 19 characters before the comma: below the old 20-char floor, above
-      // the current 14 — first audio must not wait for the full stop.
+      // the current 10 — first audio must not wait for the full stop.
       final done = completedSentences('Hello there friend, how are you');
       expect(done.single.sentence, 'Hello there friend,');
     });

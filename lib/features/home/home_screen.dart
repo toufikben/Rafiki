@@ -218,6 +218,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// play and speaking its mind while the person is reading the chat.
   ProviderSubscription<int>? _tabWatch;
 
+  /// Warms the chat brain's session once the pet first loads (see
+  /// [_warmBrain]); the subscription that drives it lives with the tab one.
+  ProviderSubscription<PetState?>? _petWatch;
+  bool _brainWarmed = false;
+
   /// `WD-06`: rain on the window. A setting, not a sensor reading.
   bool _rain = false;
 
@@ -305,6 +310,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         }
       },
     );
+    // Start warming the brain now, while the person is looking at the
+    // pet on Home, instead of when they reach Talk and start typing:
+    // the first open (model load + prompt prefill) measured ~45 s on
+    // the owner's phone, and every second of it spent before the Talk
+    // tap is a second the first reply does not spend frozen.
+    _petWatch = ref.listenManual<PetState?>(
+      petProvider,
+      (previous, next) {
+        if (!mounted || next == null || _brainWarmed) return;
+        _brainWarmed = true;
+        _warmBrain(next);
+      },
+      fireImmediately: true,
+    );
+  }
+
+  /// Opens the chat session in the background (model load + prefill).
+  /// Fire-and-forget and single-flight inside the service: the Talk
+  /// screen's own warm-up simply joins this same open if it is still
+  /// running. Kids mode has no model session to warm.
+  void _warmBrain(PetState pet) {
+    if (ref.read(kidsModeProvider).enabled) return;
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    unawaited(_petNotifier.ai.localChat.warmUpSession(
+      pet,
+      userLanguage: arabic ? 'ar' : 'en',
+      preferGpu: pet.preferGpuChat,
+    ));
   }
 
   // --- Settings ------------------------------------------------------------
@@ -1414,6 +1447,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _legacyClock.dispose();
     _remarks.stop();
     _tabWatch?.close();
+    _petWatch?.close();
     Database.settingsRevision.removeListener(_applySettingsRevision);
     _motion.dispose();
     _ballTick.dispose();

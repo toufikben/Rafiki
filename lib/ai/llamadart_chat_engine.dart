@@ -99,18 +99,25 @@ class LlamaDartChatEngine implements ChatEngine {
 
   @override
   Future<ChatSession> open(ChatOpenRequest request) async {
+    // Prefill runs in large chunks (micro-batch 512), so its barrier
+    // cost is amortised over hundreds of tokens and the slow cores
+    // genuinely help there; decode re-meets the barrier every token,
+    // which is why [threads] stays sized to the fast cores while the
+    // batch pool may borrow two more. On the owner's G85 that is
+    // decode 2 / prefill 4 instead of 2/2 for both.
+    final batchThreads = math.min(Platform.numberOfProcessors, threads + 2);
     final engine = await ld.LlamaEngine.load(
       ld.LlamaModel(ld.ModelSource.path(modelPath)),
       params: ld.ModelParams(
         numberOfThreads: threads,
-        numberOfThreadsBatch: threads,
+        numberOfThreadsBatch: batchThreads,
         contextSize: request.maxTokens,
       ),
       backend: ld.LlamaBackend(),
     );
     DiagLog.event(
       'chat-engine: session open ($modelIdForReport, llama.cpp, '
-      'threads $threads)',
+      'threads $threads batch $batchThreads)',
     );
     final session = ld.ChatSession(
       engine,
