@@ -277,6 +277,13 @@ SpeechLanguageGuess? guessLanguageFromScript(String text) {
 /// is excluded; a dot between digits ("3.14") is not one either. [from]
 /// resumes a scan where the last call stopped, so the caller can ask only
 /// for what is new.
+///
+/// Clause punctuation (`,`/`،`/`؛`/`;`/`:`) also closes a speakable unit,
+/// but only once the clause has real length behind it (>= 20 characters):
+/// on a slow brain a long first sentence meant seconds of silence before
+/// the first audible word, while firing on every comma would cut speech
+/// into two-word fragments whose synthesis churn costs more than it saves.
+/// A separator between digits ("1,000", "3:30") never closes a unit.
 List<({String sentence, int endIndex})> completedSentences(
   String text, {
   int from = 0,
@@ -291,7 +298,23 @@ List<({String sentence, int endIndex})> completedSentences(
         ch == '؟' ||
         ch == '…' ||
         ch == '\n';
-    if (!terminal) continue;
+    final bool clause =
+        ch == ',' || ch == '،' || ch == '؛' || ch == ';' || ch == ':';
+    if (!terminal && !clause) continue;
+    // A clause separator only speaks once the clause is long enough to be
+    // worth a synthesis of its own; shorter ones ride along until the
+    // sentence's own punctuation (or a longer clause) closes the unit.
+    if (clause && text.substring(start, i + 1).trim().length < 20) {
+      continue;
+    }
+    // Digit-group separators ("1,000", "3:30") are not clause boundaries.
+    if ((ch == ',' || ch == ':') &&
+        i > start &&
+        i + 1 < text.length &&
+        _isDigit(text[i - 1]) &&
+        _isDigit(text[i + 1])) {
+      continue;
+    }
     // A dot followed by a digit is a decimal point, not an ending.
     if (ch == '.' &&
         i + 1 < text.length &&

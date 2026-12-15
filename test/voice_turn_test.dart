@@ -318,5 +318,36 @@ void main() {
       expect(completedSentences(''), isEmpty);
       expect(completedSentences('still talking'), isEmpty);
     });
+
+    test('a long clause speaks before its sentence ends', () {
+      // The whole point: first audio must not wait for the full stop when
+      // the opening clause is already long enough to synthesise alone.
+      final done = completedSentences(
+        'The capital of Japan is Tokyo, and it is a huge city',
+      );
+      expect(done.single.sentence, 'The capital of Japan is Tokyo,');
+    });
+
+    test('a short clause does not fragment speech', () {
+      final done = completedSentences('Well, hello there friend. Bye now');
+      expect(
+          done.map((d) => d.sentence), <String>['Well, hello there friend.']);
+    });
+
+    test('Arabic comma closes a long clause', () {
+      final done =
+          completedSentences('عاصمة اليابان هي طوكيو، وهي مدينة كبيرة');
+      expect(done.single.sentence, 'عاصمة اليابان هي طوكيو،');
+    });
+
+    test('digit separators are not clause boundaries', () {
+      final done = completedSentences(
+        'Over 1,000,000 people live in the city. Nice',
+      );
+      expect(
+        done.map((d) => d.sentence),
+        <String>['Over 1,000,000 people live in the city.'],
+      );
+    });
   });
 }
