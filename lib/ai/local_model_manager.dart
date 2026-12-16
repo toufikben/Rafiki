@@ -439,6 +439,14 @@ class LocalModelManager {
   /// nothing to do. Never throws: startup must not depend on it.
   Future<String?> restoreChosen() async {
     if (FlutterGemma.activeModelSpec != null) return null;
+    // A persisted GGUF choice outranks the plugin restore below:
+    // [activate] clears the GGUF selection as a side effect of an
+    // explicit user switch, and silently re-running it at startup
+    // erased the owner's Qwen3-1.7B-GGUF choice on every launch where
+    // the plugin's own restore had failed ("I pick the new model and
+    // it comes back on an old one"). Startup rehydration must never
+    // undo a recorded choice; only an explicit activation may.
+    if (await activeGguf() != null) return null;
     try {
       final prefs = await SharedPreferences.getInstance();
       final name = prefs.getString(_activeFileNameKey);

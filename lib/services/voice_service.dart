@@ -578,13 +578,73 @@ class VoiceService {
     }
   }
 
-  /// One-shot natural voice with the original timing: render the first
-  /// chunk, start the overlapped chain, return. See [_startNatural].
+  /// One-shot [_startPiper] mirror of [_startNatural]: the fast voice
+  /// rendered chunk-by-chunk through the same overlapped playback
+  /// chain. Handled=false means Piper should not speak this line (no
+  /// voice for the language, fast voices off/not installed, or the
+  /// first synthesis failed) and the caller falls back to the natural
+  /// voice exactly as before this path existed.
+  Future<(bool, Future<void>)> _startPiper(
+    String line, {
+    required String lang,
+    required double rate,
+  }) async {
+    final voice = PiperVoiceManifest.forLanguageTag(lang);
+    if (voice == null) return (false, Future<void>.value());
+    try {
+      final docs = await getApplicationDocumentsDirectory();
+      final root = PiperVoiceManifest.rootDirectory(docs);
+      if (!PiperVoiceManifest.isEnabled(root)) {
+        return (false, Future<void>.value());
+      }
+      final dir = PiperVoiceManifest.voiceDirectory(docs, voice);
+      if (!PiperVoiceManifest.isInstalled(dir, voice)) {
+        return (false, Future<void>.value());
+      }
+      _piperEngine ??= PiperVoiceEngine();
+      final chunks = speechChunks(line);
+      final speed = NaturalVoiceManifest.speedForRate(rate);
+      Future<String> synth(String chunk) => _piperEngine!.synthesizeIsolated(
+            voice: voice,
+            voiceDir: dir,
+            text: chunk,
+            speed: speed,
+          );
+      final firstWav = await synth(chunks.first);
+      final done = _speakChunksOverlapped(
+        chunks: chunks,
+        firstWav: firstWav,
+        dirPath: dir.path,
+        lang: lang,
+        speed: speed,
+        synth: synth,
+      );
+      return (true, done);
+    } catch (error) {
+      DiagLog.event('voice: piper synthesis failed, natural fallback: $error');
+      debugPrint('Piper voice failed, using natural voice: $error');
+      return (false, Future<void>.value());
+    }
+  }
+
+  /// One-shot spoken line with the original timing: render the first
+  /// chunk, start the overlapped chain, return. The fast voice speaks
+  /// first when it is installed and enabled for this language — the
+  /// owner turned the natural voice off and set the pet's voice to
+  /// Arabic, and the pet kept answering in the phone's old voice
+  /// because this path never tried Piper. Any Piper miss falls back
+  /// to [_startNatural], then to the system voice in [speakIn].
   Future<bool> _tryNatural(
     String line, {
     required String lang,
     required double rate,
   }) async {
+    final (piperHandled, piperDone) =
+        await _startPiper(line, lang: lang, rate: rate);
+    if (piperHandled) {
+      unawaited(piperDone);
+      return true;
+    }
     final (handled, done) = await _startNatural(line, lang: lang, rate: rate);
     if (handled) unawaited(done);
     return handled;
@@ -918,6 +978,10 @@ class VoiceService {
     required String dirPath,
     required String lang,
     required double speed,
+
+    /// Overrides the per-chunk synthesis (the fast Piper path passes
+    /// its own; null keeps the natural voice via [lang]/[speed]).
+    Future<String> Function(String chunk)? synth,
   }) async {
     final generation = ++_speakGeneration;
     _ensureNaturalPlayer();
@@ -932,12 +996,14 @@ class VoiceService {
       // isolate runs in parallel with playback on the UI isolate.
       Future<String>? upcoming;
       if (i + 1 < chunks.length) {
-        upcoming = _naturalEngine!.synthesizeIsolated(
-          dir: dir,
-          text: chunks[i + 1],
-          lang: lang,
-          speed: speed,
-        );
+        upcoming = synth != null
+            ? synth(chunks[i + 1])
+            : _naturalEngine!.synthesizeIsolated(
+                dir: dir,
+                text: chunks[i + 1],
+                lang: lang,
+                speed: speed,
+              );
       }
       await _playOneChunk(wav);
       _deleteFile(wav);

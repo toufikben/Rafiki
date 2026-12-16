@@ -1778,6 +1778,28 @@ espeak-ng phonemization is GPL-3.0; the voices are therefore
 runtime-downloaded (never bundled in the AAB) and inert until the
 owner installs them. Audibility/quality verdict is the owner's ear.
 
+**v21+Piper installed; owner reports three defects, two fixed.**
+The revert+Piper build (`fbf6ea3`) was installed 2026-12-16 08:27
+(APK sha256
+`407ea813ff882d2864cc9b3bca4e0eded6b16d90ba34429fcbe5f962d371bd30`,
+AAB sha256
+`27686016690cb19d9f67cc70ed92c66f24bcbad6963b8a1819a56f0ac02982eb`
+on Desktop; both Piper tarballs also pushed to the phone's Download
+folder and kept on the PC Desktop). Owner then reported: (1) with
+Supertonic off and Piper Arabic installed, one-shot pet speech still
+used the old system voice — `_tryNatural` never tried Piper, now
+fixed by `_startPiper` ahead of `_startNatural` on the same
+overlapped chain; (2) no sound at all after enabling the new voice —
+same root cause plus no Arabic system voice on the phone (the
+`tts_no_voice` path), now covered by (1) with per-chunk fallback
+and DiagLog events if Piper synthesis itself fails on device;
+(3) the Qwen3-1.7B-GGUF choice did not survive a restart —
+`restoreChosen()` re-activated the plugin record through
+`activate()`, whose explicit-switch side effect clears
+`gguf_active_file`; startup rehydration now returns early when a
+GGUF choice is persisted (regression test added). On-device
+audibility of Piper itself remains the owner's ear check.
+
 **Expanded model research (owner-requested redo, delivered):**
 `reports/نماذج هواتف موسعة القدرات.md` (notes in
 `research_notes/نماذج هواتف موسعة القدرات/`). Broad scope per the
