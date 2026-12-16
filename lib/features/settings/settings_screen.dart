@@ -31,6 +31,8 @@ import '../../services/entitlement_store.dart';
 import '../../services/trial_store.dart';
 import '../../ai/natural_voice_installer.dart';
 import '../../ai/natural_voice_manifest.dart';
+import '../../ai/piper_voice_installer.dart';
+import '../../ai/piper_voice_manifest.dart';
 import '../../ai/voice_language_store.dart';
 import 'spoken_language_picker.dart';
 import '../../providers/habits_provider.dart';
@@ -127,9 +129,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         getApplicationDocumentsDirectory().then((docs) {
           if (!mounted) return;
           final dir = NaturalVoiceManifest.directory(docs);
+          final piperRoot = PiperVoiceManifest.rootDirectory(docs);
           setState(() {
             _voiceInstalled = NaturalVoiceManifest.isInstalled(dir);
             _voiceOn = NaturalVoiceManifest.isEnabled(dir);
+            _piperOn = PiperVoiceManifest.isEnabled(piperRoot);
+            for (final voice in PiperVoiceManifest.voices) {
+              final installed = PiperVoiceManifest.isInstalled(
+                PiperVoiceManifest.voiceDirectory(docs, voice),
+                voice,
+              );
+              if (voice.id == 'ar') {
+                _piperArInstalled = installed;
+              } else {
+                _piperEnInstalled = installed;
+              }
+            }
           });
         }).catchError((_) {});
         _ramadan = settings.ramadanMode;
@@ -328,6 +343,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   bool _voiceOn = false;
   bool _voiceInstalled = false;
 
+  /// Fast (Piper) voice state, per language plus the shared on/off flag.
+  bool _piperOn = false;
+  bool _piperArInstalled = false;
+  bool _piperEnInstalled = false;
+  bool _piperBusy = false;
+  String? _piperBusyId;
+  int _piperProgress = -1;
+
   /// 0-100 while the voice archive downloads, -1 when the server sent no
   /// length (the row then shows the plain "Installing…" line).
   int _voiceProgress = -1;
@@ -493,6 +516,160 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     final next = !_voiceOn;
     await NaturalVoiceManifest.setEnabled(dir, next);
     if (mounted) setState(() => _voiceOn = next);
+  }
+
+  /// Installs, enables or removes one fast (Piper) voice. Installing
+  /// asks first (67 MB), and offers a device file as well as the
+  /// download — on a weak connection, a file pushed over USB is the
+  /// difference between minutes and an evening. Installed: the tap
+  /// only flips the shared on/off flag.
+  Future<void> _configurePiperVoice(PiperVoice voice) async {
+    final l10n = AppLocalizations.of(context)!;
+    if (_piperBusy) return;
+    final docs = await getApplicationDocumentsDirectory();
+    if (!mounted) return;
+    final root = PiperVoiceManifest.rootDirectory(docs);
+    final voiceDir = PiperVoiceManifest.voiceDirectory(docs, voice);
+    final installed = PiperVoiceManifest.isInstalled(voiceDir, voice);
+
+    if (installed) {
+      final next = !_piperOn;
+      await PiperVoiceManifest.setEnabled(root, next);
+      if (mounted) setState(() => _piperOn = next);
+      return;
+    }
+
+    final title =
+        voice.id == 'ar' ? l10n.piperVoiceArTitle : l10n.piperVoiceEnTitle;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(l10n.piperVoiceDesc),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.documentScanCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'file'),
+            child: Text(l10n.piperVoiceFromFile),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'download'),
+            child: Text(l10n.naturalVoiceInstall),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _piperBusy = true;
+      _piperBusyId = voice.id;
+      _piperProgress = -1;
+    });
+    try {
+      final installer = PiperVoiceInstaller();
+      if (choice == 'file') {
+        final picked = await FilePicker.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: const ['bz2', 'tar'],
+        );
+        final path = picked.isEmpty ? null : picked.single.path;
+        if (path == null) {
+          if (mounted) {
+            setState(() {
+              _piperBusy = false;
+              _piperBusyId = null;
+            });
+          }
+          return;
+        }
+        await installer.installFromFile(voice, root, File(path));
+      } else {
+        await installer.install(
+          voice,
+          root,
+          onProgress: (received, total) {
+            if (!mounted || total <= 0) return;
+            final percent = (received * 100 ~/ total).clamp(0, 100);
+            if (percent != _piperProgress) {
+              setState(() => _piperProgress = percent);
+            }
+          },
+        );
+      }
+      await PiperVoiceManifest.setEnabled(root, true);
+      if (!mounted) return;
+      setState(() {
+        _piperBusy = false;
+        _piperBusyId = null;
+        _piperProgress = -1;
+        _piperOn = true;
+        if (voice.id == 'ar') {
+          _piperArInstalled = true;
+        } else {
+          _piperEnInstalled = true;
+        }
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _piperBusy = false;
+        _piperBusyId = null;
+        _piperProgress = -1;
+      });
+      messenger.showSnackBar(SnackBar(content: Text(l10n.piperVoiceFailed)));
+    }
+  }
+
+  Future<void> _removePiperVoice(PiperVoice voice) async {
+    if (_piperBusy) return;
+    final docs = await getApplicationDocumentsDirectory();
+    final dir = PiperVoiceManifest.voiceDirectory(docs, voice);
+    await PiperVoiceInstaller().remove(dir);
+    if (!mounted) return;
+    setState(() {
+      if (voice.id == 'ar') {
+        _piperArInstalled = false;
+      } else {
+        _piperEnInstalled = false;
+      }
+    });
+  }
+
+  /// One fast-voice row: install state tap-to-configure, with a remove
+  /// button once installed so the space is always recoverable.
+  Widget _piperTile(AppLocalizations l10n, PiperVoice voice) {
+    final installed = voice.id == 'ar' ? _piperArInstalled : _piperEnInstalled;
+    final busy = _piperBusy && _piperBusyId == voice.id;
+    return ListTile(
+      leading: const Icon(Icons.speed_rounded, color: Color(0xFFFFB74D)),
+      title: Text(
+          voice.id == 'ar' ? l10n.piperVoiceArTitle : l10n.piperVoiceEnTitle),
+      subtitle: Text(busy
+          ? (_piperProgress >= 0
+              ? l10n.piperVoiceInstallingPercent(_piperProgress)
+              : l10n.piperVoiceInstalling)
+          : installed
+              ? (_piperOn ? l10n.piperVoiceOn : l10n.piperVoiceOff)
+              : l10n.piperVoiceDesc),
+      trailing: busy
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : installed
+              ? IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  tooltip: l10n.piperVoiceRemove,
+                  onPressed: () => _removePiperVoice(voice),
+                )
+              : const Icon(Icons.download_outlined),
+      onTap: _piperBusy ? null : () => _configurePiperVoice(voice),
+    );
   }
 
   /// Saves the installed voice files as one ZIP the person keeps, so a
@@ -778,6 +955,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     : Icons.download_outlined),
             onTap: _voiceBusy ? null : _configureNaturalVoice,
           ),
+          for (final voice in PiperVoiceManifest.voices)
+            _piperTile(l10n, voice),
           if (_voiceInstalled)
             ListTile(
               leading:

@@ -1763,6 +1763,21 @@ loop spun for hours on a mistyped hash pin in the download script
 (5 chars dropped); the file itself was correct and verified against
 the live GitHub digest before install.
 
+**v22 reverted at the owner's verdict; Piper added on the v21 base.**
+The owner judged `614b8ca` (prefill pool + Home warm-up + clause
+floor 10) not successful and asked for the previous build back, so
+it is reverted whole. On that v21 base, an optional **Piper fast
+voice for streamed chat** is added: VITS piper ar_JO-kareem-medium
+(Arabic) and en_US-lessac-medium (English) via sherpa-onnx, hash-
+pinned streamed installs (download or from a device file), used by
+the streaming-speech loop only — Supertonic still speaks one-shot
+lines. License note recorded for the owner before building: the
+piper-voices Hugging Face cards tag both models MIT, but the Lessac
+recordings behind lessac are historically non-commercial and
+espeak-ng phonemization is GPL-3.0; the voices are therefore
+runtime-downloaded (never bundled in the AAB) and inert until the
+owner installs them. Audibility/quality verdict is the owner's ear.
+
 **Expanded model research (owner-requested redo, delivered):**
 `reports/نماذج هواتف موسعة القدرات.md` (notes in
 `research_notes/نماذج هواتف موسعة القدرات/`). Broad scope per the

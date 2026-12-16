@@ -5378,6 +5378,72 @@ abstract class AppLocalizations {
   /// **'Could not install the voice. The pet still speaks with the phone voice.'**
   String get naturalVoiceFailed;
 
+  /// No description provided for @piperVoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast voice for chat'**
+  String get piperVoiceTitle;
+
+  /// No description provided for @piperVoiceArTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast Arabic voice'**
+  String get piperVoiceArTitle;
+
+  /// No description provided for @piperVoiceEnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast English voice'**
+  String get piperVoiceEnTitle;
+
+  /// No description provided for @piperVoiceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A lighter voice that starts speaking almost as soon as chat text appears, with no long pauses at commas. The natural voice still speaks every other line. One 67 MB download per language.'**
+  String get piperVoiceDesc;
+
+  /// No description provided for @piperVoiceOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On — chat replies use the fast voice'**
+  String get piperVoiceOn;
+
+  /// No description provided for @piperVoiceOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off — chat replies use the natural voice'**
+  String get piperVoiceOff;
+
+  /// No description provided for @piperVoiceInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing the fast voice…'**
+  String get piperVoiceInstalling;
+
+  /// No description provided for @piperVoiceInstallingPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing the fast voice… {percent}%'**
+  String piperVoiceInstallingPercent(int percent);
+
+  /// No description provided for @piperVoiceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not install the fast voice. The pet still speaks as before.'**
+  String get piperVoiceFailed;
+
+  /// No description provided for @piperVoiceFromFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Install from a file'**
+  String get piperVoiceFromFile;
+
+  /// No description provided for @piperVoiceRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove fast voice'**
+  String get piperVoiceRemove;
+
   /// No description provided for @naturalVoiceNote.
   ///
   /// In en, this message translates to:

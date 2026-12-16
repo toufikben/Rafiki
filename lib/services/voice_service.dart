@@ -12,6 +12,8 @@ import 'package:speech_to_text/speech_to_text.dart';
 
 import '../ai/natural_voice_engine.dart';
 import '../ai/natural_voice_manifest.dart';
+import '../ai/piper_voice_engine.dart';
+import '../ai/piper_voice_manifest.dart';
 import '../ai/voice_language.dart';
 import '../ai/voice_tone.dart';
 import '../ai/voice_turn.dart';
@@ -39,6 +41,7 @@ class VoiceService {
   // channels, so nothing here runs unless a voice was actually installed.
   AudioPlayer? _naturalPlayer;
   NaturalVoiceEngine? _naturalEngine;
+  PiperVoiceEngine? _piperEngine;
   String? _lastSpokenFile;
 
   /// Bumped by every new utterance and by [stopSpeaking]: a playback chain
@@ -702,13 +705,49 @@ class VoiceService {
     return null;
   }
 
-  /// Synthesises one queued chunk with the natural voice, or null when the
-  /// natural voice cannot take it (language outside its set, not
-  /// installed, or a synthesis failure) — the caller falls back to the
-  /// system voice for that chunk alone.
+  /// Tries the fast Piper voice for one streamed chunk. Null whenever
+  /// Piper should not speak this chunk — no voice for the language,
+  /// fast voices off or not installed, or a synthesis failure — in
+  /// which case the natural voice (below) takes the chunk unchanged.
+  Future<String?> _tryPiperStreaming(
+    ({String text, String lang, double pitch, double rate}) item,
+  ) async {
+    final voice = PiperVoiceManifest.forLanguageTag(item.lang);
+    if (voice == null) return null;
+    try {
+      final docs = await getApplicationDocumentsDirectory();
+      final root = PiperVoiceManifest.rootDirectory(docs);
+      if (!PiperVoiceManifest.isEnabled(root)) return null;
+      final voiceDir = PiperVoiceManifest.voiceDirectory(docs, voice);
+      if (!PiperVoiceManifest.isInstalled(voiceDir, voice)) return null;
+      _piperEngine ??= PiperVoiceEngine();
+      final tone = lastTone.value;
+      final speed =
+          NaturalVoiceManifest.speedForRate(item.rate * tone.replyRateFactor);
+      return await _piperEngine!.synthesizeIsolated(
+        voice: voice,
+        voiceDir: voiceDir,
+        text: item.text,
+        speed: speed,
+      );
+    } catch (error) {
+      DiagLog.event(
+          'voice: fast voice synthesis failed, natural fallback: $error');
+      debugPrint('Piper voice failed, using natural voice: $error');
+      return null;
+    }
+  }
+
+  /// Synthesises one queued chunk with the fast voice when installed,
+  /// else the natural voice, or null when neither can take it
+  /// (language outside their sets, not installed, or a synthesis
+  /// failure) — the caller falls back to the system voice for that
+  /// chunk alone.
   Future<String?> _synthesizeStreamingItem(
     ({String text, String lang, double pitch, double rate}) item,
   ) async {
+    final piperWav = await _tryPiperStreaming(item);
+    if (piperWav != null) return piperWav;
     final naturalLang = SpokenLanguage.naturalLang(item.lang);
     if (naturalLang == null) return null;
     try {
@@ -831,6 +870,35 @@ class VoiceService {
       DiagLog.event('voice: worker warmed');
     } catch (error) {
       DiagLog.event('voice: warm-up failed ($error)');
+    }
+  }
+
+  /// Warms the fast (Piper) voices the same way: loads each installed
+  /// voice's model in its worker isolate at app start, so the first
+  /// streamed chat clause does not pay the load. No-op when the fast
+  /// voices are off or none is installed.
+  Future<void> warmUpPiper() async {
+    try {
+      final docs = await getApplicationDocumentsDirectory();
+      final root = PiperVoiceManifest.rootDirectory(docs);
+      if (!PiperVoiceManifest.isEnabled(root)) return;
+      _piperEngine ??= PiperVoiceEngine();
+      for (final voice in PiperVoiceManifest.voices) {
+        final dir = PiperVoiceManifest.voiceDirectory(docs, voice);
+        if (!PiperVoiceManifest.isInstalled(dir, voice)) continue;
+        final wav = await _piperEngine!.synthesizeIsolated(
+          voice: voice,
+          voiceDir: dir,
+          text: '.',
+          speed: 1.0,
+        );
+        try {
+          if (File(wav).existsSync()) File(wav).deleteSync();
+        } catch (_) {}
+        DiagLog.event('voice: piper warmed (${voice.id})');
+      }
+    } catch (error) {
+      DiagLog.event('voice: piper warm-up failed ($error)');
     }
   }
 

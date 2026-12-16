@@ -1,0 +1,201 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:isolate';
+
+import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa_onnx;
+
+import 'piper_voice_manifest.dart';
+
+/// The native side of the optional fast (Piper/VITS) voice.
+///
+/// Same shape as [NaturalVoiceEngine]: synthesis runs in a long-lived
+/// worker isolate (the synchronous native call must never block the UI
+/// isolate), one [sherpa_onnx.OfflineTts] per installed voice is loaded
+/// once and reused, and every failure rethrows into VoiceService's
+/// fallback ladder (natural voice, then system voice).
+///
+/// Piper is single-pass where Supertonic runs six diffusion steps, so
+/// its synthesis latency is a fraction of the natural voice's — that is
+/// the whole reason it exists here: streamed chat clauses start
+/// speaking sooner and the seams between them shrink.
+class PiperVoiceEngine {
+  final Map<String, sherpa_onnx.OfflineTts> _ttsByVoice =
+      <String, sherpa_onnx.OfflineTts>{};
+  final Map<String, String> _loadedFrom = <String, String>{};
+
+  static bool _bindingsReady = false;
+
+  /// Synthesis threads: up to 2, same cap as the natural voice (the
+  /// freeze that capped it was thread saturation during generation).
+  static final int _synthThreads =
+      Platform.numberOfProcessors.clamp(1, 2).toInt();
+
+  String _file(Directory dir, String name) =>
+      '${dir.path}${Platform.pathSeparator}$name';
+
+  sherpa_onnx.OfflineTts _prepare(PiperVoice voice, Directory dir) {
+    if (!_bindingsReady) {
+      sherpa_onnx.initBindings();
+      _bindingsReady = true;
+    }
+    final existing = _ttsByVoice[voice.id];
+    if (existing != null && _loadedFrom[voice.id] == dir.path) {
+      return existing;
+    }
+    existing?.free();
+    final vits = sherpa_onnx.OfflineTtsVitsModelConfig(
+      model: _file(dir, voice.modelFile),
+      tokens: _file(dir, 'tokens.txt'),
+      dataDir: _file(dir, 'espeak-ng-data'),
+    );
+    final config = sherpa_onnx.OfflineTtsConfig(
+      model: sherpa_onnx.OfflineTtsModelConfig(
+        vits: vits,
+        numThreads: _synthThreads,
+        debug: false,
+      ),
+    );
+    final tts = sherpa_onnx.OfflineTts(config);
+    _ttsByVoice[voice.id] = tts;
+    _loadedFrom[voice.id] = dir.path;
+    return tts;
+  }
+
+  /// Synthesizes [text] with [voice] from [voiceDir] to a WAV file.
+  /// [speed] is the sherpa speed multiplier (1.0 = normal).
+  Future<String> synthesize({
+    required PiperVoice voice,
+    required Directory voiceDir,
+    required String text,
+    required double speed,
+  }) async {
+    final tts = _prepare(voice, voiceDir);
+    final generation = sherpa_onnx.OfflineTtsGenerationConfig(
+      sid: 0,
+      speed: speed,
+    );
+    final audio = tts.generateWithConfig(text: text, config: generation);
+    final path = '${voiceDir.path}${Platform.pathSeparator}'
+        'piper-${voice.id}-${DateTime.now().microsecondsSinceEpoch}.wav';
+    sherpa_onnx.writeWave(
+      filename: path,
+      samples: audio.samples,
+      sampleRate: audio.sampleRate,
+    );
+    return path;
+  }
+
+  Future<void> free() async {
+    for (final tts in _ttsByVoice.values) {
+      tts.free();
+    }
+    _ttsByVoice.clear();
+    _loadedFrom.clear();
+    _stopWorker();
+  }
+
+  // --- Synthesis in a worker isolate (same pattern as the natural voice)
+
+  Isolate? _worker;
+  SendPort? _workerPort;
+  bool _workerFailed = false;
+  Completer<SendPort>? _workerStart;
+  int _workerSeq = 0;
+  final Map<int, Completer<String>> _workerPending = <int, Completer<String>>{};
+
+  Future<String> synthesizeIsolated({
+    required PiperVoice voice,
+    required Directory voiceDir,
+    required String text,
+    required double speed,
+  }) async {
+    try {
+      await _ensureWorker();
+    } catch (_) {
+      _workerFailed = true;
+    }
+    final port = _workerPort;
+    if (_workerFailed || port == null) {
+      return synthesize(
+          voice: voice, voiceDir: voiceDir, text: text, speed: speed);
+    }
+    final id = ++_workerSeq;
+    final completer = Completer<String>();
+    _workerPending[id] = completer;
+    port.send(<Object?>[id, voice.id, voiceDir.path, text, speed]);
+    return completer.future;
+  }
+
+  Future<void> _ensureWorker() async {
+    if (_workerPort != null || _workerFailed) return;
+    final starting = _workerStart ??= Completer<SendPort>();
+    if (_worker == null && _workerPort == null) {
+      final replies = ReceivePort();
+      replies.listen((Object? message) {
+        if (message is SendPort) {
+          _workerPort = message;
+          if (!starting.isCompleted) starting.complete(message);
+          return;
+        }
+        if (message is List && message.length == 3) {
+          final pending = _workerPending.remove(message[0] as int);
+          if (pending == null || pending.isCompleted) return;
+          final error = message[2] as String?;
+          if (error != null) {
+            pending.completeError(StateError(error));
+          } else {
+            pending.complete(message[1] as String);
+          }
+        }
+      });
+      _worker = await Isolate.spawn(
+        _piperVoiceWorkerMain,
+        replies.sendPort,
+        debugName: 'rafiq-piper-voice',
+        errorsAreFatal: false,
+      );
+    }
+    await starting.future;
+  }
+
+  void _stopWorker() {
+    _worker?.kill(priority: Isolate.immediate);
+    _worker = null;
+    _workerPort = null;
+    _workerStart = null;
+    for (final pending in _workerPending.values) {
+      if (!pending.isCompleted) {
+        pending.completeError(StateError('piper voice worker stopped'));
+      }
+    }
+    _workerPending.clear();
+  }
+}
+
+/// The worker isolate's entry point: owns one [PiperVoiceEngine] and
+/// answers synthesis requests by id.
+void _piperVoiceWorkerMain(SendPort mainPort) {
+  final requests = ReceivePort();
+  mainPort.send(requests.sendPort);
+  final engine = PiperVoiceEngine();
+  requests.listen((Object? message) async {
+    if (message is! List || message.length != 5) return;
+    final id = message[0] as int;
+    final voice = PiperVoiceManifest.byId(message[1] as String);
+    if (voice == null) {
+      mainPort.send(<Object?>[id, null, 'unknown piper voice']);
+      return;
+    }
+    try {
+      final path = await engine.synthesize(
+        voice: voice,
+        voiceDir: Directory(message[2] as String),
+        text: message[3] as String,
+        speed: (message[4] as num).toDouble(),
+      );
+      mainPort.send(<Object?>[id, path, null]);
+    } catch (error) {
+      mainPort.send(<Object?>[id, null, '$error']);
+    }
+  });
+}

@@ -138,6 +138,7 @@ Future<void> _initializeAiEngine() async {
     // natural voice is off or not installed; failures are swallowed
     // inside warmUpNatural and recorded, never surfaced at startup.
     unawaited(VoiceService.instance.warmUpNatural());
+    unawaited(VoiceService.instance.warmUpPiper());
   } catch (error) {
     // The conversational fallback remains available if native LLM loading
     // is unavailable on an older or low-memory Android device.

@@ -985,6 +985,22 @@
   "voiceBackupRestored": "تمت استعادة الصوت من النسخة الاحتياطية",
   "voiceBackupFailed": "لم تنجح النسخة الاحتياطية للصوت. لم يتغيّر شيء.",
   "naturalVoiceFailed": "تعذّر تثبيت الصوت. الحيوان ما زال يتكلم بصوت الهاتف.",
+  "piperVoiceTitle": "صوت سريع للمحادثة",
+  "piperVoiceArTitle": "الصوت العربي السريع",
+  "piperVoiceEnTitle": "الصوت الإنجليزي السريع",
+  "piperVoiceDesc": "صوت أخف يبدأ النطق فور ظهور نص المحادثة تقريباً، بلا توقفات طويلة عند الفواصل. الصوت الطبيعي يبقى مسؤولاً عن كل الجمل الأخرى. تنزيل واحد 67 ميغابايت لكل لغة.",
+  "piperVoiceOn": "مشغّل — ردود المحادثة بالصوت السريع",
+  "piperVoiceOff": "متوقف — ردود المحادثة بالصوت الطبيعي",
+  "piperVoiceInstalling": "جارٍ تثبيت الصوت السريع…",
+  "piperVoiceInstallingPercent": "جارٍ تثبيت الصوت السريع… {percent}%",
+  "@piperVoiceInstallingPercent": {
+    "placeholders": {
+      "percent": {"type": "int"}
+    }
+  },
+  "piperVoiceFailed": "تعذّر تثبيت الصوت السريع. الحيوان يتكلم كما كان من قبل.",
+  "piperVoiceFromFile": "تثبيت من ملف",
+  "piperVoiceRemove": "إزالة الصوت السريع",
   "naturalVoiceNote": "كلام الحيوان يُنتَجه نموذج على هذا الجهاز.",
   "helpUnderstandTitle": "ساعدني أفهم",
   "legalSpeechTitle": "صوت الحيوان",

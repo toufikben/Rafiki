@@ -3213,6 +3213,43 @@ class AppLocalizationsAr extends AppLocalizations {
       'تعذّر تثبيت الصوت. الحيوان ما زال يتكلم بصوت الهاتف.';
 
   @override
+  String get piperVoiceTitle => 'صوت سريع للمحادثة';
+
+  @override
+  String get piperVoiceArTitle => 'الصوت العربي السريع';
+
+  @override
+  String get piperVoiceEnTitle => 'الصوت الإنجليزي السريع';
+
+  @override
+  String get piperVoiceDesc =>
+      'صوت أخف يبدأ النطق فور ظهور نص المحادثة تقريباً، بلا توقفات طويلة عند الفواصل. الصوت الطبيعي يبقى مسؤولاً عن كل الجمل الأخرى. تنزيل واحد 67 ميغابايت لكل لغة.';
+
+  @override
+  String get piperVoiceOn => 'مشغّل — ردود المحادثة بالصوت السريع';
+
+  @override
+  String get piperVoiceOff => 'متوقف — ردود المحادثة بالصوت الطبيعي';
+
+  @override
+  String get piperVoiceInstalling => 'جارٍ تثبيت الصوت السريع…';
+
+  @override
+  String piperVoiceInstallingPercent(int percent) {
+    return 'جارٍ تثبيت الصوت السريع… $percent%';
+  }
+
+  @override
+  String get piperVoiceFailed =>
+      'تعذّر تثبيت الصوت السريع. الحيوان يتكلم كما كان من قبل.';
+
+  @override
+  String get piperVoiceFromFile => 'تثبيت من ملف';
+
+  @override
+  String get piperVoiceRemove => 'إزالة الصوت السريع';
+
+  @override
   String get naturalVoiceNote => 'كلام الحيوان يُنتَجه نموذج على هذا الجهاز.';
 
   @override
