@@ -1568,6 +1568,8 @@
       }
     }
   },
+  "freeAnswersTitle": "Free answers (no filtering)",
+  "freeAnswersDesc": "Sends your message to the model without the pet persona, canned replies, blocked-word list, language check or 320-character cap, so the model answers freely and completely. Off = the child-safe default. Not used in kids mode.",
   "voiceLanguage": "Voice command language",
   "voiceLangAuto": "Automatic: Arabic and English together",
   "voiceLangAr": "Arabic only",

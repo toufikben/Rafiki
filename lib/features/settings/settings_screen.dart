@@ -29,6 +29,7 @@ import '../../services/sensory_service.dart';
 import '../../services/voice_service.dart';
 import '../../services/entitlement_store.dart';
 import '../../services/trial_store.dart';
+import '../../ai/chat_free_mode.dart';
 import '../../ai/natural_voice_installer.dart';
 import '../../ai/natural_voice_manifest.dart';
 import '../../ai/piper_voice_installer.dart';
@@ -121,6 +122,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       setState(() {
         if (!_soundTouched) _soundEnabled = settings.soundEnabled;
         _jokeLevel = settings.jokeLevel;
+        unawaited(ChatFreeMode.isEnabled().then((value) {
+          if (mounted) setState(() => _freeAnswers = value);
+        }));
         _voiceLanguage =
             settings.voiceLanguage.isEmpty ? 'auto' : settings.voiceLanguage;
         unawaited(_voiceLanguageStore.read().then((value) {
@@ -336,6 +340,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     if (picked == null) return;
     setState(() => _jokeLevel = picked);
     await _update((s) => s.jokeLevel = picked);
+  }
+
+  bool _freeAnswers = false;
+
+  Future<void> _setFreeAnswers(bool value) async {
+    setState(() => _freeAnswers = value);
+    await ChatFreeMode.setEnabled(value);
   }
 
   String _voiceLanguage = 'auto';
@@ -916,6 +927,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                 ? l10n.jokeKidsForced
                 : _jokeLabel(l10n, _jokeLevel)),
             onTap: ref.read(kidsModeProvider).enabled ? null : _chooseJokeLevel,
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.lock_open_rounded),
+            title: Text(l10n.freeAnswersTitle),
+            subtitle: Text(l10n.freeAnswersDesc),
+            value: _freeAnswers,
+            onChanged: ref.read(kidsModeProvider).enabled
+                ? null
+                : (v) => _setFreeAnswers(v),
           ),
           ListTile(
             leading: const Icon(Icons.record_voice_over_rounded,

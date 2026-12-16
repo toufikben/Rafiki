@@ -116,15 +116,48 @@ class ModelSwapService {
     Future<List<String>> Function()? installedFn,
     Future<void> Function(String fileName)? activateFn,
     String? Function()? activeFn,
+    Future<String?> Function()? activeGgufFn,
   })  : _installedFn =
             installedFn ?? (manager ?? LocalModelManager()).listInstalled,
-        _activateFn = activateFn ?? (manager ?? LocalModelManager()).activate,
+        _activateFn = activateFn ?? _defaultActivate(manager),
         _activeFn = activeFn ??
-            (() => (manager ?? LocalModelManager()).activeModelFileName);
+            (() => (manager ?? LocalModelManager()).activeModelFileName),
+        _activeGgufFn = activeGgufFn ?? _defaultActiveGguf(manager),
+        _activeFnInjected = activeFn != null;
+
+  /// Routes GGUF names to the llamadart selection (`gguf_active_file`) and
+  /// LiteRT names to the plugin. Calling the plugin's `activate` for a GGUF
+  /// file cleared the GGUF choice as an explicit-switch side effect, which is
+  /// how a chosen Qwen3-1.7B-GGUF could revert to an old LiteRT model.
+  static Future<void> Function(String) _defaultActivate(
+      LocalModelManager? manager) {
+    final m = manager ?? LocalModelManager();
+    return (fileName) async {
+      if (LocalModelManager.isGgufFileName(fileName)) {
+        await m.activateGguf(fileName);
+      } else {
+        await m.activate(fileName);
+      }
+    };
+  }
+
+  static Future<String?> Function() _defaultActiveGguf(
+      LocalModelManager? manager) {
+    final m = manager ?? LocalModelManager();
+    return () async {
+      try {
+        return (await m.activeGguf())?.fileName;
+      } catch (_) {
+        return null;
+      }
+    };
+  }
 
   final Future<List<String>> Function() _installedFn;
   final Future<void> Function(String fileName) _activateFn;
   final String? Function() _activeFn;
+  final Future<String?> Function() _activeGgufFn;
+  final bool _activeFnInjected;
 
   /// The active model as the registry names it (a file name, or null).
   ///
@@ -140,7 +173,19 @@ class ModelSwapService {
     TaskKind kind, {
     bool allowSwap = true,
   }) async {
-    final active = _activeFn();
+    String? active;
+    if (_activeFnInjected) {
+      active = _activeFn();
+    } else {
+      // A persisted GGUF choice outranks the plugin registry: the plugin's
+      // active spec still points at whatever LiteRT file it last had, while
+      // chat actually runs on the chosen GGUF through llamadart.
+      String? gguf;
+      try {
+        gguf = await _activeGgufFn();
+      } catch (_) {}
+      active = gguf ?? _activeFn();
+    }
     if (!allowSwap) {
       return SwapDecision(SwapOutcome.pinned, from: active);
     }

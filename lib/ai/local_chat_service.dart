@@ -7,6 +7,7 @@ import '../core/models/pet_state.dart';
 import '../core/utils/diag_log.dart';
 import 'chat_engine.dart';
 import 'chat_fallback_policy.dart';
+import 'chat_free_mode.dart';
 import 'chat_language.dart';
 import 'chat_memory.dart';
 import 'flutter_gemma_chat_engine.dart';
@@ -246,17 +247,20 @@ class LocalChatService {
     required bool preferGpu,
   }) async {
     if (!_useModel || _engine.activeModelId == null) return;
+    final freeMode = await ChatFreeMode.isEnabled();
     final language = ModelRouter.languageFor('', userLanguage: userLanguage);
     try {
       await _ensureSession(
-        profile: _Profile.standard,
+        profile: freeMode ? _Profile.free : _Profile.standard,
         preferGpu: preferGpu,
-        buildInstruction: (toolsEnabled) => systemInstruction(
-          pet,
-          null,
-          language,
-          toolsEnabled: toolsEnabled,
-        ),
+        buildInstruction: (toolsEnabled) => freeMode
+            ? ChatFreeMode.instruction(language)
+            : systemInstruction(
+                pet,
+                null,
+                language,
+                toolsEnabled: toolsEnabled,
+              ),
         language: language,
         kind: TaskKind.conversation,
       );
@@ -395,9 +399,11 @@ class LocalChatService {
         // 0.5, not the old 0.8: this session answers children's questions.
         // At 0.8 the small brains invented facts confidently (a capital
         // city came back as "Tori"); steadier sampling keeps the warmth in
-        // the wording and the invention out of the facts. Stories keep
+        // the wording and the invention out of the facts. Free mode is an
+        // adult conversation with no persona, so it gets a slightly more
+        // natural 0.7 while staying below the inventing range. Stories keep
         // their own hotter generation path.
-        temperature: 0.5,
+        temperature: profile == _Profile.free ? 0.7 : 0.5,
         tools: _tools,
         // The menu is offered on the conversation session itself so a request
         // and a chat are one generation, not two.
@@ -639,12 +645,18 @@ class LocalChatService {
       return;
     }
     final language = ModelRouter.languageFor(text, userLanguage: userLanguage);
+    // Free mode: the owner asked for the model's own answer with no persona
+    // length rules or word/language filter. Default stays exactly as before.
+    final freeMode = await ChatFreeMode.isEnabled();
     // A long-form request is answered at a length that fits a long-form
     // answer. The previous ceiling trimmed every reply to 320 characters,
     // which silently truncated exactly the requests that asked for more.
     final kind = ModelRouter.classifyMessage(text);
-    final profile =
-        kind == TaskKind.longForm ? _Profile.longForm : _Profile.standard;
+    final profile = freeMode
+        ? _Profile.free
+        : kind == TaskKind.longForm
+            ? _Profile.longForm
+            : _Profile.standard;
     final turn = _turnText(pet, text, language, notes);
     _cancelRequested = false;
     _generating = true;
@@ -660,12 +672,14 @@ class LocalChatService {
       final ready = await _ensureSession(
         profile: profile,
         preferGpu: preferGpu,
-        buildInstruction: (toolsEnabled) => systemInstruction(
-          pet,
-          memory,
-          language,
-          toolsEnabled: toolsEnabled,
-        ),
+        buildInstruction: (toolsEnabled) => freeMode
+            ? ChatFreeMode.instruction(language)
+            : systemInstruction(
+                pet,
+                memory,
+                language,
+                toolsEnabled: toolsEnabled,
+              ),
         language: language,
         kind: kind,
       );
@@ -756,6 +770,14 @@ class LocalChatService {
                   controller.add(shown);
                 }
                 if (ReplyGuard.isTooLong(buffer.toString())) {
+                  // Free mode keeps only the generous runaway ceiling; the
+                  // standard 320-char cap is what it exists to lift.
+                  if (!freeMode) {
+                    await _stop(session);
+                    break;
+                  }
+                }
+                if (freeMode && buffer.length > ChatFreeMode.hardLimit) {
                   await _stop(session);
                   break;
                 }
@@ -775,22 +797,36 @@ class LocalChatService {
           return;
         }
         if (actionFired) return;
-        final verdict = ReplyGuard.inspect(
-          buffer.toString(),
-          language,
-          maxChars: profile.maxChars,
-          // A tiny model can answer by repeating the question; that is not an
-          // answer, and the guard is the only place that can tell.
-          userText: text,
-        );
-        final finalText = verdict.text;
+        String? finalText;
+        ReplyRejection? rejection;
+        if (freeMode) {
+          // No content filter: keep the model's answer whole. Only the
+          // noise clean (think blocks, markdown, role prefixes) and the
+          // runaway length cap remain.
+          final cleaned = ReplyGuard.clean(buffer.toString());
+          final bounded =
+              ReplyGuard.trimToSentence(cleaned, maxChars: profile.maxChars);
+          finalText = bounded.isEmpty ? null : bounded;
+          rejection = bounded.isEmpty ? ReplyRejection.empty : null;
+        } else {
+          final verdict = ReplyGuard.inspect(
+            buffer.toString(),
+            language,
+            maxChars: profile.maxChars,
+            // A tiny model can answer by repeating the question; that is not an
+            // answer, and the guard is the only place that can tell.
+            userText: text,
+          );
+          finalText = verdict.text;
+          rejection = verdict.rejection;
+        }
         if (finalText == null) {
           // The reason, and the first characters of what the model actually
           // wrote. Without both, "unusable" was indistinguishable from "the
           // engine returned nothing" and every one of the five rules below
           // looked the same in the report.
           DiagLog.event(
-            'chat: reply rejected (${verdict.rejection?.name}), '
+            'chat: reply rejected (${rejection?.name}), '
             '${buffer.length} chars, fallback used',
           );
           if (buffer.isNotEmpty) {
@@ -860,6 +896,15 @@ class LocalChatService {
       temperature: temperature,
     );
     if (raw == null) return null;
+    // Free mode: no word list, no language check, no 320-char trim on the
+    // model's own answer. Noise clean and the runaway cap stay.
+    if (await ChatFreeMode.isEnabled()) {
+      final cleaned = ReplyGuard.trimToSentence(
+        ReplyGuard.clean(raw),
+        maxChars: ChatFreeMode.maxChars,
+      );
+      return cleaned.isEmpty ? null : cleaned;
+    }
     return ReplyGuard.finish(raw, language, maxChars: maxChars);
   }
 
@@ -1232,7 +1277,8 @@ class LocalChatService {
 /// nothing in between is long enough to justify a third ceiling.
 enum _Profile {
   standard(maxOutputTokens: 160, maxChars: ReplyGuard.defaultMaxChars),
-  longForm(maxOutputTokens: 640, maxChars: 900);
+  longForm(maxOutputTokens: 640, maxChars: 900),
+  free(maxOutputTokens: 640, maxChars: ChatFreeMode.maxChars);
 
   const _Profile({required this.maxOutputTokens, required this.maxChars});
 

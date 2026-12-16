@@ -1,7 +1,11 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rafiq/ai/chat_free_mode.dart';
+import 'package:rafiq/ai/chat_language.dart';
 import 'package:rafiq/ai/local_model_manager.dart';
+import 'package:rafiq/ai/model_router.dart';
+import 'package:rafiq/ai/model_swap.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -68,5 +72,58 @@ void main() {
 
     expect(await LocalModelManager().restoreChosen(), isNull);
     expect(await LocalModelManager().activeGguf(), isNull);
+  });
+
+  test(
+      'long-form promotion keeps a persisted GGUF brain and routes to the '
+      'GGUF activator, never the plugin', () async {
+    SharedPreferences.setMockInitialValues(const {
+      'gguf_active_file': 'Qwen3-1.7B-Q4_K_M.gguf',
+    });
+    final activated = <String>[];
+    final service = ModelSwapService(
+      installedFn: () async => ['Qwen3-1.7B-Q4_K_M.gguf'],
+      activateFn: (name) async => activated.add(name),
+    );
+
+    final decision = await service.prepareFor(TaskKind.longForm);
+
+    expect(decision.outcome, SwapOutcome.alreadyRight);
+    expect(decision.preferredModel?.id, 'qwen3-1.7b-gguf');
+    expect(activated, isEmpty);
+  });
+
+  test(
+      'swapping to an installed GGUF brain writes the GGUF selection '
+      'instead of clearing it', () async {
+    SharedPreferences.setMockInitialValues(const {});
+    final service = ModelSwapService(
+      installedFn: () async => ['Qwen3-1.7B-Q4_K_M.gguf'],
+    );
+
+    final decision = await service.prepareFor(TaskKind.longForm);
+
+    expect(decision.outcome, SwapOutcome.swapped);
+    expect(decision.to?.id, 'qwen3-1.7b-gguf');
+    final active = await LocalModelManager().activeGguf();
+    expect(active?.fileName, 'Qwen3-1.7B-Q4_K_M.gguf');
+  });
+
+  test('free answers mode defaults off, toggles, and gives both prompts',
+      () async {
+    SharedPreferences.setMockInitialValues(const {});
+    expect(await ChatFreeMode.isEnabled(), isFalse);
+    await ChatFreeMode.setEnabled(true);
+    expect(await ChatFreeMode.isEnabled(), isTrue);
+    await ChatFreeMode.setEnabled(false);
+    expect(await ChatFreeMode.isEnabled(), isFalse);
+    expect(
+      ChatFreeMode.instruction(ChatLanguage.arabic),
+      contains('AnimAi'),
+    );
+    expect(
+      ChatFreeMode.instruction(ChatLanguage.english),
+      contains('AnimAi'),
+    );
   });
 }

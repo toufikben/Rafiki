@@ -2270,6 +2270,13 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get freeAnswersTitle => 'إجابات حرة (بدون فلترة)';
+
+  @override
+  String get freeAnswersDesc =>
+      'يرسل رسالتك إلى النموذج بدون شخصية الحيوان، ولا ردود جاهزة، ولا قائمة كلمات محظورة، ولا فحص لغة، ولا حد 320 حرفاً، فيجيب النموذج بحرية وكمال. إيقافه = الوضع الافتراضي الآمن للأطفال. لا يُستخدم في وضع الأطفال.';
+
+  @override
   String get voiceLanguage => 'لغة الأوامر الصوتية';
 
   @override

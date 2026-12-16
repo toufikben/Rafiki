@@ -7,6 +7,7 @@ import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ai/chat_language.dart';
+import '../../ai/chat_memory.dart';
 import '../../ai/voice_language_store.dart';
 import '../../ai/learning_profile.dart';
 import '../../ai/noticing.dart';
@@ -1140,6 +1141,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         useModel: !kids,
       );
       if (!mounted || reply.trim().isEmpty) return;
+      // A spoken exchange with the pet on Home is the same conversation as
+      // the Talk screen: keep both sides in memory so what the owner said
+      // by voice is recalled in later chat turns instead of forgotten.
+      await ai.memory.add(ChatMessage(fromUser: true, text: words));
+      await ai.memory.add(ChatMessage(fromUser: false, text: reply));
       unawaited(ref.read(diaryProvider).count('voice'));
       _speech.say(reply, seconds: reply.length > 90 ? 7 : 5);
       unawaited(

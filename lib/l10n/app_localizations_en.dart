@@ -2232,6 +2232,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get freeAnswersTitle => 'Free answers (no filtering)';
+
+  @override
+  String get freeAnswersDesc =>
+      'Sends your message to the model without the pet persona, canned replies, blocked-word list, language check or 320-character cap, so the model answers freely and completely. Off = the child-safe default. Not used in kids mode.';
+
+  @override
   String get voiceLanguage => 'Voice command language';
 
   @override

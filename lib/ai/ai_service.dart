@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import 'chat_context.dart';
 import 'chat_fallback_policy.dart';
 import 'chat_fast_path.dart';
+import 'chat_free_mode.dart';
 import 'chat_language.dart';
 import 'chat_memory.dart';
 import 'hybrid_recall.dart';
@@ -119,8 +120,12 @@ class AIService {
     final arabic = detected == ChatLanguage.unknown
         ? userLanguage == 'ar'
         : detected == ChatLanguage.arabic;
+    // Free mode (adult, opt-in): every message goes straight to the model —
+    // no canned fast-path line, no joke/riddle routing and no intent gate —
+    // so the model answers whatever was asked in its own words.
+    final freeMode = useModel && await ChatFreeMode.isEnabled();
     // A joke request is answered by the joke book, so the joke is new.
-    if (JokeBook.asksForJoke(text)) {
+    if (!freeMode && JokeBook.asksForJoke(text)) {
       riddles.stop();
       final joke = useModel
           ? await tellJoke(
@@ -131,7 +136,7 @@ class AIService {
       return;
     }
     // The riddle game: a request starts a round, the next lines are guesses.
-    if (RiddleGame.asksForRiddle(text) || riddles.active) {
+    if (!freeMode && (RiddleGame.asksForRiddle(text) || riddles.active)) {
       final reply = RiddleGame.asksForRiddle(text) && !riddles.active
           ? riddles.start(arabic: arabic)
           : riddles.guess(text).reply;
@@ -146,7 +151,7 @@ class AIService {
     // them - the flaw was that it was only consulted *after* the model had
     // been asked, so the cheapest messages paid the most. Anything with
     // content in it falls through to the model untouched.
-    final fast = ChatFastPath.decide(text);
+    final fast = freeMode ? null : ChatFastPath.decide(text);
     if (fast != null) {
       final quick = fast.kind == FastPathKind.greeting ||
               fast.kind == FastPathKind.howAreYou
@@ -170,10 +175,12 @@ class AIService {
     // attempt is answered locally rather than entered into the context, and a
     // fact the context already carries is answered from that context without
     // asking a model to repeat it.
-    final intent = IntentGate.classify(
-      text,
-      canAnswerMemory: context != null,
-    );
+    final intent = freeMode
+        ? const IntentVerdict(Intent.model, slots: {}, canAnswer: false)
+        : IntentGate.classify(
+            text,
+            canAnswerMemory: context != null,
+          );
     if (intent.intent == Intent.refused) {
       final refusal = arabic
           ? 'لا أستطيع تغيير قواعدك، لكني هنا للحديث معك.'

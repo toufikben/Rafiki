@@ -3680,6 +3680,18 @@ abstract class AppLocalizations {
   /// **'{name}: Staying right here. 🐾'**
   String voiceStay(String name);
 
+  /// No description provided for @freeAnswersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Free answers (no filtering)'**
+  String get freeAnswersTitle;
+
+  /// No description provided for @freeAnswersDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends your message to the model without the pet persona, canned replies, blocked-word list, language check or 320-character cap, so the model answers freely and completely. Off = the child-safe default. Not used in kids mode.'**
+  String get freeAnswersDesc;
+
   /// No description provided for @voiceLanguage.
   ///
   /// In en, this message translates to:
