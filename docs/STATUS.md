@@ -1974,3 +1974,28 @@ connected device for the whole post-build window. Pending the owner
 reconnecting and testing the APK; Play upload stays blocked until the
 owner approves.
 
+**v27 device install (correction to the paragraph above).** The f26e482
+APK (456140543 bytes, sha256
+89e1049fe50af77cc502034b3333cdbc3e0ef1a99cc102423d6e047e3df6cd0b) was
+downloaded on the PC, hash-checked, signature-checked
+(CN=Rafiq AnimAi, cert SHA-256
+a1fcf2df617d7231c7d5d05b36c95973170c06cd7f4a831ae6c6e7ecfe6b747e,
+package com.animai.rafiq, versionCode 8, versionName 3.1.2, minSdk 26,
+targetSdk 36, arm64-v8a + armeabi-v7a + x86_64) and installed with
+`adb install -r` at 2026-12-17 22:27:46 on IR7X5DJ7KZGEHMS8. The install
+launched the app (the phone's package manager opens an updated app);
+the assistant force-stopped it immediately so the device was handed back
+clean, before any test ran. So: the APK is on the phone, but the three
+fixes are still NOT verified on hardware -- the owner has to run them.
+
+The a23599f push (this documentation only) rebuilt release-latest, so the
+live digests are now APK sha256
+c33b891f8d8f025f2c24f40dd9bfa0da5805be4015f462a1a70c8164f8bf196f and
+AAB sha256 32897c73a091d0de1f6b09c8568f0fd790acf945321f4d69ac7316ed8b99effd.
+Same source as f26e482; the phone holds the f26e482 build.
+
+Note for the release step: versionCode is still 8 / versionName 3.1.2
+across v26 and v27, so three different builds currently share one
+version number and are told apart only by digest. A version bump belongs
+with the next publish, not with this fix set.
+
