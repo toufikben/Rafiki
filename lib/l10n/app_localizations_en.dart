@@ -3309,6 +3309,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'The menus are Arabic and English. The pet can still speak any language in this list.';
 
   @override
+  String get speakLanguageAutoHint =>
+      'Follows the app language, so an Arabic app gets an Arabic pet.';
+
+  @override
+  String get speakLanguageMore => 'More languages';
+
+  @override
   String get introTitle => 'What AnimAi can do';
 
   @override

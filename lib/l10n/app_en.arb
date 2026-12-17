@@ -2029,6 +2029,8 @@
   "speakLanguageDesc": "The downloaded voice speaks 31 languages. Pick one, or let it follow the app. A language the downloaded voice does not speak is read by the phone voice instead.",
   "speakLanguageFallback": "Not in the downloaded voice. The phone voice reads it.",
   "speakLanguageInterfaceNote": "The menus are Arabic and English. The pet can still speak any language in this list.",
+  "speakLanguageAutoHint": "Follows the app language, so an Arabic app gets an Arabic pet.",
+  "speakLanguageMore": "More languages",
   "introTitle": "What AnimAi can do",
   "introSubtitle": "Four short pages. Skip any time.",
   "introNext": "Next",

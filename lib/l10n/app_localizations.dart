@@ -5600,6 +5600,18 @@ abstract class AppLocalizations {
   /// **'The menus are Arabic and English. The pet can still speak any language in this list.'**
   String get speakLanguageInterfaceNote;
 
+  /// No description provided for @speakLanguageAutoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows the app language, so an Arabic app gets an Arabic pet.'**
+  String get speakLanguageAutoHint;
+
+  /// No description provided for @speakLanguageMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More languages'**
+  String get speakLanguageMore;
+
   /// No description provided for @introTitle.
   ///
   /// In en, this message translates to:

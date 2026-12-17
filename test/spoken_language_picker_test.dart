@@ -46,7 +46,18 @@ void main() {
   /// only scrollable, but the finder it wants is resolved before the drag and
   /// throws when the row has not been built yet. Dragging by hand does not have
   /// that problem and matches what a person actually does.
+  ///
+  /// The 29 languages that are not Arabic or English live behind a collapsed
+  /// "More languages" row, so the helper opens that first. Opening it is what a
+  /// person does too — the rows do not exist until it is expanded.
   Future<void> scrollTo(WidgetTester tester, String target) async {
+    if (find.text(target).evaluate().isEmpty) {
+      final more = find.byType(ExpansionTile);
+      if (more.evaluate().isNotEmpty) {
+        await tester.tap(more);
+        await tester.pumpAndSettle();
+      }
+    }
     for (var i = 0; i < 40; i++) {
       if (find.text(target).evaluate().isNotEmpty) return;
       await tester.drag(find.byType(ListView), const Offset(0, -160));
@@ -60,6 +71,22 @@ void main() {
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
     expect(find.text(l10n.speakLanguageTitle), findsOneWidget);
     expect(find.text(l10n.speakLanguageAuto), findsOneWidget);
+  });
+
+  testWidgets('the two app languages are one tap from the top', (tester) async {
+    // The owner's complaint: choosing Arabic meant scrolling past thirty rows.
+    // Both app languages must be visible on open, without expanding anything.
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    await open(tester);
+    expect(find.text(l10n.speakLanguageMore), findsOneWidget);
+    for (final option in kSpokenLanguageOptions) {
+      if (option.code != 'ar' && option.code != 'en') continue;
+      expect(
+        find.text(option.englishName),
+        findsOneWidget,
+        reason: '${option.code} must be reachable without expanding the list',
+      );
+    }
   });
 
   testWidgets('every one of the 31 languages can be scrolled to',
@@ -100,6 +127,10 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     await scrollTo(tester, 'French');
+    // A row can be built and still sit under the bottom edge of the list; a
+    // tap there lands on whatever is behind it and the dialog stays open.
+    await tester.ensureVisible(find.text('French'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('French'));
     await tester.pumpAndSettle();
     expect(picked, 'fr');

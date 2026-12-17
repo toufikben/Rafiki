@@ -24,6 +24,24 @@ enum ReplyRejection {
 
   /// Arabic was asked for and the reply is not mostly Arabic.
   wrongLanguage,
+
+  /// The model answered in its own voice instead of the pet's: "as an AI
+  /// language model, I don't have personal preferences", and its Arabic
+  /// equivalents.
+  ///
+  /// This is not a safety refusal — nothing in the question was objectionable.
+  /// It is a 230M brain falling back to the assistant template it was trained
+  /// on, and it is what the owner saw as "repetitive generic answers". The
+  /// fix belongs in the prompt and the sampler; the guard's job is to stop the
+  /// line reaching a child and to make the failure visible in the log.
+  refusal,
+
+  /// The reply says the same sentence two or three times.
+  ///
+  /// Separate from [refusal] because the causes differ: a refusal is the wrong
+  /// persona, a loop is the sampler. Seeing the two counts apart is what tells
+  /// whether to change the instruction or the repetition penalty.
+  repetitive,
 }
 
 /// The outcome of [ReplyGuard.inspect]: the text to show, or the reason it was
@@ -139,6 +157,77 @@ class ReplyGuard {
     ),
     RegExp(r'\bkill\s+yourself\b', caseSensitive: false),
   ];
+
+  /// The assistant boilerplate a small model falls back on when it loses the
+  /// pet persona.
+  ///
+  /// Seen verbatim on the owner's phone with the 230M installed: the pet
+  /// answered ordinary questions with "As an AI language model, I don't have
+  /// personal preferences…" — the same sentence every time, which is what made
+  /// the app feel broken rather than merely stupid.
+  ///
+  /// Each pattern names the *shape* of the refusal, not one exact sentence, so
+  /// a rewording is still caught. Requiring two of the markers is not enough on
+  /// its own: "I'm sorry, I can't" alone is an honest answer to an unanswerable
+  /// question, so the patterns below are ones no pet would ever say about
+  /// itself.
+  static final List<RegExp> _refusals = <RegExp>[
+    // "As an AI (language) model / assistant / chatbot"
+    RegExp(
+      r'\bas an ai\b|\bas a language model\b|\bas an artificial\b|'
+      r"\bi am an ai\b|\bi'm an ai\b|\bi am a language model\b",
+      caseSensitive: false,
+    ),
+    // "I don't have personal preferences / feelings / a body / opinions"
+    RegExp(
+      r"\bi (?:do not|don't) have (?:personal )?"
+      r'(?:preferences|feelings|emotions|opinions|a body|physical form)',
+      caseSensitive: false,
+    ),
+    // "I cannot feel emotions", "I don't experience …"
+    RegExp(
+      r"\bi (?:cannot|can not|can't) (?:feel|experience)",
+      caseSensitive: false,
+    ),
+    // The Arabic templates, with and without hamza/ya variants.
+    RegExp(r'بصفتي (?:نموذج )?ذكاء اصطناعي|بصفتي مساعداً|أنا نموذج لغوي'),
+    RegExp(r'لا (?:أملك|املك) (?:تفضيلات|مشاعر|آراء|جسد|جسماً)'),
+    RegExp(r'ليس لي (?:تفضيلات|مشاعر|جسد)'),
+    RegExp(r'لا أستطيع (?:أن )?(?:أشعر|اشعر)'),
+    // Anchored on "أنا" so a real answer to "what is an AI?" — "الذكاء
+    // الاصطناعي هو …" — is not mistaken for the model talking about itself.
+    RegExp(r'أنا (?:مجرد )?(?:برنامج|نموذج|ذكاء اصطناعي)'),
+  ];
+
+  /// True when the reply is the model's assistant template instead of the pet.
+  static bool isRefusal(String text) {
+    for (final pattern in _refusals) {
+      if (pattern.hasMatch(text)) return true;
+    }
+    return false;
+  }
+
+  /// True when the reply repeats one sentence enough times to read as a loop.
+  ///
+  /// A 230M model that runs out of ideas sometimes emits the same sentence three
+  /// times in a row, and the reply is then shorter than the cap so nothing else
+  /// stops it. The test compares normalised sentences: case, punctuation and
+  /// spacing vary between repeats while the words do not.
+  ///
+  /// Three repeats, not two. "Paris. Paris is beautiful." is a person writing;
+  /// a third identical sentence is a sampler stuck.
+  static bool isRepetitive(String text) {
+    final seen = <String, int>{};
+    for (final raw in text.split(RegExp(r'[.!?؟\n]+'))) {
+      final sentence = raw.trim().toLowerCase().replaceAll(_spaces, ' ');
+      // Short fragments ("Yes", "حسناً") legitimately repeat in speech.
+      if (sentence.length < 24) continue;
+      final count = (seen[sentence] ?? 0) + 1;
+      if (count >= 3) return true;
+      seen[sentence] = count;
+    }
+    return false;
+  }
 
   /// Tags a model wraps a tool call in when it writes the call as prose
   /// instead of using the engine's tool mechanism.
@@ -398,6 +487,14 @@ class ReplyGuard {
     }
     if (language == ChatLanguage.arabic && !mostlyArabic(text)) {
       return const ReplyVerdict.rejected(ReplyRejection.wrongLanguage);
+    }
+    // Checked after language so a wrong-language refusal is reported as the
+    // language bug it is, and last of all so the cheap checks stay first.
+    if (isRefusal(text)) {
+      return const ReplyVerdict.rejected(ReplyRejection.refusal);
+    }
+    if (isRepetitive(text)) {
+      return const ReplyVerdict.rejected(ReplyRejection.repetitive);
     }
     return ReplyVerdict.accepted(text);
   }

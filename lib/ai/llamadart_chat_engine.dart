@@ -168,6 +168,13 @@ class _LlamaDartSession implements ChatSession {
         temp: _request.temperature,
         topK: 40,
         topP: 0.95,
+        // A 230M brain loops: with the default penalty of 1.1 it emitted the
+        // same sentence two or three times in one short reply, which reads as a
+        // stuck app rather than a small model. 1.3 is the smallest value tried
+        // on the phone that broke the loop without making the pet contradict
+        // itself mid-sentence (which is what happens past ~1.5).
+        penalty: 1.3,
+        penaltyLastN: 128,
         // Flush every token piece to Dart immediately. The defaults
         // (8 tokens / 512 bytes) batch native output before the UI and
         // the streaming-speech queue ever see it — at phone decode

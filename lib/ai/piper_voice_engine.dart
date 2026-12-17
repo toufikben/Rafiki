@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:piper_phonemize/piper_phonemize.dart' as piper_phonemize;
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa_onnx;
 
+import 'arabic_speech_text.dart';
 import 'piper_voice_manifest.dart';
 import 'voice_pcm.dart';
 
@@ -104,8 +105,16 @@ class PiperVoiceEngine {
     required double speed,
   }) async {
     _ensurePhonemizer(voiceDir);
+    // Arabic takes the clean-up pass and a small speed offset before the
+    // phonemizer sees it. English is already handled correctly by espeak-ng
+    // and any change there would alter a voice the owner has approved.
+    final spoken =
+        voice.espeakVoice == 'ar' ? ArabicSpeechText.normalise(text) : text;
+    final effectiveSpeed = voice.espeakVoice == 'ar'
+        ? (speed * ArabicSpeechText.speedFactor).clamp(0.5, 2.0)
+        : speed;
     final sentences = piper_phonemize.PiperPhonemize.phonemize(
-      text,
+      spoken,
       voice: voice.espeakVoice,
     ).where((sentence) => sentence.isNotEmpty).toList(growable: false);
     if (sentences.isEmpty) {
@@ -114,7 +123,7 @@ class PiperVoiceEngine {
     final tts = _prepare(voice, voiceDir);
     final generation = sherpa_onnx.OfflineTtsGenerationConfig(
       sid: 0,
-      speed: speed,
+      speed: effectiveSpeed,
       phonemeCodepoints: sentences,
     );
     final audio = tts.generateWithConfig(text: '', config: generation);

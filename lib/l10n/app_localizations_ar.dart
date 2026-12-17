@@ -3335,6 +3335,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'قوائم التطبيق بالعربية والإنجليزية، ويمكن للحيوان أن يتحدث أي لغة في هذه القائمة.';
 
   @override
+  String get speakLanguageAutoHint =>
+      'يتبع لغة التطبيق، فتأخذ العربية حيواناً عربياً.';
+
+  @override
+  String get speakLanguageMore => 'لغات أخرى';
+
+  @override
   String get introTitle => 'ما الذي يستطيع AnimAi فعله';
 
   @override

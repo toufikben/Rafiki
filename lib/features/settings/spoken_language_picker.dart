@@ -23,6 +23,13 @@ import '../../l10n/app_localizations.dart';
 /// to is a language the app does not have, so the body is a bounded-height
 /// `ListView` instead.
 ///
+/// ## Why two lists instead of one
+///
+/// The pinned block is the two languages the app itself is written in; the
+/// rest sit behind a collapsed "More languages" row. It is still one complete
+/// list — nothing was deleted — but the common case (Arabic app, Arabic pet)
+/// is now one tap from the top instead of a scroll through thirty rows.
+///
 /// ## What it deliberately does not do
 ///
 /// It does not install the voice, does not check whether it is installed, and
@@ -50,6 +57,58 @@ class SpokenLanguageDialog extends StatelessWidget {
     // Cap the height so the dialog never grows past the screen on a small
     // phone: 0.72 of the viewport leaves room for the title and the note.
     final maxHeight = MediaQuery.sizeOf(context).height * 0.72;
+    // The app's own two languages, shown as plain buttons above the long
+    // list. The owner's complaint was that choosing Arabic took scrolling
+    // through thirty rows and looked different every time — the two
+    // languages that 99% of people want should be one tap away and always
+    // in the same place.
+    const pinned = <String>['ar', 'en'];
+    final pinnedOptions = <SpokenLanguageOption>[
+      for (final code in pinned)
+        for (final option in kSpokenLanguageOptions)
+          if (option.code == code) option,
+    ];
+    final rest =
+        kSpokenLanguageOptions.where((o) => !pinned.contains(o.code)).toList();
+
+    // One row shape for every language, including the two pinned ones: same
+    // indent, same radio size, same subtitle rule. The previous version made
+    // the pinned rows look like a different control from the rest, which is
+    // what made the dialog feel like two lists stacked on top of each other.
+    //
+    // [showFallbackMark] is only true for the long list: when the downloaded
+    // voice cannot say a language, the row carries a small phone icon so the
+    // choice is not a surprise on the first sentence. The pinned languages
+    // are long-form supported, so the mark never applies to them.
+    Widget radio(
+      String value,
+      String title, {
+      String? subtitle,
+      bool showFallbackMark = false,
+    }) =>
+        ListTile(
+          dense: true,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          leading: Icon(
+            selected == value
+                ? Icons.radio_button_checked
+                : Icons.radio_button_unchecked,
+            size: 20,
+          ),
+          title: Text(title),
+          subtitle: subtitle == null ? null : Text(subtitle),
+          trailing: showFallbackMark
+              ? Tooltip(
+                  message: l10n.speakLanguageFallback,
+                  child: Icon(
+                    Icons.phone_in_talk_outlined,
+                    size: 18,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                )
+              : null,
+          onTap: () => Navigator.pop(context, value),
+        );
 
     return AlertDialog(
       title: Text(l10n.speakLanguageTitle),
@@ -67,47 +126,43 @@ class SpokenLanguageDialog extends StatelessWidget {
                 style: theme.textTheme.bodySmall,
               ),
             ),
-            ListTile(
-              dense: true,
-              leading: Icon(
-                selected == VoiceLanguageStore.automatic
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
-                size: 20,
-              ),
-              title: Text(l10n.speakLanguageAuto),
-              onTap: () => Navigator.pop(context, VoiceLanguageStore.automatic),
+            radio(
+              VoiceLanguageStore.automatic,
+              l10n.speakLanguageAuto,
+              subtitle: l10n.speakLanguageAutoHint,
             ),
             const Divider(height: 1),
-            for (final option in kSpokenLanguageOptions)
-              ListTile(
-                dense: true,
-                leading: Icon(
-                  selected == option.code
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
-                  size: 20,
-                ),
-                // The interface language decides which name is the headline and
-                // which is the help line. The first version put the English
-                // name in the subtitle in an English interface too, so a row
-                // read "Vietnamese" twice and the second line helped nobody.
-                title: Text(option.label(arabic)),
+            for (final option in pinnedOptions)
+              radio(
+                option.code,
+                option.label(arabic),
                 subtitle: option.nativeName == option.englishName
                     ? null
-                    : Text(arabic ? option.englishName : option.nativeName),
-                trailing: showFallbackNote && !option.supportedByNaturalVoice
-                    ? Tooltip(
-                        message: l10n.speakLanguageFallback,
-                        child: Icon(
-                          Icons.phone_in_talk_outlined,
-                          size: 18,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      )
-                    : null,
-                onTap: () => Navigator.pop(context, option.code),
+                    : (arabic ? option.englishName : option.nativeName),
               ),
+            const Divider(height: 1),
+            // Everything else, collapsed. The list is still complete — a
+            // person learning Japanese must be able to find it — but it is
+            // no longer the first thing the eye lands on.
+            ExpansionTile(
+              tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+              childrenPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.language, size: 20),
+              title: Text(l10n.speakLanguageMore),
+              subtitle: Text('${rest.length}'),
+              children: [
+                for (final option in rest)
+                  radio(
+                    option.code,
+                    option.label(arabic),
+                    subtitle: option.nativeName == option.englishName
+                        ? null
+                        : (arabic ? option.englishName : option.nativeName),
+                    showFallbackMark:
+                        showFallbackNote && !option.supportedByNaturalVoice,
+                  ),
+              ],
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: Text(

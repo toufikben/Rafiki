@@ -397,6 +397,56 @@ void main() {
       );
     });
 
+    test('the assistant template is reported as a refusal', () {
+      // The exact sentence the owner saw repeated from the 230M.
+      expect(
+        ReplyGuard.inspect(
+          "As an AI language model, I don't have personal preferences.",
+          ChatLanguage.english,
+        ).rejection,
+        ReplyRejection.refusal,
+      );
+      expect(
+        ReplyGuard.inspect(
+          'أنا نموذج ذكاء اصطناعي ولا أملك مشاعر.',
+          ChatLanguage.arabic,
+        ).rejection,
+        ReplyRejection.refusal,
+      );
+    });
+
+    test('a loop is reported as repetitive', () {
+      expect(
+        ReplyGuard.inspect(
+          'I love to play in the garden. I love to play in the garden. '
+          'I love to play in the garden.',
+          ChatLanguage.english,
+        ).rejection,
+        ReplyRejection.repetitive,
+      );
+    });
+
+    test('a pet that mentions its own body is not a refusal', () {
+      // The detector must not catch the persona the prompt asks for.
+      expect(
+        ReplyGuard.inspect(
+          'I have four little paws and I am hungry already!',
+          ChatLanguage.english,
+        ).text,
+        isNotNull,
+      );
+    });
+
+    test('two repeats are writing, not a loop', () {
+      expect(
+        ReplyGuard.inspect(
+          'Paris is the capital. Paris is the capital of France.',
+          ChatLanguage.english,
+        ).text,
+        isNotNull,
+      );
+    });
+
     test('an accepted reply carries the text and no reason', () {
       final verdict =
           ReplyGuard.inspect('**Woof!** I missed you.', ChatLanguage.english);
