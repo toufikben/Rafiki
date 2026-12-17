@@ -137,8 +137,15 @@ Future<void> _initializeAiEngine() async {
     // (~15 s on the test phone) before its first word. No-op when the
     // natural voice is off or not installed; failures are swallowed
     // inside warmUpNatural and recorded, never surfaced at startup.
+    //
+    // The fast (Piper) voices are deliberately NOT warmed here. Loading
+    // them next to the natural voice and the language model took the test
+    // phone (6 GB, ~200 MB free) into full swap and the system answered
+    // with an input-dispatch ANR: the app froze and its screen with it.
+    // Piper is single-pass, so loading one voice on first use costs about a
+    // second in its worker isolate, and only the voice being spoken is kept
+    // in memory.
     unawaited(VoiceService.instance.warmUpNatural());
-    unawaited(VoiceService.instance.warmUpPiper());
   } catch (error) {
     // The conversational fallback remains available if native LLM loading
     // is unavailable on an older or low-memory Android device.

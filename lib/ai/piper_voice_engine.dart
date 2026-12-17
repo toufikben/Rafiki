@@ -68,6 +68,15 @@ class PiperVoiceEngine {
     if (existing != null && _loadedFrom[voice.id] == dir.path) {
       return existing;
     }
+    // One Piper model stays resident at a time. Holding the Arabic and the
+    // English voice together, on top of the natural voice and the language
+    // model, is what pushed the 6 GB test phone into full swap and froze
+    // the app; switching language now reloads in about a second instead.
+    for (final other in _ttsByVoice.keys.toList(growable: false)) {
+      if (other == voice.id) continue;
+      _ttsByVoice.remove(other)?.free();
+      _loadedFrom.remove(other);
+    }
     existing?.free();
     final vits = sherpa_onnx.OfflineTtsVitsModelConfig(
       model: _file(dir, voice.modelFile),

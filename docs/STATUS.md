@@ -1836,3 +1836,45 @@ Arabic, admit-uncertainty, echo/repetition guards, temperature
 on litertlm builds) and a concrete on-device verification plan
 (hash-pin every file, measure TTFT/tok/s/RSS on the real phone).
 
+
+**v25 (898f387): Piper no-sound root cause fixed; TTS silence tightened.**
+CI run 50010345972 succeeded (Analyze and test, debug APK, signed
+release APK and AAB). Live release-latest body: Signed release from
+898f387 - CI run 50010345972. APK 456123931 bytes sha256
+5b48ccc75077dec2021b301b3018fba2a6eb38f5851ce373886093c05b1c4694
+downloaded and verified locally (sha256 match, ZIP 1958 entries no bad
+entry, arm64/armeabi-v7a/x86_64 libpiper_phonemize_core.so plus espeak
+assets present). AAB 371427388 bytes live digest sha256
+3842cb7fc07ecbea0a2b409c781260f4450f065e65bcf435842be94918e5eb69
+(live digest only; not downloaded locally, NOT copied to Desktop, NOT
+uploaded to Google Play).
+
+Root cause of both Piper voices producing no sound: sherpa_onnx 2.0.4
+dropped its embedded espeak-ng/piper-phonemize frontend (PR #4055) and
+ignores Vits dataDir; raw text sent to VITS returns 0 samples. Fix:
+added piper_phonemize 1.6.1 (GPL-3.0; bundles native phonemizer and
+~17.99 MB espeak-ng-data Flutter assets), initialize it from the voice
+directory's espeak-ng-data, phonemize each chunk with the voice's
+espeak voice (ar / en-us), and call
+generateWithConfig(text: '', phonemeCodepoints: ...). Installed check
+now requires phontab/phondata/phonindex/intonations.
+
+Local Windows synthesis probe (PC, NOT the phone): raw-text AR and EN
+returned 0 samples with the native error; phonemized AR returned
+121171 samples (5.50 s, maxAbs 0.4845, rms 0.0659), EN returned 80896
+samples (3.67 s, maxAbs 0.6287, rms 0.0861). Supertonic probe on the
+same 52-char Arabic sentence found 300-600 ms leading silence, ~300-340
+ms gaps at comma/question mark and 500-700 ms trailing silence even at
+silenceScale 0.0 (trailing/leading remain model output). Added
+voice_pcm.dart tightenSpeechSilence: deterministic trim to 20 ms lead,
+50 ms tail, internal quiet runs capped at 130 ms, applied to both Piper
+and Supertonic WAVs before playback; 4 unit tests cover trimming,
+short-gap preservation, silent input and noise floors. Targeted tests:
+87 passed (voice_pcm, piper_voice_manifest, natural_voice, voice_turn,
+voice_language); targeted analyze: No issues found.
+
+Device status: phone was not connected (adb shows no devices) for the
+whole post-build verification window. The 898f387 APK was NOT installed
+on the phone and Piper/Supertonic audibility, latency and pause length
+on the Realme were NOT verified. Pending owner reconnection and phone
+test; Play upload remains blocked until owner approval.

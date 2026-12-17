@@ -933,39 +933,6 @@ class VoiceService {
     }
   }
 
-  /// Warms the fast (Piper) voices the same way: loads each installed
-  /// voice's model in its worker isolate at app start, so the first
-  /// streamed chat clause does not pay the load. No-op when the fast
-  /// voices are off or none is installed.
-  Future<void> warmUpPiper() async {
-    try {
-      final docs = await getApplicationDocumentsDirectory();
-      final root = PiperVoiceManifest.rootDirectory(docs);
-      if (!PiperVoiceManifest.isEnabled(root)) return;
-      _piperEngine ??= PiperVoiceEngine();
-      for (final voice in PiperVoiceManifest.voices) {
-        final dir = PiperVoiceManifest.voiceDirectory(docs, voice);
-        if (!PiperVoiceManifest.isInstalled(dir, voice)) continue;
-        try {
-          final wav = await _piperEngine!.synthesizeIsolated(
-            voice: voice,
-            voiceDir: dir,
-            text: voice.espeakVoice == 'ar' ? 'مرحبا' : 'hello',
-            speed: 1.0,
-          );
-          try {
-            if (File(wav).existsSync()) File(wav).deleteSync();
-          } catch (_) {}
-          DiagLog.event('voice: piper warmed (${voice.id})');
-        } catch (error) {
-          DiagLog.event('voice: piper warm-up failed (${voice.id}): $error');
-        }
-      }
-    } catch (error) {
-      DiagLog.event('voice: piper warm-up failed ($error)');
-    }
-  }
-
   /// Speaks [chunks] with synthesis overlapped onto playback: the next
   /// chunk is rendered in the worker while the current one sounds, so the
   /// gaps between sentences are the player's, not the renderer's.
