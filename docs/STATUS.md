@@ -1878,3 +1878,38 @@ whole post-build verification window. The 898f387 APK was NOT installed
 on the phone and Piper/Supertonic audibility, latency and pause length
 on the Realme were NOT verified. Pending owner reconnection and phone
 test; Play upload remains blocked until owner approval.
+
+**v26 (d6d84c5): startup ANR fixed; one fast voice resident.** CI run
+50045269988 succeeded (Analyze and test, debug APK, signed release APK
+and AAB). Live release-latest assets: APK 456123931 bytes sha256
+243ef2660c7bd885f8894e8efb61e3d1df6847fd120d98f872e4a143f657a566,
+AAB 371422700 bytes sha256
+7fb40761a8899f7f427180f02f83237e55ff410fd956230332a323fa1b74e610
+(live digests; AAB not downloaded, NOT copied to Desktop, NOT uploaded
+to Google Play).
+
+Owner report: after installing the 898f387 APK the app and its screen
+froze completely. Root cause proven from
+`dumpsys dropbox --print data_app_anr` (entry 2026-12-17 11:16:44,
+pid 14548): RssHwmKb 2,495,220 and VmSwapKb 2,253,192 on a 5,747 MB
+device with ~200 MB free; psi memory full avg10=19.95, io full
+avg10=40.78; two DartWorker threads hot inside llama_decode/ggml
+(utm 11197 and 6432); InputManagerService blocked 16 s, so input
+dispatch timed out after 10,069 ms waiting for FocusEvent. Killed with
+reason=6 (ANR). An earlier 2026-12-15 ANR of the same app shows the
+same pattern at RssHwmKb 2,902,456, so the pressure predates Piper,
+but warming both fast voices at startup next to the natural voice and
+the language model is what tipped it over.
+
+Fix: removed the warmUpPiper() call from main.dart and deleted the
+method from voice_service.dart; PiperVoiceEngine._prepare now frees
+every other voice's OfflineTts before loading, so exactly one Piper
+model is resident and switching language reloads in about a second.
+warmUpNatural() is unchanged. Targeted analyze: No issues found.
+Targeted tests: 10 passed (voice_pcm, piper_voice_manifest).
+
+Device status: the phone is disconnected from adb (no devices) so the
+d6d84c5 APK could NOT be installed and the freeze, Piper audio and
+Supertonic latency/pauses remain UNVERIFIED on hardware. Pending owner
+reconnection; Play upload stays blocked until the owner tests the APK
+on the phone and approves.
