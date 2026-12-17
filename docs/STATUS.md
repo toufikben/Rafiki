@@ -767,7 +767,8 @@ mentions a word from the question is kept. Tests cover the exact shapes,
 including punctuation and case.
 
 Verification: lutter analyze clean on all touched files; 67 tests green
-(speculative_reply_test.dart, eply_guard_test.dart), including two new
+(speculative_reply_test.dart, 
+eply_guard_test.dart), including two new
 per-turn-patience cases and four echo cases.
 
 ## Brain wiring, part 2: the 230M was answering, and being ignored
@@ -1913,3 +1914,63 @@ d6d84c5 APK could NOT be installed and the freeze, Piper audio and
 Supertonic latency/pauses remain UNVERIFIED on hardware. Pending owner
 reconnection; Play upload stays blocked until the owner tests the APK
 on the phone and approves.
+
+**v27 (f26e482): three owner-reported defects fixed at their cause.**
+CI run 50141362332 on f26e482: success (Analyze and test, debug APK,
+signed release APK and AAB, every ABI proven whole, release certificate
+proven). Live release-latest assets at the time of writing: APK
+456140543 bytes sha256
+89e1049fe50af77cc502034b3333cdbc3e0ef1a99cc102423d6e047e3df6cd0b,
+AAB 371437470 bytes sha256
+eef2467d77c965498c6e97cdae79fca76d492278d0588803807ec9e4d745ba1a
+(live digests; any docs-only push after this entry rotates them again,
+the code commit is still f26e482. AAB not downloaded, NOT copied to
+Desktop, NOT uploaded to Google Play.)
+
+1. Arabic voice slow and wrong harakat. New ArabicSpeechText
+   (lib/ai/arabic_speech_text.dart) normalises text before the Piper
+   phonemizer sees it: tatweel, ZWNJ/ZWJ/BOM, word joiner and bidi
+   marks are dropped, Arabic-Indic (U+0660-U+0669) and Persian
+   (U+06F0-U+06F9) digits become ASCII so espeak-ng's number rules run,
+   and the space Arabic habitually puts before its own punctuation is
+   collapsed. Harakat are deliberately KEPT: they are the one thing in
+   the text that improves espeak-ng's pronunciation, and stripping them
+   would have made the sound worse while looking like a fix. The Arabic
+   path then gets a 1.12 speed offset applied on top of the user's rate;
+   English is untouched. 8 unit tests cover the normaliser.
+
+2. Voice-language picker confusing. Arabic and English are pinned above
+   the list and the other 29 languages live behind a collapsed "More
+   languages" row, so the common case is one tap from the top instead of
+   a scroll through thirty rows. The list stays complete, the "phone
+   voice reads this" mark is restored for languages the downloaded voice
+   cannot say, and every row now shares one shape. 7 widget tests,
+   including one that asserts both app languages are reachable without
+   expanding anything.
+
+3. 230M model answering with generic refusals. Confirmed the string is
+   the model's own assistant template, not app code. Three changes:
+   ReplyGuard rejects the template ("As an AI language model, I don't
+   have personal preferences", plus the Arabic shapes) and three-in-a-
+   row sentence loops, each with its own rejection reason so the
+   diagnostics log names which fired; the system instruction now names
+   the banned sentences instead of only saying "never be an AI"; and the
+   GGUF engine raises the repeated-token penalty from the 1.1 default to
+   1.3 over 128 tokens, because at 1.1 the 230M emitted the same
+   sentence two or three times in one short reply.
+
+Note on the Arabic detector: the first version of the refusal patterns
+used `نموذج لغوي` unanchored, which would have rejected a correct answer
+to "what is an AI?". It is now anchored on "أنا". The reply_guard suite
+caught it.
+
+Verification: targeted flutter analyze clean on all nine touched files;
+89 tests in the touched suites and 173 in the voice/chat regression
+suites pass.
+
+Device status: the f26e482 APK has NOT been installed on the phone and
+none of the three fixes is verified on hardware -- adb reported no
+connected device for the whole post-build window. Pending the owner
+reconnecting and testing the APK; Play upload stays blocked until the
+owner approves.
+
