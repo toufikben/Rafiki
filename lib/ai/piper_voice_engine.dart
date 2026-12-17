@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
+import 'package:piper_phonemize/piper_phonemize.dart' as piper_phonemize;
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa_onnx;
 
 import 'piper_voice_manifest.dart';
+import 'voice_pcm.dart';
 
 /// The native side of the optional fast (Piper/VITS) voice.
 ///
@@ -24,6 +27,8 @@ class PiperVoiceEngine {
   final Map<String, String> _loadedFrom = <String, String>{};
 
   static bool _bindingsReady = false;
+  static bool _phonemizerBindingsReady = false;
+  static String? _phonemizerDataDir;
 
   /// Synthesis threads: up to 2, same cap as the natural voice (the
   /// freeze that capped it was thread saturation during generation).
@@ -32,6 +37,27 @@ class PiperVoiceEngine {
 
   String _file(Directory dir, String name) =>
       '${dir.path}${Platform.pathSeparator}$name';
+
+  /// sherpa-onnx 2.x removed its embedded espeak-ng phonemizer, so a Piper
+  /// VITS model given raw text produces no audio at all. Text has to be
+  /// converted to espeak phoneme code points first and handed to
+  /// [OfflineTtsGenerationConfig.phonemeCodepoints]. The phonemizer keeps
+  /// one process-global espeak state; initialising again returns 0 (already
+  /// ready), while a negative return is a real failure.
+  void _ensurePhonemizer(Directory dir) {
+    if (!_phonemizerBindingsReady) {
+      piper_phonemize.initBindings();
+      _phonemizerBindingsReady = true;
+    }
+    final dataDir = _file(dir, 'espeak-ng-data');
+    if (_phonemizerDataDir == null) {
+      final rc = piper_phonemize.PiperPhonemize.initialize(dataDir);
+      if (rc < 0) {
+        throw StateError('piper phonemizer failed to initialise ($rc)');
+      }
+      _phonemizerDataDir = dataDir;
+    }
+  }
 
   sherpa_onnx.OfflineTts _prepare(PiperVoice voice, Directory dir) {
     if (!_bindingsReady) {
@@ -46,7 +72,6 @@ class PiperVoiceEngine {
     final vits = sherpa_onnx.OfflineTtsVitsModelConfig(
       model: _file(dir, voice.modelFile),
       tokens: _file(dir, 'tokens.txt'),
-      dataDir: _file(dir, 'espeak-ng-data'),
     );
     final config = sherpa_onnx.OfflineTtsConfig(
       model: sherpa_onnx.OfflineTtsModelConfig(
@@ -69,17 +94,34 @@ class PiperVoiceEngine {
     required String text,
     required double speed,
   }) async {
+    _ensurePhonemizer(voiceDir);
+    final sentences = piper_phonemize.PiperPhonemize.phonemize(
+      text,
+      voice: voice.espeakVoice,
+    ).where((sentence) => sentence.isNotEmpty).toList(growable: false);
+    if (sentences.isEmpty) {
+      throw StateError('piper phonemizer returned no phonemes');
+    }
     final tts = _prepare(voice, voiceDir);
     final generation = sherpa_onnx.OfflineTtsGenerationConfig(
       sid: 0,
       speed: speed,
+      phonemeCodepoints: sentences,
     );
-    final audio = tts.generateWithConfig(text: text, config: generation);
+    final audio = tts.generateWithConfig(text: '', config: generation);
+    if (audio.samples.isEmpty) {
+      throw StateError('piper produced no audio samples');
+    }
+    final tightened = tightenSpeechSilence(
+      audio.samples,
+      sampleRate: audio.sampleRate,
+    );
     final path = '${voiceDir.path}${Platform.pathSeparator}'
         'piper-${voice.id}-${DateTime.now().microsecondsSinceEpoch}.wav';
     sherpa_onnx.writeWave(
       filename: path,
-      samples: audio.samples,
+      samples:
+          tightened.isEmpty ? audio.samples : Float32List.fromList(tightened),
       sampleRate: audio.sampleRate,
     );
     return path;

@@ -21,6 +21,7 @@ class PiperVoice {
     required this.id,
     required this.folder,
     required this.modelFile,
+    required this.espeakVoice,
     required this.downloadUrl,
     required this.sha256,
     required this.sizeBytes,
@@ -33,6 +34,9 @@ class PiperVoice {
   final String folder;
 
   final String modelFile;
+
+  /// espeak-ng voice name from the model's onnx.json (`espeak.voice`).
+  final String espeakVoice;
 
   final String downloadUrl;
 
@@ -56,6 +60,7 @@ class PiperVoiceManifest {
       id: 'ar',
       folder: 'vits-piper-ar_JO-kareem-medium',
       modelFile: 'ar_JO-kareem-medium.onnx',
+      espeakVoice: 'ar',
       downloadUrl:
           'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/'
           'vits-piper-ar_JO-kareem-medium.tar.bz2',
@@ -67,6 +72,7 @@ class PiperVoiceManifest {
       id: 'en',
       folder: 'vits-piper-en_US-lessac-medium',
       modelFile: 'en_US-lessac-medium.onnx',
+      espeakVoice: 'en-us',
       downloadUrl:
           'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/'
           'vits-piper-en_US-lessac-medium.tar.bz2',
@@ -104,14 +110,25 @@ class PiperVoiceManifest {
           '${voice.folder}');
 
   /// True only when everything the engine will open is on disk: the
-  /// model, its token table, and the espeak-ng-data directory the
-  /// phonemizer reads. A half-unpacked voice must never pass.
+  /// model, its token table, and the espeak-ng data files the phonemizer
+  /// reads. A half-unpacked voice must never pass.
+  static const List<String> espeakDataFiles = <String>[
+    'espeak-ng-data/phontab',
+    'espeak-ng-data/phondata',
+    'espeak-ng-data/phonindex',
+    'espeak-ng-data/intonations',
+  ];
+
   static bool isInstalled(Directory voiceDir, PiperVoice voice) {
     if (!voiceDir.existsSync()) return false;
     final sep = Platform.pathSeparator;
-    return File('${voiceDir.path}$sep${voice.modelFile}').existsSync() &&
-        File('${voiceDir.path}${sep}tokens.txt').existsSync() &&
-        Directory('${voiceDir.path}${sep}espeak-ng-data').existsSync();
+    if (!File('${voiceDir.path}$sep${voice.modelFile}').existsSync() ||
+        !File('${voiceDir.path}${sep}tokens.txt').existsSync()) {
+      return false;
+    }
+    return espeakDataFiles.every((name) => File(
+          '${voiceDir.path}$sep${name.split('/').join(sep)}',
+        ).existsSync());
   }
 
   /// One enable flag for the whole fast-voice set, stored at the root

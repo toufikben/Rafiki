@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa_onnx;
 
 import 'natural_voice_manifest.dart';
+import 'voice_pcm.dart';
 
 /// The native side of the optional natural voice.
 ///
@@ -103,11 +105,22 @@ class NaturalVoiceEngine {
       extra: <String, String>{'lang': lang},
     );
     final audio = _tts!.generateWithConfig(text: text, config: generation);
+    // Supertonic leaves 300-600 ms of leading silence, ~300 ms at every
+    // punctuation mark and 500-700 ms at the end. Streamed chunks are played
+    // back-to-back, so all of that would be heard as a late start and long
+    // pauses at commas and sentence ends. Tighten it before writing the WAV;
+    // if the model produced nothing, keep the original so the caller's
+    // failure handling sees the same empty audio as before.
+    final tightened = tightenSpeechSilence(
+      audio.samples,
+      sampleRate: audio.sampleRate,
+    );
     final path = '${dir.path}${Platform.pathSeparator}'
         'spoken-${DateTime.now().microsecondsSinceEpoch}.wav';
     sherpa_onnx.writeWave(
       filename: path,
-      samples: audio.samples,
+      samples:
+          tightened.isEmpty ? audio.samples : Float32List.fromList(tightened),
       sampleRate: audio.sampleRate,
     );
     return path;

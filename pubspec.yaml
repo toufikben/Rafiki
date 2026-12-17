@@ -44,6 +44,10 @@ dependencies:
   # this engine is used only when a person installs the pinned voice and turns
   # it on, and every failure falls back to the system voice.
   sherpa_onnx: ^2.0.3
+  # Phonemizer for the optional Piper fast voices: sherpa-onnx 2.x no longer
+  # embeds espeak-ng, so text has to be turned into phoneme code points before
+  # VITS generation. The package bundles espeak-ng-data as Flutter assets.
+  piper_phonemize: ^1.6.1
   archive: ^4.7.1
   http: ^1.2.2
   home_widget: ^0.10.0

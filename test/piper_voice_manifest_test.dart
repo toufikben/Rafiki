@@ -34,7 +34,10 @@ void main() {
         expect(voice.sizeBytes, greaterThan(60 * 1024 * 1024));
         expect(voice.sizeBytes, lessThan(80 * 1024 * 1024));
         expect(voice.downloadUrl, contains('sherpa-onnx'));
+        expect(voice.espeakVoice, isNotEmpty);
       }
+      expect(PiperVoiceManifest.byId('ar')?.espeakVoice, 'ar');
+      expect(PiperVoiceManifest.byId('en')?.espeakVoice, 'en-us');
     });
   });
 
@@ -52,12 +55,18 @@ void main() {
     final arabic = PiperVoiceManifest.voices.firstWhere((v) => v.id == 'ar');
 
     Future<void> writeInstalledFiles(Directory voiceDir) async {
-      await Directory('${voiceDir.path}${Platform.pathSeparator}espeak-ng-data')
-          .create(recursive: true);
       await File('${voiceDir.path}${Platform.pathSeparator}${arabic.modelFile}')
           .writeAsBytes(const [0]);
       await File('${voiceDir.path}${Platform.pathSeparator}tokens.txt')
           .writeAsBytes(const [0]);
+      for (final name in PiperVoiceManifest.espeakDataFiles) {
+        final file = File(
+          '${voiceDir.path}${Platform.pathSeparator}'
+          '${name.replaceAll('/', Platform.pathSeparator)}',
+        );
+        await file.parent.create(recursive: true);
+        await file.writeAsBytes(const [0]);
+      }
     }
 
     test('not installed until model, tokens and espeak data all exist',
@@ -72,6 +81,15 @@ void main() {
 
       await writeInstalledFiles(voiceDir);
       expect(PiperVoiceManifest.isInstalled(voiceDir, arabic), isTrue);
+
+      // A bare espeak-ng-data folder is not enough: the phonemizer opens
+      // phontab/phondata, so a partial unpack must not claim installed.
+      final essential = File(
+        '${voiceDir.path}${Platform.pathSeparator}espeak-ng-data'
+        '${Platform.pathSeparator}phondata',
+      );
+      await essential.delete();
+      expect(PiperVoiceManifest.isInstalled(voiceDir, arabic), isFalse);
     });
 
     test('enable flag defaults off and round-trips', () async {

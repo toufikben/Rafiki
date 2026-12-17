@@ -946,16 +946,20 @@ class VoiceService {
       for (final voice in PiperVoiceManifest.voices) {
         final dir = PiperVoiceManifest.voiceDirectory(docs, voice);
         if (!PiperVoiceManifest.isInstalled(dir, voice)) continue;
-        final wav = await _piperEngine!.synthesizeIsolated(
-          voice: voice,
-          voiceDir: dir,
-          text: '.',
-          speed: 1.0,
-        );
         try {
-          if (File(wav).existsSync()) File(wav).deleteSync();
-        } catch (_) {}
-        DiagLog.event('voice: piper warmed (${voice.id})');
+          final wav = await _piperEngine!.synthesizeIsolated(
+            voice: voice,
+            voiceDir: dir,
+            text: voice.espeakVoice == 'ar' ? 'مرحبا' : 'hello',
+            speed: 1.0,
+          );
+          try {
+            if (File(wav).existsSync()) File(wav).deleteSync();
+          } catch (_) {}
+          DiagLog.event('voice: piper warmed (${voice.id})');
+        } catch (error) {
+          DiagLog.event('voice: piper warm-up failed (${voice.id}): $error');
+        }
       }
     } catch (error) {
       DiagLog.event('voice: piper warm-up failed ($error)');

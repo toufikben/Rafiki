@@ -1059,6 +1059,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "7.0.2"
+  piper_phonemize:
+    dependency: "direct main"
+    description:
+      name: piper_phonemize
+      sha256: e95ed296f7b8dd6fa65175ec3975f57f2e60d0474efc85a673f782335f894a3e
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.6.1"
   platform:
     dependency: transitive
     description:
