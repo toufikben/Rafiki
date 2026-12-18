@@ -248,15 +248,22 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
     if (!mounted) return;
     setState(() => _searching = false);
     if (added == 0) {
-      if (already > 0 && skipped == 0) {
+      if (skipped == 0) {
         // Everything was already there. That is the common outcome on a second
         // run over the same folder, and calling it "nothing was added, no
         // readable text" would send the person looking for a defect in a file
         // that is fine and already readable.
-        _setNote(_text.allAlreadyThere(_hits.length), error: false);
+        _setNote(_text.allAlreadyThere(already), error: false);
         return;
       }
-      _setNote(_text.noneAdded, error: true);
+      if (already == 0) {
+        _setNote(_text.noneAdded, error: true);
+        return;
+      }
+      // A mixture: some were already there, some had no text. Saying only "no
+      // readable text" would blame files that were fine and are already in the
+      // list; the sentence has to carry both counts.
+      _setNote(_text.nothingNew(already, skipped), error: true);
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
@@ -667,6 +674,12 @@ class _ArchiveText {
   String allAlreadyThere(int total) => _pick(
         'All $total are already in your list.',
         'الملفات $total كلها موجودة في قائمتك بالفعل.',
+      );
+
+  String nothingNew(int already, int skipped) => _pick(
+        'Nothing new was added: $already already in your list, and $skipped '
+            'with no readable text.',
+        'لم يُضف جديد: $already موجودة في قائمتك بالفعل، و$skipped بلا نص مقروء.',
       );
 
   String couldNotRead(String name) => _pick(
