@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/services/file_archive_service.dart';
 import '../../l10n/app_localizations.dart';
+import '../../services/system_service.dart';
 import 'document_archive.dart';
 import 'documents_screen.dart';
 
@@ -461,6 +462,7 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
         ),
         title: Text(hit.name, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Text(
+          '${hit.kind == 'pdf' ? text.kindPdf : text.kindText} · '
           '${hit.folder.isEmpty ? text.folderRoot : hit.folder} · '
           '${_size(hit.sizeBytes)} · ${_date(hit.modifiedAt)}',
           maxLines: 1,
@@ -469,13 +471,84 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
         // Mirrored by hand: Flutter does not flip icon glyphs in RTL, and a
         // left chevron that points at the leading edge in an Arabic layout
         // reads as "go back" rather than "open".
-        trailing: Icon(
-          Directionality.of(context) == TextDirection.rtl
-              ? Icons.chevron_left_rounded
-              : Icons.chevron_right_rounded,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Directionality.of(context) == TextDirection.rtl
+                  ? Icons.chevron_left_rounded
+                  : Icons.chevron_right_rounded,
+            ),
+            PopupMenuButton<_HitAction>(
+              enabled: !_searching,
+              tooltip: text.moreActions,
+              icon: const Icon(Icons.more_vert_rounded),
+              onSelected: (action) => _runHitAction(hit, action),
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: _HitAction.open,
+                  child: Row(
+                    children: [
+                      const Icon(Icons.open_in_new_rounded),
+                      const SizedBox(width: 12),
+                      Flexible(child: Text(text.openInApp)),
+                    ],
+                  ),
+                ),
+                PopupMenuItem(
+                  value: _HitAction.share,
+                  child: Row(
+                    children: [
+                      const Icon(Icons.share_rounded),
+                      const SizedBox(width: 12),
+                      Flexible(child: Text(text.shareFile)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
         onTap: _searching ? null : () => _openHit(hit),
       );
+
+  /// Hands a found file to another app — opens it or shares it — without
+  /// adding it to the library first.
+  ///
+  /// This is the one action on the screen that touches the original file:
+  /// adding copies the text into the app, sharing and opening leave the file
+  /// where it is. A `content://` URI is passed straight through; a `file://`
+  /// path is copied to the app cache first, because no other app can be
+  /// granted a raw path.
+  Future<void> _runHitAction(ArchiveHit hit, _HitAction action) async {
+    if (_searching) return;
+    setState(() => _searching = true);
+    String? raw;
+    try {
+      raw = await _rawUriFor(hit);
+    } on PlatformException {
+      raw = null;
+    }
+    if (!mounted) return;
+    if (raw == null) {
+      setState(() => _searching = false);
+      _setNote(_text.couldNotRead(hit.name), error: true);
+      return;
+    }
+    final ok = action == _HitAction.open
+        ? await SystemService.openFile(raw)
+        : await SystemService.shareFile(raw);
+    if (!mounted) return;
+    setState(() => _searching = false);
+    if (!ok) _setNote(_text.noAppFor(hit.name), error: true);
+  }
+
+  Future<String?> _rawUriFor(ArchiveHit hit) async {
+    if (hit.uri.startsWith('content://')) return hit.uri;
+    final local = await _archive.materialise(hit, name: hit.name);
+    if (local == null) return null;
+    return Uri.file(local.path).toString();
+  }
 
   static String _size(int bytes) {
     if (bytes < 1024) return '$bytes B';
@@ -492,6 +565,9 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
   _ArchiveText get _text =>
       _ArchiveText(Localizations.localeOf(context).languageCode == 'ar');
 }
+
+/// What the menu on a search result can do with the original file.
+enum _HitAction { open, share }
 
 /// The strings this screen needs, in the app's two languages.
 ///
@@ -562,6 +638,16 @@ class _ArchiveText {
         'تعذّر فتح منتقي المجلدات. أعد المحاولة من الإعدادات ثم عُد إلى هنا.',
       );
   String get folderRoot => _pick('folder root', 'جذر المجلد');
+  String get kindPdf => _pick('PDF', 'PDF');
+  String get kindText => _pick('Text', 'نص');
+  String get moreActions => _pick('More actions', 'المزيد من الإجراءات');
+  String get openInApp => _pick('Open in another app', 'فتح في تطبيق آخر');
+  String get shareFile => _pick('Share', 'مشاركة');
+
+  String noAppFor(String name) => _pick(
+        'Could not hand $name to another app.',
+        'تعذّر تمرير $name إلى تطبيق آخر.',
+      );
 
   String foundCount(int n) => _pick('$n found', 'عُثر على $n');
 

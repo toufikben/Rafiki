@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="share" path="share/" />
+    <!-- The cache copy the archive makes of a file found in the person's own
+         storage, so it can be handed to another app the same way a shared
+         image is. It exists only while that share or open is running. -->
+    <cache-path name="archive" path="archive/" />
 </paths>

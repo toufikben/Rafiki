@@ -42,6 +42,37 @@ class SystemService {
     }
   }
 
+  /// Opens a file the person found in their own storage with the app that
+  /// handles its type.
+  ///
+  /// [raw] is the URI the archive walk reported: a `content://` URI from a
+  /// granted folder is handed over as it is, and a `file://` path must already
+  /// point at the cache copy the archive made, because no other app can be
+  /// granted a raw path outside it. Returns false when no app claimed it.
+  static Future<bool> openFile(String raw) async {
+    try {
+      return await _channel.invokeMethod<bool>('openFile', {'raw': raw}) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Sends a file the person found in their own storage to another app.
+  ///
+  /// Same [raw] contract as [openFile].
+  static Future<bool> shareFile(String raw, {String? text}) async {
+    try {
+      return await _channel.invokeMethod<bool>(
+            'shareFile',
+            {'raw': raw, if (text != null) 'text': text},
+          ) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// A visit link (animai://…) that opened the app, once.
   static Future<String?> takeLink() async {
     try {

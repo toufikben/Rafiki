@@ -183,6 +183,14 @@ class MainActivity : FlutterActivity() {
                         result,
                     )
                     "shareImage" -> shareImage(call, result)
+                    // A file the person found in their own storage: hand a
+                    // readable URI to another app rather than copying the
+                    // bytes into the message. Content URIs already carry the
+                    // read grant the app holds; a plain file path is wrapped
+                    // by our own FileProvider, which is the only way another
+                    // app can read it.
+                    "openFile" -> openFile(call, result)
+                    "shareFile" -> shareFile(call, result)
                     "screenTimeToday" -> background(result) { screenTimeToday() }
                     "openUsageAccess" -> startSafely(
                         Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS),
@@ -260,6 +268,79 @@ class MainActivity : FlutterActivity() {
         } catch (e: Exception) {
             result.success(false)
         }
+    }
+
+    /// Shares a file the person found in their own storage through the system
+    /// share sheet.
+    ///
+    /// The URI is handed over directly: a content URI already names one file
+    /// under a provider this app may read, and FLAG_GRANT_READ_URI_PERMISSION
+    /// passes that one read to whichever app the person picks. A plain file
+    /// path is wrapped by our own FileProvider, because no other app can be
+    /// given a raw path. Nothing is copied into the share message.
+    private fun shareFile(call: MethodCall, result: MethodChannel.Result) {
+        try {
+            val uri = readableUriOf(call.argument<String>("raw") ?: return result.success(false))
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = mimeOfUri(uri)
+                putExtra(Intent.EXTRA_STREAM, uri)
+                call.argument<String>("text")?.let { putExtra(Intent.EXTRA_TEXT, it) }
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(send, null))
+            result.success(true)
+        } catch (e: Exception) {
+            result.success(false)
+        }
+    }
+
+    /// Opens a file the person found in their own storage with whichever app
+    /// claims its type: a PDF in the PDF reader, a video in the player.
+    private fun openFile(call: MethodCall, result: MethodChannel.Result) {
+        try {
+            val uri = readableUriOf(call.argument<String>("raw") ?: return result.success(false))
+            val view = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, mimeOfUri(uri))
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(view)
+            result.success(true)
+        } catch (e: Exception) {
+            result.success(false)
+        }
+    }
+
+    /// Turns a URI from the search walk into one another app may read.
+    ///
+    /// Both shapes arrive here: `content://` from a granted tree (already
+    /// readable) and `file://` from the full-storage walk, which no other app
+    /// can be given a path to, so it goes through our FileProvider under the
+    /// cache copy the archive already made.
+    private fun readableUriOf(raw: String): Uri {
+        val parsed = Uri.parse(raw)
+        if (parsed.scheme == "file") {
+            return androidx.core.content.FileProvider.getUriForFile(
+                this, "$packageName.share", File(parsed.path ?: throw IllegalArgumentException("bad path")),
+            )
+        }
+        return parsed
+    }
+
+    /// The platform's own guess at a file's type, with fallbacks for the text
+    /// formats this app searches that Android's table leaves unmapped.
+    private fun mimeOfUri(uri: Uri): String {
+        val name = uri.lastPathSegment ?: ""
+        val dot = name.lastIndexOf('.')
+        val ext = if (dot < 0) "" else name.substring(dot + 1).lowercase()
+        return android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+            ?: when (ext) {
+                "md" -> "text/markdown"
+                "log", "srt", "vtt" -> "text/plain"
+                "json" -> "application/json"
+                "csv" -> "text/csv"
+                "rtf" -> "application/rtf"
+                else -> "application/octet-stream"
+            }
     }
 
     private fun files(): FileArchive = archive ?: FileArchive(applicationContext).also { archive = it }
