@@ -72,5 +72,37 @@ void main() {
       final out = collapseDuplicateHits(hits);
       expect(out.map((h) => h.name), ['one.txt', 'two.txt']);
     });
+
+    test('same-side copies with equal metadata stay two', () {
+      // Two file:// paths are never the two walkers meeting on one file;
+      // collapsing them would hide a backup copy.
+      final hits = [
+        _hit(
+            uri: 'file:///storage/emulated/0/Documents/water.pdf',
+            name: 'water.pdf',
+            folder: 'Documents'),
+        _hit(
+            uri: 'file:///storage/emulated/0/Download/water.pdf',
+            name: 'water.pdf',
+            folder: 'Download'),
+      ];
+      expect(collapseDuplicateHits(hits), hasLength(2));
+    });
+
+    test('cross-walk hits with unrelated folders stay two', () {
+      // A file in a cloud grant and a different file with the same metadata
+      // in shared storage are not one file just because the numbers match.
+      final hits = [
+        _hit(
+            uri: 'content://drive/backup/water.pdf',
+            name: 'water.pdf',
+            folder: 'backup'),
+        _hit(
+            uri: 'file:///storage/emulated/0/Documents/water.pdf',
+            name: 'water.pdf',
+            folder: 'Documents'),
+      ];
+      expect(collapseDuplicateHits(hits), hasLength(2));
+    });
   });
 }

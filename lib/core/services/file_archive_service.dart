@@ -65,18 +65,37 @@ class ArchiveRoot {
   final String name;
 }
 
+/// What one search returned, and whether it got to look at everything.
+///
+/// [truncated] is not a detail: the walk stops at a file cap and a byte cap,
+/// and a search that quietly reports "nothing found" after stopping early
+/// would send the person looking for a file that is right there. The screen
+/// says so when it is true.
+class ArchiveSearch {
+  const ArchiveSearch({required this.hits, required this.truncated});
+
+  final List<ArchiveHit> hits;
+  final bool truncated;
+}
+
 /// Collapses the same file reported by two different walkers into one hit.
 ///
 /// A file under a granted folder is walked as a `content://` URI with a folder
 /// path relative to that grant, and the same file under full-storage access is
 /// walked as a `file://` path with a folder relative to shared storage. When
 /// both paths are on, the list showed one file twice with two different
-/// folders. Name, size and millisecond mtime together identify the file; none
+/// folders. Name, size and millisecond mtime together identify the copy; none
 /// of them alone does (two `notes.txt` are two files). Hits whose provider
 /// reports no size or no time are kept as they came — collapsing on a zero
 /// would merge two genuinely different empty files.
+///
+/// Only a `content://` hit and a `file://` hit can be one file seen twice, and
+/// only when the full-storage folder ends at the grant folder: two copies on
+/// the same side, or two unrelated folders, are two files even when they share
+/// all three values (a backup copy keeps size and mtime). Hiding one of those
+/// is worse than listing one row twice.
 List<ArchiveHit> collapseDuplicateHits(List<ArchiveHit> hits) {
-  final seen = <String>{};
+  final keptByKey = <String, List<ArchiveHit>>{};
   final unique = <ArchiveHit>[];
   for (final hit in hits) {
     final known =
@@ -87,9 +106,25 @@ List<ArchiveHit> collapseDuplicateHits(List<ArchiveHit> hits) {
     }
     final key = '${hit.name}\u0000${hit.sizeBytes}\u0000'
         '${hit.modifiedAt.millisecondsSinceEpoch}';
-    if (seen.add(key)) unique.add(hit);
+    final sameKey = keptByKey[key];
+    if (sameKey != null &&
+        sameKey.any((earlier) => _sameFileAcrossWalks(earlier, hit))) {
+      continue;
+    }
+    (keptByKey[key] ??= []).add(hit);
+    unique.add(hit);
   }
   return unique;
+}
+
+bool _sameFileAcrossWalks(ArchiveHit a, ArchiveHit b) {
+  final aIsContent = a.uri.startsWith('content://');
+  final bIsContent = b.uri.startsWith('content://');
+  if (aIsContent == bIsContent) return false;
+  final grantFolder = aIsContent ? a.folder : b.folder;
+  final fullFolder = aIsContent ? b.folder : a.folder;
+  if (grantFolder.isEmpty) return true;
+  return fullFolder == grantFolder || fullFolder.endsWith('/$grantFolder');
 }
 
 /// Why a folder search cannot be run, in terms the screen can act on.
@@ -233,26 +268,31 @@ class FileArchiveService {
   /// because reading every candidate is what makes a search slow: a person
   /// looking for a file called "invoice" should not wait for 3,000 files to be
   /// read.
-  Future<List<ArchiveHit>> search(
+  Future<ArchiveSearch> search(
     String query, {
     bool includeText = true,
     bool fullStorage = false,
   }) async {
-    if (!isSupported) return const [];
-    final rows = await _channel.invokeListMethod<dynamic>('search', {
-          'query': query,
-          'includeText': includeText,
-          'fullStorage': fullStorage,
-        }) ??
-        const [];
+    if (!isSupported) return const ArchiveSearch(hits: [], truncated: false);
+    final result =
+        await _channel.invokeMethod<Map<dynamic, dynamic>>('search', {
+      'query': query,
+      'includeText': includeText,
+      'fullStorage': fullStorage,
+    });
+    final rows = result?['hits'];
     final hits = [
-      for (final row in rows)
-        if (row is Map) ArchiveHit.fromMap(row),
+      if (rows is List)
+        for (final row in rows)
+          if (row is Map) ArchiveHit.fromMap(row),
     ];
     // Newest first: the person almost always wants the file they touched last,
     // and the platform walk returns directory order.
     hits.sort((a, b) => b.modifiedAt.compareTo(a.modifiedAt));
-    return collapseDuplicateHits(hits);
+    return ArchiveSearch(
+      hits: collapseDuplicateHits(hits),
+      truncated: (result?['truncated'] as bool?) ?? false,
+    );
   }
 
   /// Copies one granted file into the app's cache and returns the local path.

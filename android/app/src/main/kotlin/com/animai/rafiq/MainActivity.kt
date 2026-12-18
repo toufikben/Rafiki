@@ -445,14 +445,17 @@ class MainActivity : FlutterActivity() {
         val dir = File(cacheDir, "archive").apply { mkdirs() }
         // The copy keeps the original name, extension included: the Dart
         // extractor picks its parser from the suffix, so a PDF that arrived as
-        // `1730000000-water` would be handed to the plain-text reader. The
-        // timestamp prefix is only there for files with no usable name.
-        val safe = name.replace('/', '_').replace('\\', '_')
-        val target = if (safe.contains('.')) {
-            File(dir, safe)
-        } else {
-            File(dir, "${System.currentTimeMillis()}-$safe")
-        }
+        // `1730000000-water` would be handed to the plain-text reader. It also
+        // carries a short prefix derived from the URI, because two files named
+        // `report.pdf` in two folders are two files: a shared file stays in the
+        // cache while another app reads it, and a second copy landing on the
+        // same path would swap its bytes underneath. A dot in the name is kept
+        // at the end; `.` and `..` alone become a placeholder so the write can
+        // never step out of the directory.
+        val cleaned = name.replace('/', '_').replace('\\', '_')
+        val safe = if (cleaned == "." || cleaned == ".." || cleaned.isEmpty()) "file" else cleaned
+        val prefix = Integer.toHexString(uriString.hashCode())
+        val target = File(dir, "$prefix-$safe")
         val input = if (uri.scheme == "file") {
             File(uri.path ?: throw VaultError("ARGS", "bad file uri")).inputStream()
         } else {

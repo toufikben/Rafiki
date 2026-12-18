@@ -143,6 +143,7 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
   }
 
   Future<void> _forget(ArchiveRoot root) async {
+    if (_searching) return;
     try {
       await _archive.forget(root);
     } on PlatformException {
@@ -152,16 +153,23 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
       _setNote(_text.searchFailed, error: true);
       return;
     }
-    await _loadRoots();
     if (!mounted) return;
+    // The results came from that folder, so they go before the reload. The
+    // reload is what reports a failed folder read, and clearing the note after
+    // it used to wipe that error and leave the old list looking current.
     setState(() {
       _hits = const [];
       _note = null;
       _noteIsError = false;
     });
+    await _loadRoots();
   }
 
   Future<void> _runSearch() async {
+    // The keyboard's search key stays available while a search is running;
+    // two overlapping calls would leave whichever answered last on screen,
+    // even when it was the older word. One at a time, like every other action.
+    if (_searching) return;
     final query = _query.text.trim();
     // Re-read the permission every time, not once at open: the person can
     // grant or revoke all-files in Settings while this screen sits under
@@ -180,15 +188,21 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
       _added = 0;
     });
     try {
-      final hits = await _archive.search(
+      final found = await _archive.search(
         query,
         includeText: _includeText,
         fullStorage: _fullStorage,
       );
       if (!mounted) return;
       setState(() {
-        _hits = hits;
-        _note = hits.isEmpty ? _text.nothingFound : null;
+        _hits = found.hits;
+        // A search that hit the walk's cap is not the same answer as a search
+        // that looked everywhere: the first says "the file may still be there",
+        // and saying "nothing matched" instead would be a lie about the phone's
+        // own contents.
+        _note = found.truncated
+            ? _text.stoppedEarly
+            : (found.hits.isEmpty ? _text.nothingFound : null);
         _noteIsError = false;
       });
     } on PlatformException {
@@ -319,73 +333,81 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
   @override
   Widget build(BuildContext context) {
     final text = _text;
+    // Built as a lazy list rather than a column of children: with full-storage
+    // access a search can return the walk's whole budget, and a `ListView` of
+    // thousands of children builds every tile before the first frame. The
+    // header stays part of the same scroll view so the field scrolls away with
+    // the results, as it always did.
+    final header = <Widget>[
+      if (!_archive.isSupported) _banner(text.noArchiveSupport),
+      _foldersSection(text),
+      const SizedBox(height: 16),
+      TextField(
+        controller: _query,
+        textInputAction: TextInputAction.search,
+        onSubmitted: (_) => _runSearch(),
+        decoration: InputDecoration(
+          labelText: text.queryLabel,
+          hintText: text.queryHint,
+          prefixIcon: const Icon(Icons.search_rounded),
+          suffixIcon: IconButton(
+            icon: const Icon(Icons.arrow_forward_rounded),
+            tooltip: text.search,
+            onPressed: _searching ? null : _runSearch,
+          ),
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      SwitchListTile(
+        value: _includeText,
+        onChanged: (value) => setState(() => _includeText = value),
+        title: Text(text.includeText),
+        subtitle: Text(text.includeTextHelp),
+        contentPadding: EdgeInsets.zero,
+      ),
+      if (_note != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            _note!,
+            style: TextStyle(
+              color: _noteIsError
+                  ? Theme.of(context).colorScheme.error
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      if (_hits.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                _added > 0
+                    ? text.addedOf(_added, _hits.length)
+                    : text.foundCount(_hits.length),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            TextButton.icon(
+              onPressed: _searching ? null : _addAll,
+              icon: const Icon(Icons.library_add_rounded),
+              label: Text(text.addAll),
+            ),
+          ],
+        ),
+      ],
+    ];
     return Scaffold(
       appBar: AppBar(title: Text(text.title)),
       body: _loadingRoots
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
+          : ListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-              children: [
-                if (!_archive.isSupported) _banner(text.noArchiveSupport),
-                _foldersSection(text),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _query,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: (_) => _runSearch(),
-                  decoration: InputDecoration(
-                    labelText: text.queryLabel,
-                    hintText: text.queryHint,
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: IconButton(
-                      icon: const Icon(Icons.arrow_forward_rounded),
-                      tooltip: text.search,
-                      onPressed: _searching ? null : _runSearch,
-                    ),
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-                SwitchListTile(
-                  value: _includeText,
-                  onChanged: (value) => setState(() => _includeText = value),
-                  title: Text(text.includeText),
-                  subtitle: Text(text.includeTextHelp),
-                  contentPadding: EdgeInsets.zero,
-                ),
-                if (_note != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      _note!,
-                      style: TextStyle(
-                        color: _noteIsError
-                            ? Theme.of(context).colorScheme.error
-                            : Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                if (_hits.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _added > 0
-                              ? text.addedOf(_added, _hits.length)
-                              : text.foundCount(_hits.length),
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: _searching ? null : _addAll,
-                        icon: const Icon(Icons.library_add_rounded),
-                        label: Text(text.addAll),
-                      ),
-                    ],
-                  ),
-                  for (final hit in _hits) _hitTile(hit, text),
-                ],
-              ],
+              itemCount: header.length + _hits.length,
+              itemBuilder: (context, index) => index < header.length
+                  ? header[index]
+                  : _hitTile(_hits[index - header.length], text),
             ),
       floatingActionButton: _searching
           ? const FloatingActionButton(
@@ -426,7 +448,7 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
                 ),
               ),
               TextButton.icon(
-                onPressed: _addFolder,
+                onPressed: _searching ? null : _addFolder,
                 icon: const Icon(Icons.create_new_folder_rounded),
                 label: Text(text.addFolder),
               ),
@@ -454,7 +476,7 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
                 trailing: IconButton(
                   icon: const Icon(Icons.close_rounded),
                   tooltip: text.forgetFolder,
-                  onPressed: () => _forget(root),
+                  onPressed: _searching ? null : () => _forget(root),
                 ),
               ),
         ],
@@ -621,6 +643,13 @@ class _ArchiveText {
   String get nothingFound => _pick(
         'Nothing matched in the folders you added.',
         'لا شيء مطابق في المجلدات التي أضفتها.',
+      );
+  String get stoppedEarly => _pick(
+        'The search stopped at its size limit, so some files may not have been '
+            'checked. A narrower word, or turning off "search inside", covers '
+            'more.',
+        'توقّف البحث عند حدّه الأقصى، فقد تكون بعض الملفات لم تُفحص. كلمة أضيق، أو إيقاف '
+            '«البحث داخل الملفات»، يغطي أكثر.',
       );
   String get searchFailed => _pick(
         'The search could not finish.',

@@ -226,12 +226,44 @@ void main() {
       for (final behavior in PetAction.knownBehaviors) {
         expect(PetAction.instruction, contains(behavior));
       }
+      // The instruction is only half of what the model reads: the JSON schema
+      // for the tool carries its own "One of:" list, and that list had dropped
+      // `eating`, so the model could choose it only by luck.
+      final schema = (PetAction.schemas['change_behavior']!['properties']
+          as Map)['behavior']['description'] as String;
+      for (final behavior in PetAction.knownBehaviors) {
+        expect(schema, contains(behavior),
+            reason: 'schema description is missing "$behavior"');
+      }
     });
 
     test('the instruction names every action', () {
       for (final name in PetAction.schemas.keys) {
         expect(PetAction.instruction, contains(name));
       }
+    });
+
+    test('search_files needs a word, and its schema does not promise otherwise',
+        () {
+      // The schema description used to say "Empty to list", but the parser
+      // rejects an empty query: a model following the description got
+      // unknown_action. Either both agree that a word is required or the
+      // description is wrong; it now says so.
+      expect(
+        PetAction.parse('search_files', {'query': ''}, now: now),
+        isNull,
+      );
+      expect(
+        PetAction.parse('search_files', {'query': '   '}, now: now),
+        isNull,
+      );
+      expect(
+        PetAction.parse('search_files', {'query': 'water bill'}, now: now),
+        isNotNull,
+      );
+      final description = (PetAction.schemas['search_files']!['properties']
+          as Map)['query']['description'] as String;
+      expect(description.toLowerCase(), isNot(contains('empty to list')));
     });
   });
 

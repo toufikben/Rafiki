@@ -85,7 +85,7 @@ sealed class PetAction {
         'behavior': {
           'type': 'string',
           'description':
-              'One of: idle, walking, running, playing, celebrating, '
+              'One of: idle, walking, running, eating, playing, celebrating, '
                   'followingCursor, begging, hiding, sleeping.',
         },
       },
@@ -98,7 +98,7 @@ sealed class PetAction {
           'type': 'string',
           'description':
               'What to look for in their own files: a word from the file '
-                  'name, or a word it probably contains. Empty to list.',
+                  'name, or a word it probably contains. Must not be empty.',
         },
       },
       'required': ['query'],
