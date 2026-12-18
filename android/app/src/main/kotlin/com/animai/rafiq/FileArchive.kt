@@ -121,10 +121,14 @@ class FileArchive(private val context: Context) {
         .mapNotNull { granted ->
             val name = DocumentFile.fromTreeUri(context, granted.uri)?.name
                 ?: return@mapNotNull null
+            // Two keys only. An earlier version also published
+            // `UriPermission.isPersistable`, which is not a member of that
+            // class: the Kotlin compiler rejected it and every APK build
+            // failed while the Dart tests stayed green, because the flag was
+            // read into a field nothing ever consulted.
             mapOf<String, Any>(
                 "uri" to granted.uri.toString(),
                 "name" to name,
-                "persisted" to granted.isPersistable,
             )
         }
 

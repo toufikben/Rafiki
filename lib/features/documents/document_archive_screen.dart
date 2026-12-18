@@ -212,6 +212,7 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
     });
     var added = 0;
     var skipped = 0;
+    var already = 0;
     for (final hit in _hits) {
       // One unreadable file in a batch of forty must not abandon the other
       // thirty-nine: the loop counts it as skipped and keeps going, which is
@@ -225,10 +226,18 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
         continue;
       }
       if (!mounted) return;
-      if (result.ok) {
-        added++;
-      } else {
-        skipped++;
+      // A duplicate is not a failure and must never be reported as one. It used
+      // to fall into the same counter as an unreadable scan, so a person who
+      // added the same folder twice was told two hundred files "have no
+      // readable text" — the opposite of what happened.
+      switch (result.outcome) {
+        case ArchiveAddOutcome.saved:
+          added++;
+        case ArchiveAddOutcome.duplicate:
+          already++;
+        case ArchiveAddOutcome.noText:
+        case ArchiveAddOutcome.unreadable:
+          skipped++;
       }
       // Kept inside the loop as a progress count, and the count is what the
       // row shows while the loop is still running: "3 of 11 added" is the only
@@ -238,11 +247,19 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
     if (!mounted) return;
     setState(() => _searching = false);
     if (added == 0) {
+      if (already > 0 && skipped == 0) {
+        // Everything was already there. That is the common outcome on a second
+        // run over the same folder, and calling it "nothing was added, no
+        // readable text" would send the person looking for a defect in a file
+        // that is fine and already readable.
+        _setNote(_text.allAlreadyThere(_hits.length), error: false);
+        return;
+      }
       _setNote(_text.noneAdded, error: true);
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(_text.addedCount(added, skipped))),
+      SnackBar(content: Text(_text.addedCount(added, skipped, already))),
     );
   }
 
@@ -262,6 +279,14 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
     }
     if (!mounted) return;
     setState(() => _searching = false);
+    // Three different failures used to arrive here as one: an unreadable file,
+    // a scan with no text layer, and a file that really was added. Opening the
+    // reader on the second one shows a blank page and blames the reader for it,
+    // when the truth is that the file has no text to show.
+    if (result.outcome == ArchiveAddOutcome.noText) {
+      _setNote(_text.scanNoText(hit.name), error: true);
+      return;
+    }
     final id = result.id;
     if (id == null) {
       _setNote(_text.couldNotRead(hit.name), error: true);
@@ -522,6 +547,11 @@ class _ArchiveText {
         'Nothing was added. These files have no readable text.',
         'لم تتم إضافة شيء. لا نص مقروء في هذه الملفات.',
       );
+  String scanNoText(String name) => _pick(
+        '$name has no text inside it yet. Open it from Documents and run the '
+            'scan reader, then search again.',
+        'لا يوجد نص داخل $name بعد. افتحه من المستندات وشغّل قارئ المسح، ثم ابحث مجدداً.',
+      );
   String get noArchiveSupport => _pick(
         'File search needs Android. Nothing else is affected.',
         'البحث في الملفات يحتاج أندرويد. لا يتأثر شيء آخر.',
@@ -538,12 +568,20 @@ class _ArchiveText {
   String addedOf(int added, int total) =>
       _pick('$added of $total added', 'أُضيف $added من $total');
 
-  String addedCount(int added, int skipped) => skipped == 0
-      ? _pick('Added $added.', 'أُضيف $added.')
-      : _pick(
-          'Added $added, skipped $skipped with no readable text.',
-          'أُضيف $added، وتُخطّي $skipped بلا نص مقروء.',
-        );
+  String addedCount(int added, int skipped, int already) {
+    final parts = <String>[
+      _pick('Added $added', 'أُضيف $added'),
+      if (already > 0) _pick('$already already there', '$already موجود مسبقاً'),
+      if (skipped > 0)
+        _pick('$skipped with no readable text', '$skipped بلا نص مقروء'),
+    ];
+    return '${parts.join(_pick(', ', '، '))}.';
+  }
+
+  String allAlreadyThere(int total) => _pick(
+        'All $total are already in your list.',
+        'الملفات $total كلها موجودة في قائمتك بالفعل.',
+      );
 
   String couldNotRead(String name) => _pick(
         'Could not read $name. If it is a scan, open it in Documents and use '

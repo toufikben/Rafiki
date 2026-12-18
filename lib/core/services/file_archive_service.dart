@@ -47,19 +47,22 @@ class ArchiveHit {
 }
 
 /// A folder the person granted, or the name of one they could.
+///
+/// Only the two fields the screen draws. An earlier version also carried a
+/// `persisted` flag read from `UriPermission.isPersistable`, which does not
+/// exist on that class: the column was always true on this side and the
+/// Kotlin compiler rejected the read, so every APK build failed while the
+/// Dart tests stayed green. A field no one reads is not worth a build.
 class ArchiveRoot {
-  const ArchiveRoot(
-      {required this.uri, required this.name, this.persisted = true});
+  const ArchiveRoot({required this.uri, required this.name});
 
   factory ArchiveRoot.fromMap(Map<dynamic, dynamic> map) => ArchiveRoot(
         uri: (map['uri'] as String?) ?? '',
         name: (map['name'] as String?) ?? '',
-        persisted: (map['persisted'] as bool?) ?? true,
       );
 
   final String uri;
   final String name;
-  final bool persisted;
 }
 
 /// Why a folder search cannot be run, in terms the screen can act on.
