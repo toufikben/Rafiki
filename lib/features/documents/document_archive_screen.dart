@@ -74,8 +74,22 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
   }
 
   Future<void> _loadRoots() async {
-    final roots = await _archive.roots();
-    final full = await _archive.hasAllFilesAccess();
+    List<ArchiveRoot> roots;
+    bool full;
+    try {
+      roots = await _archive.roots();
+      full = await _archive.hasAllFilesAccess();
+    } on PlatformException {
+      // The first load is the one that matters: `_loadingRoots` starts true and
+      // is what the build uses to swap the whole screen for a spinner. Letting
+      // one failed channel call escape would leave the person staring at that
+      // spinner with no search field, no folder list and no way out but the
+      // back button.
+      if (!mounted) return;
+      setState(() => _loadingRoots = false);
+      _setNote(_text.searchFailed, error: true);
+      return;
+    }
     if (!mounted) return;
     final firstLoad = _loadingRoots;
     setState(() {
@@ -128,7 +142,15 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
   }
 
   Future<void> _forget(ArchiveRoot root) async {
-    await _archive.forget(root);
+    try {
+      await _archive.forget(root);
+    } on PlatformException {
+      // The grant is still there, but the app could not release it. Saying so
+      // is better than a list that keeps showing a folder the person tried to
+      // remove with no explanation.
+      _setNote(_text.searchFailed, error: true);
+      return;
+    }
     await _loadRoots();
     if (!mounted) return;
     setState(() {
@@ -191,7 +213,17 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
     var added = 0;
     var skipped = 0;
     for (final hit in _hits) {
-      final result = await _store.add(hit);
+      // One unreadable file in a batch of forty must not abandon the other
+      // thirty-nine: the loop counts it as skipped and keeps going, which is
+      // also what the summary line at the end says happened.
+      ArchiveAddResult result;
+      try {
+        result = await _store.add(hit);
+      } on PlatformException {
+        skipped++;
+        if (!mounted) return;
+        continue;
+      }
       if (!mounted) return;
       if (result.ok) {
         added++;
@@ -216,7 +248,18 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
 
   Future<void> _openHit(ArchiveHit hit) async {
     setState(() => _searching = true);
-    final result = await _store.add(hit);
+    ArchiveAddResult result;
+    try {
+      result = await _store.add(hit);
+    } on PlatformException {
+      // Same reason as the search itself: one file whose provider vanished
+      // while the list was on screen must not leave the spinner running
+      // forever with the whole list disabled.
+      if (!mounted) return;
+      setState(() => _searching = false);
+      _setNote(_text.couldNotRead(hit.name), error: true);
+      return;
+    }
     if (!mounted) return;
     setState(() => _searching = false);
     final id = result.id;
