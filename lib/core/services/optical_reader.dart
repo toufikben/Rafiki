@@ -28,6 +28,7 @@ library;
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:tesseract_ocr/ocr_engine_config.dart';
 import 'package:tesseract_ocr/tesseract_ocr.dart';
 
@@ -197,6 +198,16 @@ class OpticalReader {
   /// glance", which is true.
   static const double pageConfidence = 0.75;
 
+  /// The native PDF page renderer. On Android [PdfRenderer] draws the pages,
+  /// so a scan with no text layer can still be read without bundling another
+  /// rendering library.
+  static const MethodChannel _pdfChannel = MethodChannel('rafiq/pdf');
+
+  /// Most pages of a scanned PDF that one read will try. OCR takes seconds a
+  /// page; a long book is cut off and the person is told how many pages were
+  /// left rather than waiting minutes with no progress.
+  static const int defaultPdfPages = 20;
+
   /// Read [file] in [language], one language only.
   ///
   /// [tessDataPath] must be the directory that *contains* the `tessdata`
@@ -221,26 +232,8 @@ class OpticalReader {
     }
 
     try {
-      final text = await TesseractOcr.extractText(
-        file.path,
-        config: OCRConfig(
-          language: chosen.code,
-          tessDataPath: tessDataPath,
-          options: {
-            'preserve_interword_spaces': '1',
-            // One column of running text: the default page-segmentation mode
-            // reads a page of a book as a set of scattered blocks and loses the
-            // reading order, which for Arabic means the lines come back
-            // reversed relative to each other.
-            'tessedit_pageseg_mode': '6',
-            // The LSTM engine only. The legacy engine has no Arabic model in
-            // this traineddata at all.
-            'tessedit_ocr_engine_mode': '1',
-          },
-        ),
-      );
-      final cleaned = _tidy(OcrText.readable(text));
-      if (cleaned.trim().isEmpty) {
+      final read = await _readPage(file, chosen, tessDataPath, 1);
+      if (read == null) {
         // Either a blank image or a language the model cannot read. Reported,
         // never silently turned into an empty document.
         return const ExtractionResult.failed('noText');
@@ -249,30 +242,17 @@ class OpticalReader {
       // be the wrong one: a Persian page read as Arabic comes back as different
       // words rather than as garbage, so nobody notices. The detector reads the
       // letters that survived and names the script when it can prove it.
-      final guess = const OcrLanguageDetector().guess(cleaned);
-      final disagree = const OcrLanguageDetector().suggestsReread(guess, code);
-      // Counted whether or not it fires, so the diagnostics report can answer
-      // "has this ever done anything" with a number rather than a claim.
-      OcrLanguageStats.record(guess: guess, chosen: code);
+      final disagree =
+          const OcrLanguageDetector().suggestsReread(read.guess, chosen.code);
       return ExtractionResult.ok(
         ExtractedDocument(
           kind: ExtractionKind.optical,
-          pages: [
-            ExtractedPage(
-              number: 1,
-              text: cleaned,
-              kind: ExtractionKind.optical,
-              // A reading that needed shaped-letter repair is slightly less
-              // exact than one that came back as base letters, and the footer
-              // says so rather than reporting one number for both.
-              confidence: OcrText.adjustConfidence(pageConfidence, text),
-            ),
-          ],
+          pages: [read.page],
           // The suggestion is carried on the document, not acted on silently.
           // Reading the page again with another model is the person's call: it
           // costs seconds, and the wrong guess would replace a reading they
           // already have.
-          languageHint: disagree ? guess : null,
+          languageHint: disagree ? read.guess : null,
         ),
       );
     } on ArgumentError {
@@ -280,12 +260,145 @@ class OpticalReader {
       // that exists but is not a readable image.
       return const ExtractionResult.failed('unreadable');
     } catch (error) {
-      final message = error.toString().toLowerCase();
-      if (message.contains('tessdata') || message.contains('path')) {
-        return const ExtractionResult.failed('noLanguageData');
-      }
+      return ExtractionResult.failed(_problemFor(error));
+    }
+  }
+
+  /// Reads a PDF that has no text layer, by rasterising its pages and reading
+  /// each picture with the same Tesseract model as a photograph.
+  ///
+  /// Pages past [maxPages] are not read; [ExtractionResult.skippedPages] says
+  /// how many were left so the screen can state it instead of returning a
+  /// shorter document silently. Temporary page images are deleted as soon as
+  /// they have been read.
+  Future<ExtractionResult> readPdf(
+    File file, {
+    required String tessDataPath,
+    String? language,
+    int maxPages = defaultPdfPages,
+  }) async {
+    if (!await file.exists()) {
+      return const ExtractionResult.failed('missing');
+    }
+    final code = language ?? 'ara';
+    final chosen = languageFor(code);
+    if (chosen == null) {
+      return const ExtractionResult.failed('noLanguage');
+    }
+
+    Map<Object?, Object?>? raster;
+    try {
+      raster = await _pdfChannel.invokeMapMethod<Object?, Object?>(
+        'rasterPages',
+        {'path': file.path, 'maxPages': maxPages < 1 ? 1 : maxPages},
+      );
+    } on PlatformException catch (error) {
+      return ExtractionResult.failed(
+        error.code == 'PASSWORD' ? 'password' : 'unreadable',
+      );
+    } catch (_) {
       return const ExtractionResult.failed('unreadable');
     }
+
+    final paths = (raster?['pages'] as List?)
+            ?.whereType<String>()
+            .toList(growable: false) ??
+        const <String>[];
+    final total =
+        raster?['total'] is int ? raster!['total'] as int : paths.length;
+    if (paths.isEmpty) {
+      return const ExtractionResult.failed('noText');
+    }
+
+    final pages = <ExtractedPage>[];
+    OcrLanguageGuess? hint;
+    String? firstProblem;
+    for (var i = 0; i < paths.length; i++) {
+      final temp = File(paths[i]);
+      try {
+        final read = await _readPage(temp, chosen, tessDataPath, i + 1);
+        if (read == null) continue;
+        pages.add(read.page);
+        if (hint == null &&
+            const OcrLanguageDetector()
+                .suggestsReread(read.guess, chosen.code)) {
+          hint = read.guess;
+        }
+      } on ArgumentError {
+        firstProblem ??= 'unreadable';
+      } catch (error) {
+        firstProblem ??= _problemFor(error);
+      } finally {
+        try {
+          if (await temp.exists()) await temp.delete();
+        } catch (_) {}
+      }
+    }
+    if (pages.isEmpty) {
+      return ExtractionResult.failed(firstProblem ?? 'noText');
+    }
+    return ExtractionResult.ok(
+      ExtractedDocument(
+        kind: ExtractionKind.optical,
+        pages: pages,
+        languageHint: hint,
+      ),
+      skippedPages: total > paths.length ? total - paths.length : 0,
+    );
+  }
+
+  /// One page through Tesseract, or null when it held no letters.
+  ///
+  /// Throws what the plugin throws; callers map that to a named problem so an
+  /// unreadable page and a bad language never look alike.
+  Future<({ExtractedPage page, OcrLanguageGuess? guess})?> _readPage(
+    File file,
+    OcrLanguage chosen,
+    String tessDataPath,
+    int number,
+  ) async {
+    final text = await TesseractOcr.extractText(
+      file.path,
+      config: OCRConfig(
+        language: chosen.code,
+        tessDataPath: tessDataPath,
+        options: const {
+          'preserve_interword_spaces': '1',
+          // One column of running text: the default page-segmentation mode
+          // reads a page of a book as a set of scattered blocks and loses the
+          // reading order, which for Arabic means the lines come back
+          // reversed relative to each other.
+          'tessedit_pageseg_mode': '6',
+          // The LSTM engine only. The legacy engine has no Arabic model in
+          // this traineddata at all.
+          'tessedit_ocr_engine_mode': '1',
+        },
+      ),
+    );
+    final cleaned = _tidy(OcrText.readable(text));
+    if (cleaned.trim().isEmpty) return null;
+    final guess = const OcrLanguageDetector().guess(cleaned);
+    OcrLanguageStats.record(guess: guess, chosen: chosen.code);
+    return (
+      page: ExtractedPage(
+        number: number,
+        text: cleaned,
+        kind: ExtractionKind.optical,
+        // A reading that needed shaped-letter repair is slightly less exact
+        // than one that came back as base letters, and the footer says so
+        // rather than reporting one number for both.
+        confidence: OcrText.adjustConfidence(pageConfidence, text),
+      ),
+      guess: guess,
+    );
+  }
+
+  static String _problemFor(Object error) {
+    final message = error.toString().toLowerCase();
+    if (message.contains('tessdata') || message.contains('path')) {
+      return 'noLanguageData';
+    }
+    return 'unreadable';
   }
 
   /// Removes what optical extraction adds and no document says.

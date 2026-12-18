@@ -2389,6 +2389,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'This page is a picture. Reading the letters takes a moment, and the result may be imperfect.';
 
   @override
+  String get documentReadingScanPdf =>
+      'This PDF is only page pictures, with no text layer. Reading the letters takes a moment, and the result may be imperfect.';
+
+  @override
+  String documentScanPartial(int count) {
+    return 'Only the first $count pages were read; the rest of the scan was skipped.';
+  }
+
+  @override
   String get documentScanConfirm => 'Read it as text anyway';
 
   @override

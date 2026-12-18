@@ -55,6 +55,9 @@ void main() {
     final arabic = PiperVoiceManifest.voices.firstWhere((v) => v.id == 'ar');
 
     Future<void> writeInstalledFiles(Directory voiceDir) async {
+      // The caller may or may not have made the folder already; writing the
+      // model must not depend on that.
+      await voiceDir.create(recursive: true);
       await File('${voiceDir.path}${Platform.pathSeparator}${arabic.modelFile}')
           .writeAsBytes(const [0]);
       await File('${voiceDir.path}${Platform.pathSeparator}tokens.txt')

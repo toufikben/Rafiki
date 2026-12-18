@@ -7,10 +7,15 @@ import android.content.Intent
 import android.net.Uri
 import io.flutter.plugin.common.EventChannel
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.pdf.PdfRenderer
 import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -18,6 +23,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
@@ -27,6 +33,7 @@ class MainActivity : FlutterActivity() {
     private val filesChannel = "rafiq/files"
     private var archive: FileArchive? = null
     private val systemChannel = "rafiq/system"
+    private val pdfChannel = "rafiq/pdf"
     private val senseChannel = "rafiq/sense"
     private var sense: WorldSense? = null
     private val callChannel = "rafiq/call"
@@ -111,6 +118,13 @@ class MainActivity : FlutterActivity() {
                     // document the person keeps is stored in the database, not
                     // as a duplicate of their 40 MB PDF.
                     "materialise" -> background(result) { materialise(request) }
+                    else -> result.notImplemented()
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, pdfChannel)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "rasterPages" -> background(result) { rasterPdf(call) }
                     else -> result.notImplemented()
                 }
             }
@@ -557,6 +571,82 @@ class MainActivity : FlutterActivity() {
         call = null
         io.shutdown()
         super.onDestroy()
+    }
+
+    /// Rasterises a PDF into temporary JPEG pages so the OCR reader can read a
+    /// scan that has no text layer. Android's own PdfRenderer does the work:
+    /// no extra native library and no growth in the APK.
+    private fun rasterPdf(call: MethodCall): Map<String, Any> {
+        val path = call.argument<String>("path") ?: throw VaultError("ARGS", "path missing")
+        val maxPages = (call.argument<Int>("maxPages") ?: 20).coerceIn(1, 100)
+        val outDir = File(cacheDir, "pdfocr")
+        if (!outDir.exists() && !outDir.mkdirs()) throw VaultError("IO", "No cache folder")
+        // A crashed run can leave pages behind; a day is longer than any live
+        // reading can still need them.
+        val cutoff = System.currentTimeMillis() - 24L * 3600L * 1000L
+        outDir.listFiles()?.forEach { if (it.lastModified() < cutoff) it.delete() }
+
+        val pages = ArrayList<String>()
+        val written = ArrayList<File>()
+        var total = 0
+        var descriptor: ParcelFileDescriptor? = null
+        var renderer: PdfRenderer? = null
+        try {
+            val fd = ParcelFileDescriptor.open(File(path), ParcelFileDescriptor.MODE_READ_ONLY)
+            descriptor = fd
+            val opened = PdfRenderer(fd)
+            renderer = opened
+            total = opened.pageCount
+            val count = minOf(total, maxPages)
+            for (index in 0 until count) {
+                val page = opened.openPage(index)
+                val out = File(outDir, "${System.nanoTime()}-$index.jpg")
+                try {
+                    // A4 is 595 pt wide; 1800 px is about 216 dpi, in the range
+                    // the LSTM models read well, and one ARGB bitmap of that
+                    // size is ~18 MB transient. Very tall pages are bounded too.
+                    var scale = (1800f / page.width.toFloat()).coerceIn(0.5f, 4f)
+                    if (page.height * scale > 4200f) scale = 4200f / page.height.toFloat()
+                    val width = maxOf(1, (page.width * scale).toInt())
+                    val height = maxOf(1, (page.height * scale).toInt())
+                    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                    try {
+                        // Unpainted pixels are transparent; paper margins are white.
+                        bitmap.eraseColor(Color.WHITE)
+                        val matrix = Matrix()
+                        matrix.setScale(scale, scale)
+                        page.render(bitmap, null, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        FileOutputStream(out).use { stream ->
+                            bitmap.compress(Bitmap.CompressFormat.JPEG, 90, stream)
+                        }
+                    } finally {
+                        bitmap.recycle()
+                    }
+                    written.add(out)
+                    pages.add(out.absolutePath)
+                } finally {
+                    page.close()
+                }
+            }
+        } catch (e: Exception) {
+            // Partial pages are useless without the call's answer; do not keep them.
+            written.forEach { it.delete() }
+            throw e
+        } finally {
+            try {
+                renderer?.close()
+            } catch (_: Exception) {
+            }
+            try {
+                descriptor?.close()
+            } catch (_: Exception) {
+            }
+        }
+        return mapOf(
+            "pages" to pages,
+            "total" to total,
+            "truncated" to (total > pages.size),
+        )
     }
 
     private class VaultError(val code: String, message: String) : Exception(message)

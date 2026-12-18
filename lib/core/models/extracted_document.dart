@@ -76,10 +76,11 @@ class ExtractionResult {
   const ExtractionResult._({
     this.document,
     this.problem,
+    this.skippedPages = 0,
   });
 
-  const ExtractionResult.ok(ExtractedDocument document)
-      : this._(document: document);
+  const ExtractionResult.ok(ExtractedDocument document, {int skippedPages = 0})
+      : this._(document: document, skippedPages: skippedPages);
 
   const ExtractionResult.failed(String problem) : this._(problem: problem);
 
@@ -89,6 +90,11 @@ class ExtractionResult {
   /// password-protected, a photograph, or simply empty — those are three
   /// different actions, and a silent empty result gives none of them.
   final String? problem;
+
+  /// Pages past the reading limit that were not read. Non-zero only for a
+  /// scanned PDF longer than one read covers; the caller states it so a
+  /// partial reading is never presented as the whole file.
+  final int skippedPages;
 
   bool get ok => document != null;
 }

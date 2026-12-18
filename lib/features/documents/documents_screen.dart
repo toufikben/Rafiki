@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/models/document.dart';
+import '../../core/models/extracted_document.dart';
 import '../../core/services/optical_reader.dart';
 import '../../core/services/page_scanner.dart';
 import '../../l10n/app_localizations.dart';
@@ -93,6 +94,8 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         return;
       }
       _say(_problemText(l10n, outcome.problem));
+    } catch (_) {
+      _say(l10n.documentToolFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -107,33 +110,43 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   /// later; it is a set of numbers to check once, and keeping the photograph
   /// would be keeping a picture of what someone bought.
   Future<void> _checkReceipt() async {
+    if (_busy) return;
+    final l10n = AppLocalizations.of(context)!;
     setState(() => _busy = true);
-    ScanAttempt attempt;
     try {
-      attempt = await const PageScanner().scan();
+      ScanAttempt attempt;
+      try {
+        attempt = await const PageScanner().scan();
+      } catch (_) {
+        if (mounted) _say(l10n.invoiceCameraFailed);
+        return;
+      }
+      if (!mounted) return;
+      // Cancel is silence: the person pressed back and owes nobody an explanation.
+      // A camera that failed is different, and the sentence names the permission
+      // because that is the usual cause.
+      if (attempt.cancelled) return;
+      if (!attempt.ok || attempt.page == null) {
+        _say(l10n.invoiceCameraFailed);
+        return;
+      }
+
+      final page = attempt.page!;
+      try {
+        // The busy flag stays on through reading and confirming: releasing it
+        // right after the photo is taken would let a second import or receipt
+        // start on top of the one being read.
+        await _offerOptical(page.file, asInvoice: true);
+      } finally {
+        // The scan is a temporary file the camera or Play services made. It is
+        // deleted whether or not the person confirmed, so a photo of a receipt
+        // does not outlive the check that used it.
+        try {
+          if (await page.file.exists()) await page.file.delete();
+        } catch (_) {}
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
-    }
-    if (!mounted) return;
-    // Cancel is silence: the person pressed back and owes nobody an explanation.
-    // A camera that failed is different, and the sentence names the permission
-    // because that is the usual cause.
-    if (attempt.cancelled) return;
-    if (!attempt.ok || attempt.page == null) {
-      _say(AppLocalizations.of(context)!.invoiceCameraFailed);
-      return;
-    }
-
-    final page = attempt.page!;
-    try {
-      await _offerOptical(page.file, asInvoice: true);
-    } finally {
-      // The scan is a temporary file the camera or Play services made. It is
-      // deleted whether or not the person confirmed, so a photo of a receipt
-      // does not outlive the check that used it.
-      try {
-        if (await page.file.exists()) await page.file.delete();
-      } catch (_) {}
     }
   }
 
@@ -154,6 +167,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     final l10n = AppLocalizations.of(context)!;
     final appLanguage = Localizations.localeOf(context).languageCode;
     var selected = OpticalReader.defaultFor(appLanguage);
+    final isPdf = file.path.toLowerCase().endsWith('.pdf');
 
     final agreed = await showDialog<bool>(
       context: context,
@@ -164,7 +178,9 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l10n.documentReadingScan),
+              Text(isPdf
+                  ? l10n.documentReadingScanPdf
+                  : l10n.documentReadingScan),
               const SizedBox(height: 16),
               Text(
                 l10n.documentScanLanguage,
@@ -225,14 +241,25 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     bool asInvoice = false,
     bool isRetry = false,
   }) async {
-    final tessData = await _tessDataParent(selected);
-    if (!mounted) return;
-
-    final result = await const OpticalReader().read(
-      file,
-      tessDataPath: tessData,
-      language: selected,
-    );
+    final ExtractionResult result;
+    try {
+      final tessData = await _tessDataParent(selected);
+      if (!mounted) return;
+      result = file.path.toLowerCase().endsWith('.pdf')
+          ? await const OpticalReader().readPdf(
+              file,
+              tessDataPath: tessData,
+              language: selected,
+            )
+          : await const OpticalReader().read(
+              file,
+              tessDataPath: tessData,
+              language: selected,
+            );
+    } catch (_) {
+      _say(l10n.documentToolFailed);
+      return;
+    }
     if (!mounted) return;
 
     if (!result.ok) {
@@ -282,6 +309,10 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       }
     }
 
+    if (result.skippedPages > 0) {
+      _say(l10n.documentScanPartial(result.skippedPages));
+    }
+
     // A receipt is not saved as a document. Saving it would put a photo of a
     // bill in the same list as books and PDFs, where its numbers are the point
     // and its prose is not. Instead it goes to the confirmation screen, where
@@ -300,7 +331,13 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       return;
     }
 
-    final saved = await _store.saveFile(file, result.document!);
+    final Document saved;
+    try {
+      saved = await _store.saveFile(file, result.document!);
+    } catch (_) {
+      _say(l10n.documentToolFailed);
+      return;
+    }
     if (!mounted) return;
     await _load();
     if (!mounted) return;

@@ -720,6 +720,8 @@
   "archiveAllFilesOff": "مغلق. يبقى البحث داخل المجلدات التي أضفتها.",
   "documentReading": "يقرأ…",
   "documentReadingScan": "هذه الصفحة صورة. قراءة حروفها تستغرق لحظة، وقد لا تكون دقيقة تماماً.",
+  "documentReadingScanPdf": "هذا الملف PDF بلا طبقة نص، صفحاته صور فقط. قراءة حروفه تستغرق لحظة، وقد لا تكون دقيقة تماماً.",
+  "documentScanPartial": "لم تُقرأ إلا أول {count} صفحة؛ بقية الصفحات لم تُقرأ.",
   "documentScanConfirm": "اقرأها نصاً على أي حال",
   "documentScanCancel": "ليس الآن",
   "documentPassword": "هذا الملف مقفل. أزل كلمة مروره على حاسوب ثم استورده من جديد.",

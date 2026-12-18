@@ -1636,6 +1636,15 @@
   "archiveAllFilesOff": "Off. Searches stay inside the folders you added.",
   "documentReading": "Reading…",
   "documentReadingScan": "This page is a picture. Reading the letters takes a moment, and the result may be imperfect.",
+  "documentReadingScanPdf": "This PDF is only page pictures, with no text layer. Reading the letters takes a moment, and the result may be imperfect.",
+  "documentScanPartial": "Only the first {count} pages were read; the rest of the scan was skipped.",
+  "@documentScanPartial": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "documentScanConfirm": "Read it as text anyway",
   "documentScanCancel": "Not now",
   "documentPassword": "This file is locked. Remove its password on a computer, then import it again.",

@@ -3962,6 +3962,18 @@ abstract class AppLocalizations {
   /// **'This page is a picture. Reading the letters takes a moment, and the result may be imperfect.'**
   String get documentReadingScan;
 
+  /// No description provided for @documentReadingScanPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF is only page pictures, with no text layer. Reading the letters takes a moment, and the result may be imperfect.'**
+  String get documentReadingScanPdf;
+
+  /// No description provided for @documentScanPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the first {count} pages were read; the rest of the scan was skipped.'**
+  String documentScanPartial(int count);
+
   /// No description provided for @documentScanConfirm.
   ///
   /// In en, this message translates to:

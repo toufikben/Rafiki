@@ -2427,6 +2427,15 @@ class AppLocalizationsAr extends AppLocalizations {
       'هذه الصفحة صورة. قراءة حروفها تستغرق لحظة، وقد لا تكون دقيقة تماماً.';
 
   @override
+  String get documentReadingScanPdf =>
+      'هذا الملف PDF بلا طبقة نص، صفحاته صور فقط. قراءة حروفه تستغرق لحظة، وقد لا تكون دقيقة تماماً.';
+
+  @override
+  String documentScanPartial(int count) {
+    return 'لم تُقرأ إلا أول $count صفحة؛ بقية الصفحات لم تُقرأ.';
+  }
+
+  @override
   String get documentScanConfirm => 'اقرأها نصاً على أي حال';
 
   @override
