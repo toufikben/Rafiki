@@ -252,5 +252,6 @@ Map<String, dynamic> _validArgsFor(String name) => switch (name) {
       'start_breathing' => {'minutes': 3},
       'remember_fact' => {'kind': 'likes', 'value': 'x'},
       'change_behavior' => {'behavior': 'idle'},
+      'search_files' => {'query': 'water bill'},
       _ => <String, dynamic>{},
     };

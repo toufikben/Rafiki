@@ -58,6 +58,7 @@ import 'package:rafiq/features/brain/brain_screen.dart';
 import 'package:rafiq/features/chat/chat_screen.dart';
 import 'package:rafiq/features/diagnostics/diagnostics_screen.dart';
 import 'package:rafiq/features/diary/diary_screen.dart';
+import 'package:rafiq/features/documents/document_archive_screen.dart';
 import 'package:rafiq/features/documents/documents_screen.dart';
 import 'package:rafiq/features/documents/translate_screen.dart';
 import 'package:rafiq/features/feelings/feelings_screen.dart';
@@ -137,6 +138,7 @@ final Map<String, Widget Function()> sweptScreens = {
   'DiagnosticsScreen': () => const DiagnosticsScreen(),
   'DiaryScreen': () => const DiaryScreen(),
   'DocumentsScreen': () => const DocumentsScreen(),
+  'DocumentArchiveScreen': () => const DocumentArchiveScreen(),
   'TranslateScreen': () => const TranslateScreen(),
   'FeelingsScreen': () => const FeelingsScreen(),
   'HomeScreen': () => const HomeScreen(),
