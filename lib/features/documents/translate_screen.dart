@@ -100,7 +100,7 @@ class _TranslateScreenState extends State<TranslateScreen> {
     // The ML Kit translator holds a native handle. Closing it here is the only
     // place that happens, so leaving the screen does not leak it for the life of
     // the process.
-    unawaited(_translator.dispose());
+    unawaited(_translator.dispose().catchError((Object _) {}));
     super.dispose();
   }
 
@@ -136,10 +136,13 @@ class _TranslateScreenState extends State<TranslateScreen> {
     // and only after they asked to translate.
     if (result.status == TranslationStatus.packMissing && mounted) {
       final agreed = await _askDownload(l10n: l10n, arabic: arabic);
+      // The screen may have been closed while the dialog was up; running the
+      // download/translate afterwards would use a disposed native translator.
+      if (!mounted) return;
       if (agreed) {
         // Name the wait before entering it: the download is the only step here
         // that can take a minute, and it is the only one that needs a network.
-        if (mounted) setState(() => _downloadingPack = true);
+        setState(() => _downloadingPack = true);
         result = await _translator.translate(
           text: text,
           from: _from,
@@ -154,15 +157,14 @@ class _TranslateScreenState extends State<TranslateScreen> {
     // The pack is queued for Wi-Fi on cellular. Offer the data option once,
     // explicitly, rather than leaving a two-minute wait to look like a fault.
     if (result.status == TranslationStatus.packNeedsWifi && mounted) {
-      if (mounted) setState(() => _waitingForWifi = true);
+      setState(() => _waitingForWifi = true);
       final useData = await _askUseData(l10n: l10n, arabic: arabic);
+      if (!mounted) return;
       if (useData) {
-        if (mounted) {
-          setState(() {
-            _downloadingPack = true;
-            _waitingForWifi = false;
-          });
-        }
+        setState(() {
+          _downloadingPack = true;
+          _waitingForWifi = false;
+        });
         result = await _translator.translate(
           text: text,
           from: _from,
@@ -262,10 +264,12 @@ class _TranslateScreenState extends State<TranslateScreen> {
         actions: [
           IconButton(
             tooltip: l10n.translateClear,
-            onPressed: () {
-              _input.clear();
-              setState(() => _result = null);
-            },
+            onPressed: _running
+                ? null
+                : () {
+                    _input.clear();
+                    setState(() => _result = null);
+                  },
             icon: const Icon(Icons.clear_all_rounded),
           ),
         ],
@@ -282,6 +286,7 @@ class _TranslateScreenState extends State<TranslateScreen> {
                   label: l10n.translateFrom,
                   value: _from,
                   arabic: arabic,
+                  enabled: !_running,
                   // Excluding the other side keeps an impossible request out of
                   // reach instead of showing an error after the fact.
                   exclude: _to,
@@ -297,6 +302,7 @@ class _TranslateScreenState extends State<TranslateScreen> {
                   label: l10n.translateTo,
                   value: _to,
                   arabic: arabic,
+                  enabled: !_running,
                   exclude: _from,
                   onChanged: (code) => setState(() => _to = code),
                 ),
@@ -306,6 +312,7 @@ class _TranslateScreenState extends State<TranslateScreen> {
           const SizedBox(height: 16),
           TextField(
             controller: _input,
+            readOnly: _running,
             minLines: 5,
             maxLines: 12,
             textDirection: _directionFor(_from),
@@ -374,12 +381,17 @@ class _LanguageField extends StatelessWidget {
     required this.arabic,
     required this.onChanged,
     required this.exclude,
+    this.enabled = true,
   });
 
   final String label;
   final String value;
   final bool arabic;
   final ValueChanged<String> onChanged;
+
+  /// False while a translation is in flight, so the language the result was
+  /// requested for cannot change under it.
+  final bool enabled;
 
   /// The code that must not be offered, because it is the other side.
   final String exclude;
@@ -408,9 +420,11 @@ class _LanguageField extends StatelessWidget {
             ),
           ),
       ],
-      onChanged: (code) {
-        if (code != null) onChanged(code);
-      },
+      onChanged: enabled
+          ? (code) {
+              if (code != null) onChanged(code);
+            }
+          : null,
     );
   }
 }

@@ -317,13 +317,15 @@ class MlKitTranslateBackend implements TranslateBackend {
       final results = await Connectivity().checkConnectivity();
       if (results.isEmpty) return LinkKind.offline;
       if (results.contains(ConnectivityResult.wifi) ||
-          results.contains(ConnectivityResult.ethernet) ||
-          results.contains(ConnectivityResult.vpn)) {
-        // A VPN on cellular still bills the person's data, but connectivity_plus
-        // reports `vpn` alone in that case, so this is the conservative read.
+          results.contains(ConnectivityResult.ethernet)) {
         return LinkKind.unmetered;
       }
       if (results.contains(ConnectivityResult.mobile)) return LinkKind.metered;
+      // A VPN on cellular still bills the person's data, and the plugin may
+      // report only `vpn` there: classify it as unknown so a held Wi-Fi-only
+      // download still offers the mobile-data option instead of looking like
+      // a failed connection.
+      if (results.contains(ConnectivityResult.vpn)) return LinkKind.unknown;
       if (results.contains(ConnectivityResult.none)) return LinkKind.offline;
       return LinkKind.unknown;
     } catch (error) {

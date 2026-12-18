@@ -209,6 +209,13 @@ void main() {
     test('a parenthesised page number is recognised', () {
       expect(citedPages('The term is five years (2).', [1, 2]), [2]);
     });
+
+    test('Arabic-Indic and Persian digits count as citations', () {
+      expect(citedPages('الراتب أربعة آلاف (صفحة ٢).', [1, 2]), [2]);
+      expect(citedPages('The term is five years (٢).', [1, 2]), [2]);
+      expect(citedPages('صفحة ۲', [1, 2]), [2]);
+      expect(citedPages('page ٣', [1, 2, 3]), [3]);
+    });
   });
 
   group('instructions', () {

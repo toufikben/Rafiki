@@ -162,16 +162,19 @@ class DocumentOps {
         .map((p) => '--- page ${p.number} ---\n${p.text.trim()}')
         .join('\n\n');
 
+    final instruction =
+        documentAnswerInstruction(arabic: arabic, pageNumbers: numbers);
+    final questionLine =
+        '${arabic ? 'السؤال: ' : 'Question: '}${question.trim()}';
+    final promptText = '$instruction\n\n$body\n\n$questionLine';
+
     final prompt = DocPrompt(
-      instruction:
-          '${documentAnswerInstruction(arabic: arabic, pageNumbers: numbers)}\n\n'
-          '$body\n\n'
-          '${arabic ? 'السؤال: ' : 'Question: '}${question.trim()}',
+      instruction: promptText,
       maxOutputTokens: 512,
       // The excerpt plus the instruction plus the answer. Sizing this from the
-      // excerpt keeps a long page from being truncated by the runtime after
-      // `selectPages` already decided to send it.
-      contextTokens: _tokensFor(prompt: body, answer: 512),
+      // whole prompt keeps the question and instruction from being truncated
+      // by the runtime after `selectPages` already decided to send the pages.
+      contextTokens: _tokensFor(prompt: promptText, answer: 512),
     );
 
     final reply = await complete(prompt);
@@ -249,10 +252,12 @@ class DocumentOps {
 
     final outcomes = <ChunkOutcome>[];
     for (final chunk in chunks) {
+      final instruction = instructionFor(chunk);
+      final promptText = '$instruction\n\n${chunk.text}';
       final reply = await complete(DocPrompt(
-        instruction: '${instructionFor(chunk)}\n\n${chunk.text}',
+        instruction: promptText,
         maxOutputTokens: maxOutputTokens,
-        contextTokens: _tokensFor(prompt: chunk.text, answer: maxOutputTokens),
+        contextTokens: _tokensFor(prompt: promptText, answer: maxOutputTokens),
         maxChars: outputChars,
       ));
       outcomes.add(ChunkOutcome(

@@ -86,7 +86,12 @@ class _DocumentAskScreenState extends ConsumerState<DocumentAskScreen> {
       setState(() {
         _answer = answer;
         _asking = false;
-        if (!answer.modelAnswered) _problem = l10n.documentNoModel;
+        // Only a question that reached the model can be blamed on a missing
+        // model. When no page matched at all, `answer.pages` is empty and the
+        // view shows the searched-pages notice instead of a false model error.
+        if (!answer.modelAnswered && answer.pages.isNotEmpty) {
+          _problem = l10n.documentNoModel;
+        }
       });
     } catch (error) {
       if (!mounted) return;
@@ -300,7 +305,12 @@ class _DocumentRunScreenState extends ConsumerState<DocumentRunScreen> {
   @override
   void initState() {
     super.initState();
-    unawaited(_run());
+    // Reading the localizations needs a live inherited context, which is not
+    // available until initState has completed; the first frame is soon enough
+    // and the run begins right after it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_run());
+    });
   }
 
   Future<void> _run() async {
@@ -520,6 +530,17 @@ class DocumentComparePickerScreen extends StatelessWidget {
       body: FutureBuilder<List<Document>>(
         future: const DocumentStore().all(),
         builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(
+                  l10n.documentToolFailed,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            );
+          }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }

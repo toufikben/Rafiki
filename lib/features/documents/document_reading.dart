@@ -227,6 +227,9 @@ PageChunk _build(List<ReadingPage> pages) => PageChunk(
 List<int> citedPages(String answer, Iterable<int> allowed) {
   final permitted = allowed.toSet();
   final found = <int>{};
+  // Models readily answer in Arabic-Indic digits ("صفحة ٢"); parse those as
+  // the same page numbers instead of discarding a real citation.
+  final answerText = _asciiDigits(answer);
 
   // `\b` is not usable on both sides here: Arabic and Latin digits both appear,
   // and the page word may be attached to a proclitic ("بالصفحة").
@@ -237,7 +240,7 @@ List<int> citedPages(String answer, Iterable<int> allowed) {
   ];
 
   for (final pattern in patterns) {
-    for (final match in pattern.allMatches(answer)) {
+    for (final match in pattern.allMatches(answerText)) {
       final number = int.tryParse(match.group(1)!);
       if (number != null && permitted.contains(number)) found.add(number);
     }
@@ -245,6 +248,31 @@ List<int> citedPages(String answer, Iterable<int> allowed) {
 
   final ordered = found.toList()..sort();
   return List.unmodifiable(ordered);
+}
+
+/// [value] with Arabic-Indic (٠-٩) and extended Arabic-Indic (۰-۹) digits
+/// replaced by ASCII digits. Other characters are kept untouched.
+String _asciiDigits(String value) {
+  var needs = false;
+  for (final rune in value.runes) {
+    if ((rune >= 0x0660 && rune <= 0x0669) ||
+        (rune >= 0x06F0 && rune <= 0x06F9)) {
+      needs = true;
+      break;
+    }
+  }
+  if (!needs) return value;
+  final out = StringBuffer();
+  for (final rune in value.runes) {
+    if (rune >= 0x0660 && rune <= 0x0669) {
+      out.writeCharCode(0x30 + rune - 0x0660);
+    } else if (rune >= 0x06F0 && rune <= 0x06F9) {
+      out.writeCharCode(0x30 + rune - 0x06F0);
+    } else {
+      out.writeCharCode(rune);
+    }
+  }
+  return out.toString();
 }
 
 /// True when [answer] cites at least one page it was allowed to cite.
