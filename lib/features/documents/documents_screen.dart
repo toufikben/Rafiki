@@ -12,6 +12,7 @@ import '../../core/services/page_scanner.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ai/invoice_parser.dart';
 import 'document_speech.dart';
+import 'document_archive_screen.dart';
 import 'document_store.dart';
 import 'document_tools_screen.dart';
 import 'invoice_confirm_screen.dart';
@@ -429,6 +430,21 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       appBar: AppBar(
         title: Text(l10n.documents),
         actions: [
+          // Folder search, beside Import: same destination, different door.
+          // Import reads one file the person points at; this looks across the
+          // folders they granted and can find something they have forgotten
+          // the name of.
+          IconButton(
+            tooltip: l10n.archiveSearch,
+            icon: const Icon(Icons.folder_open_rounded),
+            onPressed: _busy
+                ? null
+                : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const DocumentArchiveScreen(),
+                      ),
+                    ),
+          ),
           // The receipt path is separate from Import on purpose. Import takes a
           // PDF or a text file; this takes a photograph of a bill and ends at a
           // confirmation screen rather than in the document list. One button
@@ -508,6 +524,9 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                                     // The provenance is on the row, not hidden in a detail
                                     // screen: "where did this come from" is the first
                                     // question a person asks about text they did not type.
+                                    // For a file from the folder search that answer is the
+                                    // folder itself, which is why it comes first.
+                                    '${doc.folder.isEmpty ? '' : '${doc.folder} · '}'
                                     '${l10n.documentPages(doc.pageCount)} · '
                                     '${doc.isGuess ? l10n.documentGuess : l10n.documentExact}',
                                   ),

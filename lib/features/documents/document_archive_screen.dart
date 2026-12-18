@@ -1,0 +1,511 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+
+import 'package:flutter/material.dart';
+
+import '../../core/services/file_archive_service.dart';
+import '../../l10n/app_localizations.dart';
+import 'document_archive.dart';
+import 'documents_screen.dart';
+
+/// Searching the person's own storage, with the results read on the spot.
+///
+/// The flow is the whole feature and it is deliberately three steps, because
+/// each step is a promise the app has to keep:
+///
+/// 1. **Grant a folder.** The system picker decides what this app can see.
+///    Nothing here can widen that; the app cannot read a folder the person did
+///    not choose.
+/// 2. **Search a word.** Either the file name, or the file's text — the second
+///    one is what people actually want ("which of these is the water bill"),
+///    and it is the slow one, so it is a separate switch with a warning.
+/// 3. **Add what was found.** Only then is anything stored, and what is stored
+///    is the extracted text, not a copy of the file.
+class DocumentArchiveScreen extends StatefulWidget {
+  const DocumentArchiveScreen({super.key, this.initialQuery = ''});
+
+  /// A word to search for as soon as a folder is granted. The assistant opens
+  /// this screen with "ابحث في ملفاتي عن كذا" already filled in.
+  final String initialQuery;
+
+  @override
+  State<DocumentArchiveScreen> createState() => _DocumentArchiveScreenState();
+}
+
+class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
+  static const _archive = FileArchiveService();
+  static const _store = DocumentArchive();
+
+  final TextEditingController _query = TextEditingController();
+  List<ArchiveRoot> _roots = const [];
+  List<ArchiveHit> _hits = const [];
+  bool _searching = false;
+  bool _includeText = true;
+  bool _loadingRoots = true;
+  String? _note;
+
+  /// For the reaction only: the count is what the person wants, the list is
+  /// what proves it. Reset on every new search.
+  int _added = 0;
+
+  /// True while a note is a failure, so it is shown as one. "Nothing matched" is
+  /// an answer, not an error, and colouring it red teaches people to ignore the
+  /// red.
+  bool _noteIsError = false;
+
+  /// The all-files switch: on only when Android actually granted full access.
+  /// Read from the platform rather than from a field saved here, so a search
+  /// started from the assistant obeys the same permission the Settings switch
+  /// shows.
+  bool _fullStorage = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _query.text = widget.initialQuery;
+    unawaited(_loadRoots());
+  }
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadRoots() async {
+    final roots = await _archive.roots();
+    final full = await _archive.hasAllFilesAccess();
+    if (!mounted) return;
+    final firstLoad = _loadingRoots;
+    setState(() {
+      _roots = roots;
+      _fullStorage = full;
+      _loadingRoots = false;
+    });
+    // Only on the first load, and only when there is somewhere to look: the
+    // assistant opens this screen with the words already in the field, and a
+    // blank result would be right — a search that cannot run is not.
+    if (firstLoad &&
+        _query.text.trim().isNotEmpty &&
+        (roots.isNotEmpty || full)) {
+      await _runSearch();
+    }
+  }
+
+  /// Keeps a note and its severity in step.
+  ///
+  /// One setter rather than a `setState` per call site: the colour and the text
+  /// are one decision, and two fields updated separately across nine call sites
+  /// is how a red note ends up next to "nothing matched".
+  void _setNote(String? message, {bool error = false}) {
+    if (!mounted) return;
+    setState(() {
+      _note = message;
+      _noteIsError = error;
+    });
+  }
+
+  Future<void> _addFolder() async {
+    if (_searching) return;
+    setState(() {
+      _note = null;
+      _noteIsError = false;
+    });
+    final picked = await _archive.pickFolder();
+    if (!mounted) return;
+    // Cancelling is silent: the person closed the picker on purpose, and a
+    // message about it would be the app arguing with a decision.
+    if (picked.problem == ArchiveProblem.unsupported) {
+      _setNote(_text.noArchiveSupport, error: true);
+      return;
+    }
+    if (picked.problem == ArchiveProblem.failed) {
+      _setNote(_text.pickerFailed, error: true);
+      return;
+    }
+    await _loadRoots();
+  }
+
+  Future<void> _forget(ArchiveRoot root) async {
+    await _archive.forget(root);
+    await _loadRoots();
+    if (!mounted) return;
+    setState(() {
+      _hits = const [];
+      _note = null;
+      _noteIsError = false;
+    });
+  }
+
+  Future<void> _runSearch() async {
+    final query = _query.text.trim();
+    // Re-read the permission every time, not once at open: the person can
+    // grant or revoke all-files in Settings while this screen sits under
+    // another route, and a search that used the old answer would walk folders
+    // it is no longer allowed to read — or refuse to walk ones it is.
+    final full = await _archive.hasAllFilesAccess();
+    if (!mounted) return;
+    if (full != _fullStorage) setState(() => _fullStorage = full);
+    if (_roots.isEmpty && !_fullStorage) {
+      _setNote(_text.noFoldersYet, error: true);
+      return;
+    }
+    setState(() {
+      _searching = true;
+      _note = null;
+      _added = 0;
+    });
+    try {
+      final hits = await _archive.search(
+        query,
+        includeText: _includeText,
+        fullStorage: _fullStorage,
+      );
+      if (!mounted) return;
+      setState(() {
+        _hits = hits;
+        _note = hits.isEmpty ? _text.nothingFound : null;
+        _noteIsError = false;
+      });
+    } on PlatformException {
+      if (!mounted) return;
+      setState(() => _hits = const []);
+      _setNote(_text.searchFailed, error: true);
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
+  }
+
+  /// Adds every visible hit, then reports what actually happened.
+  ///
+  /// Sequential rather than parallel on purpose: each add parses a file into
+  /// memory, and a phone with a few hundred megabytes free dies on three at
+  /// once. The count matters more than the speed.
+  Future<void> _addAll() async {
+    if (_hits.isEmpty || _searching) return;
+    setState(() {
+      _searching = true;
+      _added = 0;
+    });
+    var added = 0;
+    var skipped = 0;
+    for (final hit in _hits) {
+      final result = await _store.add(hit);
+      if (!mounted) return;
+      if (result.ok) {
+        added++;
+      } else {
+        skipped++;
+      }
+      // Kept inside the loop as a progress count, and the count is what the
+      // row shows while the loop is still running: "3 of 11 added" is the only
+      // progress the person gets, so it is updated per file rather than once.
+      setState(() => _added = added);
+    }
+    if (!mounted) return;
+    setState(() => _searching = false);
+    if (added == 0) {
+      _setNote(_text.noneAdded, error: true);
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(_text.addedCount(added, skipped))),
+    );
+  }
+
+  Future<void> _openHit(ArchiveHit hit) async {
+    setState(() => _searching = true);
+    final result = await _store.add(hit);
+    if (!mounted) return;
+    setState(() => _searching = false);
+    final id = result.id;
+    if (id == null) {
+      _setNote(_text.couldNotRead(hit.name), error: true);
+      return;
+    }
+    // The duplicate path returns an id without writing anything, so the row is
+    // read back rather than assumed; a row deleted from another screen while
+    // this one was open would otherwise push a reader that opens to nothing.
+    final document = await _store.byId(id);
+    if (!mounted) return;
+    if (document == null) {
+      _setNote(_text.couldNotRead(hit.name), error: true);
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DocumentReaderScreen(document: document),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = _text;
+    return Scaffold(
+      appBar: AppBar(title: Text(text.title)),
+      body: _loadingRoots
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+              children: [
+                if (!_archive.isSupported) _banner(text.noArchiveSupport),
+                _foldersSection(text),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _query,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _runSearch(),
+                  decoration: InputDecoration(
+                    labelText: text.queryLabel,
+                    hintText: text.queryHint,
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.arrow_forward_rounded),
+                      tooltip: text.search,
+                      onPressed: _searching ? null : _runSearch,
+                    ),
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                SwitchListTile(
+                  value: _includeText,
+                  onChanged: (value) => setState(() => _includeText = value),
+                  title: Text(text.includeText),
+                  subtitle: Text(text.includeTextHelp),
+                  contentPadding: EdgeInsets.zero,
+                ),
+                if (_note != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      _note!,
+                      style: TextStyle(
+                        color: _noteIsError
+                            ? Theme.of(context).colorScheme.error
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                if (_hits.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _added > 0
+                              ? text.addedOf(_added, _hits.length)
+                              : text.foundCount(_hits.length),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: _searching ? null : _addAll,
+                        icon: const Icon(Icons.library_add_rounded),
+                        label: Text(text.addAll),
+                      ),
+                    ],
+                  ),
+                  for (final hit in _hits) _hitTile(hit, text),
+                ],
+              ],
+            ),
+      floatingActionButton: _searching
+          ? const FloatingActionButton(
+              onPressed: null,
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              ),
+            )
+          : null,
+    );
+  }
+
+  Widget _banner(String message) => Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.errorContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          message,
+          style:
+              TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+        ),
+      );
+
+  Widget _foldersSection(_ArchiveText text) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  text.folders,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _addFolder,
+                icon: const Icon(Icons.create_new_folder_rounded),
+                label: Text(text.addFolder),
+              ),
+            ],
+          ),
+          if (_roots.isEmpty)
+            if (_fullStorage)
+              // Full access on and no folders added is not a dead end: the
+              // search covers shared storage itself, and saying "add a folder"
+              // here would point at a step the person does not need.
+              Text(text.fullStorageOnly)
+            else
+              Text(text.noFoldersYet)
+          else
+            for (final root in _roots)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.folder_rounded),
+                title: Text(root.name),
+                subtitle: Text(
+                  root.uri,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: IconButton(
+                  icon: const Icon(Icons.close_rounded),
+                  tooltip: text.forgetFolder,
+                  onPressed: () => _forget(root),
+                ),
+              ),
+        ],
+      );
+
+  Widget _hitTile(ArchiveHit hit, _ArchiveText text) => ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(
+          hit.kind == 'pdf'
+              ? Icons.picture_as_pdf_rounded
+              : Icons.description_rounded,
+        ),
+        title: Text(hit.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Text(
+          '${hit.folder.isEmpty ? text.folderRoot : hit.folder} · '
+          '${_size(hit.sizeBytes)} · ${_date(hit.modifiedAt)}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        // Mirrored by hand: Flutter does not flip icon glyphs in RTL, and a
+        // left chevron that points at the leading edge in an Arabic layout
+        // reads as "go back" rather than "open".
+        trailing: Icon(
+          Directionality.of(context) == TextDirection.rtl
+              ? Icons.chevron_left_rounded
+              : Icons.chevron_right_rounded,
+        ),
+        onTap: _searching ? null : () => _openHit(hit),
+      );
+
+  static String _size(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).round()} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  static String _date(DateTime at) {
+    if (at.millisecondsSinceEpoch == 0) return '';
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${at.year}-${two(at.month)}-${two(at.day)}';
+  }
+
+  _ArchiveText get _text =>
+      _ArchiveText(Localizations.localeOf(context).languageCode == 'ar');
+}
+
+/// The strings this screen needs, in the app's two languages.
+///
+/// Kept beside the screen rather than in the shared ARB: this is the only place
+/// that says "read the text of every file", and eight keys for one screen make
+/// that file harder to read, not easier. A plain class rather than an
+/// extension on [AppLocalizations] because the decision needs a locale and an
+/// extension on the generated class has no context to ask.
+class _ArchiveText {
+  const _ArchiveText(this.ar);
+
+  final bool ar;
+
+  String _pick(String en, String arText) => ar ? arText : en;
+
+  String get title => _pick('Search my files', 'البحث في ملفاتي');
+  String get folders => _pick('Folders', 'المجلدات');
+  String get addFolder => _pick('Add folder', 'إضافة مجلد');
+  String get forgetFolder =>
+      _pick('Stop searching this folder', 'إيقاف البحث في هذا المجلد');
+  String get noFoldersYet => _pick(
+        'No folder yet. Add one, and only that folder is readable.',
+        'لا يوجد مجلد بعد. أضف واحداً، ولن يُقرأ سواه.',
+      );
+  String get fullStorageOnly => _pick(
+        'No folder added, and none needed: all-files access is on, so a search '
+            'covers every shared folder.',
+        'لم تُضف مجلداً، ولا حاجة لذلك: الوصول الكامل مفعّل، فالبحث يشمل كل '
+            'المجلدات المشتركة.',
+      );
+  String get queryLabel =>
+      _pick('What are you looking for?', 'عن أي شيء تبحث؟');
+  String get queryHint =>
+      _pick('water bill, water.pdf', 'فاتورة الماء، water.pdf');
+  String get search => _pick('Search', 'بحث');
+  String get includeText =>
+      _pick('Search inside the files', 'البحث داخل الملفات');
+  String get includeTextHelp => _pick(
+        'Reads each file to find the word. Slower, and finds files whose name '
+            'says nothing.',
+        'يقرأ كل ملف ليجد الكلمة. أبطأ، ويجد ملفات لا يدل اسمها عليها.',
+      );
+  String get addAll => _pick('Add all', 'إضافة الكل');
+  String get nothingFound => _pick(
+        'Nothing matched in the folders you added.',
+        'لا شيء مطابق في المجلدات التي أضفتها.',
+      );
+  String get searchFailed => _pick(
+        'The search could not finish.',
+        'لم يكتمل البحث.',
+      );
+  String get noneAdded => _pick(
+        'Nothing was added. These files have no readable text.',
+        'لم تتم إضافة شيء. لا نص مقروء في هذه الملفات.',
+      );
+  String get noArchiveSupport => _pick(
+        'File search needs Android. Nothing else is affected.',
+        'البحث في الملفات يحتاج أندرويد. لا يتأثر شيء آخر.',
+      );
+  String get pickerFailed => _pick(
+        'The folder picker could not open. Try again from Settings, then '
+            'return here.',
+        'تعذّر فتح منتقي المجلدات. أعد المحاولة من الإعدادات ثم عُد إلى هنا.',
+      );
+  String get folderRoot => _pick('folder root', 'جذر المجلد');
+
+  String foundCount(int n) => _pick('$n found', 'عُثر على $n');
+
+  String addedOf(int added, int total) =>
+      _pick('$added of $total added', 'أُضيف $added من $total');
+
+  String addedCount(int added, int skipped) => skipped == 0
+      ? _pick('Added $added.', 'أُضيف $added.')
+      : _pick(
+          'Added $added, skipped $skipped with no readable text.',
+          'أُضيف $added، وتُخطّي $skipped بلا نص مقروء.',
+        );
+
+  String couldNotRead(String name) => _pick(
+        'Could not read $name. If it is a scan, open it in Documents and use '
+            'the scan reader.',
+        'تعذّرت قراءة $name. إن كان صورة ممسوحة، افتحه من المستندات واستخدم '
+            'قارئ المسح.',
+      );
+}

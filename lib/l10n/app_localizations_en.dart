@@ -2352,6 +2352,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get documentImport => 'Import a file';
 
   @override
+  String get archiveSearch => 'Search my folders';
+
+  @override
+  String get archiveAllFilesTitle => 'Search every file on the phone';
+
+  @override
+  String get archiveAllFilesNeedSettings =>
+      'Nothing changed. Android did not open its settings page on this device.';
+
+  @override
+  String get archiveAllFilesExplainTitle => 'Allow all files?';
+
+  @override
+  String get archiveAllFilesExplainBody =>
+      'The folder picker keeps this app inside the folders you choose, which is enough for most people. Full access covers the rest of shared storage in one search instead of adding folders one by one. Either way the app reads a file only when you search for a word or open a result.';
+
+  @override
+  String get archiveAllFilesExplainAllow => 'Open the settings page';
+
+  @override
+  String get archiveAllFilesExplainCancel => 'Keep folders only';
+
+  @override
+  String get archiveAllFilesOn => 'On. Searches can reach every shared folder.';
+
+  @override
+  String get archiveAllFilesOff =>
+      'Off. Searches stay inside the folders you added.';
+
+  @override
   String get documentReading => 'Reading…';
 
   @override

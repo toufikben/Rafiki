@@ -126,4 +126,9 @@ dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
     // FileProvider, to share diary cards as images.
     implementation 'androidx.core:core:1.13.1'
+    // DocumentFile: the Storage Access Framework walk in FileArchive.kt. The
+    // platform's own tree APIs are enough to list a folder, but DocumentFile
+    // is what turns a tree URI into names, sizes and timestamps without a
+    // bespoke Cursor per provider.
+    implementation 'androidx.documentfile:documentfile:1.0.1'
 }

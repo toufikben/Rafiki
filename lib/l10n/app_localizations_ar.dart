@@ -2390,6 +2390,36 @@ class AppLocalizationsAr extends AppLocalizations {
   String get documentImport => 'استيراد ملف';
 
   @override
+  String get archiveSearch => 'البحث في مجلداتي';
+
+  @override
+  String get archiveAllFilesTitle => 'البحث في كل ملفات الهاتف';
+
+  @override
+  String get archiveAllFilesNeedSettings =>
+      'لم يتغيّر شيء. لم يفتح أندرويد صفحة الإعدادات على هذا الجهاز.';
+
+  @override
+  String get archiveAllFilesExplainTitle => 'السماح بكل الملفات؟';
+
+  @override
+  String get archiveAllFilesExplainBody =>
+      'مُنتقي المجلدات يُبقي هذا التطبيق داخل المجلدات التي تختارها، وهذا يكفي لأكثر الناس. الوصول الكامل يغطي بقية المساحة المشتركة في بحث واحد بدل إضافة المجلدات مجلداً مجلداً. في الحالتين لا يقرأ التطبيق ملفاً إلا حين تبحث عن كلمة أو تفتح نتيجة.';
+
+  @override
+  String get archiveAllFilesExplainAllow => 'افتح صفحة الإعدادات';
+
+  @override
+  String get archiveAllFilesExplainCancel => 'ابقَ على المجلدات';
+
+  @override
+  String get archiveAllFilesOn => 'مفتوح. قد يصل البحث إلى أي مجلد مشترك.';
+
+  @override
+  String get archiveAllFilesOff =>
+      'مغلق. يبقى البحث داخل المجلدات التي أضفتها.';
+
+  @override
   String get documentReading => 'يقرأ…';
 
   @override

@@ -23,6 +23,24 @@
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- The opt-in half of file search. The default path is the Storage Access
+         Framework: the person picks a folder and Android grants that subtree
+         only, so no permission is needed at all. This one reaches every shared
+         file, which is why it is off until the person turns it on in Settings,
+         why the toggle states what it means, and why Play needs a declaration
+         form for it. Declaring it is not the same as using it: nothing in the
+         app reads outside a granted folder unless that switch is on. -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+
+    <!-- Android 8-10 only. There is no all-files switch below Android 11
+         (the permission above starts at R and the walker falls back to the old
+         storage one), so the same opt-in needs this to work there. -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
+
     <!-- No cloud backup: pet data is device-local by design, model files are
          hundreds of MB, and restores could resurrect stale state. -->
     <application

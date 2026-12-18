@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../core/kids_mode.dart';
 import '../../core/models/app_settings.dart';
+import '../../core/services/file_archive_service.dart';
 import '../kids/parent_pin.dart';
 import '../kids/routine_editor_screen.dart';
 import '../play/show_tell_store.dart';
@@ -109,14 +110,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     super.dispose();
   }
 
-  /// Coming back from the system "display over other apps" page.
+  /// Coming back from the system "display over other apps" page, or from the
+  /// all-files page.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_loadFloatingStatus());
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_loadFloatingStatus());
+      unawaited(_refreshAllFiles());
+    }
   }
 
   Future<void> _loadSettings() async {
     try {
+      unawaited(_refreshAllFiles());
       final settings = await Database.getSettings();
       if (!mounted) return;
       setState(() {
@@ -347,6 +353,68 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   Future<void> _setFreeAnswers(bool value) async {
     setState(() => _freeAnswers = value);
     await ChatFreeMode.setEnabled(value);
+  }
+
+  /// Full storage access. Reads Android's own answer rather than a saved flag.
+  bool _allFiles = false;
+  static const FileArchiveService _archive = FileArchiveService();
+
+  /// Opens the system page for full access. The switch only moves if the
+  /// person grants it there, so the screen cannot show "on" for a permission
+  /// that was refused; the check happens again on resume in
+  /// [didChangeAppLifecycleState].
+  Future<void> _setAllFiles(bool value) async {
+    final l10n = AppLocalizations.of(context)!;
+    if (!value) {
+      // Revoking is the system page too: Android has no API to drop this
+      // permission, and a switch that silently did nothing while claiming to
+      // turn it off would be worse than saying where it lives. The page is
+      // opened for this app when the OS has one; below Android 11 the request
+      // would *grant* the permission instead, which is the opposite of what the
+      // person just asked for, so that path is refused on the platform side.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.archiveAllFilesNeedSettings)),
+      );
+      await _archive.openAllFilesSettings();
+      return;
+    }
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.archiveAllFilesExplainTitle),
+        content: Text(l10n.archiveAllFilesExplainBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.archiveAllFilesExplainCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.archiveAllFilesExplainAllow),
+          ),
+        ],
+      ),
+    );
+    if (proceed != true) return;
+    final opened = await _archive.requestAllFilesAccess();
+    if (!mounted) return;
+    if (!opened) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.archiveAllFilesNeedSettings)),
+      );
+      return;
+    }
+    // Page opened. The answer is not in yet: Android grants this on its own
+    // screen, so `didChangeAppLifecycleState` re-reads it when the person
+    // comes back. Below Android 11 that call is a runtime dialog instead, and
+    // the grant already landed by the time it returns.
+    await _refreshAllFiles();
+  }
+
+  Future<void> _refreshAllFiles() async {
+    final granted = await _archive.hasAllFilesAccess();
+    if (!mounted) return;
+    setState(() => _allFiles = granted);
   }
 
   String _voiceLanguage = 'auto';
@@ -936,6 +1004,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             onChanged: ref.read(kidsModeProvider).enabled
                 ? null
                 : (v) => _setFreeAnswers(v),
+          ),
+          // The value shown is Android's answer, not a stored flag: the person
+          // can revoke this in the system settings while the app is closed, and
+          // a switch that kept saying "on" after that would be lying about what
+          // the app can actually read.
+          SwitchListTile(
+            secondary: const Icon(Icons.folder_shared_rounded),
+            title: Text(l10n.archiveAllFilesTitle),
+            subtitle: Text(
+              _allFiles ? l10n.archiveAllFilesOn : l10n.archiveAllFilesOff,
+            ),
+            value: _allFiles,
+            onChanged: _setAllFiles,
           ),
           ListTile(
             leading: const Icon(Icons.record_voice_over_rounded,

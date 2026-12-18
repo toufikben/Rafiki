@@ -13,6 +13,7 @@
 /// would be.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:syncfusion_flutter_pdf/pdf.dart';
@@ -53,7 +54,12 @@ class DocumentExtractor {
     if (!name.endsWith('.pdf')) {
       // A plain text file needs no parser at all, and reading it as bytes and
       // decoding is more reliable than routing it through a PDF library.
-      if (name.endsWith('.txt') || name.endsWith('.md')) {
+      //
+      // The list matches what the folder search is willing to hand over
+      // (`FileArchive.readable`): a file the search shows but the extractor
+      // refuses would import as "no text" for every hit but PDF and `.txt`,
+      // which is most of what people actually search for.
+      if (_textExtensions.any(name.endsWith)) {
         return _fromPlainText(file);
       }
       return const ExtractionResult.failed('unsupported');
@@ -61,12 +67,36 @@ class DocumentExtractor {
     return _fromPdf(file);
   }
 
+  /// Text formats read straight from their bytes.
+  ///
+  /// Markup is included on purpose: an `.html` invoice or an `.xml` export is
+  /// characters a person can read, and its tags are noise the reader shows
+  /// rather than a reason to refuse the file. No stripping here — the stored
+  /// text is what the file said, and anything that trimmed it would have to be
+  /// justified page by page.
+  static const _textExtensions = <String>[
+    '.txt',
+    '.md',
+    '.csv',
+    '.json',
+    '.log',
+    '.rtf',
+    '.html',
+    '.htm',
+    '.xml',
+    '.srt',
+    '.vtt',
+  ];
+
   Future<ExtractionResult> _fromPlainText(File file) async {
     try {
       final bytes = await file.readAsBytes();
+      // UTF-8, not one character per byte: `String.fromCharCodes` turns every
+      // byte above 0x7F into its own Latin-1 character, which mangles Arabic
+      // into mojibake and would make the reader's copy look broken.
       // `allowMalformed` rather than a throw: a text file with one bad byte is
       // still worth reading, and refusing it would be pedantic.
-      final text = String.fromCharCodes(bytes);
+      final text = utf8.decode(bytes, allowMalformed: true);
       final page = ExtractedPage(
         number: 1,
         text: text,

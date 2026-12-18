@@ -65,6 +65,36 @@ class Document {
   @Name('zTags')
   String tags = '';
 
+  /// The folder the file was found in, when it came from the person's own
+  /// storage rather than a one-file picker.
+  ///
+  /// Empty for every document imported from [document_tools_screen]'s single
+  /// file picker, which is the old path and stays working. Filled only by the
+  /// archive search, where "which folder was this in" is the question a person
+  /// actually asks when they are looking for a file again.
+  ///
+  /// `zz` and not `z`: Isar orders columns by **database name**, and `zFolder`
+  /// sorts *before* `zTags` — the last column before this batch — so a `z`
+  /// prefix would slide under it and shift the offset of every row already
+  /// stored. Three new columns take three prefixes in order: `zz`, `zzz`,
+  /// `zzzz`.
+  @Name('zzFolder')
+  String folder = '';
+
+  /// Last modification time of the source file, in milliseconds since epoch.
+  ///
+  /// Zero when unknown (the picker path). A "most recently changed first" sort
+  /// is only truthful if it reads the file's own timestamp; using `importedAt`
+  /// would sort by when this app happened to look, which is a different thing
+  /// and would put a stale file above the one the person just edited.
+  @Name('zzzModifiedAt')
+  int modifiedAtMs = 0;
+
+  /// Characters of readable text, so the list can say how much was found
+  /// without decoding [pagesText] for every row.
+  @Name('zzzzTextChars')
+  int textChars = 0;
+
   /// The tags, trimmed and without empties.
   @ignore
   List<String> get tagList => tags
@@ -72,6 +102,13 @@ class Document {
       .map((t) => t.trim())
       .where((t) => t.isNotEmpty)
       .toList(growable: false);
+
+  /// When the source file last changed, or [importedAt] when the filesystem
+  /// did not tell us.
+  @ignore
+  DateTime get modifiedAt => modifiedAtMs > 0
+      ? DateTime.fromMillisecondsSinceEpoch(modifiedAtMs)
+      : importedAt;
 
   /// The name to show. Never empty, because a list row with no label is a bug
   /// the person cannot work around.

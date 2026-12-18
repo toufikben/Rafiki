@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
 
@@ -155,6 +156,39 @@ void main() {
       expect(result.ok, isTrue);
       expect(result.document!.readable.single.text, contains('line two'));
       expect(result.document!.readable.single.isVerbatim, isTrue);
+    });
+
+    test('a searched .csv imports instead of arriving empty', () async {
+      // The folder search offers csv/json/html and the rest, so the reader has
+      // to accept the same set: a hit shown in the list that imports as "no
+      // text" is the search promising something the app cannot do.
+      final file = File('${dir.path}/water.csv')
+        ..writeAsStringSync('month,amount\nMarch,42.50\n');
+      final result = await const DocumentExtractor().extract(file);
+
+      expect(result.ok, isTrue, reason: result.problem);
+      expect(result.document!.readable.single.text, contains('42.50'));
+    });
+
+    test('Arabic survives the decode', () async {
+      // Byte-per-character decoding turns this into mojibake, which looks like
+      // a corrupt file rather than a bug in the reader.
+      const greeting = 'فاتورة الماء لشهر مارس';
+      final file = File('${dir.path}/ar.txt')
+        ..writeAsBytesSync(utf8.encode(greeting));
+      final result = await const DocumentExtractor().extract(file);
+
+      expect(result.ok, isTrue);
+      expect(result.document!.readable.single.text, contains('فاتورة'));
+    });
+
+    test('a byte that is not valid UTF-8 does not fail the file', () async {
+      final file = File('${dir.path}/mixed.txt')
+        ..writeAsBytesSync(<int>[0x68, 0x69, 0xFF, 0x0A]);
+      final result = await const DocumentExtractor().extract(file);
+
+      expect(result.ok, isTrue,
+          reason: 'one bad byte is not a reason to refuse a readable file');
     });
   });
 

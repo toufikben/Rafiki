@@ -91,6 +91,18 @@ sealed class PetAction {
       },
       'required': ['behavior'],
     },
+    'search_files': {
+      'type': 'object',
+      'properties': {
+        'query': {
+          'type': 'string',
+          'description':
+              'What to look for in their own files: a word from the file '
+                  'name, or a word it probably contains. Empty to list.',
+        },
+      },
+      'required': ['query'],
+    },
   };
 
   /// The instruction block that teaches the model the menu. Kept next to the
@@ -120,6 +132,8 @@ sealed class PetAction {
         ..writeln('- remember_fact(kind, value): أخبرك بحقيقة ثابتة عنه.')
         ..writeln('- change_behavior(behavior): طلب منك أن تفعل شيئاً جسدياً '
             'الآن. behavior واحدة من: ${knownBehaviors.join(', ')}.')
+        ..writeln('- search_files(query): سأل عن ملف في هاتفه، مثل "أين '
+            'فاتورة الماء". ضع في query الكلمة التي سيبحث عنها.')
         ..writeln('أما إذا كانت الرسالة مجرد حديث عادي فلا تستدعِ أي أداة: '
             'أجب بشكل طبيعي وبنفس شخصيتك في جملة أو جملتين قصيرتين.');
       return buffer.toString();
@@ -139,6 +153,9 @@ sealed class PetAction {
       ..writeln('- change_behavior(behavior) — they told you to do something '
           'physical right now. behavior is one of: '
           '${knownBehaviors.join(', ')}.')
+      ..writeln('- search_files(query) — they asked where a file of theirs is, '
+          'such as "where is the water bill". Put the words to look for in '
+          'query.')
       ..writeln('If the message is just conversation, do NOT call a tool: '
           'answer normally, in character, in one or two short sentences.');
     return buffer.toString();
@@ -189,6 +206,10 @@ sealed class PetAction {
         if (behavior == null) return null;
         if (!knownBehaviors.contains(behavior)) return null;
         return ChangeBehavior(behavior);
+      case 'search_files':
+        final query = _text(args['query']);
+        if (query == null) return null;
+        return SearchFiles(query);
     }
     return null;
   }
@@ -302,6 +323,26 @@ class ChangeBehavior extends PetAction {
       english ? 'Doing it now!' : 'أفعلها الآن!';
 }
 
+/// "Where is my water bill": the app opens a search over the person's own
+/// folders instead of guessing from conversation.
+///
+/// A *destination*, not an answer. The model does not know what is on the
+/// phone, and letting it describe a file it has never seen is the exact
+/// failure this action exists to prevent — the screen opens with the words and
+/// the person sees what is actually there.
+class SearchFiles extends PetAction {
+  const SearchFiles(this.query);
+  final String query;
+
+  @override
+  String get name => 'search_files';
+
+  @override
+  String describe({required bool english}) => english
+      ? 'Looking in your files for "$query".'
+      : 'أبحث في ملفاتك عن «$query».';
+}
+
 /// Serialises an action back to the shape a tool result expects, so a test
 /// can round-trip what the model would have sent.
 String encodeAction(PetAction action) {
@@ -315,6 +356,7 @@ String encodeAction(PetAction action) {
     StartBreathing(:final minutes) => {'minutes': minutes},
     RememberFact(:final kind, :final value) => {'kind': kind, 'value': value},
     ChangeBehavior(:final behavior) => {'behavior': behavior},
+    SearchFiles(:final query) => {'query': query},
   };
   return jsonEncode({'name': action.name, 'args': args});
 }

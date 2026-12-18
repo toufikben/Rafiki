@@ -3896,6 +3896,60 @@ abstract class AppLocalizations {
   /// **'Import a file'**
   String get documentImport;
 
+  /// No description provided for @archiveSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search my folders'**
+  String get archiveSearch;
+
+  /// No description provided for @archiveAllFilesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search every file on the phone'**
+  String get archiveAllFilesTitle;
+
+  /// No description provided for @archiveAllFilesNeedSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing changed. Android did not open its settings page on this device.'**
+  String get archiveAllFilesNeedSettings;
+
+  /// No description provided for @archiveAllFilesExplainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow all files?'**
+  String get archiveAllFilesExplainTitle;
+
+  /// No description provided for @archiveAllFilesExplainBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder picker keeps this app inside the folders you choose, which is enough for most people. Full access covers the rest of shared storage in one search instead of adding folders one by one. Either way the app reads a file only when you search for a word or open a result.'**
+  String get archiveAllFilesExplainBody;
+
+  /// No description provided for @archiveAllFilesExplainAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the settings page'**
+  String get archiveAllFilesExplainAllow;
+
+  /// No description provided for @archiveAllFilesExplainCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep folders only'**
+  String get archiveAllFilesExplainCancel;
+
+  /// No description provided for @archiveAllFilesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On. Searches can reach every shared folder.'**
+  String get archiveAllFilesOn;
+
+  /// No description provided for @archiveAllFilesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. Searches stay inside the folders you added.'**
+  String get archiveAllFilesOff;
+
   /// No description provided for @documentReading.
   ///
   /// In en, this message translates to:

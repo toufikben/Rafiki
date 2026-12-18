@@ -26,6 +26,7 @@ import '../../render/pet_2d/pet_emotion.dart';
 import '../../wellbeing/habits_store.dart';
 import '../../assistant/reminder_parser.dart';
 import '../../data/database.dart';
+import '../../features/documents/document_archive_screen.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/habits_provider.dart';
 import '../../providers/pet_provider.dart';
@@ -352,6 +353,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         // holds the behaviour for a few seconds.
         ref.read(petProvider.notifier).forceBehavior(behavior);
         _showActionLine(action.describe(english: !_arabic));
+      case SearchFiles(:final query):
+        // The app opens the search and the person reads what is actually on
+        // the phone. The model is never allowed to name a file it has not been
+        // shown, which is why this is a door rather than an answer.
+        _showActionLine(action.describe(english: !_arabic));
+        if (!mounted) return;
+        unawaited(Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => DocumentArchiveScreen(initialQuery: query),
+          ),
+        ));
     }
   }
 

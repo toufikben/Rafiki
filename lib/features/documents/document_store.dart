@@ -33,14 +33,38 @@ class DocumentStore {
 
   /// Writes an already-extracted document. Separated from [import] so the
   /// optical path can save what it read without the file being a PDF.
-  Future<Document> saveFile(File file, ExtractedDocument extracted) async {
+  ///
+  /// The optional arguments exist for the folder search, and only for it. That
+  /// path hands over a *temporary copy* of the person's file, so:
+  ///
+  /// * [title] comes from the original name; the copy's name has a timestamp
+  ///   prefix so two imports cannot collide, and it is not what the person
+  ///   called the file.
+  /// * [sourceUri] is where the file actually lives, not the cache path, which
+  ///   is deleted a moment later.
+  /// * [folder] and [modifiedAtMs] are the provenance the list uses to point
+  ///   back at the original.
+  ///
+  /// Defaults keep the picker path exactly as it was.
+  Future<Document> saveFile(
+    File file,
+    ExtractedDocument extracted, {
+    String? title,
+    String? sourceUri,
+    String folder = '',
+    int modifiedAtMs = 0,
+  }) async {
     final record = Document()
-      ..title = _nameOf(file)
-      ..sourcePath = file.path
+      ..title = title ?? _nameOf(file)
+      ..sourcePath = sourceUri ?? file.path
+      ..folder = folder
+      ..modifiedAtMs = modifiedAtMs
       ..kind = _kindName(extracted.kind)
       ..confidence = extracted.confidence
       ..pageCount = extracted.pages.length
       ..importedAt = DateTime.now()
+      ..textChars =
+          extracted.pages.fold<int>(0, (sum, page) => sum + page.text.length)
       ..pagesText = _encode(extracted);
 
     final isar = await _isar();
@@ -61,6 +85,16 @@ class DocumentStore {
   Future<Document?> latest() async {
     final isar = await _isar();
     return isar.documents.where().sortByImportedAtDesc().findFirst();
+  }
+
+  /// One document by id, or null when it is gone.
+  ///
+  /// Used by the folder search, which knows the row it just wrote and cannot
+  /// search for it: two files in different folders can share a name, so the id
+  /// is the only thing that identifies it.
+  Future<Document?> byId(int id) async {
+    final isar = await _isar();
+    return isar.documents.get(id);
   }
 
   Future<void> remove(int id) async {

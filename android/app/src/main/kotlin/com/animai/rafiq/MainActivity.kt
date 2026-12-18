@@ -24,6 +24,8 @@ class MainActivity : FlutterActivity() {
     private val vaultChannel = "rafiq/model_vault"
     private val vaultDir = "RafiqModels"
     private val permissionsChannel = "rafiq/permissions"
+    private val filesChannel = "rafiq/files"
+    private var archive: FileArchive? = null
     private val systemChannel = "rafiq/system"
     private val senseChannel = "rafiq/sense"
     private var sense: WorldSense? = null
@@ -47,6 +49,17 @@ class MainActivity : FlutterActivity() {
     private var pendingActivityResult: MethodChannel.Result? = null
     private val activityRequestCode = 4711
 
+    /// The Android 8-10 half of the all-files opt-in: an ordinary runtime
+    /// storage grant, kept apart from the step counter's request above because
+    /// both are one system dialog each.
+    private var pendingStorageResult: MethodChannel.Result? = null
+    private val storageRequestCode = 4714
+
+    /// The folder picker, kept apart from the permission request above: they
+    /// can both be open and each has its own pending result.
+    private var pendingFolderResult: MethodChannel.Result? = null
+    private val folderRequestCode = 4712
+
     /// Copying a 500 MB+ model takes many seconds: it must never run on the
     /// main thread (that is an ANR). One background thread, results posted
     /// back to the main looper as the Flutter channel requires.
@@ -68,6 +81,36 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "activityRecognition" -> requestActivityRecognition(result)
+                    "allFiles" -> result.success(hasAllFiles())
+                    "requestAllFiles" -> requestAllFiles(result)
+                    "openAllFiles" -> result.success(openAllFilesSettings())
+                    else -> result.notImplemented()
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, filesChannel)
+            .setMethodCallHandler { request, result ->
+                when (request.method) {
+                    "pickFolder" -> pickFolder(result)
+                    "roots" -> background(result) { files().grantedRoots() }
+                    "forget" -> background(result) {
+                        files().forget(
+                            request.argument<String>("uri")
+                                ?: throw VaultError("ARGS", "uri missing"),
+                        )
+                    }
+                    "search" -> background(result) {
+                        files().search(
+                            request.argument<String>("query") ?: "",
+                            request.argument<Boolean>("includeText") ?: true,
+                            request.argument<Boolean>("fullStorage") ?: false,
+                        )
+                    }
+                    // Copies a found file into the app's own cache so the
+                    // existing extractor can read it through a plain path. The
+                    // copy is deleted by the caller once it is extracted; a
+                    // document the person keeps is stored in the database, not
+                    // as a duplicate of their 40 MB PDF.
+                    "materialise" -> background(result) { materialise(request) }
                     else -> result.notImplemented()
                 }
             }
@@ -219,6 +262,132 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun files(): FileArchive = archive ?: FileArchive(applicationContext).also { archive = it }
+
+    /// Opens the system folder picker. The grant is persisted here, not in
+    /// Dart, because `takePersistableUriPermission` needs the flags the result
+    /// itself carries — reconstructing them on the other side is guesswork.
+    private fun pickFolder(result: MethodChannel.Result) {
+        if (pendingFolderResult != null) {
+            result.error("BUSY", "A folder picker is already open.", null)
+            return
+        }
+        pendingFolderResult = result
+        try {
+            startActivityForResult(
+                Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                    addFlags(
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                            Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
+                    )
+                },
+                folderRequestCode,
+            )
+        } catch (e: ActivityNotFoundException) {
+            pendingFolderResult = null
+            result.success(null)
+        }
+    }
+
+    /// Whether this build can read every shared file.
+    ///
+    /// Two answers, not one, because the permission changed at Android 11 and
+    /// the screen has to show the truth on both: below R it is the ordinary
+    /// storage grant, from R on it is the all-files manager flag.
+    private fun hasAllFiles(): Boolean {
+        return if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) ==
+                PackageManager.PERMISSION_GRANTED
+        } else {
+            android.os.Environment.isExternalStorageManager()
+        }
+    }
+
+    private fun requestAllFiles(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            // Android 8-10: the old storage permission, which is an ordinary
+            // runtime grant with a system dialog. There is no settings page to
+            // open and the screen cannot read the answer from `allFiles`
+            // before the person grants it.
+            val permission = Manifest.permission.READ_EXTERNAL_STORAGE
+            if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+                result.success(true)
+                return
+            }
+            pendingStorageResult?.success(false)
+            pendingStorageResult = result
+            requestPermissions(arrayOf(permission), storageRequestCode)
+            return
+        }
+        try {
+            startActivity(
+                Intent(
+                    android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                    Uri.parse("package:$packageName"),
+                ),
+            )
+            result.success(true)
+        } catch (e: ActivityNotFoundException) {
+            result.success(false)
+        }
+    }
+
+    /// Opens the app's own entry in Android's all-files list, without asking
+    /// for the permission.
+    ///
+    /// The "off" half of the switch needs this: [requestAllFiles] on Android
+    /// 8–10 is a runtime dialog that *grants* the permission, which would be
+    /// the opposite of what the person asked for. Those versions have no list
+    /// entry either, so the answer is false and the screen says so.
+    private fun openAllFilesSettings(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+        return try {
+            startActivity(
+                Intent(
+                    android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                    Uri.parse("package:$packageName"),
+                ),
+            )
+            true
+        } catch (e: ActivityNotFoundException) {
+            false
+        }
+    }
+
+    /// Copies one granted URI into `cache/archive/` and answers with the path,
+    /// its size and the extension.
+    private fun materialise(request: MethodCall): Map<String, Any?> {
+        val uriString = request.argument<String>("uri")
+            ?: throw VaultError("ARGS", "uri missing")
+        val uri = Uri.parse(uriString)
+        val name = request.argument<String>("name") ?: "file"
+        val dir = File(cacheDir, "archive").apply { mkdirs() }
+        // The copy keeps the original name, extension included: the Dart
+        // extractor picks its parser from the suffix, so a PDF that arrived as
+        // `1730000000-water` would be handed to the plain-text reader. The
+        // timestamp prefix is only there for files with no usable name.
+        val safe = name.replace('/', '_').replace('\\', '_')
+        val target = if (safe.contains('.')) {
+            File(dir, safe)
+        } else {
+            File(dir, "${System.currentTimeMillis()}-$safe")
+        }
+        val input = if (uri.scheme == "file") {
+            File(uri.path ?: throw VaultError("ARGS", "bad file uri")).inputStream()
+        } else {
+            applicationContext.contentResolver.openInputStream(uri)
+                ?: throw VaultError("IO", "Could not open the file")
+        }
+        input.use { source ->
+            target.outputStream().use { sink -> source.copyTo(sink, 1 shl 16) }
+        }
+        return mapOf(
+            "path" to target.absolutePath,
+            "sizeBytes" to target.length(),
+            "name" to name,
+        )
+    }
+
     private fun startSafely(intent: Intent, result: MethodChannel.Result) {
         try {
             startActivity(intent)
@@ -251,11 +420,48 @@ class MainActivity : FlutterActivity() {
         grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == storageRequestCode) {
+            val granted = grantResults.isNotEmpty() &&
+                grantResults[0] == PackageManager.PERMISSION_GRANTED
+            pendingStorageResult?.success(granted)
+            pendingStorageResult = null
+            return
+        }
         if (requestCode == activityRequestCode) {
             val granted = grantResults.isNotEmpty() &&
                 grantResults[0] == PackageManager.PERMISSION_GRANTED
             pendingActivityResult?.success(granted)
             pendingActivityResult = null
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data
+        when (requestCode) {
+            folderRequestCode -> {
+                val pending = pendingFolderResult
+                pendingFolderResult = null
+                if (resultCode != RESULT_OK || uri == null) {
+                    pending?.success(null)
+                    return
+                }
+                // Without this the grant dies with the process and the person
+                // has to pick the same folder again every launch.
+                try {
+                    applicationContext.contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    )
+                } catch (e: SecurityException) {
+                    // The provider did not offer a persistable grant. The
+                    // session still works; it just will not survive a restart.
+                }
+                val name = DocumentName.of(applicationContext, uri) ?: uri.lastPathSegment ?: ""
+                pending?.success(mapOf("uri" to uri.toString(), "name" to name))
+            }
+            else -> Unit
         }
     }
 
