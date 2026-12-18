@@ -210,6 +210,9 @@ bool _action(EvalCase c) {
     case ChangeBehavior(:final behavior):
       final expected = c.expect['behavior'] as String?;
       return expected == null || behavior == expected;
+    case SearchFiles(:final query):
+      final expected = c.expect['query'] as String?;
+      return expected == null || query == expected;
   }
 }
 

@@ -224,9 +224,15 @@ class FileArchive(private val context: Context) {
                     queue.add(Triple(child, here, level + 1))
                     continue
                 }
-                budget--
                 val extension = extensionOf(name)
+                // Charged only for a file this app can actually open. The old
+                // order spent the budget on every `.jpg` and `.mp4` walked past,
+                // so a Documents folder full of photos ate all 4,000 slots
+                // before one document was looked at, and the search came back
+                // empty while having read gigabytes it could not use. A budget
+                // is only honest if it is charged for candidates.
                 if (!readable(extension)) continue
+                budget--
                 val isPdf = extension == "pdf"
                 // A PDF's text lives inside a compressed object stream, so
                 // scanning its bytes for a word would only ever match the
@@ -268,9 +274,9 @@ class FileArchive(private val context: Context) {
                     stack.add(Triple(child, here, level + 1))
                     continue
                 }
-                budget--
                 val extension = extensionOf(name)
                 if (!readable(extension)) continue
+                budget--
                 val isPdf = extension == "pdf"
                 if (!accepts(name, needle, includeText && !isPdf) { containsFile(child, needle) }) continue
                 hits.add(
