@@ -1999,3 +1999,91 @@ across v26 and v27, so three different builds currently share one
 version number and are told apart only by digest. A version bump belongs
 with the next publish, not with this fix set.
 
+**v28 (ee4cf40): the app can now do a real adult task, and no longer
+pretends a phone is a toy.** Batch one of two owner-approved blocks: the
+file work, with the lightness pass still to follow. Nothing below is
+verified on hardware — see the device status at the end.
+
+What it does: Settings → "Search my files", or the assistant asked
+"ابحث في ملفاتي عن فاتورة الماء", opens one screen that can pick a folder
+in Android's system picker, search it by file name or by the text inside
+each file, and read any hit through the same reader used for imported
+documents. Imported text is stored, not a copy of the file: the person
+already owns the original, and `materialise`'s temporary copy is deleted
+whether the import worked or not.
+
+Access is SAF by default and full access opt-in, both real:
+
+- **SAF** — `rafiq/files` (`pickFolder` returns a record so "cancelled" and
+  "this platform has no picker" are distinguishable; `roots`, `forget`,
+  `search`, `materialise`). A grant covers one subtree, survives reboot,
+  and nothing in the app can widen it.
+- **All files** — `rafiq/permissions` (`allFiles`, `requestAllFiles`,
+  `openAllFiles`), `MANAGE_EXTERNAL_STORAGE` declared and reachable only
+  through an explain-first switch in Settings. The switch renders Android's
+  own answer, never a stored flag, and turning it *off* opens the app's
+  entry in the system all-files list rather than requesting it again —
+  below Android 11 the request call *grants*, which would be the opposite
+  of what the person just asked for. `READ_EXTERNAL_STORAGE` is declared
+  with `maxSdkVersion="29"` for Android 8–10.
+
+Defects found and fixed inside the batch, each of which would have shipped
+as a user-visible bug:
+
+1. **Isar offsets.** `Document` gained three columns. Named `zFolder` /
+   `zzModifiedAt` / `zzzTextChars` they sort between existing columns,
+   because Isar orders properties by database name and `zFolder` sorts
+   *before* `zTags` — every row stored by v27 would have kept its bytes but
+   changed its meaning. Renamed to `zz` / `zzz` / `zzzz` so they sort last,
+   and `build_runner` regenerated and checked: the generated property list
+   now ends `…zTags, zzFolder, zzzModifiedAt, zzzzTextChars`.
+2. **Split Arabic characters in the text walk.** `FileArchive.scan`
+   decoded each 64 KB read on its own, so a three-byte Arabic letter on the
+   boundary became two replacement characters and any word containing it
+   could never match — in the walker whose main purpose is Arabic search.
+   The carry is now bytes (12 bytes, the longest UTF-8 sequence) and the
+   decode happens once over the kept tail.
+3. **`String.fromCharCodes` on plain text.** Byte-per-character decoding
+   turns Arabic UTF-8 into mojibake, which reads as a corrupt file rather
+   than a bug in the reader. Now `utf8.decode(allowMalformed: true)`.
+4. **The search offered formats the reader refused.** The walk lists txt,
+   md, csv, json, log, rtf, html, htm, xml, srt and vtt; the extractor
+   accepted only some of them, so the list could show a hit that imported
+   as "no readable text". The extractor now accepts the same set.
+5. **Duplicates.** Matching on name and folder alone would have called a
+   picker-imported `report.pdf` the same document as one at the root of a
+   granted folder. The platform URI is checked first; name-within-folder is
+   the fallback for providers that hand out a new URI after a re-grant.
+6. **One row writer.** The archive had its own copy of the row shape
+   (`encodePages`, `_kindName`); it now goes through
+   `DocumentStore.saveFile`, which is the only place that knows what a
+   `Document` looks like.
+7. **Red for "nothing matched".** "Nothing matched in the folders you
+   added" is an answer, not an error. Note text and severity are now set
+   together so a non-error can never be painted as one.
+8. **Stale permission on a stacked screen.** The search re-reads
+   `allFiles` on every run instead of trusting the value read when the
+   screen opened, so granting full access in Settings behind this route
+   takes effect on the next search.
+9. **`materialise` lost the extension.** The cache copy is now named after
+   the original file, because the extractor chooses its parser from the
+   suffix.
+
+Also removed rather than left unused: Kotlin `pickFile`, `outline`,
+`collectChildren`, `pendingFileResult`, `fileRequestCode`; Dart
+`pickFile()`, `ArchiveHit.sameFileAs`, `DocumentArchive.fromFolders`; and
+the ARB key `archiveAllFilesDesc`, which no screen read.
+
+Verification: `flutter analyze` clean on the seven touched Dart targets
+(493.9 s), `dart format` clean, `flutter gen-l10n` regenerated with ARB
+parity checked both ways (1,078 keys each, zero missing, zero extra), and
+21 tests in `test/document_extractor_test.dart` pass — including the three
+new ones: a searched `.csv` imports with its text, Arabic survives the
+decode, and one invalid byte does not fail a readable file.
+
+Device status: none of this has run on a phone. The SAF picker, the
+all-files page, the walk over a real provider and the RTL mirroring are
+all unverified on hardware. The v27 APK on the phone predates this
+commit. Play upload stays blocked until the owner tests the APK and
+approves.
+
