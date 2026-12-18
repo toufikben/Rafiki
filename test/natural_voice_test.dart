@@ -195,6 +195,29 @@ void main() {
       );
     });
 
+    test('import refuses an oversized backup or entry before decoding', () {
+      expect(
+        () => NaturalVoiceInstaller.checkBackupBytes(
+            NaturalVoiceInstaller.maxBackupBytes + 1),
+        throwsStateError,
+      );
+      expect(
+        () => NaturalVoiceInstaller.checkBackupBytes(
+            NaturalVoiceInstaller.maxBackupBytes),
+        returnsNormally,
+      );
+      expect(
+        () => NaturalVoiceInstaller.checkBackupEntryBytes(
+            'voice.bin', NaturalVoiceInstaller.maxBackupEntryBytes + 1),
+        throwsStateError,
+      );
+      expect(
+        () => NaturalVoiceInstaller.checkBackupEntryBytes(
+            'voice.bin', NaturalVoiceInstaller.maxBackupEntryBytes),
+        returnsNormally,
+      );
+    });
+
     test('import ignores entries outside the allow-list', () async {
       final installer = NaturalVoiceInstaller();
       final zip = installer.exportBackup(voiceDir);

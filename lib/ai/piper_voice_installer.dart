@@ -75,13 +75,18 @@ class PiperVoiceInstaller {
     return _unpackStreamed(tarball, root, voice);
   }
 
-  /// Removes one installed voice completely.
-  Future<void> remove(Directory voiceDir) async {
+  /// Removes one installed voice completely. Returns true when the folder is
+  /// gone (or was already absent), false when the filesystem refused to delete
+  /// it, so the settings row does not report "removed" for files still on disk.
+  Future<bool> remove(Directory voiceDir) async {
     try {
       if (voiceDir.existsSync()) {
         await voiceDir.delete(recursive: true);
       }
-    } catch (_) {}
+      return !voiceDir.existsSync();
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> _downloadToFile(

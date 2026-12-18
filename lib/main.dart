@@ -8,6 +8,7 @@ import 'app.dart';
 import 'ai/embedding_engine.dart';
 import 'ai/embedding_runtime.dart';
 import 'ai/local_model_manager.dart';
+import 'core/utils/app_locale.dart';
 import 'core/utils/crash_guard.dart';
 import 'core/utils/diag_log.dart';
 import 'core/utils/error_log.dart';
@@ -145,7 +146,16 @@ Future<void> _initializeAiEngine() async {
     // Piper is single-pass, so loading one voice on first use costs about a
     // second in its worker isolate, and only the voice being spoken is kept
     // in memory.
-    unawaited(VoiceService.instance.warmUpNatural());
+    var uiArabic =
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'ar';
+    try {
+      if (Database.isReady) {
+        final mode = (await Database.getSettings()).languageMode;
+        if (mode == kLanguageArabic) uiArabic = true;
+        if (mode == kLanguageEnglish) uiArabic = false;
+      }
+    } catch (_) {}
+    unawaited(VoiceService.instance.warmUpNatural(uiArabic: uiArabic));
   } catch (error) {
     // The conversational fallback remains available if native LLM loading
     // is unavailable on an older or low-memory Android device.

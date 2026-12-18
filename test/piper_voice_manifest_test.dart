@@ -100,5 +100,18 @@ void main() {
       await PiperVoiceManifest.setEnabled(root, false);
       expect(PiperVoiceManifest.isEnabled(root), isFalse);
     });
+
+    test('handles is true only when enabled and the voice is installed',
+        () async {
+      final voiceDir = PiperVoiceManifest.voiceDirectory(docs, arabic);
+      await writeInstalledFiles(voiceDir);
+      expect(PiperVoiceManifest.handles(docs, 'ar'), isFalse);
+
+      await PiperVoiceManifest.setEnabled(
+          PiperVoiceManifest.rootDirectory(docs), true);
+      expect(PiperVoiceManifest.handles(docs, 'ar-DZ'), isTrue);
+      expect(PiperVoiceManifest.handles(docs, 'en'), isFalse);
+      expect(PiperVoiceManifest.handles(docs, 'fr'), isFalse);
+    });
   });
 }

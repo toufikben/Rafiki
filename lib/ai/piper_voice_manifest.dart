@@ -109,6 +109,16 @@ class PiperVoiceManifest {
       Directory('${rootDirectory(appDocuments).path}${Platform.pathSeparator}'
           '${voice.folder}');
 
+  /// True when the fast voice for [langTag] is enabled and fully installed:
+  /// the speech path will try Piper first for that language. Used at startup
+  /// to skip warming the ~120 MB natural model when Piper will speak instead.
+  static bool handles(Directory appDocuments, String langTag) {
+    final voice = forLanguageTag(langTag);
+    if (voice == null) return false;
+    return isEnabled(rootDirectory(appDocuments)) &&
+        isInstalled(voiceDirectory(appDocuments, voice), voice);
+  }
+
   /// True only when everything the engine will open is on disk: the
   /// model, its token table, and the espeak-ng data files the phonemizer
   /// reads. A half-unpacked voice must never pass.

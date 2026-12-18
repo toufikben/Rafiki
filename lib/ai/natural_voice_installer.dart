@@ -176,11 +176,37 @@ class NaturalVoiceInstaller {
     return ZipEncoder().encode(archive);
   }
 
+  /// Ceiling for a backup ZIP handed to [importBackup], in bytes. The full
+  /// voice is about 123 MB uncompressed; anything past this is either corrupt
+  /// or not a voice backup, and reading it whole on a low-RAM phone risks the
+  /// OS killing the app.
+  static const int maxBackupBytes = 200 * 1024 * 1024;
+
+  /// Ceiling for one allow-listed entry inside a backup ZIP. The largest model
+  /// file is well under this; a crafted header claiming gigabytes is refused
+  /// instead of being decompressed into memory.
+  static const int maxBackupEntryBytes = 128 * 1024 * 1024;
+
+  /// Throws when a backup file or one allow-listed entry is past its cap.
+  /// Exposed so tests can check the boundary without allocating 200 MB.
+  static void checkBackupBytes(int bytes) {
+    if (bytes > maxBackupBytes) {
+      throw StateError('voice backup is too large ($bytes bytes)');
+    }
+  }
+
+  static void checkBackupEntryBytes(String name, int bytes) {
+    if (bytes > maxBackupEntryBytes) {
+      throw StateError('voice backup entry is too large: $name');
+    }
+  }
+
   /// Restores a backup made by [exportBackup] into [target], writing only
   /// allow-listed file names (a hostile zip name can never escape the
   /// voice directory) and refusing a backup missing any required file.
   /// The caller owns the enabled flag; importing does not enable by itself.
   Future<Directory> importBackup(Directory target, List<int> zipBytes) async {
+    checkBackupBytes(zipBytes.length);
     final archive = ZipDecoder().decodeBytes(zipBytes);
     final wanted = NaturalVoiceManifest.files.toSet();
     final files = <String, List<int>>{};
@@ -188,7 +214,9 @@ class NaturalVoiceInstaller {
       if (!file.isFile) continue;
       final name = file.name.split('/').last;
       if (!wanted.contains(name)) continue;
+      checkBackupEntryBytes(name, file.size);
       final content = file.content;
+      checkBackupEntryBytes(name, content.length);
       files[name] = content;
     }
     await _writeFiles(target, files);

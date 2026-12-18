@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'package:flutter/material.dart';
 
@@ -557,6 +559,8 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
       raw = await _rawUriFor(hit);
     } on PlatformException {
       raw = null;
+    } on MissingPluginException {
+      raw = null;
     }
     if (!mounted) return;
     if (raw == null) {
@@ -574,9 +578,37 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
 
   Future<String?> _rawUriFor(ArchiveHit hit) async {
     if (hit.uri.startsWith('content://')) return hit.uri;
+    await _pruneHandoffCache();
     final local = await _archive.materialise(hit, name: hit.name);
     if (local == null) return null;
     return Uri.file(local.path).toString();
+  }
+
+  /// How long a copy made for "open in another app" / "share" is kept before a
+  /// later hand-off prunes it. Long enough for any receiving app to finish
+  /// reading, short enough that old PDFs do not fill the app cache.
+  static const Duration _handoffCacheAge = Duration(hours: 24);
+
+  /// Removes stale copies under `cache/archive` left by earlier hand-offs.
+  ///
+  /// The copy cannot be deleted right after `openFile` returns because the
+  /// receiving app may still be reading it, and Android may clear the cache
+  /// folder at any time anyway — so pruning by age is safe. Best effort: a
+  /// cache that will not prune must never block opening a file.
+  static Future<void> _pruneHandoffCache() async {
+    try {
+      final tmp = await getTemporaryDirectory();
+      final dir = Directory('${tmp.path}${Platform.pathSeparator}archive');
+      if (!await dir.exists()) return;
+      final cutoff = DateTime.now().subtract(_handoffCacheAge);
+      await for (final entry in dir.list(followLinks: false)) {
+        if (entry is! File) continue;
+        try {
+          final stat = await entry.stat();
+          if (stat.modified.isBefore(cutoff)) await entry.delete();
+        } catch (_) {}
+      }
+    } catch (_) {}
   }
 
   static String _size(int bytes) {

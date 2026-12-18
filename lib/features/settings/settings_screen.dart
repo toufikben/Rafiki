@@ -482,8 +482,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       showFallbackNote: _voiceInstalled,
     );
     if (picked == null || !mounted) return;
+    // Applied at once so the pet's next line already uses the new voice
+    // without waiting for a restart or another settings save.
+    VoiceService.instance.speakLanguage = picked;
     setState(() => _speakLanguage = picked);
-    await _voiceLanguageStore.write(picked);
+    try {
+      await _voiceLanguageStore.write(picked);
+    } catch (error) {
+      debugPrint('Speak language save failed: $error');
+    }
   }
 
   Future<void> _chooseVoiceLanguage() async {
@@ -529,7 +536,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   Future<void> _configureNaturalVoice() async {
     final l10n = AppLocalizations.of(context)!;
     if (_voiceBusy) return;
-    final docs = await getApplicationDocumentsDirectory();
+    final Directory docs;
+    try {
+      docs = await getApplicationDocumentsDirectory();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.naturalVoiceFailed)));
+      }
+      return;
+    }
     // The directory lookup is async; the screen may have been popped while it
     // ran, and using `context` then would be a live-context error.
     if (!mounted) return;
@@ -572,6 +588,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             }
           },
         );
+        await NaturalVoiceManifest.setEnabled(dir, true);
         if (!mounted) return;
         setState(() {
           _voiceInstalled = true;
@@ -579,7 +596,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           _voiceBusy = false;
           _voiceProgress = -1;
         });
-        await NaturalVoiceManifest.setEnabled(dir, true);
       } catch (error) {
         if (!mounted) return;
         setState(() {
@@ -593,7 +609,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     }
 
     final next = !_voiceOn;
-    await NaturalVoiceManifest.setEnabled(dir, next);
+    try {
+      await NaturalVoiceManifest.setEnabled(dir, next);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.naturalVoiceFailed)));
+      }
+      return;
+    }
     if (mounted) setState(() => _voiceOn = next);
   }
 
@@ -605,7 +629,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   Future<void> _configurePiperVoice(PiperVoice voice) async {
     final l10n = AppLocalizations.of(context)!;
     if (_piperBusy) return;
-    final docs = await getApplicationDocumentsDirectory();
+    final Directory docs;
+    try {
+      docs = await getApplicationDocumentsDirectory();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.piperVoiceFailed)));
+      }
+      return;
+    }
     if (!mounted) return;
     final root = PiperVoiceManifest.rootDirectory(docs);
     final voiceDir = PiperVoiceManifest.voiceDirectory(docs, voice);
@@ -613,7 +646,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
 
     if (installed) {
       final next = !_piperOn;
-      await PiperVoiceManifest.setEnabled(root, next);
+      try {
+        await PiperVoiceManifest.setEnabled(root, next);
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(l10n.piperVoiceFailed)));
+        }
+        return;
+      }
       if (mounted) setState(() => _piperOn = next);
       return;
     }
@@ -705,17 +746,48 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
 
   Future<void> _removePiperVoice(PiperVoice voice) async {
     if (_piperBusy) return;
-    final docs = await getApplicationDocumentsDirectory();
-    final dir = PiperVoiceManifest.voiceDirectory(docs, voice);
-    await PiperVoiceInstaller().remove(dir);
-    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
     setState(() {
-      if (voice.id == 'ar') {
-        _piperArInstalled = false;
-      } else {
-        _piperEnInstalled = false;
-      }
+      _piperBusy = true;
+      _piperBusyId = voice.id;
+      _piperProgress = -1;
     });
+    try {
+      // The worker isolate keeps the loaded model in memory, and loading is
+      // cached by folder path: free it before the folder disappears so a
+      // reinstall really reloads and the RAM is returned.
+      await VoiceService.instance.releasePiperVoice();
+      final docs = await getApplicationDocumentsDirectory();
+      final dir = PiperVoiceManifest.voiceDirectory(docs, voice);
+      final removed = await PiperVoiceInstaller().remove(dir);
+      if (!removed) throw StateError('piper voice folder still exists');
+      final root = PiperVoiceManifest.rootDirectory(docs);
+      final anyLeft = PiperVoiceManifest.voices.any((v) =>
+          PiperVoiceManifest.isInstalled(
+              PiperVoiceManifest.voiceDirectory(docs, v), v));
+      if (!anyLeft && PiperVoiceManifest.isEnabled(root)) {
+        await PiperVoiceManifest.setEnabled(root, false);
+      }
+      if (!mounted) return;
+      setState(() {
+        _piperBusy = false;
+        _piperBusyId = null;
+        if (voice.id == 'ar') {
+          _piperArInstalled = false;
+        } else {
+          _piperEnInstalled = false;
+        }
+        if (!anyLeft) _piperOn = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _piperBusy = false;
+        _piperBusyId = null;
+      });
+      messenger.showSnackBar(SnackBar(content: Text(l10n.piperVoiceFailed)));
+    }
   }
 
   /// One fast-voice row: install state tap-to-configure, with a remove
@@ -758,11 +830,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     if (_voiceBusy) return;
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
-    final docs = await getApplicationDocumentsDirectory();
-    if (!mounted) return;
-    final dir = NaturalVoiceManifest.directory(docs);
     setState(() => _voiceBusy = true);
     try {
+      final docs = await getApplicationDocumentsDirectory();
+      if (!mounted) return;
+      final dir = NaturalVoiceManifest.directory(docs);
       final bytes = NaturalVoiceInstaller().exportBackup(dir);
       final saved = await FilePicker.saveFile(
         fileName: 'animai-voice-backup.zip',
@@ -797,7 +869,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     if (path == null || !mounted) return;
     setState(() => _voiceBusy = true);
     try {
-      final bytes = await File(path).readAsBytes();
+      final file = File(path);
+      final length = await file.length();
+      if (length > NaturalVoiceInstaller.maxBackupBytes) {
+        throw StateError('voice backup is too large ($length bytes)');
+      }
+      final bytes = await file.readAsBytes();
       final docs = await getApplicationDocumentsDirectory();
       if (!mounted) return;
       final dir = NaturalVoiceManifest.directory(docs);

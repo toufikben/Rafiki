@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
@@ -15,6 +16,7 @@ import '../ai/natural_voice_manifest.dart';
 import '../ai/piper_voice_engine.dart';
 import '../ai/piper_voice_manifest.dart';
 import '../ai/voice_language.dart';
+import '../ai/voice_language_store.dart';
 import '../ai/voice_tone.dart';
 import '../ai/voice_turn.dart';
 import '../core/utils/diag_log.dart';
@@ -912,10 +914,24 @@ class VoiceService {
   /// app start; a no-op when the natural voice is off or not installed, and
   /// every failure is swallowed (the first real utterance retries, and the
   /// system voice remains the fallback underneath).
-  Future<void> warmUpNatural() async {
+  Future<void> warmUpNatural({bool? uiArabic}) async {
     try {
       if (!await naturalVoiceReady) return;
       final docs = await getApplicationDocumentsDirectory();
+      // When the fast voice is enabled and installed for the language the pet
+      // speaks first, [_tryNatural] hands the line to Piper; loading the
+      // natural model at startup would pin ~120 MB that this session probably
+      // never uses. It still loads lazily on the first fallback if Piper fails.
+      final stored = await VoiceLanguageStore().read();
+      final firstLanguage = stored != VoiceLanguageStore.automatic
+          ? SpokenLanguage.primary(stored)
+          : SpokenLanguage.forArabicFlag(uiArabic ??
+              PlatformDispatcher.instance.locale.languageCode == 'ar');
+      if (PiperVoiceManifest.handles(docs, firstLanguage)) {
+        DiagLog.event(
+            'voice: natural warm-up skipped (Piper speaks $firstLanguage)');
+        return;
+      }
       final dir = NaturalVoiceManifest.directory(docs);
       _naturalEngine ??= NaturalVoiceEngine();
       final wav = await _naturalEngine!.synthesizeIsolated(
@@ -930,6 +946,23 @@ class VoiceService {
       DiagLog.event('voice: worker warmed');
     } catch (error) {
       DiagLog.event('voice: warm-up failed ($error)');
+    }
+  }
+
+  /// Frees the resident Piper model and stops its worker isolate.
+  ///
+  /// Called before a fast voice is removed: the worker keeps the loaded model
+  /// in memory, and because [_startPiper] caches by directory path, a reinstall
+  /// to the same folder would otherwise reuse the stale engine and never free
+  /// the old model's RAM. A synthesis in flight fails and falls back normally.
+  Future<void> releasePiperVoice() async {
+    final engine = _piperEngine;
+    _piperEngine = null;
+    if (engine == null) return;
+    try {
+      await engine.free();
+    } catch (error) {
+      DiagLog.event('voice: piper release failed ($error)');
     }
   }
 
