@@ -65,6 +65,33 @@ class ArchiveRoot {
   final String name;
 }
 
+/// Collapses the same file reported by two different walkers into one hit.
+///
+/// A file under a granted folder is walked as a `content://` URI with a folder
+/// path relative to that grant, and the same file under full-storage access is
+/// walked as a `file://` path with a folder relative to shared storage. When
+/// both paths are on, the list showed one file twice with two different
+/// folders. Name, size and millisecond mtime together identify the file; none
+/// of them alone does (two `notes.txt` are two files). Hits whose provider
+/// reports no size or no time are kept as they came — collapsing on a zero
+/// would merge two genuinely different empty files.
+List<ArchiveHit> collapseDuplicateHits(List<ArchiveHit> hits) {
+  final seen = <String>{};
+  final unique = <ArchiveHit>[];
+  for (final hit in hits) {
+    final known =
+        hit.sizeBytes > 0 && hit.modifiedAt.millisecondsSinceEpoch > 0;
+    if (!known) {
+      unique.add(hit);
+      continue;
+    }
+    final key = '${hit.name}\u0000${hit.sizeBytes}\u0000'
+        '${hit.modifiedAt.millisecondsSinceEpoch}';
+    if (seen.add(key)) unique.add(hit);
+  }
+  return unique;
+}
+
 /// Why a folder search cannot be run, in terms the screen can act on.
 ///
 /// Not a return value, on purpose: [FileArchiveService] answers with `null` or
@@ -225,7 +252,7 @@ class FileArchiveService {
     // Newest first: the person almost always wants the file they touched last,
     // and the platform walk returns directory order.
     hits.sort((a, b) => b.modifiedAt.compareTo(a.modifiedAt));
-    return hits;
+    return collapseDuplicateHits(hits);
   }
 
   /// Copies one granted file into the app's cache and returns the local path.
