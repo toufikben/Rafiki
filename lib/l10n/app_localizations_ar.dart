@@ -844,6 +844,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String growingXpLeft(int xp) {
+    return 'باقي $xp خبرة';
+  }
+
+  @override
   String get stageElder => 'مخضرم';
 
   @override

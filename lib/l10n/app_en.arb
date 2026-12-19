@@ -525,6 +525,14 @@
       "days": {}
     }
   },
+  "growingXpLeft": "{xp} XP still to go",
+  "@growingXpLeft": {
+    "placeholders": {
+      "xp": {
+        "type": "int"
+      }
+    }
+  },
   "stageElder": "Elder",
   "stageAdult": "Adult",
   "levelProgress": "{stage} · {xp}/{next} XP",

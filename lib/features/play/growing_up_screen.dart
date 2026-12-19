@@ -64,13 +64,20 @@ class GrowingUpScreen extends ConsumerWidget {
                     ? null
                     // A date alone would over-promise: the stage needs the age
                     // *and* the experience, so "about 20 more days" shown while
-                    // the pet is 6,000 XP short is simply wrong. Silence until
-                    // the experience is actually there is the honest answer,
-                    // and the row still shows the stage and what it is.
+                    // the pet is 6,000 XP short is simply wrong. When the
+                    // experience is the thing still missing, the row says that
+                    // instead of going quiet — a stage that explains nothing is
+                    // a stage the person cannot tell how to reach.
                     : pet.experiencePoints >=
                             EvolutionSystem.stages[i].requiredXP
                         ? EvolutionSystem.daysUntil(pet, i, now)
                         : null,
+                xpLeft: pet == null ||
+                        pet.experiencePoints >=
+                            EvolutionSystem.stages[i].requiredXP
+                    ? null
+                    : EvolutionSystem.stages[i].requiredXP -
+                        pet.experiencePoints,
                 l10n: l10n,
               ),
           ],
@@ -88,6 +95,7 @@ class _StageRow extends StatelessWidget {
     required this.name,
     required this.state,
     required this.daysLeft,
+    this.xpLeft,
     required this.l10n,
   });
 
@@ -95,6 +103,9 @@ class _StageRow extends StatelessWidget {
   final String name;
   final _StageState state;
   final int? daysLeft;
+
+  /// Experience still missing for this stage, when that is what blocks it.
+  final int? xpLeft;
   final AppLocalizations l10n;
 
   @override
@@ -160,6 +171,17 @@ class _StageRow extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       l10n.growingInDays(daysLeft!),
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                if (state == _StageState.future && xpLeft != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      l10n.growingXpLeft(xpLeft!),
                       style: TextStyle(
                         color: theme.colorScheme.onSurfaceVariant,
                         fontSize: 12,

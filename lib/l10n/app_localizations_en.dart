@@ -811,6 +811,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String growingXpLeft(int xp) {
+    return '$xp XP still to go';
+  }
+
+  @override
   String get stageElder => 'Elder';
 
   @override

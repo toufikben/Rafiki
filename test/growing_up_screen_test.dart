@@ -22,10 +22,14 @@ Widget _app(PetState pet) => ProviderScope(
       ),
     );
 
-PetState _pet(int stage, {int days = 46}) => PetState()
+PetState _pet(int stage, {int days = 46, int xp = 3000}) => PetState()
   ..name = 'Rafiq'
   ..evolutionStage = stage
-  ..birthDate = DateTime.now().subtract(Duration(days: days));
+  ..birthDate = DateTime.now().subtract(Duration(days: days))
+  // Enough experience for the next stage, so the countdown this test is
+  // about is actually reachable. A pet short of the XP is covered on its own
+  // below: the screen reports the missing experience instead of a date.
+  ..experiencePoints = xp;
 
 void main() {
   testWidgets('shows all five stages by name', (tester) async {
@@ -51,11 +55,24 @@ void main() {
   });
 
   testWidgets('an elder pet sees no days-left countdown', (tester) async {
-    await tester.pumpWidget(_app(_pet(4, days: 200)));
+    await tester.pumpWidget(_app(_pet(4, days: 200, xp: 20000)));
     await tester.pumpAndSettle();
 
     expect(find.text('Elder'), findsOneWidget);
     expect(find.textContaining('more days'), findsNothing);
     expect(find.textContaining('200 days together'), findsOneWidget);
+  });
+
+  testWidgets(
+      'a stage short of its experience names the experience, '
+      'not a date', (tester) async {
+    // The date is real but it is not what blocks the stage. Saying "about 40
+    // more days" to a pet 5,000 XP short would be true and useless; the row
+    // reports the gap instead, and never both.
+    await tester.pumpWidget(_app(_pet(2, days: 46, xp: 3000)));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('5000 XP still to go'), findsOneWidget);
+    expect(find.textContaining('more days'), findsNothing);
   });
 }

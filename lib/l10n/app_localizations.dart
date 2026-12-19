@@ -1346,6 +1346,12 @@ abstract class AppLocalizations {
   /// **'about {days} more days'**
   String growingInDays(Object days);
 
+  /// No description provided for @growingXpLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{xp} XP still to go'**
+  String growingXpLeft(int xp);
+
   /// No description provided for @stageElder.
   ///
   /// In en, this message translates to:
