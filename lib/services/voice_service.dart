@@ -728,10 +728,17 @@ class VoiceService {
   }) {
     final line = _speakable(text);
     if (line.isEmpty) return;
-    for (final chunk in speechChunks(line)) {
-      while (_streamQueue.length >= 6) {
-        _streamQueue.removeFirst();
-      }
+    final chunks = speechChunks(line);
+    // Cap the backlog from *earlier* sentences, oldest dropped first, but
+    // never a chunk of the sentence being queued right now: a single long
+    // sentence packed into more than six chunks used to lose its own first
+    // words before they had played once. If this sentence alone exceeds the
+    // cap, everything older is dropped and the sentence still plays whole.
+    final keep = 6 - chunks.length;
+    while (_streamQueue.length > (keep < 0 ? 0 : keep)) {
+      _streamQueue.removeFirst();
+    }
+    for (final chunk in chunks) {
       _streamQueue.add((text: chunk, lang: lang, pitch: pitch, rate: rate));
     }
     _streamClosing = false;
@@ -1060,16 +1067,36 @@ class VoiceService {
   /// an audible seam between sentences in streamed speech.
   Future<void> _playOneChunk(String path) async {
     final player = _ensureNaturalPlayer();
+    final generation = _speakGeneration;
     final previous = _lastSpokenFile;
     _lastSpokenFile = path;
     if (previous != null && previous != path) _deleteFile(previous);
     final done = Completer<void>();
+    // A new utterance can begin while an earlier one is still playing: a
+    // second tap on "read aloud", or the next document chunk. Take the
+    // playback slot over cleanly by releasing the previous waiter, otherwise
+    // the old chain hangs forever on a completer nobody will complete again.
+    final prior = _playDone;
     _playDone = done;
+    if (prior != null && !prior.isCompleted) prior.complete();
     speaking.value = true;
     try {
       await player.play(DeviceFileSource(path));
     } catch (_) {
-      _playDone = null;
+      if (identical(_playDone, done)) _playDone = null;
+      return;
+    }
+    if (generation != _speakGeneration) {
+      // stopSpeaking() ran while play() was still on its way to the player,
+      // so its stop() happened first and this chunk would start talking
+      // after being stopped. Stop it now unless a newer utterance has
+      // already claimed the player.
+      if (identical(_playDone, done)) {
+        _playDone = null;
+        try {
+          await player.stop();
+        } catch (_) {}
+      }
       return;
     }
     await done.future;
@@ -1094,7 +1121,9 @@ class VoiceService {
       await _naturalPlayer?.stop();
       await _tts.stop();
     } catch (_) {}
-    speaking.value = false;
+    // A new utterance may have claimed the player while stop() was awaiting;
+    // its playback, not this stop, decides when speaking is false.
+    if (_playDone == null) speaking.value = false;
   }
 
   /// Emoji and stage directions are read out literally by TTS engines.
