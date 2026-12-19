@@ -55,6 +55,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   StreamSubscription<String>? _reply;
   String? _streaming;
   bool _busy = false;
+
+  /// Set for the whole `_send` call, including the local-command path that runs
+  /// before `_busy` is raised. Without it a second tap during a reminder's
+  /// permission prompt started a concurrent turn.
+  bool _sending = false;
+
   bool _speak = true;
   String _jokeLevel = 'kids';
 
@@ -442,7 +448,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Future<void> _send([String? preset]) async {
     final text = (preset ?? _input.text).trim();
     final pet = ref.read(petProvider);
-    if (text.isEmpty || _busy || pet == null) return;
+    if (text.isEmpty || _busy || _sending || pet == null) return;
+    // `_busy` is only raised after `_handleLocally` has run, and that path
+    // awaits `addReminder` plus a notification permission request. A second tap
+    // in that window passed the `_busy` test and started a second turn over the
+    // first one: the two streams fought over `_streaming`, `_reply` and the
+    // spoken-sentence cursor. The suggestion chips send a fixed string, so they
+    // could be tapped twice with the input box already empty.
+    _sending = true;
+    try {
+      await _sendInner(text, pet);
+    } finally {
+      _sending = false;
+    }
+  }
+
+  Future<void> _sendInner(String text, PetState pet) async {
     Sense.lightImpact();
     _input.clear();
     await _voice.stopSpeaking();
