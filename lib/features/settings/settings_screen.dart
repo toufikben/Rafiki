@@ -281,6 +281,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   }
 
   Future<void> _toggleFloating(bool value) async {
+    // The overlay plugin is the one platform surface with no Dart fallback:
+    // when it throws the switch used to stay where it was with nothing said.
+    try {
+      await _toggleFloatingInner(value);
+    } catch (error) {
+      debugPrint('Floating pet toggle failed: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.actionFailed)),
+      );
+      unawaited(_loadFloatingStatus());
+    }
+  }
+
+  Future<void> _toggleFloatingInner(bool value) async {
     if (value) {
       final granted = await FloatingService.requestPermission();
       if (!mounted) return;
@@ -372,10 +387,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       // opened for this app when the OS has one; below Android 11 the request
       // would *grant* the permission instead, which is the opposite of what the
       // person just asked for, so that path is refused on the platform side.
-      ScaffoldMessenger.of(context).showSnackBar(
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.showSnackBar(
         SnackBar(content: Text(l10n.archiveAllFilesNeedSettings)),
       );
-      await _archive.openAllFilesSettings();
+      // The page is the only way off, but it can be missing (an OEM without
+      // the settings activity, or a build where the channel is absent). A
+      // throw here used to escape the toggle with the switch still reading
+      // "on" and no explanation past the snackbar.
+      try {
+        await _archive.openAllFilesSettings();
+      } catch (error) {
+        debugPrint('All-files settings page failed: $error');
+      }
       return;
     }
     final proceed = await showDialog<bool>(
@@ -396,7 +420,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       ),
     );
     if (proceed != true) return;
-    final opened = await _archive.requestAllFilesAccess();
+    bool opened;
+    try {
+      opened = await _archive.requestAllFilesAccess();
+    } catch (error) {
+      debugPrint('All-files request failed: $error');
+      opened = false;
+    }
     if (!mounted) return;
     if (!opened) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -412,7 +442,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   }
 
   Future<void> _refreshAllFiles() async {
-    final granted = await _archive.hasAllFilesAccess();
+    // Called from `initState`, from resume and from the toggle: a channel that
+    // answers with an exception would otherwise leave an unhandled async error
+    // on every one of those paths.
+    bool granted;
+    try {
+      granted = await _archive.hasAllFilesAccess();
+    } catch (error) {
+      debugPrint('All-files read failed: $error');
+      return;
+    }
     if (!mounted) return;
     setState(() => _allFiles = granted);
   }
@@ -920,13 +959,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         ),
       );
       if (limit == null) return;
+      // `KidsMode._save` swallows a failed write, so the switch would flip to
+      // "on" and be off again after a restart. `saveFailed` says so rather
+      // than leaving the parent believing a PIN was stored.
       await kids.enable(pin: pin, limitMinutes: limit);
+      if (mounted && kids.saveFailed) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.actionFailed)));
+      }
     } else {
       final pin = await askParentPin(context, title: l10n.pinForParents);
       if (pin == null || !mounted) return;
       if (!await kids.disable(pin) && mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(l10n.pinWrong)));
+      } else if (mounted && kids.saveFailed) {
+        // The switch just turned off on screen; if the row did not land, the
+        // next launch puts the parent right back in kids mode.
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.actionFailed)));
       }
     }
   }
@@ -1004,40 +1055,53 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         ],
       ),
     );
-    if (confirmed == true) {
-      final notifier = ref.read(petProvider.notifier);
-      await notifier.ai.memory.clear();
-      // N-09: letters are a separate file, so they need their own wipe. A
-      // "delete all data" that leaves a month of the child's words behind is
-      // not a delete.
-      await LetterStore().clear();
-      await ShowTellStore().clear();
-      await ref.read(habitsProvider).clear();
-      await ref.read(plannerProvider).clear();
-      await ref.read(trickProvider).clear();
-      await ref.read(diaryProvider).clear();
-      await ref.read(learnGameProvider).clear();
-      await ref.read(friendsProvider).clear();
-      await notifier.ai.jokes.clear();
-      // The meaning index lived in its own file and was never wiped here,
-      // although `SemanticMemory.clear` has always said it is called by this
-      // button. A recall index left behind remembers what the chat does not.
-      await notifier.ai.semantic.clear();
-      // Medicines are a file, not a row. A reminder that survives a wipe keeps
-      // a notification arriving for a person who asked to be forgotten.
-      await MedicineStore().clear();
-      // Commerce state lives beside the chat files, not inside the pet row.
-      // A real wipe removes both the cached store answer and the trial clock.
-      await TrialStore.clear();
-      await EntitlementStore.clear();
-      // Imported documents and the settings row are cleared inside
-      // `deleteEverything`, in one transaction with the pet, so there is no
-      // window where half the wipe has landed.
-      await notifier.deleteAllData();
-      if (context.mounted) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      }
+    if (confirmed != true) return;
+    // A wipe that fails half-way used to return silently: the screen stayed on
+    // Settings with the data still there and nothing said. The work is done in
+    // one place so every failure lands on the same words.
+    try {
+      await _deleteEverything();
+    } catch (error) {
+      debugPrint('Delete all data failed: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.actionFailed)),
+      );
+      return;
     }
+    if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  Future<void> _deleteEverything() async {
+    final notifier = ref.read(petProvider.notifier);
+    await notifier.ai.memory.clear();
+    // N-09: letters are a separate file, so they need their own wipe. A
+    // "delete all data" that leaves a month of the child's words behind is
+    // not a delete.
+    await LetterStore().clear();
+    await ShowTellStore().clear();
+    await ref.read(habitsProvider).clear();
+    await ref.read(plannerProvider).clear();
+    await ref.read(trickProvider).clear();
+    await ref.read(diaryProvider).clear();
+    await ref.read(learnGameProvider).clear();
+    await ref.read(friendsProvider).clear();
+    await notifier.ai.jokes.clear();
+    // The meaning index lived in its own file and was never wiped here,
+    // although `SemanticMemory.clear` has always said it is called by this
+    // button. A recall index left behind remembers what the chat does not.
+    await notifier.ai.semantic.clear();
+    // Medicines are a file, not a row. A reminder that survives a wipe keeps
+    // a notification arriving for a person who asked to be forgotten.
+    await MedicineStore().clear();
+    // Commerce state lives beside the chat files, not inside the pet row.
+    // A real wipe removes both the cached store answer and the trial clock.
+    await TrialStore.clear();
+    await EntitlementStore.clear();
+    // Imported documents and the settings row are cleared inside
+    // `deleteEverything`, in one transaction with the pet, so there is no
+    // window where half the wipe has landed.
+    await notifier.deleteAllData();
   }
 
   @override

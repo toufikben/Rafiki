@@ -66,6 +66,15 @@ class KidsMode extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The last [_save] did not reach the database.
+  ///
+  /// The in-memory flags are already changed by the time the write is tried,
+  /// so a switch reading "on" is not evidence the setting survived a restart.
+  /// Settings reads this after a toggle to say so instead of letting the parent
+  /// believe a PIN and a limit were stored that never were.
+  bool get saveFailed => _saveFailed;
+  bool _saveFailed = false;
+
   Future<void> _save() async {
     notifyListeners();
     if (!persist) return;
@@ -78,8 +87,10 @@ class KidsMode extends ChangeNotifier {
         ..kidsDay = _day
         ..kidsMinutes = _minutes;
       await Database.saveSettings(s);
+      _saveFailed = false;
     } catch (error) {
       debugPrint('Kids mode save failed: $error');
+      _saveFailed = true;
     }
   }
 
