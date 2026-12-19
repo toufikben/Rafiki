@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/utils/atomic_write.dart';
+
 /// One photo the child chose to show the pet, with the word the child chose
 /// for it.
 ///
@@ -89,8 +91,8 @@ class ShowTellStore {
   Future<void> save() async {
     if (_inMemory) return;
     final file = await _file();
-    await file
-        .writeAsString(jsonEncode(_entries.map((e) => e.toJson()).toList()));
+    await writeAtomically(
+        file, jsonEncode(_entries.map((e) => e.toJson()).toList()));
   }
 
   Future<void> add(ShowTellEntry entry) async {

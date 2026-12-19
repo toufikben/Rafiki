@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/utils/atomic_write.dart';
 import 'word_bank.dart';
 
 /// One question: a picture and three words to choose from.
@@ -71,7 +72,8 @@ class LearnGame extends ChangeNotifier {
     notifyListeners();
     try {
       final file = await _file();
-      await file.writeAsString(jsonEncode({'stars': stars, 'streak': _streak}));
+      await writeAtomically(
+          file, jsonEncode({'stars': stars, 'streak': _streak}));
     } catch (error) {
       debugPrint('Learn save failed: $error');
     }

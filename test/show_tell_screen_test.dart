@@ -71,9 +71,11 @@ void main() {
     await tester.tap(find.text('Funny'));
     await tester.pumpAndSettle();
 
-    // The pet repeats the child's word; it does not claim to read the pixels.
+    // The pet repeats the person's word; it does not claim to read the pixels.
     expect(
-        find.text('You showed me something funny. I looked.'), findsOneWidget);
+      find.text('You showed me something funny. Thank you for telling me.'),
+      findsOneWidget,
+    );
     expect(store.entries, hasLength(1));
     expect(store.entries.first.caption, 'funny');
   });

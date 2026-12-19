@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/utils/atomic_write.dart';
 import '../core/utils/diag_log.dart';
 import 'embedding_engine.dart';
 import 'semantic_index.dart';
@@ -195,7 +196,7 @@ class SemanticMemory {
     _dirty = false;
     try {
       final file = await _file();
-      await file.writeAsString(jsonEncode(index.toJson()));
+      await writeAtomically(file, jsonEncode(index.toJson()));
     } catch (error) {
       _dirty = true;
       debugPrint('Semantic index save failed: $error');

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../ai/joke_book.dart';
+import '../core/utils/atomic_write.dart';
 
 /// A trick the dog can learn by voice.
 enum Trick { sit, lieDown, paw, spin, speak, jump, rollOver }
@@ -302,10 +303,13 @@ class TrickBook extends ChangeNotifier {
     notifyListeners();
     try {
       final file = await _file();
-      await file.writeAsString(jsonEncode({
-        for (final t in Trick.values)
-          t.name: {'s': _skill[t], 'a': _attempts[t]},
-      }));
+      await writeAtomically(
+        file,
+        jsonEncode({
+          for (final t in Trick.values)
+            t.name: {'s': _skill[t], 'a': _attempts[t]},
+        }),
+      );
     } catch (error) {
       debugPrint('Trick book save failed: $error');
     }

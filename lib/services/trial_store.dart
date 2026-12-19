@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/utils/atomic_write.dart';
+
 /// The 21-day free trial, recorded as the day the app was first opened.
 ///
 /// ## Why this is a file, not an Isar field
@@ -69,7 +71,7 @@ class TrialStore {
     final now = DateTime.now();
     try {
       final file = await _file();
-      await file.writeAsString(now.toIso8601String());
+      await writeAtomically(file, now.toIso8601String());
     } catch (error) {
       debugPrint('Trial write failed: $error');
     }

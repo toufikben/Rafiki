@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/utils/atomic_write.dart';
+
 /// Where an entitlement answer came from, for the diagnostics screen and for
 /// deciding how much to trust it.
 enum EntitlementSource {
@@ -119,10 +121,13 @@ class EntitlementStore {
       {required bool premium, required DateTime at}) async {
     try {
       final file = await _file();
-      await file.writeAsString(jsonEncode({
-        'premium': premium,
-        'checkedAt': at.toUtc().toIso8601String(),
-      }));
+      await writeAtomically(
+        file,
+        jsonEncode({
+          'premium': premium,
+          'checkedAt': at.toUtc().toIso8601String(),
+        }),
+      );
     } catch (error) {
       debugPrint('Entitlement cache write failed: $error');
     }

@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/utils/atomic_write.dart';
+
 /// A daily mood entry: 0 (low) .. 4 (great).
 class MoodEntry {
   const MoodEntry(this.day, this.mood);
@@ -278,28 +280,31 @@ class HabitsStore extends ChangeNotifier {
     notifyListeners();
     try {
       final file = await _file();
-      await file.writeAsString(jsonEncode({
-        'version': 1,
-        'waterDay': _waterDay,
-        'waterCount': _waterCount,
-        'focus': focusSessions,
-        'bedtime': bedtimeMinutes,
-        'alarm': alarmMinutes,
-        'suhoor': suhoorMinutes,
-        'iftar': iftarMinutes,
-        'stepsDay': _stepsDay,
-        'stepsToday': _stepsToday,
-        'stepsCounter': _lastCounter,
-        'walks': _walksCredited,
-        'stepsEnabled': stepsEnabled,
-        'treatDay': _treatDay,
-        'moods': _moods.map((m) => m.toJson()).toList(),
-        'gratitude': _gratitude.map((g) => g.toJson()).toList(),
-        'breathing': breathingSessions,
-        'focusDays': _focusDays.map((d) => d.toIso8601String()).toList(),
-        'breathingDays':
-            _breathingDays.map((d) => d.toIso8601String()).toList(),
-      }));
+      await writeAtomically(
+        file,
+        jsonEncode({
+          'version': 1,
+          'waterDay': _waterDay,
+          'waterCount': _waterCount,
+          'focus': focusSessions,
+          'bedtime': bedtimeMinutes,
+          'alarm': alarmMinutes,
+          'suhoor': suhoorMinutes,
+          'iftar': iftarMinutes,
+          'stepsDay': _stepsDay,
+          'stepsToday': _stepsToday,
+          'stepsCounter': _lastCounter,
+          'walks': _walksCredited,
+          'stepsEnabled': stepsEnabled,
+          'treatDay': _treatDay,
+          'moods': _moods.map((m) => m.toJson()).toList(),
+          'gratitude': _gratitude.map((g) => g.toJson()).toList(),
+          'breathing': breathingSessions,
+          'focusDays': _focusDays.map((d) => d.toIso8601String()).toList(),
+          'breathingDays':
+              _breathingDays.map((d) => d.toIso8601String()).toList(),
+        }),
+      );
     } catch (error) {
       debugPrint('Habits save failed: $error');
     }

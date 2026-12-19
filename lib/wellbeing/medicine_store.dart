@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/utils/atomic_write.dart';
 import 'medicine.dart';
 
 /// The medicines the person entered, kept on the phone and nowhere else.
@@ -78,9 +79,7 @@ class MedicineStore extends ChangeNotifier {
   Future<void> _save() async {
     notifyListeners();
     final file = await _file();
-    final temp = File('${file.path}.tmp');
-    await temp.writeAsString(Medicine.encodeList(_medicines), flush: true);
-    await temp.rename(file.path);
+    await writeAtomically(file, Medicine.encodeList(_medicines));
   }
 
   /// Adds or replaces a schedule. An id already present is replaced, so editing

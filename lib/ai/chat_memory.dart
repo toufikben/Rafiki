@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/utils/atomic_write.dart';
 import 'memory_compactor.dart';
 
 /// One line of the conversation.
@@ -162,13 +163,16 @@ class ChatMemory extends ChangeNotifier {
   Future<void> _writeNow() async {
     try {
       final file = await _file();
-      await file.writeAsString(jsonEncode({
-        'version': 1,
-        'messages': _messages.map((m) => m.toJson()).toList(),
-        'facts': _facts.map((f) => f.toJson()).toList(),
-        if (_lastCompactedAt != null)
-          'compactedAt': _lastCompactedAt!.millisecondsSinceEpoch,
-      }));
+      await writeAtomically(
+        file,
+        jsonEncode({
+          'version': 1,
+          'messages': _messages.map((m) => m.toJson()).toList(),
+          'facts': _facts.map((f) => f.toJson()).toList(),
+          if (_lastCompactedAt != null)
+            'compactedAt': _lastCompactedAt!.millisecondsSinceEpoch,
+        }),
+      );
     } catch (error) {
       debugPrint('Chat memory save failed: $error');
     }

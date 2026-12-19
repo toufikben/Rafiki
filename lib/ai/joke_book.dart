@@ -5,6 +5,8 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/utils/atomic_write.dart';
+
 /// Every joke the pet tells, remembered so it is not told again.
 ///
 /// Two sources: the model writes new jokes from a random topic and style
@@ -64,12 +66,15 @@ class JokeBook {
   Future<void> _save() async {
     try {
       final file = await _file();
-      await file.writeAsString(jsonEncode({
-        'v': 1,
-        'seed': _seed,
-        'told': _told,
-        'cursor': _cursor,
-      }));
+      await writeAtomically(
+        file,
+        jsonEncode({
+          'v': 1,
+          'seed': _seed,
+          'told': _told,
+          'cursor': _cursor,
+        }),
+      );
     } catch (error) {
       debugPrint('Joke book save failed: $error');
     }

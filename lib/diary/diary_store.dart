@@ -5,6 +5,8 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/utils/atomic_write.dart';
+
 String dayKey(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
@@ -134,12 +136,15 @@ class DiaryStore extends ChangeNotifier {
     return _saving = _saving.then((_) async {
       try {
         final file = await _file();
-        await file.writeAsString(jsonEncode({
-          'v': 1,
-          'logs': _logs.map((l) => l.toJson()).toList(),
-          'pages': _pages.map((p) => p.toJson()).toList(),
-          'dreams': _dreams.values.toList(),
-        }));
+        await writeAtomically(
+          file,
+          jsonEncode({
+            'v': 1,
+            'logs': _logs.map((l) => l.toJson()).toList(),
+            'pages': _pages.map((p) => p.toJson()).toList(),
+            'dreams': _dreams.values.toList(),
+          }),
+        );
       } catch (error) {
         debugPrint('Diary save failed: $error');
       }

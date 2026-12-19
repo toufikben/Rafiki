@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/models/pet_state.dart';
+import '../core/utils/atomic_write.dart';
 import '../render/dog/dog_look.dart';
 import '../render/dog/dog_rig.dart';
 
@@ -174,8 +175,8 @@ class FriendsStore extends ChangeNotifier {
     notifyListeners();
     try {
       final file = await _file();
-      await file
-          .writeAsString(jsonEncode(_friends.map((f) => f.toJson()).toList()));
+      await writeAtomically(
+          file, jsonEncode(_friends.map((f) => f.toJson()).toList()));
     } catch (error) {
       debugPrint('Friends save failed: $error');
     }

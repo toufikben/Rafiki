@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/utils/atomic_write.dart';
 import 'voice_language.dart';
 
 /// Which language the pet speaks, kept separate from which language the menus
@@ -73,7 +74,7 @@ class VoiceLanguageStore {
       return;
     }
     if (!dir.existsSync()) await dir.create(recursive: true);
-    await file.writeAsString(SpokenLanguage.primary(value));
+    await writeAtomically(file, SpokenLanguage.primary(value));
   }
 
   /// Resolves what the pet should actually speak for a line, given the app's

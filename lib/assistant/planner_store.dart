@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/utils/atomic_write.dart';
+
 class PlannerTask {
   PlannerTask(
       {required this.id, required this.text, this.done = false, this.doneAt});
@@ -122,13 +124,16 @@ class PlannerStore extends ChangeNotifier {
     notifyListeners();
     try {
       final file = await _file();
-      await file.writeAsString(jsonEncode({
-        'v': 1,
-        'next': _nextId,
-        'completed': completedTotal,
-        'tasks': _tasks.map((t) => t.toJson()).toList(),
-        'reminders': _reminders.map((r) => r.toJson()).toList(),
-      }));
+      await writeAtomically(
+        file,
+        jsonEncode({
+          'v': 1,
+          'next': _nextId,
+          'completed': completedTotal,
+          'tasks': _tasks.map((t) => t.toJson()).toList(),
+          'reminders': _reminders.map((r) => r.toJson()).toList(),
+        }),
+      );
     } catch (error) {
       debugPrint('Planner save failed: $error');
     }

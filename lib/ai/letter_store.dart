@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 
 import '../ai/chat_memory.dart';
+import '../core/utils/atomic_write.dart';
 
 /// One letter the pet wrote on its own, at a 30-day boundary.
 class PetLetter {
@@ -109,8 +110,8 @@ class LetterStore {
   Future<void> save() async {
     if (_inMemory) return;
     final file = await _file();
-    await file
-        .writeAsString(jsonEncode(_letters.map((l) => l.toJson()).toList()));
+    await writeAtomically(
+        file, jsonEncode(_letters.map((l) => l.toJson()).toList()));
   }
 
   /// Adds a letter unless one already covers the same 30-day window.
