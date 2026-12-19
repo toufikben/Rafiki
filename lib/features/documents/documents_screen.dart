@@ -44,18 +44,29 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   }
 
   Future<void> _load() async {
-    final documents = await _store.all();
-    final tags = await _store.allTags();
-    if (!mounted) return;
-    setState(() {
-      _documents = documents;
-      _tags = tags;
-      // A filter that no longer matches anything is cleared rather than left
-      // showing an empty list: the tag was deleted with the last document that
-      // carried it, and an empty screen with no explanation reads as data loss.
-      if (_activeTag != null && !tags.contains(_activeTag)) _activeTag = null;
-      _loading = false;
-    });
+    try {
+      final documents = await _store.all();
+      final tags = await _store.allTags();
+      if (!mounted) return;
+      setState(() {
+        _documents = documents;
+        _tags = tags;
+        // A filter that no longer matches anything is cleared rather than left
+        // showing an empty list: the tag was deleted with the last document that
+        // carried it, and an empty screen with no explanation reads as data loss.
+        if (_activeTag != null && !tags.contains(_activeTag)) _activeTag = null;
+        _loading = false;
+      });
+    } catch (error) {
+      // A store that cannot be read — a database that failed to open, a
+      // migration that threw — left `_loading` true forever: the screen showed
+      // a spinner with no way out and no word about why, and this is the first
+      // screen a person opens when they come back to their documents.
+      debugPrint('documents: load failed: $error');
+      if (!mounted) return;
+      setState(() => _loading = false);
+      _say(AppLocalizations.of(context)!.documentToolFailed);
+    }
   }
 
   Future<void> _import() async {
@@ -456,7 +467,13 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       ),
     );
     if (agreed != true) return;
-    await _store.remove(document.id);
+    try {
+      await _store.remove(document.id);
+    } catch (error) {
+      debugPrint('documents: delete failed: $error');
+      _say(AppLocalizations.of(context)!.actionFailed);
+      return;
+    }
     await _load();
   }
 
@@ -704,7 +721,13 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen> {
     );
     controller.dispose();
     if (name == null || name.trim().isEmpty) return;
-    await _store.rename(_document.id, name.trim());
+    try {
+      await _store.rename(_document.id, name.trim());
+    } catch (error) {
+      debugPrint('documents: rename failed: $error');
+      _say(AppLocalizations.of(context)!.actionFailed);
+      return;
+    }
     await _reload();
   }
 
@@ -750,7 +773,13 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen> {
     // Both the Arabic and the Latin comma, because the keyboard a person has
     // decides which one they can type and both are ordinary separators here.
     final tags = raw.replaceAll('،', ',').split(',').toList();
-    await _store.setTags(_document.id, tags);
+    try {
+      await _store.setTags(_document.id, tags);
+    } catch (error) {
+      debugPrint('documents: tag save failed: $error');
+      _say(AppLocalizations.of(context)!.actionFailed);
+      return;
+    }
     await _reload();
   }
 
