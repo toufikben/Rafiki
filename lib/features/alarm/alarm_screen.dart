@@ -16,6 +16,7 @@ import '../../render/dog/pet_look.dart';
 import '../../services/audio_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/haptics.dart';
+import '../../services/system_service.dart';
 
 /// The pet wakes you up: it jumps and barks until you pat it five times.
 /// Then it says good morning, tells you what is on today, and a joke.
@@ -43,6 +44,10 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
   @override
   void initState() {
     super.initState();
+    // The alarm is the one screen that must appear on a phone asleep on the
+    // nightstand. The flags are taken here and put back in dispose, so the
+    // rest of the app never lights the lock screen.
+    unawaited(SystemService.wakeScreen(true));
     _bark = Timer.periodic(const Duration(milliseconds: 2400), (_) {
       _brain.perform(DogAction.jump);
       unawaited(AudioService.playCue(DogCue.bark));
@@ -58,11 +63,12 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
     _bark?.cancel();
     _clock?.cancel();
     _hit.dispose();
+    unawaited(SystemService.wakeScreen(false));
     super.dispose();
   }
 
   void _pat() {
-    if (_morning != null) {
+    if (_morning != null || _waking) {
       _brain.react('pet');
       return;
     }
@@ -72,7 +78,14 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
     if (_pats >= AlarmScreen.patsToStop) unawaited(_wakeUp());
   }
 
+  /// True from the first pat that reaches the threshold until the greeting is
+  /// on screen. Patting faster than `_wakeUp` finishes used to start several
+  /// runs at once, each awarding XP and each rebuilding `_morning`.
+  bool _waking = false;
+
   Future<void> _wakeUp() async {
+    if (_waking) return;
+    _waking = true;
     _bark?.cancel();
     final l10n = AppLocalizations.of(context)!;
     final pet = ref.read(petProvider);
@@ -89,8 +102,12 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
     final joke = ai.jokes.nextFromBank(arabic: arabic);
     unawaited(ai.jokes.remember(joke));
     _brain.perform(DogAction.wiggle);
-    if (!mounted) return;
+    if (!mounted) {
+      _waking = false;
+      return;
+    }
     setState(() {
+      _waking = false;
       _morning = [
         l10n.alarmGoodMorning(pet?.name ?? ''),
         if (open > 0) l10n.alarmTasksToday(open),

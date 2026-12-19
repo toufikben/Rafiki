@@ -48,7 +48,11 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         val link = intent.dataString ?: return
-        if (link.startsWith("animai://")) {
+        // Two schemes reach this activity: `animai://visit` from a shared QR
+        // code, and `rafiq://feed` from the home-screen widget's button. The
+        // widget's URI used to be dropped here because only the first scheme
+        // was accepted, so tapping "feed" opened the app and nothing else.
+        if (link.startsWith("animai://") || link.startsWith("rafiq://")) {
             pendingLink = link
             systemMethods?.invokeMethod("link", link)
         }
@@ -171,7 +175,9 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
-        intent?.dataString?.takeIf { it.startsWith("animai://") }?.let { pendingLink = it }
+        intent?.dataString
+            ?.takeIf { it.startsWith("animai://") || it.startsWith("rafiq://") }
+            ?.let { pendingLink = it }
         systemMethods = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, systemChannel)
         systemMethods!!
             .setMethodCallHandler { call, result ->
@@ -180,6 +186,11 @@ class MainActivity : FlutterActivity() {
                         result.success(pendingLink)
                         pendingLink = null
                     }
+                    // The tz database cannot resolve Android's abbreviated
+                    // zone name ("CET"), only an IANA id. Reminders pinned to
+                    // UTC fire at the wrong local hour, so the real id is
+                    // asked for here.
+                    "timeZone" -> result.success(java.util.TimeZone.getDefault().id)
                     "shareText" -> startSafely(
                         Intent.createChooser(
                             Intent(Intent.ACTION_SEND).apply {
@@ -192,10 +203,22 @@ class MainActivity : FlutterActivity() {
                     )
                     // ACTION_DIAL only opens the dialer with the number typed
                     // in; the user presses call. No CALL_PHONE permission.
-                    "dial" -> startSafely(
-                        Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + (call.argument<String>("number") ?: ""))),
-                        result,
-                    )
+                    // The number is validated and encoded: a raw string could
+                    // carry `*`/`#` (legal in `tel:`) but also anything else a
+                    // model produced, and an unencoded space or `?` would make
+                    // the URI parse fail or change its meaning.
+                    "dial" -> {
+                        val raw = call.argument<String>("number") ?: ""
+                        val clean = raw.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
+                        if (clean.count { it.isDigit() } < 3) {
+                            result.error("BAD_NUMBER", "No usable phone number.", null)
+                        } else {
+                            startSafely(
+                                Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(clean))),
+                                result,
+                            )
+                        }
+                    }
                     "shareImage" -> shareImage(call, result)
                     // A file the person found in their own storage: hand a
                     // readable URI to another app rather than copying the
@@ -214,6 +237,32 @@ class MainActivity : FlutterActivity() {
                         Intent(Intent.ACTION_VIEW, Uri.parse(call.argument<String>("url") ?: "")),
                         result,
                     )
+                    // An alarm has to be seen on a sleeping phone. The window
+                    // flags are set here rather than in the manifest because
+                    // the manifest ones applied to the whole app: every screen
+                    // stayed lit over the lock screen. Scoped to the call that
+                    // actually needs it, the rest of the app sleeps as usual.
+                    "wakeScreen" -> {
+                        val on = call.argument<Boolean>("on") ?: false
+                        if (Build.VERSION.SDK_INT >= 27) {
+                            setShowWhenLocked(on)
+                            setTurnScreenOn(on)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            if (on) {
+                                window.addFlags(
+                                    android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                                        android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
+                                )
+                            } else {
+                                window.clearFlags(
+                                    android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                                        android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
+                                )
+                            }
+                        }
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -547,17 +596,27 @@ class MainActivity : FlutterActivity() {
                 }
                 // Without this the grant dies with the process and the person
                 // has to pick the same folder again every launch.
+                var persisted = false
                 try {
                     applicationContext.contentResolver.takePersistableUriPermission(
                         uri,
                         Intent.FLAG_GRANT_READ_URI_PERMISSION,
                     )
+                    persisted = true
                 } catch (e: SecurityException) {
                     // The provider did not offer a persistable grant. The
                     // session still works; it just will not survive a restart.
+                    // Told to Dart so the screen can say so instead of claiming
+                    // the folder was remembered.
                 }
                 val name = DocumentName.of(applicationContext, uri) ?: uri.lastPathSegment ?: ""
-                pending?.success(mapOf("uri" to uri.toString(), "name" to name))
+                pending?.success(
+                    mapOf(
+                        "uri" to uri.toString(),
+                        "name" to name,
+                        "persisted" to persisted,
+                    ),
+                )
             }
             else -> Unit
         }
@@ -569,6 +628,16 @@ class MainActivity : FlutterActivity() {
         hear?.stop(notify = false)
         call?.stop()
         call = null
+        // An activity can be destroyed while a picker or a permission dialog is
+        // open. Those channel calls never answered, so the Dart future awaiting
+        // them hung for the life of the process. Answering "no" is the truth:
+        // nothing was granted.
+        pendingFolderResult?.success(null)
+        pendingFolderResult = null
+        pendingStorageResult?.success(false)
+        pendingStorageResult = null
+        pendingActivityResult?.success(false)
+        pendingActivityResult = null
         io.shutdown()
         super.onDestroy()
     }

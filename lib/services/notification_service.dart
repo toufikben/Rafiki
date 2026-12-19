@@ -3,6 +3,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'time_zone_store.dart';
+
 /// A reminder the pet wants to send later, already translated.
 class CareReminder {
   const CareReminder({
@@ -38,6 +40,9 @@ class NotificationService {
   static Future<void> init() async {
     if (_initialized) return;
     tzdata.initializeTimeZones();
+    // The zone id has to be known before the first schedule; `init` is the
+    // single place every scheduling path goes through.
+    await TimeZoneStore.load();
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
     const iosInit = DarwinInitializationSettings(
       requestAlertPermission: false,
@@ -83,22 +88,38 @@ class NotificationService {
     return tz.TZDateTime.from(at, zone);
   }
 
+  static String? _cachedName;
+  static tz.Location? _cachedLocation;
+
   static tz.Location _zone() {
     final name = _deviceZoneName();
+    if (_cachedLocation != null && _cachedName == name) return _cachedLocation!;
+    tz.Location location;
     try {
-      return tz.getLocation(name);
+      location = tz.getLocation(name);
     } catch (_) {
-      return tz.UTC;
+      location = tz.UTC;
     }
+    _cachedName = name;
+    _cachedLocation = location;
+    return location;
   }
 
   /// The IANA name the platform reports ("Europe/Paris"), or "UTC" when the
   /// platform offers nothing better.
+  ///
+  /// `DateTime.now().timeZoneName` is not enough on Android: it reports an
+  /// abbreviation ("CET", "GMT+03"), never an IANA id, so the old
+  /// `name.contains('/')` test failed on every phone and pinned every daily
+  /// reminder to UTC — a user in Riyadh entering 08:00 was reminded at 11:00
+  /// local, silently. [TimeZoneStore] records the real zone id once at startup
+  /// from the platform side; the abbreviation path stays as a fallback for
+  /// desktop and tests.
   static String _deviceZoneName() {
+    final stored = TimeZoneStore.name;
+    if (stored != null && stored.contains('/')) return stored;
     try {
       final name = DateTime.now().timeZoneName;
-      // Android reports an abbreviation ("CET") on some builds, which the
-      // zone database does not accept. Only an IANA-style name is usable.
       if (name.contains('/')) return name;
     } catch (_) {}
     return 'UTC';
@@ -217,17 +238,23 @@ class NotificationService {
         await _plugin.cancel(id: _careIdBase + i);
       }
       final now = DateTime.now();
+      // Slot by position, not by `id % 10`: two reminders whose ids happened to
+      // be congruent mod 10 landed on the same notification id, and the second
+      // schedule silently replaced the first. The list order is what the
+      // caller controls, so the slot comes from it.
+      var slot = 0;
       for (final reminder in reminders.take(_careIdCount)) {
         final at = outOfQuietHours(reminder.at);
         if (!at.isAfter(now.add(const Duration(minutes: 5)))) continue;
         await _plugin.zonedSchedule(
-          id: _careIdBase + (reminder.id % _careIdCount),
+          id: _careIdBase + slot,
           scheduledDate: localTime(at),
           notificationDetails: _careDetails,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           title: reminder.title,
           body: reminder.body,
         );
+        slot++;
       }
     } catch (error) {
       debugPrint('Care reminders failed: $error');
@@ -281,12 +308,18 @@ class NotificationService {
 
   /// A one-time reminder the user asked for, at the time they said (quiet
   /// hours do not apply: they chose it).
-  static Future<void> scheduleOnce({
+  ///
+  /// Returns false when nothing was scheduled. A time already in the past
+  /// used to be handed to the plugin, which throws `ArgumentError`; the error
+  /// was swallowed and the chat still said "reminder set" while no reminder
+  /// existed. The caller now learns.
+  static Future<bool> scheduleOnce({
     required int id,
     required DateTime at,
     required String title,
     required String body,
   }) async {
+    if (!at.isAfter(DateTime.now())) return false;
     try {
       await init();
       await _plugin.zonedSchedule(
@@ -297,8 +330,10 @@ class NotificationService {
         title: title,
         body: body,
       );
+      return true;
     } catch (error) {
       debugPrint('Reminder failed: $error');
+      return false;
     }
   }
 

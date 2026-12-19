@@ -3950,6 +3950,12 @@ abstract class AppLocalizations {
   /// **'Off. Searches stay inside the folders you added.'**
   String get archiveAllFilesOff;
 
+  /// No description provided for @archiveFolderTemporary.
+  ///
+  /// In en, this message translates to:
+  /// **'Added for now. This folder's provider refused a lasting permission, so you may need to add it again after the app restarts.'**
+  String get archiveFolderTemporary;
+
   /// No description provided for @documentReading.
   ///
   /// In en, this message translates to:

@@ -51,7 +51,14 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
   void initState() {
     super.initState();
     _game.addListener(_changed);
-    unawaited(_game.load().then((_) => _next()));
+    // The provider may already be loading (settings cleared it, or another
+    // screen read it first). Await the same future and only deal a question
+    // when this screen has none, so two completions cannot replace the card
+    // the child is looking at.
+    unawaited(_game.load().then((_) {
+      if (!mounted || _q != null) return;
+      _next();
+    }));
   }
 
   void _changed() {

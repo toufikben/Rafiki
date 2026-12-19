@@ -90,7 +90,10 @@ class _LetterCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final sealed = letter.isSealed(now);
-    final daysLeft = letter.opensAt.difference(now).inDays;
+    // Rounded up: a letter that opens in two hours is one day away, not zero.
+    // `inDays` truncates, so a sealed letter would otherwise read "0 days".
+    final msLeft = letter.opensAt.difference(now).inMilliseconds;
+    final daysLeft = msLeft <= 0 ? 0 : (msLeft + 86399999) ~/ 86400000;
     return Card(
       margin: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Padding(

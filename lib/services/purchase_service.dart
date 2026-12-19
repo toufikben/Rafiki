@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -154,10 +155,15 @@ class PurchaseService {
             _iap.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
         final past = await addition.queryPastPurchases();
         if (past.error == null) {
+          // A lapsed subscription is still returned by the store for a while,
+          // and `status` stays `purchased`; only the expiry in the signed
+          // original JSON says whether it is still live. Without this read, a
+          // cancelled monthly plan kept AnimAi+ forever.
           final owned = past.pastPurchases.any(
             (p) =>
                 (p.productID == premiumId || p.productID == monthlyId) &&
-                p.status == PurchaseStatus.purchased,
+                p.status == PurchaseStatus.purchased &&
+                _stillLive(p),
           );
           for (final p in past.pastPurchases) {
             if (p.pendingCompletePurchase) await _iap.completePurchase(p);
@@ -171,6 +177,35 @@ class PurchaseService {
     }
     // Other platforms (or a failed query): restore, which can only grant.
     await _iap.restorePurchases();
+  }
+
+  /// Whether a store answer is still valid right now.
+  ///
+  /// A lifetime purchase has no expiry and is always live. A subscription
+  /// carries `expiryTimeMillis` inside the signed `originalJson`; the Dart
+  /// `PurchaseDetails` does not expose it, so the raw payload is parsed. When
+  /// the field is missing or unreadable the purchase is trusted — refusing on
+  /// a parse failure would take AnimAi+ away from a paying customer, which is
+  /// the worse mistake.
+  static bool _stillLive(PurchaseDetails p) {
+    if (p.productID == premiumId) return true;
+    final raw = p.verificationData.serverVerificationData;
+    if (raw.isEmpty) return true;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return true;
+      final expiry = decoded['expiryTimeMillis'];
+      final millis = expiry is String
+          ? int.tryParse(expiry)
+          : expiry is int
+              ? expiry
+              : null;
+      if (millis == null) return true;
+      return DateTime.fromMillisecondsSinceEpoch(millis)
+          .isAfter(DateTime.now());
+    } catch (_) {
+      return true;
+    }
   }
 
   /// Records a store answer: sets the entitlement, its provenance, and the
@@ -233,19 +268,26 @@ class PurchaseService {
       switch (p.status) {
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
-          if (ours) await _record(premium: true);
+          // Acknowledge before granting. `_record` used to run first, so a
+          // purchase whose acknowledgement then failed kept AnimAi+ unlocked
+          // with an unacknowledged transaction the store would refund within
+          // three days -- an unlocked app followed by a silent revocation.
+          if (p.pendingCompletePurchase) await _iap.completePurchase(p);
+          if (ours && _stillLive(p)) await _record(premium: true);
           lastError.value = null;
           busy.value = false;
         case PurchaseStatus.error:
           lastError.value = p.error?.message ?? 'Purchase failed';
           busy.value = false;
+          // The store may have refused the transaction it had already
+          // delivered; ask it what is actually owned rather than guessing.
+          await refreshEntitlement();
+          if (p.pendingCompletePurchase) await _iap.completePurchase(p);
         case PurchaseStatus.canceled:
           busy.value = false;
+          if (p.pendingCompletePurchase) await _iap.completePurchase(p);
         case PurchaseStatus.pending:
           busy.value = true;
-      }
-      if (p.pendingCompletePurchase) {
-        await _iap.completePurchase(p);
       }
     }
   }

@@ -20,11 +20,17 @@ import 'providers/app_language.dart';
 import 'providers/pet_provider.dart';
 import 'services/ad_service.dart';
 import 'services/floating_service.dart';
+import 'services/home_widget_service.dart';
 import 'services/purchase_service.dart';
 import 'services/notification_service.dart';
 
 /// Lets notification taps open a screen from outside the widget tree.
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
+
+/// Bumped each time the home-screen widget's feed button is tapped. The home
+/// screen listens and feeds the pet; the widget's own click stream only fires
+/// when the activity is reused, not when the tap started the app.
+final widgetFeedRequestProvider = StateProvider<int>((_) => 0);
 
 class RafiqApp extends ConsumerStatefulWidget {
   const RafiqApp({super.key});
@@ -58,12 +64,13 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
         _openFromNotification(payload);
       });
     });
-    // A friend's dog visiting from a QR code link.
-    SystemService.listenForLinks(_openVisit);
+    // A link that opened the app: a friend's visit from a QR code, or the
+    // widget's feed button.
+    SystemService.listenForLinks(_onLink);
     SystemService.takeLink().then((link) {
       if (link == null) return;
       Future<void>.delayed(
-          const Duration(milliseconds: 1200), () => _openVisit(link));
+          const Duration(milliseconds: 1200), () => _onLink(link));
     });
     // The floating pet lives outside the app only.
     FloatingService.onAppForeground();
@@ -107,6 +114,16 @@ class _RafiqAppState extends ConsumerState<RafiqApp> {
     AdService.init().catchError((Object error) {
       debugPrint('Deferred ads init failed: $error');
     });
+  }
+
+  void _onLink(String link) {
+    if (link.startsWith('rafiq://')) {
+      if (Uri.tryParse(link)?.host == HomeWidgetService.feedHost) {
+        ref.read(widgetFeedRequestProvider.notifier).state++;
+      }
+      return;
+    }
+    _openVisit(link);
   }
 
   void _openVisit(String link) {

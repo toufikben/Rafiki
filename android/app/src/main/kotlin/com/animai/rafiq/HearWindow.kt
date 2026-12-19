@@ -122,7 +122,16 @@ class HearWindow(private val context: Context, private val channel: MethodChanne
                 stop(notify = true)
             }
         })
-        r.startListening(intent)
+        // `startListening` throws when the recogniser is busy, the audio
+        // source is refused, or the service was unbound while the pipe was
+        // being built. Left uncaught it crashed the caller's start path with
+        // no answer on the channel, so the Dart side waited forever.
+        try {
+            r.startListening(intent)
+        } catch (e: Exception) {
+            stop(notify = false)
+            return false
+        }
         watch(id)
         main.postDelayed({ if (id == session && open) recognizer?.stopListening() }, seconds * 1000L)
         return true

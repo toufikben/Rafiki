@@ -63,6 +63,10 @@ class _WaitScreenState extends ConsumerState<WaitScreen>
   /// rather than every second.
   int? _announcedMinute;
 
+  /// Set the first time the finished line is spoken, so a resume from the
+  /// background does not say it again.
+  bool _finishedAnnounced = false;
+
   @override
   void initState() {
     super.initState();
@@ -93,6 +97,7 @@ class _WaitScreenState extends ConsumerState<WaitScreen>
   void _start(Duration total) {
     _ticker?.cancel();
     _announcedMinute = null;
+    _finishedAnnounced = false;
     setState(() {
       _timer = WaitTimer(total: total);
     });
@@ -106,7 +111,13 @@ class _WaitScreenState extends ConsumerState<WaitScreen>
     if (timer == null || !mounted) return;
     if (timer.isFinished) {
       _ticker?.cancel();
-      _announce(_SpeakKind.finished);
+      // The lifecycle observer calls `_refresh` on every resume, and a wait that
+      // has already ended stays ended: without this latch the pet announced
+      // "time is up" again each time the person came back to the screen.
+      if (!_finishedAnnounced) {
+        _finishedAnnounced = true;
+        _announce(_SpeakKind.finished);
+      }
       setState(() {});
       return;
     }
@@ -125,6 +136,7 @@ class _WaitScreenState extends ConsumerState<WaitScreen>
   }
 
   Future<void> _announce(_SpeakKind kind, {int minutes = 0}) async {
+    if (!mounted) return;
     final l10n = AppLocalizations.of(context);
     if (l10n == null) return;
     final line = switch (kind) {
@@ -159,6 +171,7 @@ class _WaitScreenState extends ConsumerState<WaitScreen>
     setState(() {
       _timer = null;
       _announcedMinute = null;
+      _finishedAnnounced = false;
     });
   }
 

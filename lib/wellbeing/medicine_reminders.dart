@@ -83,12 +83,22 @@ class MedicineReminders {
       if (hourly != null && hourly > 0) {
         final next = medicine.nextDose(now);
         if (next == null) continue;
-        await NotificationService.scheduleOnce(
-          id: idFor(medicine.id, 0),
-          at: next,
-          title: heading,
-          body: body,
-        );
+        // A dose that repeats cannot rely on the app being opened again: the
+        // old code scheduled exactly one reminder and re-scheduled the next
+        // one only when the person pressed "took it", so a user who did not
+        // open the app was never reminded a second time. A bounded series of
+        // one-shots covers a day (or the slot budget, whichever is smaller)
+        // and is rebuilt from scratch on every change.
+        final perDay = (24 / hourly).ceil();
+        final count = perDay < maxSlots ? perDay : maxSlots;
+        for (var slot = 0; slot < count; slot++) {
+          await NotificationService.scheduleOnce(
+            id: idFor(medicine.id, slot),
+            at: next.add(Duration(hours: hourly * slot)),
+            title: heading,
+            body: body,
+          );
+        }
         continue;
       }
       for (var slot = 0; slot < medicine.times.length; slot++) {

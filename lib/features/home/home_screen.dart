@@ -21,6 +21,7 @@ import '../../data/database.dart';
 import '../../engine/behavior_engine.dart';
 import '../../engine/evolution_system.dart';
 import '../../engine/needs_system.dart';
+import '../../app.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/pet_provider.dart';
 import '../../providers/pet_settle_provider.dart';
@@ -287,6 +288,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _startSense();
     _widgetClicks = HomeWidgetService.clicks.listen((uri) {
       if (uri?.host == HomeWidgetService.feedHost) _perform('feed');
+    });
+    // The widget's button can also *start* the app, and in that case the click
+    // stream above never fires: the tap arrives as `rafiq://feed` on the
+    // activity instead. `RafiqApp` parses it and bumps this counter.
+    ref.listenManual<int>(widgetFeedRequestProvider, (previous, next) {
+      if (previous == next || !mounted) return;
+      unawaited(_perform('feed'));
     });
     Database.getSettings().then(_applySettings).catchError((_) {});
     // The settings screen writes the same single row. Without this the row's
@@ -2011,8 +2019,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (!mounted) return;
     if (PurchaseService.hasAccess) {
       if (habits.treatUsedToday) return;
-      await habits.markTreat();
+      // Give first, then mark. `_giveTreat` only touches memory and cannot
+      // fail, but `markTreat` writes to storage: marking first meant a storage
+      // error (or the app dying mid-write) spent the day's treat for nothing.
       _giveTreat();
+      await habits.markTreat();
       return;
     }
     final watch = await showDialog<bool>(

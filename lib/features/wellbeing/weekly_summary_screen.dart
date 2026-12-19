@@ -173,7 +173,10 @@ class _WeeklySummaryScreenState extends ConsumerState<WeeklySummaryScreen> {
     if (day.mood != null) {
       parts.add(moodWord(day.mood) ?? '');
     }
-    for (final tool in day.calmTools) {
+    // Deduped: the store records a breath session per use, so two in one day
+    // turned the sentence into "Breathing · Breathing". The counts the summary
+    // reports still come from `toolCounts`.
+    for (final tool in day.calmTools.toSet()) {
       parts.add(tool == 'breathing' ? l10n.weeklyBreathing : l10n.focusTitle);
     }
     if (day.gratitude > 0) {

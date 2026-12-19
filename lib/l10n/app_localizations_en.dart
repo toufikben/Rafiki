@@ -742,22 +742,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showTellQuiet => 'Quiet';
 
   @override
-  String get showTellPetFunny => 'You showed me something funny. I looked.';
+  String get showTellPetFunny =>
+      'You showed me something funny. Thank you for telling me.';
 
   @override
-  String get showTellPetHappy => 'You showed me something happy. I looked.';
+  String get showTellPetHappy =>
+      'You showed me something happy. Thank you for telling me.';
 
   @override
-  String get showTellPetSad => 'You showed me something sad. I looked.';
+  String get showTellPetSad =>
+      'You showed me something sad. Thank you for telling me.';
 
   @override
-  String get showTellPetSoft => 'You showed me something soft. I looked.';
+  String get showTellPetSoft =>
+      'You showed me something soft. Thank you for telling me.';
 
   @override
-  String get showTellPetLoud => 'You showed me something loud. I looked.';
+  String get showTellPetLoud =>
+      'You showed me something loud. Thank you for telling me.';
 
   @override
-  String get showTellPetQuiet => 'You showed me something quiet. I looked.';
+  String get showTellPetQuiet =>
+      'You showed me something quiet. Thank you for telling me.';
 
   @override
   String get lettersTitle => 'Letters';
@@ -2380,6 +2386,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get archiveAllFilesOff =>
       'Off. Searches stay inside the folders you added.';
+
+  @override
+  String get archiveFolderTemporary =>
+      "Added for now. This folder's provider refused a lasting permission, so you may need to add it again after the app restarts.";
 
   @override
   String get documentReading => 'Reading…';

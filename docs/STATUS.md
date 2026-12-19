@@ -2087,3 +2087,184 @@ all unverified on hardware. The v27 APK on the phone predates this
 commit. Play upload stays blocked until the owner tests the APK and
 approves.
 
+## Post-v28 ledger (8bf70ad … 59886b2)
+
+Five commits after the v28 batch, in order, each pushed and built by CI:
+
+| commit | what it changed | CI |
+| --- | --- | --- |
+| `8bf70ad` | a found file can be opened or shared from the search result without importing it (`rafiq/system` `openFile`/`shareFile`, `share_paths.xml` cache path, `test/system_file_handoff_test.dart`) | green |
+| `0ac3617` | the mixture notices: "nothing new" and "all already there" are separate sentences instead of one wrong one | 50295112412 green |
+| `5751ad5` | archive byte cap and truncation notice, provider-walk hardening, cross-walk-only dedupe, lazy list build, `pet_action` fix | 50315140998 green |
+| `f95c086` | Piper model is unloaded when the voice is removed, the natural warm-up is skipped when Piper will speak, backup imports are byte-capped, the hand-off cache is pruned | 50325759300 red (one unused import) |
+| `c06fb99` | `initState` no longer reads context, the empty-match notice is honest, citations accept Arabic-Indic digits, the translate screen checks `mounted` after its dialogs, a VPN on cellular still offers mobile data | 50328983037 red (one test helper) |
+| `59886b2` | scanned PDFs are read through Android's own `PdfRenderer`; busy state is held across the whole receipt check; the Piper manifest test creates its folder | 50338648362 green |
+
+The two red runs were repaired in the next commit, not skipped: the unused
+`dart:ui` import in `voice_service.dart` (test-built, so `f95c086` never
+produced an artifact) and `test/piper_voice_manifest_test.dart`, whose
+`writeInstalledFiles` helper wrote inside a directory only an earlier test
+had created — the test failed on the CI runner's clean `/tmp`, not on a
+machine where the folder happened to survive.
+
+### Scanned PDFs (59886b2)
+
+The old path promised something it could not do: a PDF with no text layer
+was reported as "a picture", the import screen offered to read it, and the
+reader handed the `.pdf` to Tesseract — whose Android plugin calls
+`baseApi.setImage(File)`, a leptonica image decode that does not accept PDF.
+Every such read ended in "that file could not be read" after a dialog that
+had just said it could.
+
+Now a PDF goes through `rafiq/pdf` → `rasterPdf` in `MainActivity.kt`:
+`PdfRenderer` opens the file, each page is drawn onto a white ARGB bitmap
+(1800 px wide, height capped at 4200 px, ~216 dpi), JPEG-encoded into
+`cacheDir/pdfocr`, and read by the same Tesseract model as a photo. Choices
+that matter:
+
+- **No new dependency.** Android's framework renderer already ships in every
+  device the app supports; adding a PDF rasteriser would have grown the
+  APK, which is the thing this release is trying to shrink.
+- **A page limit, stated.** 20 pages per read, and when the file is longer
+  the screen says how many pages were left (`documentScanPartial`) instead
+  of returning a shorter document silently.
+- **Cleanup on every path.** Page pictures are deleted in a `finally` per
+  page, a failed run deletes the ones it wrote, and a crash is covered by a
+  24-hour sweep of the same folder at the next call.
+- **Blank pages are skipped, not numbered away.** A page whose read is empty
+  is dropped but the pages after it keep their printed numbers, because a
+  citation has to name the page a person can turn to.
+- **A locked file says so.** `PdfRenderer` throws `SecurityException` for a
+  password-protected PDF; that is mapped to `documentPassword`, not to
+  "unreadable".
+- **One model resident.** Each page is read through the same single-language
+  call, so the 20-page loop does not swap models between pages.
+
+`test/pdf_ocr_test.dart` replaces both platform channels: page numbers,
+the truncation count, temporary-file deletion, all-blank pages, an unshipped
+language (refused before anything is rendered), a renderer failure, a locked
+file, and a script-mismatch suggestion.
+
+Also in the same commit: `_checkReceipt` now returns while busy and keeps
+`_busy` set through the reading and the confirmation dialog (it used to
+clear it right after the photo, so a second import could start on top of the
+first read), `_import` reports a picker or store failure instead of throwing
+into the zone, `_confirmDelete` refuses while busy and checks `mounted`
+before removing, and `_readAndRoute` catches a tessdata or store failure.
+
+**v29 (audit pass 2): 27 defects found by reading the whole tree again.**
+Full second pass over every screen, service and Kotlin file after v28. Each
+item below was read at its call site, not inferred from a diff; the false
+positives are listed too, because "checked and clean" is what makes the next
+pass cheap.
+
+Platform and process edges:
+
+1. **A widget tap that cold-starts the app did nothing.** `rafiq://feed` was
+   routed in Dart, but the click stream `home_widget` exposes only carries a
+   tap that arrives while the engine is already alive. `_onLink` in `app.dart`
+   now also bumps `widgetFeedRequestProvider`, which the home screen listens
+   to, so a tap that starts the process lands on the feed too.
+2. **Reminders fired at the wrong hour outside UTC.** `flutter_local_notifications`
+   resolves its clock through the `timezone` database, which cannot read
+   Android's abbreviated zone name ("CET"). `rafiq/system` gained `timeZone`
+   (`java.util.TimeZone.getDefault().id`), `TimeZoneStore` caches it, and
+   `NotificationService.init()` awaits it before scheduling anything.
+3. **A folder that survives reboot was reported as temporary.** The picker's
+   persist result was dropped, so a re-granted folder said "temporary" while
+   the grant was actually durable. `pickFolder` now returns
+   `"persisted"`, `ArchiveRoot.persisted` carries it, and the screen shows
+   `archiveFolderTemporary` only when it is genuinely not durable. The note
+   is no longer wiped by a background root reload.
+4. **Two waits could answer twice.** A pending folder, storage or
+   activity-permission result left dangling when the activity was destroyed
+   is now answered from `onDestroy`; Flutter no longer holds a channel
+   callback that can never arrive.
+5. **`dial` trusted whatever it was given.** The number is now reduced to
+   digits, `+`, `*` and `#`, needs three digits, and is URI-encoded, so a
+   model-produced string cannot change the meaning of the `tel:` intent. A
+   bad number returns `BAD_NUMBER` instead of opening an empty dialer.
+6. **The alarm was set to light every screen.** v28 removed
+   `showWhenLocked` / `turnScreenOn` from the manifest because those
+   attributes applied to the whole activity; the alarm then had no way to be
+   seen on a sleeping phone. `wakeScreen` on `rafiq/system` sets and clears
+   the flags at runtime, called from `AlarmScreen.initState` and `dispose`
+   only.
+7. **Two frames of words were dropped on every microphone stop.** The audio
+   thread drained nothing between `running = false` and `record.stop()`, so
+   ~30 ms at the end of the phrase was lost — exactly the phrase that
+   triggered the wake word. `CallListener` now drains non-blocking into the
+   ring before stopping.
+8. **No battery reading when the sticky broadcast was absent.** `WorldSense`
+   asked `BatteryManager` directly as a fallback, so the pet still reacts to
+   a charging phone after a process restart.
+
+State, purchase and schedules:
+
+9. **A subscription could stay live past expiry.** `in_app_purchase_android`
+   0.5.3's `PurchaseWrapper` has no `expiryTimeMillis`, so `_stillLive` reads
+   `originalJson` out of `verificationData.serverVerificationData`.
+10. **A purchase was recorded before the platform completed it.** Order is
+    now complete-then-record, and a verify error calls `refreshEntitlement`
+    instead of silently keeping the old answer.
+11. **A reminder scheduled in the past fired immediately.** `scheduleOnce`
+    now returns a bool and refuses a past time; the hourly medicine series
+    starts at the next real slot.
+12. **A care slot could be shown for the wrong hour.** `_slotFor` in the
+    medicine screen computed from the wall clock twice and could land on a
+    different slot than the one being read; it is computed once.
+13. **The floating button started without its notification permission.**
+    `floating_service` requests `POST_NOTIFICATIONS` before starting the
+    overlay, and positions by pixel ratio rather than raw pixels.
+
+Screens:
+
+14. **The chat hedge timer survived a dispose.** Cancelled in `dispose`, and
+    the timer callback re-checks `mounted`.
+15. **The alarm greeting could be started twice.** `_waking` gates
+    `_wakeUp()` before its first await.
+16. **Learn's "next" set state after a pop.** `_next` now checks `mounted`.
+17. **Brain's install and activate could overlap.** `_activate` refuses while
+    busy and re-checks `_busyId` after the confirmation dialog.
+18. **The wait screen announced its end more than once.** `_finishedAnnounced`
+    latches, reset in `_start` / `_stop`.
+19. **"About N more days" ignored experience.** A stage needs both age and
+    XP; the row now shows a countdown only once the XP is actually there,
+    because "about 20 more days" at 6,000 XP short is simply false.
+20. **The weekly sentence repeated a tool.** Two breath sessions in one day
+    printed "Breathing · Breathing"; the sentence dedupes, the counts do
+    not.
+21. **Show-and-tell filed the same photo twice.** A second chip tap filed the
+    same picture again under a different word; the caption is now latched per
+    photo and released when a new one is taken.
+
+Strings, where the app contradicted itself:
+
+22. **The intro promised the pet does not look at the picture, and all six
+    replies said "I looked".** For a child who reads literally that is a lie.
+    The replies now thank the child for the word, in both languages, in the
+    ARB files and the generated classes.
+
+Checked and found clean (not defects): `emotion_quiz_screen`'s 600 ms timer
+(guarded by `mounted` and `_answered`), `breathing_screen`'s double `_finish`
+(`_running` gate before any await), `aac_screen`'s `tile.spoken`,
+`sensory_profile_screen._busy` (reset in `finally` on both paths),
+`WardrobeScreen`'s `PurchaseService.hasAccess` read inside `build` (a grant
+pushes a new pet state, so the rebuild is guaranteed), and the AI-layer items
+the scan flagged in `chat_memory`, `semantic_index`, `memory_compactor`,
+`chat_context`, `root_scorer`, `learning_profile`, `weekly_memory`,
+`riddle_game`, `app_language`, `habits_provider` and `speculative_reply`
+(each read again at its call site; the guard or the ordering was already
+there).
+
+Version: `pubspec.yaml` moved to `3.2.0+9`, matching the build the phone and
+Play will see. Three builds previously shared `3.1.2+8` and were told apart
+only by digest.
+
+Device status: versionCode 9 / versionName 3.2.0 (456501759 bytes, sha256
+`f2f9b2158dfef6ca490ca7fdcc45e6a213965b13d7a0817b992a5584f6ef7ee7`)
+is built and published to `release-latest` but **not installed on the phone
+and not verified on hardware**. The PDF rasteriser, the page limit, the
+receipt flow and the whole archive feature remain unverified on a device.
+Play upload stays blocked until the owner tests the APK and approves.
+

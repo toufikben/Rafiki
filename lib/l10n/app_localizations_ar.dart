@@ -782,22 +782,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get showTellQuiet => 'هادئ';
 
   @override
-  String get showTellPetFunny => 'أريتني شيئاً مضحكاً. نظرتُ.';
+  String get showTellPetFunny => 'أريتني شيئاً مضحكاً. شكراً لأنك أخبرتني.';
 
   @override
-  String get showTellPetHappy => 'أريتني شيئاً سعيداً. نظرتُ.';
+  String get showTellPetHappy => 'أريتني شيئاً سعيداً. شكراً لأنك أخبرتني.';
 
   @override
-  String get showTellPetSad => 'أريتني شيئاً حزيناً. نظرتُ.';
+  String get showTellPetSad => 'أريتني شيئاً حزيناً. شكراً لأنك أخبرتني.';
 
   @override
-  String get showTellPetSoft => 'أريتني شيئاً ناعماً. نظرتُ.';
+  String get showTellPetSoft => 'أريتني شيئاً ناعماً. شكراً لأنك أخبرتني.';
 
   @override
-  String get showTellPetLoud => 'أريتني شيئاً عالياً. نظرتُ.';
+  String get showTellPetLoud => 'أريتني شيئاً عالياً. شكراً لأنك أخبرتني.';
 
   @override
-  String get showTellPetQuiet => 'أريتني شيئاً هادئاً. نظرتُ.';
+  String get showTellPetQuiet => 'أريتني شيئاً هادئاً. شكراً لأنك أخبرتني.';
 
   @override
   String get lettersTitle => 'الرسائل';
@@ -2418,6 +2418,10 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get archiveAllFilesOff =>
       'مغلق. يبقى البحث داخل المجلدات التي أضفتها.';
+
+  @override
+  String get archiveFolderTemporary =>
+      '\u0623\u064f\u0636\u064a\u0641 \u0627\u0644\u0622\u0646. \u0631\u0641\u0636 \u0645\u0632\u0648\u0651\u062f \u0647\u0630\u0627 \u0627\u0644\u0645\u062c\u0644\u062f \u0645\u0646\u062d \u0625\u0630\u0646 \u062f\u0627\u0626\u0645\u060c \u0644\u0630\u0627 \u0642\u062f \u062a\u062d\u062a\u0627\u062c \u0625\u0644\u0649 \u0625\u0636\u0627\u0641\u062a\u0647 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649 \u0628\u0639\u062f \u0625\u0639\u0627\u062f\u0629 \u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u062a\u0637\u0628\u064a\u0642.';
 
   @override
   String get documentReading => 'يقرأ…';

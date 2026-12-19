@@ -60,8 +60,17 @@ class GrowingUpScreen extends ConsumerWidget {
                     : i == current
                         ? _StageState.now
                         : _StageState.future,
-                daysLeft:
-                    pet == null ? null : EvolutionSystem.daysUntil(pet, i, now),
+                daysLeft: pet == null
+                    ? null
+                    // A date alone would over-promise: the stage needs the age
+                    // *and* the experience, so "about 20 more days" shown while
+                    // the pet is 6,000 XP short is simply wrong. Silence until
+                    // the experience is actually there is the honest answer,
+                    // and the row still shows the stage and what it is.
+                    : pet.experiencePoints >=
+                            EvolutionSystem.stages[i].requiredXP
+                        ? EvolutionSystem.daysUntil(pet, i, now)
+                        : null,
                 l10n: l10n,
               ),
           ],

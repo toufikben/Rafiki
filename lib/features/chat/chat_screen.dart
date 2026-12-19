@@ -383,6 +383,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// must not be written by a language model — and the rule-based parser,
   /// which still catches the phrasings the model declines.
   Future<bool> _handleLocally(String text, String name) async {
+    // `_send` awaited the voice before getting here, so the screen can be gone
+    // by now; reading the localisation off a defunct context throws.
+    if (!mounted) return true;
     final l10n = AppLocalizations.of(context)!;
     final crisis = CrisisGuard.detect(text);
     if (crisis != CrisisLevel.none) {
@@ -565,17 +568,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
     await done.future;
     _hedgeTimer?.cancel();
-    final hedgeWasShown = _hedge.wasShown;
-    final hedgeText = _hedge.text;
     _hedge.clear();
     await _reply?.cancel();
     _reply = null;
     if (!mounted) return;
-    var result = _actionLine ?? last;
-    final line = _actionLine;
-    if (line != null) {
-      await _memory.add(ChatMessage(fromUser: false, text: line));
-    } else if (result.trim().isEmpty) {
+    var result = last.trim().isEmpty ? _actionLine ?? '' : last;
+    if (result.trim().isEmpty) {
       // Never leave the user with no reply. This can happen if the stream
       // closed early, errored, or the model produced nothing usable and the
       // fallback path was skipped. Keep it local and deterministic.
@@ -586,9 +584,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         stable: ref.read(kidsModeProvider).enabled,
       );
       await _memory.add(ChatMessage(fromUser: false, text: result));
-    } else if (hedgeWasShown && hedgeText != null && result == hedgeText) {
-      // Hedge replaced the model turn; persist it so the conversation history
-      // matches what the user saw/heard.
+    } else {
+      // Persist what the person actually read — streamed text, a hedge, or a
+      // confirmation line. The old split stored the action line *instead of*
+      // the streamed reply, so the next turn's history was missing it.
+      if (_actionLine != null && _actionLine != result) {
+        await _memory.add(ChatMessage(fromUser: false, text: _actionLine!));
+      }
       await _memory.add(ChatMessage(fromUser: false, text: result));
     }
     setState(() {

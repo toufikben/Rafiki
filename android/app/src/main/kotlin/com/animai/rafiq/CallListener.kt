@@ -168,6 +168,32 @@ class CallListener(
         } catch (e: Exception) {
             main.post { events.error("mic", e.message, null) }
         } finally {
+            // Audio already captured when `running` flipped false is still in
+            // the reader's hands: two frames of words (about 30 ms) were being
+            // thrown away on every stop, which clipped the end of the phrase
+            // that just triggered the wake word. Drained before stop(), since
+            // stop() lets the buffer go.
+            try {
+                while (true) {
+                    val got = record.read(chunk, 0, hop, AudioRecord.READ_NON_BLOCKING)
+                    if (got <= 0) break
+                    val bytes = ByteArray(got * 2)
+                    for (i in 0 until got) {
+                        val v = chunk[i].toInt()
+                        bytes[i * 2] = (v and 0xFF).toByte()
+                        bytes[i * 2 + 1] = ((v shr 8) and 0xFF).toByte()
+                    }
+                    synchronized(ring) {
+                        for (b in bytes) {
+                            ring[ringPos] = b
+                            ringPos = (ringPos + 1) % ring.size
+                        }
+                        ringFilled = minOf(ring.size, ringFilled + bytes.size)
+                    }
+                    tap?.invoke(bytes)
+                }
+            } catch (_: Exception) {
+            }
             try { record.stop() } catch (_: Exception) {}
             record.release()
         }

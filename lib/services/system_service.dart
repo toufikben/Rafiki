@@ -73,7 +73,7 @@ class SystemService {
     }
   }
 
-  /// A visit link (animai://…) that opened the app, once.
+  /// A link (animai://visit…, rafiq://feed) that opened the app, once.
   static Future<String?> takeLink() async {
     try {
       return await _channel.invokeMethod<String>('takeLink');
@@ -124,6 +124,15 @@ class SystemService {
     } catch (_) {
       return false;
     }
+  }
+
+  /// Lets the alarm be seen on a sleeping, locked phone while it rings, and
+  /// puts the window back to normal after. Deliberately not in the manifest:
+  /// those attributes applied the flags to every screen for the whole session.
+  static Future<void> wakeScreen(bool on) async {
+    try {
+      await _channel.invokeMethod<void>('wakeScreen', {'on': on});
+    } catch (_) {}
   }
 
   /// ISO country of the phone's region setting (not the app language).

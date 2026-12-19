@@ -182,6 +182,10 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
       ),
     );
     if (ok != true) return;
+    // The dialog is async, so another card's operation may have started while
+    // it was open. Checking the lock only when the button was tapped is a
+    // time-of-check hole; re-check after every await.
+    if (_busyId != null) return;
     if (model.isGguf) {
       // GGUF brains install through our own downloader (hash-pinned),
       // then become active on the llamadart engine immediately.
@@ -221,6 +225,12 @@ class _BrainScreenState extends ConsumerState<BrainScreen> {
 
   /// Makes an installed model the active brain, without deleting anything.
   Future<void> _activate(String fileName) async {
+    // Two model operations at once is how the native engine gets swapped under
+    // a running download or delete. The card stays enabled-looking, so the guard
+    // has to live here rather than only at the button.
+    if (_busyId != null) return;
+    setState(() => _busyId = 'activate');
+
     // Close any open chat session before switching the native model. Switching
     // while generation/session holds the engine can crash on some devices.
     await ref.read(petProvider.notifier).ai.modelChanged();

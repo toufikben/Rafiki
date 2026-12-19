@@ -4,6 +4,7 @@ import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 
 import '../data/database.dart';
 import '../render/pet_2d/floating_pet_view.dart';
+import 'notification_service.dart';
 
 class FloatingService {
   /// The overlay window is opaque to touches: every point inside it is a point
@@ -33,6 +34,15 @@ class FloatingService {
 
   static Future<void> showPet() async {
     if (await FlutterOverlayWindow.isActive()) return;
+    // The overlay runs a foreground service, which on Android 13+ shows a
+    // notification. Without POST_NOTIFICATIONS the service starts but its
+    // notification is suppressed, and some OEM builds then kill the service.
+    // Asking here is the only moment the request has context.
+    try {
+      await NotificationService.requestPermission();
+    } catch (_) {
+      // A denied notification permission does not forbid the overlay.
+    }
     await FlutterOverlayWindow.showOverlay(
       height: (windowHeight * _pixelRatio).round(),
       width: (windowWidth * _pixelRatio).round(),
@@ -40,7 +50,14 @@ class FloatingService {
       visibility: NotificationVisibility.visibilityPublic,
       flag: OverlayFlag.defaultFlag,
       positionGravity: PositionGravity.none,
-      startPosition: const OverlayPosition(40, 420),
+      // The window size above is physical pixels, but the position is dp. A
+      // fixed 40x420 raw number put the pet off the right edge on a phone with
+      // a 3x density; dividing by the ratio keeps it in the top-left room it
+      // was designed for on every screen.
+      startPosition: OverlayPosition(
+        (40 / _pixelRatio).roundToDouble(),
+        (420 / _pixelRatio).roundToDouble(),
+      ),
       enableDrag: true,
       overlayTitle: 'AnimAi',
       overlayContent: 'Your companion',

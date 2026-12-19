@@ -103,6 +103,10 @@ class FileArchive(private val context: Context) {
         // A one-element array rather than a return value: the walks are
         // recursive in shape and every level has to see the same countdown.
         val bytesLeft = longArrayOf(MAX_TOTAL_BYTES)
+        // A grant whose provider is gone cannot be read, and reporting a
+        // complete search after skipping one would send the person looking for
+        // a file that is right there. Fold the failure into `truncated`.
+        var skipped = false
 
         for (granted in context.contentResolver.persistedUriPermissions) {
             if (!granted.isReadPermission) continue
@@ -120,6 +124,7 @@ class FileArchive(private val context: Context) {
             } catch (e: Exception) {
                 // One grant whose provider is gone must not end the search
                 // before the other granted folders are even opened.
+                skipped = true
                 continue
             }
         }
@@ -132,7 +137,7 @@ class FileArchive(private val context: Context) {
         }
         return mapOf(
             "hits" to hits,
-            "truncated" to (budget <= 0 || bytesLeft[0] <= 0),
+            "truncated" to (skipped || budget <= 0 || bytesLeft[0] <= 0),
         )
     }
 

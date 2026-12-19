@@ -140,17 +140,27 @@ class _MedicineScreenState extends State<MedicineScreen> {
   }
 
   /// The slot a "took it" press refers to: the most recent dose at or before
-  /// [now], falling back to now itself when the schedule has no earlier slot.
+  /// [now], else the nearest upcoming one today.
+  ///
+  /// Falling back to [now] itself was wrong: pressing "took it" at 07:00 for an
+  /// 08:00 dose logged a dose that was never scheduled, so the real 08:00 slot
+  /// then read as missed.
   DateTime _slotFor(Medicine medicine, DateTime now) {
     if (medicine.times.isEmpty) return now;
-    var best = now;
+    final startOfDay = DateTime(now.year, now.month, now.day);
+    DateTime? past;
+    DateTime? next;
     for (final minute in medicine.times) {
-      final candidate =
-          DateTime(now.year, now.month, now.day).add(Duration(minutes: minute));
-      if (candidate.isAfter(now)) continue;
-      if (best == now || candidate.isAfter(best)) best = candidate;
+      final candidate = startOfDay.add(Duration(minutes: minute));
+      if (candidate.isAfter(now)) {
+        if (next == null || candidate.isBefore(next)) next = candidate;
+        continue;
+      }
+      if (past == null || candidate.isAfter(past)) past = candidate;
     }
-    return best;
+    if (past != null) return past;
+    if (next != null) return next;
+    return now;
   }
 
   Future<void> _syncReminders() async {
@@ -188,6 +198,9 @@ class _MedicineScreenState extends State<MedicineScreen> {
     // A removed medicine is no longer in the list, so apply() cannot cancel its
     // reminders: they would keep firing for a dose the person deleted.
     await _reminders.cancelFor(medicine.id);
+    // The awaits above can outlive the screen; nothing else is needed here,
+    // the list is rebuilt from the store it just changed.
+    if (!mounted) return;
   }
 
   Future<void> _add(BuildContext context) async {

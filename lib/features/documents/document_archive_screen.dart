@@ -95,11 +95,20 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
     }
     if (!mounted) return;
     final firstLoad = _loadingRoots;
+    final keepNote = _note;
     setState(() {
       _roots = roots;
       _fullStorage = full;
       _loadingRoots = false;
     });
+    // `_loadRoots` must not wipe the note the caller just set (a temporary
+    // grant, for one). It only ever had a note of its own to show on failure.
+    if (keepNote == null && _noteIsError) {
+      setState(() {
+        _note = null;
+        _noteIsError = false;
+      });
+    }
     // Only on the first load, and only when there is somewhere to look: the
     // assistant opens this screen with the words already in the field, and a
     // blank result would be right — a search that cannot run is not.
@@ -140,6 +149,13 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
     if (picked.problem == ArchiveProblem.failed) {
       _setNote(_text.pickerFailed, error: true);
       return;
+    }
+    // The folder is usable either way; only the durability differs. Saying so
+    // now is what keeps the next launch from looking like the app forgot a
+    // folder it promised to keep.
+    final root = picked.root;
+    if (root != null && !root.persisted) {
+      _setNote(_text.temporaryFolder);
     }
     await _loadRoots();
   }
@@ -652,6 +668,15 @@ class _ArchiveText {
   String get noFoldersYet => _pick(
         'No folder yet. Add one, and only that folder is readable.',
         'لا يوجد مجلد بعد. أضف واحداً، ولن يُقرأ سواه.',
+      );
+
+  /// Shown when the provider refused a lasting grant: the folder works now,
+  /// but the person will have to add it again after a restart.
+  String get temporaryFolder => _pick(
+        "Added for now: this folder's provider refused a lasting permission, so "
+            'you may need to add it again after the app restarts.',
+        'أُضيف الآن: رفض مزوّد هذا المجلد منح إذن دائم، لذا قد تحتاج إلى إضافته '
+            'مرة أخرى بعد إعادة تشغيل التطبيق.',
       );
   String get fullStorageOnly => _pick(
         'No folder added, and none needed: all-files access is on, so a search '

@@ -41,6 +41,10 @@ class _ShowTellScreenState extends State<ShowTellScreen> {
   String? _caption;
   bool _saving = false;
 
+  /// True once the current photo has been filed. Reset by [_take], so a new
+  /// picture can be filed again.
+  bool _saved = false;
+
   @override
   void initState() {
     super.initState();
@@ -58,12 +62,13 @@ class _ShowTellScreenState extends State<ShowTellScreen> {
     setState(() {
       _path = picked.path;
       _caption = null;
+      _saved = false;
     });
   }
 
   Future<void> _save(String caption) async {
     final path = _path;
-    if (path == null || _saving) return;
+    if (path == null || _saving || _saved) return;
     setState(() {
       _caption = caption;
       _saving = true;
@@ -71,7 +76,13 @@ class _ShowTellScreenState extends State<ShowTellScreen> {
     await _store
         .add(ShowTellEntry(path: path, caption: caption, at: DateTime.now()));
     if (!mounted) return;
-    setState(() => _saving = false);
+    // Filed once. The photo and the pet's reply stay on screen, but the chips
+    // are done: otherwise the same picture could be filed again under a
+    // different word and the "pictures you showed" list filled with copies.
+    setState(() {
+      _saving = false;
+      _saved = true;
+    });
   }
 
   @override
@@ -125,7 +136,8 @@ class _ShowTellScreenState extends State<ShowTellScreen> {
                     ChoiceChip(
                       label: Text(_label(l10n, caption)),
                       selected: _caption == caption,
-                      onSelected: _saving ? null : (_) => _save(caption),
+                      onSelected:
+                          _saving || _saved ? null : (_) => _save(caption),
                     ),
                 ],
               ),

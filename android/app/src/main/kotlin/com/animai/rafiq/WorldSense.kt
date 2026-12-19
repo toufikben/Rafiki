@@ -78,6 +78,20 @@ class WorldSense(
             context.registerReceiver(battery, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         }
         sticky?.let { battery.onReceive(context, it) }
+        // A phone with the battery broadcast already consumed (rare, but seen
+        // after a process restart) left the pet without a battery reading for
+        // the whole session. Ask the manager directly as a fallback.
+        if (sticky == null) {
+            val bm = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+            val level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            val status = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_STATUS)
+            send(mapOf(
+                "type" to "battery",
+                "level" to level,
+                "charging" to (status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                    status == BatteryManager.BATTERY_STATUS_FULL),
+            ))
+        }
         audio.registerAudioDeviceCallback(devices, main)
         running = true
         poll.run()
