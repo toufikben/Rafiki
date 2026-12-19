@@ -134,7 +134,11 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
 
   Future<void> _addFolder() async {
     if (_searching) return;
+    // Busy from the first tap, like every other action: a second tap before
+    // the frame rebuilds used to reach the platform while the picker was
+    // already opening and turn a working picker into a "failed" note.
     setState(() {
+      _searching = true;
       _note = null;
       _noteIsError = false;
     });
@@ -143,10 +147,12 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
     // Cancelling is silent: the person closed the picker on purpose, and a
     // message about it would be the app arguing with a decision.
     if (picked.problem == ArchiveProblem.unsupported) {
+      setState(() => _searching = false);
       _setNote(_text.noArchiveSupport, error: true);
       return;
     }
     if (picked.problem == ArchiveProblem.failed) {
+      setState(() => _searching = false);
       _setNote(_text.pickerFailed, error: true);
       return;
     }
@@ -157,17 +163,30 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
     if (root != null && !root.persisted) {
       _setNote(_text.temporaryFolder);
     }
-    await _loadRoots();
+    // The new folder is not in `_roots` until the reload answers; keeping the
+    // busy flag held stops a search tapped in that window from reading the
+    // stale list and claiming there are no folders.
+    try {
+      await _loadRoots();
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
   }
 
   Future<void> _forget(ArchiveRoot root) async {
     if (_searching) return;
+    // Held across the release and the reload: with the flag still clear,
+    // a search tapped while the platform call was in flight walked the folder
+    // being forgotten and could land its hits after the reload cleared them.
+    setState(() => _searching = true);
     try {
       await _archive.forget(root);
     } on PlatformException {
       // The grant is still there, but the app could not release it. Saying so
       // is better than a list that keeps showing a folder the person tried to
       // remove with no explanation.
+      if (!mounted) return;
+      setState(() => _searching = false);
       _setNote(_text.searchFailed, error: true);
       return;
     }
@@ -180,7 +199,11 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
       _note = null;
       _noteIsError = false;
     });
-    await _loadRoots();
+    try {
+      await _loadRoots();
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
   }
 
   Future<void> _runSearch() async {
@@ -188,6 +211,10 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
     // two overlapping calls would leave whichever answered last on screen,
     // even when it was the older word. One at a time, like every other action.
     if (_searching) return;
+    // Claim the busy flag before the first await. The all-files check is a
+    // platform round-trip; setting the flag only after it let a second search
+    // slip past this guard while the first was still waiting.
+    setState(() => _searching = true);
     final query = _query.text.trim();
     // Re-read the permission every time, not once at open: the person can
     // grant or revoke all-files in Settings while this screen sits under
@@ -197,11 +224,11 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
     if (!mounted) return;
     if (full != _fullStorage) setState(() => _fullStorage = full);
     if (_roots.isEmpty && !_fullStorage) {
+      setState(() => _searching = false);
       _setNote(_text.noFoldersYet, error: true);
       return;
     }
     setState(() {
-      _searching = true;
       _note = null;
       _added = 0;
     });
@@ -304,6 +331,10 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
   }
 
   Future<void> _openHit(ArchiveHit hit) async {
+    // The tile's `onTap` is rebuilt away a frame later; a second tap landing
+    // before that frame used to start a second add of the same file and race
+    // two rows into the library. Same guard as every other action here.
+    if (_searching) return;
     setState(() => _searching = true);
     ArchiveAddResult result;
     try {

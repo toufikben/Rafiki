@@ -130,10 +130,17 @@ class FileArchive(private val context: Context) {
         }
 
         if (alsoFullStorage && budget > 0 && bytesLeft[0] > 0) {
-            val root = android.os.Environment.getExternalStorageDirectory()
-            val stack = ArrayDeque<Triple<File, String, Int>>()
-            stack.add(Triple(root, "", 0))
-            budget = walkFiles(stack, needle, includeText, hits, budget, bytesLeft)
+            try {
+                val root = android.os.Environment.getExternalStorageDirectory()
+                val stack = ArrayDeque<Triple<File, String, Int>>()
+                stack.add(Triple(root, "", 0))
+                budget = walkFiles(stack, needle, includeText, hits, budget, bytesLeft)
+            } catch (e: Exception) {
+                // Same rule as a dead SAF provider: a walk that stopped part
+                // way keeps the hits it found and reports itself truncated,
+                // instead of failing the whole search with an error.
+                skipped = true
+            }
         }
         return mapOf(
             "hits" to hits,
