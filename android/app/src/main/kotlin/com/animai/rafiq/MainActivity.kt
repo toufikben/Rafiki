@@ -287,28 +287,40 @@ class MainActivity : FlutterActivity() {
             set(java.util.Calendar.MILLISECOND, 0)
         }.timeInMillis
         val now = System.currentTimeMillis()
-        // Foreground time per app from today's events; the launcher is not
-        // "using the phone".
+        // Foreground time per app activity from today's events; the launcher
+        // is not "using the phone". Keyed by package *and* activity class:
+        // most apps open several activities, and tracking one start per
+        // package lost every minute between the first activity's pause and
+        // the last one's pause (or undercounted whenever a second activity
+        // resumed on top of the first).
         val launcher = packageManager.resolveActivity(
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0,
         )?.activityInfo?.packageName
-        val events = usage.queryEvents(start, now)
+        // Start a day early so an app already open at midnight still has a
+        // RESUMED event to pair with its later pause; time before `start` is
+        // clamped out below.
+        val events = usage.queryEvents(start - 24L * 3600L * 1000L, now)
         val event = android.app.usage.UsageEvents.Event()
         val open = HashMap<String, Long>()
         var total = 0L
+        fun close(key: String, at: Long) {
+            val from = open.remove(key) ?: return
+            val lo = maxOf(from, start)
+            val hi = minOf(at, now)
+            if (hi > lo) total += hi - lo
+        }
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
             val pkg = event.packageName ?: continue
             if (pkg == launcher) continue
+            val key = pkg + "/" + (event.className ?: "")
             when (event.eventType) {
-                android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED -> open[pkg] = event.timeStamp
-                android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED -> {
-                    val from = open.remove(pkg)
-                    if (from != null) total += event.timeStamp - from
-                }
+                android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED -> open[key] = event.timeStamp
+                android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED,
+                android.app.usage.UsageEvents.Event.ACTIVITY_STOPPED -> close(key, event.timeStamp)
             }
         }
-        for (from in open.values) total += now - from
+        for (key in open.keys.toList()) close(key, now)
         return (total / 60000L).toInt()
     }
 
@@ -516,7 +528,20 @@ class MainActivity : FlutterActivity() {
         // at the end; `.` and `..` alone become a placeholder so the write can
         // never step out of the directory.
         val cleaned = name.replace('/', '_').replace('\\', '_')
-        val safe = if (cleaned == "." || cleaned == ".." || cleaned.isEmpty()) "file" else cleaned
+        val placeholder = if (cleaned == "." || cleaned == ".." || cleaned.isEmpty()) "file" else cleaned
+        // Emulated storage caps a file name at 255 bytes; adding the prefix
+        // to an already-long original name would fail the cache copy with
+        // ENAMETOOLONG even though the original file is perfectly readable.
+        val safe = if (placeholder.toByteArray(Charsets.UTF_8).size <= 200) {
+            placeholder
+        } else {
+            val dot = placeholder.lastIndexOf('.')
+            val ext =
+                if (dot > 0 && placeholder.length - dot <= 12) placeholder.substring(dot) else ""
+            val stem = if (ext.isEmpty()) placeholder else placeholder.substring(0, dot)
+            val room = (200 - ext.toByteArray(Charsets.UTF_8).size).coerceAtLeast(0)
+            truncateUtf8(stem, room) + ext
+        }
         val prefix = Integer.toHexString(uriString.hashCode())
         val target = File(dir, "$prefix-$safe")
         val input = if (uri.scheme == "file") {
@@ -525,8 +550,15 @@ class MainActivity : FlutterActivity() {
             applicationContext.contentResolver.openInputStream(uri)
                 ?: throw VaultError("IO", "Could not open the file")
         }
-        input.use { source ->
-            target.outputStream().use { sink -> source.copyTo(sink, 1 shl 16) }
+        try {
+            input.use { source ->
+                target.outputStream().use { sink -> source.copyTo(sink, 1 shl 16) }
+            }
+        } catch (e: Exception) {
+            // A failed copy must not leave half a file in cache under a name
+            // the next hand-off or import could pick up.
+            target.delete()
+            throw e
         }
         return mapOf(
             "path" to target.absolutePath,
@@ -539,9 +571,28 @@ class MainActivity : FlutterActivity() {
         try {
             startActivity(intent)
             result.success(true)
-        } catch (e: ActivityNotFoundException) {
+        } catch (e: Exception) {
             result.success(false)
         }
+    }
+
+    /// Trims [text] to at most [maxBytes] of UTF-8 without splitting a
+    /// character, for cache file names.
+    private fun truncateUtf8(text: String, maxBytes: Int): String {
+        if (maxBytes <= 0) return ""
+        val out = StringBuilder()
+        var bytes = 0
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            val piece = String(Character.toChars(cp))
+            val size = piece.toByteArray(Charsets.UTF_8).size
+            if (bytes + size > maxBytes) break
+            out.append(piece)
+            bytes += size
+            i += Character.charCount(cp)
+        }
+        return out.toString()
     }
 
     /// Step counting needs ACTIVITY_RECOGNITION on Android 10+; asked only

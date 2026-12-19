@@ -71,12 +71,22 @@ class CallListener(
     private val hop = 512
     private val window = DoubleArray(n) { 0.5 - 0.5 * cos(2 * PI * it / (n - 1)) }
 
+    private fun emitError(message: String, detail: String?) {
+        main.post {
+            try {
+                events.error(message, detail, null)
+            } catch (_: Exception) {
+                // Activity already detached.
+            }
+        }
+    }
+
     fun start() {
         if (running) return
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
             PackageManager.PERMISSION_GRANTED
         ) {
-            main.post { events.error("permission", "RECORD_AUDIO not granted", null) }
+            emitError("permission", "RECORD_AUDIO not granted")
             return
         }
         running = true
@@ -103,13 +113,13 @@ class CallListener(
                 AudioFormat.ENCODING_PCM_16BIT, max(minBuf, n * 4),
             )
         } catch (e: Exception) {
-            main.post { events.error("mic", e.message, null) }
+            emitError("mic", e.message)
             running = false
             return
         }
         if (record.state != AudioRecord.STATE_INITIALIZED) {
             record.release()
-            main.post { events.error("mic", "AudioRecord not initialised", null) }
+            emitError("mic", "AudioRecord not initialised")
             running = false
             return
         }
@@ -159,14 +169,19 @@ class CallListener(
                         val out = ArrayList(batch)
                         batch.clear()
                         main.post {
-                            if (running) events.success(out)
-                            posting.set(false)
+                            try {
+                                if (running) events.success(out)
+                            } catch (_: Exception) {
+                                // Detached channel: drop the batch.
+                            } finally {
+                                posting.set(false)
+                            }
                         }
                     }
                 }
             }
         } catch (e: Exception) {
-            main.post { events.error("mic", e.message, null) }
+            emitError("mic", e.message)
         } finally {
             // Audio already captured when `running` flipped false is still in
             // the reader's hands: two frames of words (about 30 ms) were being

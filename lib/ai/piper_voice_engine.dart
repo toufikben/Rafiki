@@ -158,6 +158,7 @@ class PiperVoiceEngine {
 
   Isolate? _worker;
   SendPort? _workerPort;
+  ReceivePort? _workerReplies;
   bool _workerFailed = false;
   Completer<SendPort>? _workerStart;
   int _workerSeq = 0;
@@ -188,32 +189,47 @@ class PiperVoiceEngine {
 
   Future<void> _ensureWorker() async {
     if (_workerPort != null || _workerFailed) return;
-    final starting = _workerStart ??= Completer<SendPort>();
-    if (_worker == null && _workerPort == null) {
-      final replies = ReceivePort();
-      replies.listen((Object? message) {
-        if (message is SendPort) {
-          _workerPort = message;
-          if (!starting.isCompleted) starting.complete(message);
-          return;
+    // One spawn at a time: two callers that overlap the spawn both saw
+    // `_worker == null` and started their own isolate, loading the model
+    // twice. The second caller now waits on the first start.
+    final existing = _workerStart;
+    if (existing != null) {
+      await existing.future;
+      return;
+    }
+    final starting = Completer<SendPort>();
+    _workerStart = starting;
+    final replies = ReceivePort();
+    _workerReplies = replies;
+    replies.listen((Object? message) {
+      if (message is SendPort) {
+        _workerPort = message;
+        if (!starting.isCompleted) starting.complete(message);
+        return;
+      }
+      if (message is List && message.length == 3) {
+        final pending = _workerPending.remove(message[0] as int);
+        if (pending == null || pending.isCompleted) return;
+        final error = message[2] as String?;
+        if (error != null) {
+          pending.completeError(StateError(error));
+        } else {
+          pending.complete(message[1] as String);
         }
-        if (message is List && message.length == 3) {
-          final pending = _workerPending.remove(message[0] as int);
-          if (pending == null || pending.isCompleted) return;
-          final error = message[2] as String?;
-          if (error != null) {
-            pending.completeError(StateError(error));
-          } else {
-            pending.complete(message[1] as String);
-          }
-        }
-      });
+      }
+    });
+    try {
       _worker = await Isolate.spawn(
         _piperVoiceWorkerMain,
         replies.sendPort,
         debugName: 'rafiq-piper-voice',
         errorsAreFatal: false,
       );
+    } catch (error, stack) {
+      _workerStart = null;
+      _workerReplies = null;
+      replies.close();
+      if (!starting.isCompleted) starting.completeError(error, stack);
     }
     await starting.future;
   }
@@ -222,7 +238,13 @@ class PiperVoiceEngine {
     _worker?.kill(priority: Isolate.immediate);
     _worker = null;
     _workerPort = null;
+    final starting = _workerStart;
     _workerStart = null;
+    if (starting != null && !starting.isCompleted) {
+      starting.completeError(StateError('piper voice worker stopped'));
+    }
+    _workerReplies?.close();
+    _workerReplies = null;
     for (final pending in _workerPending.values) {
       if (!pending.isCompleted) {
         pending.completeError(StateError('piper voice worker stopped'));

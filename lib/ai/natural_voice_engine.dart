@@ -62,9 +62,9 @@ class NaturalVoiceEngine {
     final config = sherpa_onnx.OfflineTtsConfig(
       model: sherpa_onnx.OfflineTtsModelConfig(
         supertonic: native,
-        // 4 threads (capped at the core count): at 2, a long answer's
-        // render was part of the perceived read-aloud lag. Synthesis runs
-        // in the worker isolate, so these threads never touch the UI.
+        // Two threads (capped at the core count): the class comment above
+        // records why 4 was reduced to 2. Synthesis runs in the worker
+        // isolate, so these threads never touch the UI.
         numThreads: _synthThreads,
         debug: false,
       ),
@@ -144,6 +144,7 @@ class NaturalVoiceEngine {
 
   Isolate? _worker;
   SendPort? _workerPort;
+  ReceivePort? _workerReplies;
   bool _workerFailed = false;
   Completer<SendPort>? _workerStart;
   int _workerSeq = 0;
@@ -179,32 +180,48 @@ class NaturalVoiceEngine {
 
   Future<void> _ensureWorker() async {
     if (_workerPort != null || _workerFailed) return;
-    final starting = _workerStart ??= Completer<SendPort>();
-    if (_worker == null && _workerPort == null) {
-      final replies = ReceivePort();
-      replies.listen((Object? message) {
-        if (message is SendPort) {
-          _workerPort = message;
-          if (!starting.isCompleted) starting.complete(message);
-          return;
+    // One spawn at a time. `warmUpNatural` fires at app start and can overlap
+    // the first spoken line; both calls used to see `_worker == null` while
+    // the spawn was still pending and each opened its own isolate, loading
+    // the ~120 MB model twice. Later callers wait on the one start.
+    final existing = _workerStart;
+    if (existing != null) {
+      await existing.future;
+      return;
+    }
+    final starting = Completer<SendPort>();
+    _workerStart = starting;
+    final replies = ReceivePort();
+    _workerReplies = replies;
+    replies.listen((Object? message) {
+      if (message is SendPort) {
+        _workerPort = message;
+        if (!starting.isCompleted) starting.complete(message);
+        return;
+      }
+      if (message is List && message.length == 3) {
+        final pending = _workerPending.remove(message[0] as int);
+        if (pending == null || pending.isCompleted) return;
+        final error = message[2] as String?;
+        if (error != null) {
+          pending.completeError(StateError(error));
+        } else {
+          pending.complete(message[1] as String);
         }
-        if (message is List && message.length == 3) {
-          final pending = _workerPending.remove(message[0] as int);
-          if (pending == null || pending.isCompleted) return;
-          final error = message[2] as String?;
-          if (error != null) {
-            pending.completeError(StateError(error));
-          } else {
-            pending.complete(message[1] as String);
-          }
-        }
-      });
+      }
+    });
+    try {
       _worker = await Isolate.spawn(
         _naturalVoiceWorkerMain,
         replies.sendPort,
         debugName: 'rafiq-natural-voice',
         errorsAreFatal: false,
       );
+    } catch (error, stack) {
+      _workerStart = null;
+      _workerReplies = null;
+      replies.close();
+      if (!starting.isCompleted) starting.completeError(error, stack);
     }
     await starting.future;
   }
@@ -213,7 +230,13 @@ class NaturalVoiceEngine {
     _worker?.kill(priority: Isolate.immediate);
     _worker = null;
     _workerPort = null;
+    final starting = _workerStart;
     _workerStart = null;
+    if (starting != null && !starting.isCompleted) {
+      starting.completeError(StateError('voice worker stopped'));
+    }
+    _workerReplies?.close();
+    _workerReplies = null;
     for (final pending in _workerPending.values) {
       if (!pending.isCompleted) {
         pending.completeError(StateError('voice worker stopped'));

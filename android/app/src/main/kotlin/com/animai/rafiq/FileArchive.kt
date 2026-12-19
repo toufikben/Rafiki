@@ -231,7 +231,11 @@ class FileArchive(private val context: Context) {
         val cap = minOf(MAX_BYTES_PER_FILE, bytesLeft[0])
         var total = 0L
         while (total < cap) {
-            val read = input.read(buffer)
+            // Read only what the cap still allows: a plain read(buffer) would
+            // pull up to 64 KB past the per-file and search-wide budget on the
+            // last chunk and charge bytes that were never meant to be read.
+            val want = minOf(buffer.size.toLong(), cap - total).toInt()
+            val read = input.read(buffer, 0, want)
             if (read <= 0) break
             total += read
             bytesLeft[0] -= read

@@ -948,6 +948,22 @@ class VoiceService {
     }
   }
 
+  /// Frees the resident natural-voice model and stops its worker isolate.
+  ///
+  /// Disabling the natural voice only flips a one-byte flag; the worker
+  /// isolate kept its ~120 MB model loaded for the rest of the process. Off
+  /// must mean the memory is actually back.
+  Future<void> releaseNaturalVoice() async {
+    final engine = _naturalEngine;
+    _naturalEngine = null;
+    if (engine == null) return;
+    try {
+      await engine.free();
+    } catch (error) {
+      DiagLog.event('voice: natural release failed ($error)');
+    }
+  }
+
   /// Frees the resident Piper model and stops its worker isolate.
   ///
   /// Called before a fast voice is removed: the worker keeps the loaded model

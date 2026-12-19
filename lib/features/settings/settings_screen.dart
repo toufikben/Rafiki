@@ -618,6 +618,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       }
       return;
     }
+    if (!next) await VoiceService.instance.releaseNaturalVoice();
     if (mounted) setState(() => _voiceOn = next);
   }
 
@@ -655,6 +656,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         }
         return;
       }
+      if (!next) await VoiceService.instance.releasePiperVoice();
       if (mounted) setState(() => _piperOn = next);
       return;
     }
