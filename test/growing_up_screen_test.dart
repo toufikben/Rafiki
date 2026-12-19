@@ -44,7 +44,9 @@ void main() {
   });
 
   testWidgets('shows real days, not a streak or a target', (tester) async {
-    await tester.pumpWidget(_app(_pet(2, days: 46)));
+    // Experience already enough for every stage: the only thing left is the
+    // real days, which is exactly what this test is about.
+    await tester.pumpWidget(_app(_pet(2, days: 46, xp: 20000)));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('46 days together'), findsOneWidget);
