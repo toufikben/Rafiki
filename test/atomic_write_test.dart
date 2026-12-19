@@ -76,7 +76,7 @@ void main() {
   });
 
   test('the habit store round-trips through the atomic path', () async {
-    final path = fileIn('habits.json');
+    final path = '${dir.path}${Platform.pathSeparator}habits.json';
     final store = HabitsStore(fileProvider: () async => File(path));
 
     await store.drinkWater();
