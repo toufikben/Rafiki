@@ -247,9 +247,9 @@ class LocalChatService {
     required bool preferGpu,
   }) async {
     if (!_useModel || _engine.activeModelId == null) return;
-    final freeMode = await ChatFreeMode.isEnabled();
-    final language = ModelRouter.languageFor('', userLanguage: userLanguage);
     try {
+      final freeMode = await ChatFreeMode.isEnabled();
+      final language = ModelRouter.languageFor('', userLanguage: userLanguage);
       await _ensureSession(
         profile: freeMode ? _Profile.free : _Profile.standard,
         preferGpu: preferGpu,
@@ -265,8 +265,10 @@ class LocalChatService {
         kind: TaskKind.conversation,
       );
     } catch (_) {
-      // Warm-up must never surface as an error. _ensureSession has already
-      // recorded the real reason in DiagLog.
+      // Warm-up must never surface as an error. `_ensureSession` has already
+      // recorded the real reason in DiagLog; the preference read before it had
+      // no such path, and the caller is `unawaited`, so a throw there became an
+      // unhandled async error on every cold chat open.
     }
   }
 
@@ -584,6 +586,18 @@ class LocalChatService {
           useModel: useModel,
           onAction: onAction,
         );
+      } catch (error) {
+        // `_run` guards its own generation loop, but its preamble is not
+        // guarded: `ChatFreeMode.isEnabled()` is a preference read and it can
+        // throw. Without this the closure's error went unhandled and the stream
+        // closed with zero events, so the chat screen showed an empty bubble
+        // instead of the offline line it has for every other failure.
+        DiagLog.event('chat: turn failed (${_short(error)})');
+        if (!controller.isClosed) {
+          controller.add(
+            ChatFallbackPolicy.respond(pet: pet, text: text, memory: memory),
+          );
+        }
       } finally {
         _generating = false;
         done.complete();
@@ -898,7 +912,18 @@ class LocalChatService {
     if (raw == null) return null;
     // Free mode: no word list, no language check, no 320-char trim on the
     // model's own answer. Noise clean and the runaway cap stay.
-    if (await ChatFreeMode.isEnabled()) {
+    //
+    // The read is guarded and defaults to the filtered path: it is a preference
+    // lookup that can throw, and `oneShot` is awaited from `unawaited` callers
+    // (the background joke), so a throw here would be an unhandled async error
+    // AND would throw away an answer the model already produced.
+    var freeMode = false;
+    try {
+      freeMode = await ChatFreeMode.isEnabled();
+    } catch (error) {
+      DiagLog.event('one-shot: free-mode read failed (${_short(error)})');
+    }
+    if (freeMode) {
       final cleaned = ReplyGuard.trimToSentence(
         ReplyGuard.clean(raw),
         maxChars: ChatFreeMode.maxChars,
