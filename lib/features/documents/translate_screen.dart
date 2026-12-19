@@ -123,6 +123,40 @@ class _TranslateScreenState extends State<TranslateScreen> {
       _waitingForWifi = false;
     });
 
+    try {
+      await _runInner(
+        text: text,
+        l10n: l10n,
+        arabic: arabic,
+        allowDownload: allowDownload,
+        wifiOnly: wifiOnly,
+      );
+    } catch (_) {
+      // A native translator that fails (OOM on a large block, a disposed
+      // engine, a platform channel error) used to leave the button spinning
+      // for the rest of the visit. Report it as a failure and let them retry.
+      if (mounted) {
+        setState(() {
+          _running = false;
+          _downloadingPack = false;
+          _waitingForWifi = false;
+          _result = TranslationResult(
+            status: TranslationStatus.failed,
+            from: _from,
+            to: _to,
+          );
+        });
+      }
+    }
+  }
+
+  Future<void> _runInner({
+    required String text,
+    required AppLocalizations l10n,
+    required bool arabic,
+    required bool allowDownload,
+    required bool wifiOnly,
+  }) async {
     var result = await _translator.translate(
       text: text,
       from: _from,
@@ -160,11 +194,9 @@ class _TranslateScreenState extends State<TranslateScreen> {
       setState(() => _waitingForWifi = true);
       final useData = await _askUseData(l10n: l10n, arabic: arabic);
       if (!mounted) return;
+      setState(() => _waitingForWifi = false);
       if (useData) {
-        setState(() {
-          _downloadingPack = true;
-          _waitingForWifi = false;
-        });
+        setState(() => _downloadingPack = true);
         result = await _translator.translate(
           text: text,
           from: _from,
@@ -179,6 +211,11 @@ class _TranslateScreenState extends State<TranslateScreen> {
     if (!mounted) return;
     setState(() {
       _running = false;
+      // Declining the mobile-data question is a legitimate answer, and it used
+      // to leave the "waiting for Wi-Fi" banner on screen over a result that
+      // was not waiting for anything.
+      _waitingForWifi = false;
+      _downloadingPack = false;
       _result = result;
     });
   }

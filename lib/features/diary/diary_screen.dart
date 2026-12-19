@@ -86,16 +86,33 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
       return;
     }
     final facts = _facts(yesterday);
-    await _diary.addPage(DiaryPage(
-      day: dayKey(yesterday),
-      text: facts.template(english: !_arabic),
-      mood: facts.mood,
-    ));
+    try {
+      await _diary.addPage(DiaryPage(
+        day: dayKey(yesterday),
+        text: facts.template(english: !_arabic),
+        mood: facts.mood,
+      ));
+    } catch (e) {
+      DiagLog.event('diary: catch-up page failed: $e');
+    }
   }
 
   Future<void> _writeToday() async {
     if (_writing) return;
     setState(() => _writing = true);
+    try {
+      await _writeTodayPage();
+    } catch (e) {
+      // A model that refuses, or a disk write that fails, must not leave the
+      // button spinning forever: the page simply was not written, and the
+      // person can tap again.
+      DiagLog.event('diary: page failed: $e');
+    } finally {
+      if (mounted) setState(() => _writing = false);
+    }
+  }
+
+  Future<void> _writeTodayPage() async {
     final now = DateTime.now();
     final facts = _facts(now);
     final arabic = _arabic;
@@ -156,7 +173,6 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
     text ??= facts.template(english: !arabic);
     await _diary
         .addPage(DiaryPage(day: dayKey(now), text: text, mood: facts.mood));
-    if (mounted) setState(() => _writing = false);
   }
 
   Future<void> _share(DiaryPage page) async {

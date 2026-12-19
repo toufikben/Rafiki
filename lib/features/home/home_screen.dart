@@ -632,84 +632,95 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       var acted = false;
       var failed = false;
       var lastPartial = '';
-      final ok = await PetHearing.listen(
-        locale: locale,
-        alsoLanguages: also,
-        onPartial: (words) {
-          if (!mounted || words.trim().isEmpty || acted) return;
-          heard = true;
-          lastPartial = words.trim();
-          // In auto mode the next window must follow the language actually
-          // spoken, not the phone region — otherwise an English speaker on
-          // an Arabic phone is retried in Arabic forever.
-          voice.noteHeardLanguage(words);
-          final understood = VoiceCommands.understand(words, pet.name);
-          if (understood.calledByName && !_recentlyCalled) _onCalled();
-          _speech.say(l10nNow.voiceHeard(words.trim()), seconds: 3);
-          // Act the moment a command is clear. Google often holds the final
-          // result until the window times out, which made the dog react
-          // seconds late, as if it had not obeyed.
-          final short = words.trim().split(RegExp(r'\s+')).length <= 3;
-          if (understood.command != null &&
-              (understood.calledByName ||
-                  trusted ||
-                  _recentlyCalled ||
-                  short)) {
-            acted = true;
-            unawaited(
-                _onHeard(words.trim(), direct: trusted, shortOrder: true));
-            unawaited(PetHearing.stop());
-          }
-        },
-        onFinal: (words) {
-          // Some recognisers end with an empty final after good partials:
-          // then the last partial is the sentence.
-          final sentence = words.isNotEmpty ? words : lastPartial;
-          if (sentence.isEmpty || acted) return;
-          heard = true;
-          acted = true;
-          unawaited(_onHeard(sentence, direct: trusted, shortOrder: true));
-        },
-        onError: (code) {
-          if (!mounted || !trusted) return;
-          if (code == PetHearing.errorNetwork ||
-              code == PetHearing.errorServer ||
-              code == PetHearing.errorLanguageUnavailable) {
-            failed = true;
-            if (!_windowErrorRetried) {
-              // One retry in the other language: a phone without the
-              // Arabic offline pack (or without network for it) can still
-              // hear English commands, and vice versa. Without this the
-              // same window failed identically every time it opened.
-              _windowErrorRetried = true;
-              voice.listenNextIn(locale.startsWith('ar') ? 'en' : 'ar');
-              Future<void>.delayed(const Duration(milliseconds: 600), () {
-                if (!mounted) return;
-                _windowOpen = false;
-                unawaited(_openWindow(trusted: trusted));
-              });
+      // The window flag is held from before the recogniser starts, so a
+      // `listen` that throws must hand it back: without this the ear stayed
+      // "busy" for the rest of the session and every later call, whistle and
+      // mic tap was silently refused.
+      bool ok = false;
+      try {
+        ok = await PetHearing.listen(
+          locale: locale,
+          alsoLanguages: also,
+          onPartial: (words) {
+            if (!mounted || words.trim().isEmpty || acted) return;
+            heard = true;
+            lastPartial = words.trim();
+            // In auto mode the next window must follow the language actually
+            // spoken, not the phone region — otherwise an English speaker on
+            // an Arabic phone is retried in Arabic forever.
+            voice.noteHeardLanguage(words);
+            final understood = VoiceCommands.understand(words, pet.name);
+            if (understood.calledByName && !_recentlyCalled) _onCalled();
+            _speech.say(l10nNow.voiceHeard(words.trim()), seconds: 3);
+            // Act the moment a command is clear. Google often holds the final
+            // result until the window times out, which made the dog react
+            // seconds late, as if it had not obeyed.
+            final short = words.trim().split(RegExp(r'\s+')).length <= 3;
+            if (understood.command != null &&
+                (understood.calledByName ||
+                    trusted ||
+                    _recentlyCalled ||
+                    short)) {
+              acted = true;
+              unawaited(
+                  _onHeard(words.trim(), direct: trusted, shortOrder: true));
+              unawaited(PetHearing.stop());
             }
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text(l10nNow.voiceNeedsNetwork),
-              duration: const Duration(seconds: 7),
-            ));
-          }
-        },
-        onEnd: () {
-          _windowOpen = false;
-          // A failed window already told the person (and may be retrying in
-          // the other language): do not also say it heard nothing.
-          if (failed) return;
-          if (!acted && lastPartial.isNotEmpty && mounted) {
+          },
+          onFinal: (words) {
+            // Some recognisers end with an empty final after good partials:
+            // then the last partial is the sentence.
+            final sentence = words.isNotEmpty ? words : lastPartial;
+            if (sentence.isEmpty || acted) return;
+            heard = true;
             acted = true;
-            unawaited(_onHeard(lastPartial, direct: trusted, shortOrder: true));
-            return;
-          }
-          if (!mounted || heard || !trusted) return;
-          _brain.perform(DogAction.headTilt);
-          _speech.say(l10nNow.voiceHeardNothing(pet.name), seconds: 4);
-        },
-      );
+            unawaited(_onHeard(sentence, direct: trusted, shortOrder: true));
+          },
+          onError: (code) {
+            if (!mounted || !trusted) return;
+            if (code == PetHearing.errorNetwork ||
+                code == PetHearing.errorServer ||
+                code == PetHearing.errorLanguageUnavailable) {
+              failed = true;
+              if (!_windowErrorRetried) {
+                // One retry in the other language: a phone without the
+                // Arabic offline pack (or without network for it) can still
+                // hear English commands, and vice versa. Without this the
+                // same window failed identically every time it opened.
+                _windowErrorRetried = true;
+                voice.listenNextIn(locale.startsWith('ar') ? 'en' : 'ar');
+                Future<void>.delayed(const Duration(milliseconds: 600), () {
+                  if (!mounted) return;
+                  _windowOpen = false;
+                  unawaited(_openWindow(trusted: trusted));
+                });
+              }
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text(l10nNow.voiceNeedsNetwork),
+                duration: const Duration(seconds: 7),
+              ));
+            }
+          },
+          onEnd: () {
+            _windowOpen = false;
+            // A failed window already told the person (and may be retrying in
+            // the other language): do not also say it heard nothing.
+            if (failed) return;
+            if (!acted && lastPartial.isNotEmpty && mounted) {
+              acted = true;
+              unawaited(
+                  _onHeard(lastPartial, direct: trusted, shortOrder: true));
+              return;
+            }
+            if (!mounted || heard || !trusted) return;
+            _brain.perform(DogAction.headTilt);
+            _speech.say(l10nNow.voiceHeardNothing(pet.name), seconds: 4);
+          },
+        );
+      } catch (e) {
+        debugPrint('Hear: listen threw: $e');
+        _windowOpen = false;
+      }
       if (ok) {
         debugPrint('Hear: window in $locale +$also (own audio)');
         return true;

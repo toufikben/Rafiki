@@ -615,12 +615,20 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
       _setNote(_text.couldNotRead(hit.name), error: true);
       return;
     }
-    final ok = action == _HitAction.open
-        ? await SystemService.openFile(raw)
-        : await SystemService.shareFile(raw);
-    if (!mounted) return;
-    setState(() => _searching = false);
-    if (!ok) _setNote(_text.noAppFor(hit.name), error: true);
+    // The hand-off crosses into another app; a platform call that throws here
+    // used to leave the flag held, and every tile on the screen stayed
+    // disabled until it was reopened.
+    bool ok = false;
+    try {
+      ok = action == _HitAction.open
+          ? await SystemService.openFile(raw)
+          : await SystemService.shareFile(raw);
+    } catch (_) {
+      ok = false;
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
+    if (mounted && !ok) _setNote(_text.noAppFor(hit.name), error: true);
   }
 
   Future<String?> _rawUriFor(ArchiveHit hit) async {
