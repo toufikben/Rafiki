@@ -82,12 +82,13 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
     try {
       roots = await _archive.roots();
       full = await _archive.hasAllFilesAccess();
-    } on PlatformException {
+    } catch (_) {
       // The first load is the one that matters: `_loadingRoots` starts true and
       // is what the build uses to swap the whole screen for a spinner. Letting
       // one failed channel call escape would leave the person staring at that
       // spinner with no search field, no folder list and no way out but the
-      // back button.
+      // back button. Broad on purpose: a missing handler and a refused
+      // provider both land here.
       if (!mounted) return;
       setState(() => _loadingRoots = false);
       _setNote(_text.searchFailed, error: true);
@@ -181,10 +182,11 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
     setState(() => _searching = true);
     try {
       await _archive.forget(root);
-    } on PlatformException {
+    } catch (_) {
       // The grant is still there, but the app could not release it. Saying so
       // is better than a list that keeps showing a folder the person tried to
-      // remove with no explanation.
+      // remove with no explanation. The busy flag is released here because
+      // nothing else will: the reload below never runs.
       if (!mounted) return;
       setState(() => _searching = false);
       _setNote(_text.searchFailed, error: true);
@@ -250,7 +252,11 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
             : (found.hits.isEmpty ? _text.nothingFound : null);
         _noteIsError = false;
       });
-    } on PlatformException {
+    } catch (_) {
+      // Broad rather than `on PlatformException`: the answer also gets parsed
+      // into hits, so a malformed map from a third-party provider arrives here
+      // as a different error, and letting that one escape left the spinner
+      // running with the busy flag still held.
       if (!mounted) return;
       setState(() => _hits = const []);
       _setNote(_text.searchFailed, error: true);
@@ -280,7 +286,11 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
       ArchiveAddResult result;
       try {
         result = await _store.add(hit);
-      } on PlatformException {
+      } catch (_) {
+        // Deliberately not `on PlatformException`: the add also writes to Isar,
+        // and a database failure is not a platform failure. Catching one kind
+        // left the other escaping the loop with `_searching` still held, which
+        // froze the spinner over an otherwise usable list.
         skipped++;
         if (!mounted) return;
         continue;
@@ -336,47 +346,50 @@ class _DocumentArchiveScreenState extends State<DocumentArchiveScreen> {
     // two rows into the library. Same guard as every other action here.
     if (_searching) return;
     setState(() => _searching = true);
-    ArchiveAddResult result;
+    // One try for the whole chain, not one per call: the add touches both the
+    // file provider and the database, the read-back touches only the database,
+    // and either can fail in a way that is not a `PlatformException`. Only the
+    // provider's failure used to be caught, so a store failure escaped with the
+    // busy flag still held and left the whole screen disabled.
     try {
-      result = await _store.add(hit);
-    } on PlatformException {
+      final result = await _store.add(hit);
+      final id = result.id;
+      // Three different failures used to arrive here as one: an unreadable
+      // file, a scan with no text layer, and a file that really was added.
+      // Opening the reader on the second one shows a blank page and blames the
+      // reader for it, when the truth is that the file has no text to show.
+      if (result.outcome == ArchiveAddOutcome.noText) {
+        _setNote(_text.scanNoText(hit.name), error: true);
+        return;
+      }
+      if (id == null) {
+        _setNote(_text.couldNotRead(hit.name), error: true);
+        return;
+      }
+      // The duplicate path returns an id without writing anything, so the row
+      // is read back rather than assumed; a row deleted from another screen
+      // while this one was open would otherwise push a reader that opens to
+      // nothing.
+      final document = await _store.byId(id);
+      if (!mounted) return;
+      if (document == null) {
+        _setNote(_text.couldNotRead(hit.name), error: true);
+        return;
+      }
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DocumentReaderScreen(document: document),
+        ),
+      );
+    } catch (_) {
       // Same reason as the search itself: one file whose provider vanished
       // while the list was on screen must not leave the spinner running
       // forever with the whole list disabled.
       if (!mounted) return;
-      setState(() => _searching = false);
       _setNote(_text.couldNotRead(hit.name), error: true);
-      return;
+    } finally {
+      if (mounted) setState(() => _searching = false);
     }
-    if (!mounted) return;
-    setState(() => _searching = false);
-    // Three different failures used to arrive here as one: an unreadable file,
-    // a scan with no text layer, and a file that really was added. Opening the
-    // reader on the second one shows a blank page and blames the reader for it,
-    // when the truth is that the file has no text to show.
-    if (result.outcome == ArchiveAddOutcome.noText) {
-      _setNote(_text.scanNoText(hit.name), error: true);
-      return;
-    }
-    final id = result.id;
-    if (id == null) {
-      _setNote(_text.couldNotRead(hit.name), error: true);
-      return;
-    }
-    // The duplicate path returns an id without writing anything, so the row is
-    // read back rather than assumed; a row deleted from another screen while
-    // this one was open would otherwise push a reader that opens to nothing.
-    final document = await _store.byId(id);
-    if (!mounted) return;
-    if (document == null) {
-      _setNote(_text.couldNotRead(hit.name), error: true);
-      return;
-    }
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => DocumentReaderScreen(document: document),
-      ),
-    );
   }
 
   @override
